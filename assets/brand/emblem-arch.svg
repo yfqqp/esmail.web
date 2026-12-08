@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 176" width="320" height="176" fill="none">
+  <defs>
+    <clipPath id="arch-clip">
+      <path d="M 12 164 A 148 148 0 0 1 308 164 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#arch-clip)">
+    <rect x="0" y="0" width="320" height="176" fill="#002D62"/>
+    <g stroke="#0E1117" stroke-width="4.5" stroke-linejoin="round">
+      <g fill="#FFBF00">
+        <polygon points="160,22 172,40 160,58 148,40"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(-22.5 160 164)"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(22.5 160 164)"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(-45 160 164)"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(45 160 164)"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(-67.5 160 164)"/>
+        <polygon points="160,22 172,40 160,58 148,40" transform="rotate(67.5 160 164)"/>
+      </g>
+      <circle cx="160" cy="164" r="114" fill="#B00020"/>
+      <circle cx="160" cy="164" r="86" fill="#097969"/>
+      <circle cx="160" cy="164" r="58" fill="#FFBF00"/>
+      <line x1="160" y1="16" x2="160" y2="164"/>
+      <line x1="160" y1="164" x2="55" y2="59"/>
+      <line x1="160" y1="164" x2="265" y2="59"/>
+      <line x1="160" y1="164" x2="103" y2="27"/>
+      <line x1="160" y1="164" x2="217" y2="27"/>
+      <line x1="160" y1="164" x2="23" y2="107"/>
+      <line x1="160" y1="164" x2="297" y2="107"/>
+      <circle cx="160" cy="164" r="28" fill="#00A36C"/>
+    </g>
+  </g>
+  <path d="M 12 164 A 148 148 0 0 1 308 164 Z" stroke="#0E1117" stroke-width="7" fill="none"/>
+</svg>
