@@ -73,10 +73,13 @@ try {
     assert.match(robotsText, /Disallow:\s*\//, "non-production robots.txt should block crawling");
   }
 
+  const editorPreview = await fetch(new URL("/en/editor-preview", origin));
+  assert.equal(editorPreview.status, 404, "the local visual editor preview must not be exposed in production");
+
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 15 localized pages, sitemap, robots, 3 asset URLs and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 15 localized pages, sitemap, robots, 3 asset URLs, editor isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
