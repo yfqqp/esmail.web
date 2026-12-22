@@ -57,3 +57,9 @@ test("publishing and audit capabilities require AAL2", () => {
   assert.equal(hasCmsCapability(ownerAal2, "content:publish"), true);
   assert.equal(hasCmsCapability({ ...ownerAal2, authenticated: false }, "content:read"), false);
 });
+
+test("rejects backslash-obfuscated same-origin asset paths", () => {
+  const document = validDraft();
+  document.coverImage = { url: "/\\\\evil.example/image.webp", alt: "Cover" };
+  assert.ok(validateContentDocument(document).some((issue) => issue.code === "invalid_asset_url"));
+});
