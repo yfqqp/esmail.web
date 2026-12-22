@@ -51,18 +51,4 @@ export interface CmsRepository {
   getAuditTrail(resourceId: string, limit?: number): Promise<CmsAuditEvent[]>;
 }
 
-export class CmsConflictError extends Error {
-  readonly code = "CMS_VERSION_CONFLICT";
-  constructor(readonly expectedVersion: number, readonly actualVersion: number) {
-    super(`Content changed since it was opened (expected v${expectedVersion}, found v${actualVersion}).`);
-    this.name = "CmsConflictError";
-  }
-}
-
-export class CmsPermissionError extends Error {
-  readonly code = "CMS_PERMISSION_DENIED";
-  constructor(message = "You do not have permission to perform this content action.") {
-    super(message);
-    this.name = "CmsPermissionError";
-  }
-}
+export { CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
