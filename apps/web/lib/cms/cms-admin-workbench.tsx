@@ -16,7 +16,7 @@ type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescript
 const copy = {
   ar: {
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
-    total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
+    incomplete: "ترجمات ناقصة", total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
     search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
     create: "مسودة جديدة", restore: "استعادة من الأرشيف", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
     slug: "الرابط المختصر", version: "الإصدار", updated: "آخر تحديث", translations: "اكتمال الترجمات",
@@ -30,7 +30,7 @@ const copy = {
   },
   en: {
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
-    total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
+    incomplete: "Incomplete translations", total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
     search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
     create: "New draft", restore: "Restore from archive", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
     slug: "Slug", version: "Version", updated: "Last updated", translations: "Translation completeness",
@@ -44,7 +44,7 @@ const copy = {
   },
   ru: {
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
-    total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
+    incomplete: "Неполные переводы", total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
     search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
     create: "Новый черновик", restore: "Восстановить из архива", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
     slug: "Адрес", version: "Версия", updated: "Обновлено", translations: "Переводы",
@@ -70,6 +70,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [activeLocale, setActiveLocale] = useState<Locale>(locale);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
+  const [localeFilter, setLocaleFilter] = useState<Locale | "all">("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
@@ -77,7 +78,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [formValues, setFormValues] = useState<Partial<Record<TranslationField, string>>>({});
 
   const summary = useMemo(() => summarizeCmsDocuments(documents), [documents]);
-  const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, page, pageSize: 6 }), [documents, query, status, type, page]);
+  const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, locale: localeFilter, page, pageSize: 6 }), [documents, query, status, type, localeFilter, page]);
   const selected = documents.find((document) => document.id === selectedId) ?? null;
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
   const translation = selected?.translations[activeLocale];
@@ -96,6 +97,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     setActiveLocale(locale);
     setStatus("all");
     setType("all");
+    setLocaleFilter("all");
     setQuery("");
     setPage(1);
     setNotice("");
@@ -150,13 +152,14 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     </header>
     <div className="qam-cms-preview-warning" role="note"><strong>PREVIEW</strong><span>{t.preview}</span></div>
     <section className="qam-cms-stats" aria-label={t.title}>
-      {([{ key: "total", value: summary.total }, { key: "draft", value: summary.draft }, { key: "review", value: summary.review }, { key: "published", value: summary.published }, { key: "archived", value: summary.archived }] as const).map((item) =>
+      {([{ key: "total", value: summary.total }, { key: "draft", value: summary.draft }, { key: "review", value: summary.review }, { key: "published", value: summary.published }, { key: "archived", value: summary.archived }, { key: "incomplete", value: summary.incompleteTranslations }] as const).map((item) =>
         <article className="qam-cms-stat" key={item.key}><span>{t[item.key]}</span><strong>{item.value}</strong></article>)}
     </section>
     <section className="qam-cms-toolbar" aria-label={t.list}>
       <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} placeholder={t.search} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
       <label><span>{t.status}</span><select value={status} onChange={(event) => { setStatus(event.target.value as StatusFilter); setPage(1); }} >{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : t.statusNames[value]}</option>)}</select></label>
       <label><span>{t.type}</span><select value={type} onChange={(event) => { setType(event.target.value as TypeFilter); setPage(1); }} >{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : t.typeNames[value]}</option>)}</select></label>
+      <label><span>{t.language}</span><select value={localeFilter} onChange={(event) => { setLocaleFilter(event.target.value as Locale | "all"); setPage(1); }}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
     </section>
     <div className="qam-cms-layout">
       <section className="qam-cms-list-panel">
