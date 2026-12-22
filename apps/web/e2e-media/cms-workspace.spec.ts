@@ -5,6 +5,9 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await expect(page.locator(".qam-cms")).toBeVisible();
   await expect(page.locator(".qam-cms-workspace-status")).toContainText("Workspace saved on this device.");
   await expect(page.locator(".qam-cms-quality")).toContainText("Content quality");
+  await expect(page.locator(".qam-cms-quality-queue")).toContainText("Editorial priorities");
+  await expect(page.locator(".qam-cms-quality-queue-item").first()).toBeVisible();
+  await expect(page.locator(".qam-cms-quality-queue-item").first().locator("button")).toContainText("Open editor");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("AR");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("EN");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");

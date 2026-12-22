@@ -16,3 +16,8 @@ The report is deterministic, does not mutate the source document, and does not t
 ## Verification
 
 Run `npm run test:cms-quality --workspace @qamariya/web` for the model tests. The CMS browser suite also verifies that the quality panel renders all three locale reports.
+
+
+## Editorial triage queue
+
+The local preview builds a cross-document quality queue. Archived records are excluded; all other records with blockers or warnings are ordered by blocker count, warning count, lowest average locale completion, newest update, then stable document ID. The list displays the active interface locale's title, workflow status, blocker/warning counts and average completion. Its action opens the selected record in the local editor. This is a review aid only: it does not change workflow status or authorize publication.

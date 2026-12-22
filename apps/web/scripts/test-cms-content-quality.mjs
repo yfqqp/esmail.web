@@ -12,3 +12,22 @@ test("suggests tags when none are present",()=>{const d=doc();delete d.tags;cons
 test("does not mutate source document or translations",()=>{const d=doc(),before=structuredClone(d);evaluateCmsContentQuality(d);assert.deepEqual(d,before);});
 test("rejects malformed input",()=>assert.throws(()=>evaluateCmsContentQuality(null),/CMS document/));
 test("returns stable independent reports for each locale",()=>{const d=doc();d.translations.ar.title="";d.translations.en.summary="";const r=evaluateCmsContentQuality(d);assert.deepEqual(r.locales.map(x=>x.ready),[false,false,true]);assert.equal(r.blockerCount,2);});
+
+import {buildCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
+test("triage queue prioritizes blockers, excludes archived and then ranks warnings",()=>{
+ const ready=doc();ready.id="ready";ready.status="draft";
+ const seo=doc();seo.id="seo";seo.status="draft";delete seo.translations.en.seoTitle;delete seo.translations.en.seoDescription;
+ const blocked=doc();blocked.id="blocked";blocked.status="review";blocked.translations.ru={title:"",summary:"",body:""};
+ const archived=doc();archived.id="archived";archived.status="archived";archived.translations.ru={title:"",summary:"",body:""};
+ const queue=buildCmsContentQualityQueue([ready,seo,blocked,archived],"en");
+ assert.deepEqual(queue.map(item=>item.documentId),["blocked","seo"]);
+ assert.equal(queue[0].blockerCount,3);assert.equal(queue[1].warningCount,2);
+});
+test("triage queue is locale-aware, immutable and deterministic",()=>{
+ const d=doc();d.id="locale";d.translations.ru.title="Русский заголовок";const before=structuredClone(d);
+ assert.deepEqual(buildCmsContentQualityQueue([d],"ru"),buildCmsContentQualityQueue([d],"ru"));
+ assert.equal(buildCmsContentQualityQueue([d],"ru")[0].title,"Русский заголовок");assert.deepEqual(d,before);
+});
+test("triage queue rejects invalid inputs and locales",()=>{
+ assert.throws(()=>buildCmsContentQualityQueue(null),/array/);assert.throws(()=>buildCmsContentQualityQueue([],"fr"),/locale/);
+});
