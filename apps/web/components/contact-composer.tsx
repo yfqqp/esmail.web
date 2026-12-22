@@ -49,7 +49,7 @@ export default function ContactComposer({ locale }: { locale: "ar" | "en" | "ru"
       "Topic: " + topic,
       "",
       message
-    ].join("\\n");
+    ].join("\n");
     setDraftUrl("mailto:" + recipient + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body));
   }
 
