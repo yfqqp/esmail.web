@@ -142,4 +142,47 @@ export function applyEditorOperation(document, operation, actor) {
   return { ...next, version: document.version + 1, updatedAt: new Date().toISOString(), updatedBy: actor };
 }
 
+
+export function createEditorHistory(document, limit = 50) {
+  const issues = validatePageDocument(document);
+  if (issues.length) throw new TypeError("Cannot create editor history from an invalid page document.");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new RangeError("History limit must be between 1 and 200.");
+  return { past: [], present: clone(document), future: [], limit };
+}
+
+export function commitEditorHistory(history, operation, actor) {
+  if (!history || !history.present) throw new TypeError("A valid editor history is required.");
+  const nextDocument = applyEditorOperation(history.present, operation, actor);
+  return {
+    past: [...history.past, history.present].slice(-history.limit),
+    present: nextDocument,
+    future: [],
+    limit: history.limit
+  };
+}
+
+export function undoEditorHistory(history, actor) {
+  if (!history || !history.present || history.past.length === 0) return history;
+  const previous = history.past[history.past.length - 1];
+  const restored = { ...clone(previous), version: history.present.version + 1, updatedAt: new Date().toISOString(), updatedBy: actor };
+  return {
+    past: history.past.slice(0, -1),
+    present: restored,
+    future: [history.present, ...history.future].slice(0, history.limit),
+    limit: history.limit
+  };
+}
+
+export function redoEditorHistory(history, actor) {
+  if (!history || !history.present || history.future.length === 0) return history;
+  const [next, ...remaining] = history.future;
+  const restored = { ...clone(next), version: history.present.version + 1, updatedAt: new Date().toISOString(), updatedBy: actor };
+  return {
+    past: [...history.past, history.present].slice(-history.limit),
+    present: restored,
+    future: remaining,
+    limit: history.limit
+  };
+}
+
 export const visualEditorConstants = Object.freeze({ NODE_TYPES, BREAKPOINTS, MAX_NODES, MAX_DEPTH });
