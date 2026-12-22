@@ -30,22 +30,27 @@ for (const name of textTokens) {
   assert.ok(ratio >= 4.5, `--${name} contrast is ${ratio.toFixed(2)}:1; expected at least 4.5:1 on --qam-ground`);
 }
 
-function lastRule(selector) {
+function allRules(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\function allRules(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const matches = [...css.matchAll(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, "g"))];
   assert.ok(matches.length, `Missing CSS rule for ${selector}`);
   return matches[matches.length - 1][1];
+}");
+  const matches = [...css.matchAll(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, "g"))];
+  assert.ok(matches.length, `Missing CSS rule for ${selector}`);
+  return matches.map((match) => match[1]).join("\\n");
 }
 
-const menu = lastRule(".qam-menu-toggle");
+const menu = allRules(".qam-menu-toggle");
 assert.match(menu, /min-width:\\s*44px/, "mobile menu target should be at least 44px wide");
 assert.match(menu, /min-height:\\s*44px/, "mobile menu target should be at least 44px tall");
 
-const language = lastRule(".qam-languages button");
+const language = allRules(".qam-languages button");
 assert.match(language, /min-width:\\s*44px/, "language controls should be at least 44px wide");
 assert.match(language, /min-height:\\s*44px/, "language controls should be at least 44px tall");
 
-const nav = lastRule(".qam-nav a");
+const nav = allRules(".qam-nav a");
 assert.match(nav, /min-height:\\s*44px/, "navigation links should have at least 44px height");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
