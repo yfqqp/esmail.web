@@ -1,0 +1,26 @@
+# AI provider control contract
+
+## Provider boundary
+
+The provider registry supports two independent vendors:
+
+- OpenAI: `OPENAI_API_KEY` and `AI_OPENAI_MODEL`
+- Anthropic: `ANTHROPIC_API_KEY` and `AI_ANTHROPIC_MODEL`
+
+Model identifiers are deployment configuration, not hard-coded assumptions about the latest vendor catalogue. Provider endpoints are fixed in the server-side registry; arbitrary endpoint overrides are not accepted.
+
+## Routing
+
+- Primary provider defaults to OpenAI; fallback defaults to Anthropic.
+- Primary and fallback must be different provider IDs, and the registry confirms that they represent different companies.
+- Readiness is false until a provider has both a sufficiently long key and a syntactically valid model identifier.
+- Status output never returns key values, authorization headers, or environment variable values.
+- The routing policy reports readiness only. It does not silently send data to a fallback provider.
+
+## Request contract
+
+The current generation boundary accepts only four tasks: draft content, translate, summarize, and SEO metadata. It validates Arabic, English and Russian output locales, input length and output-token bounds. Unknown fields are rejected to prevent a caller from injecting provider options or system-level overrides.
+
+## Security and phase boundary
+
+This is configuration, validation and routing policy only. It does not make vendor API calls, store provider keys, encrypt keys, create an AI gateway database role, or send CMS content to external vendors. Actual gateway execution, key encryption/rotation, usage metering, consent and audit trails remain Phase 10 work and require server-only credentials and approved data-handling rules. AI management is restricted to owner/admin principals at AAL2 through the shared capability policy.
