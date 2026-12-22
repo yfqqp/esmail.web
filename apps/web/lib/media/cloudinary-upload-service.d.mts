@@ -13,4 +13,4 @@ export class CloudinaryMediaUploadService {
   constructor(dependencies: MediaUploadDependencies);
   authorizeUpload(request: MediaUploadRequest): Promise<import("./cloudinary-upload-signing.mjs").CloudinaryUploadAuthorization>;
 }
-export const cloudinaryMediaUploadPolicy: Readonly<{ maxImageBytes: number; mimeTypes: readonly string[]; resourceType: "image"; folder: string; overwrite: false }>;
+export const cloudinaryMediaUploadPolicy: Readonly<{ maxImageBytes: number; mimeTypes: readonly string[]; resourceType: "image"; folder: string; overwrite: false; requiresCloudinaryPresetLimits: true }>;
