@@ -921,6 +921,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 /* Media queue bulk selection */
 .qam-media-select{display:flex;align-items:center;gap:.45rem;padding:.45rem .7rem;color:var(--qam-muted,#626b78);font-size:.78rem;cursor:pointer}
 .qam-media-select input{width:1rem;height:1rem;accent-color:var(--qam-cobalt,#002d62)}
+.qam-media-select-visible{border:1px solid rgb(0 45 98 / 24%);background:transparent;color:var(--qam-cobalt);padding:.5rem .65rem;font:inherit;font-size:.68rem;cursor:pointer}.qam-media-select-visible:hover{background:rgb(0 45 98 / 6%)}.qam-media-select-visible:focus-visible{outline:2px solid var(--qam-cobalt);outline-offset:3px}
 .qam-media-bulk-remove{min-height:44px;padding:.65rem .9rem;border:1px solid #b00020;border-radius:8px;background:transparent;color:#b00020;font:inherit;font-weight:650;cursor:pointer}
 .qam-media-bulk-remove:focus-visible,.qam-media-select input:focus-visible{outline:3px solid #ffbf00;outline-offset:3px}
 @media(max-width:640px){.qam-media-queue-head{align-items:flex-start;flex-wrap:wrap}.qam-media-bulk-remove{width:100%}}

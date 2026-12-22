@@ -78,6 +78,24 @@ test("media queue enforces the 24-file session limit", async ({ page }) => {
 });
 
 
+test("media queue can select only filtered visible images for bulk removal", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "valid-one.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "valid-two.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "rejected.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }
+  ]);
+  await page.getByLabel("Status").selectOption("valid");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await page.getByRole("button", { name: "Select visible (2)" }).click();
+  await expect(page.getByRole("button", { name: "Remove selected (2)" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove selected (2)" }).click();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(0);
+  await page.getByLabel("Status").selectOption("all");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("rejected.svg");
+});
+
 test("media queue supports accessible multi-selection and bulk removal", async ({ page }) => {
   await page.goto("/en/media-preview");
   await page.locator("#qam-media-files").setInputFiles([
