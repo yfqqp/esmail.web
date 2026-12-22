@@ -32,6 +32,17 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", authenticated = t
       audit.push({ ...event, id: "audit-" + audit.length, occurredAt: new Date().toISOString() });
       return document;
     },
+    async createManyWithAudit(inputs, context, events) {
+      calls.push({ inputs, context, events, operation: "bulk-create" });
+      const created = inputs.map((input) => ({ ...input, version: 1, updatedAt: new Date().toISOString(), updatedBy: context.actorId }));
+      for (let index = 0; index < created.length; index += 1) {
+        const item = created[index];
+        versions.push({ id: "version-" + item.id + "-1", resourceId: item.id, version: 1, snapshot: structuredClone(item), createdAt: item.updatedAt, createdBy: context.actorId });
+        audit.push({ ...events[index], id: "audit-" + audit.length, occurredAt: new Date().toISOString() });
+      }
+      document = created[0] ?? document;
+      return created;
+    },
     async update() { throw new Error("mutations must use updateWithAudit"); },
     async updateWithAudit(id, patch, context, event) {
       calls.push({ id, patch, context, event });
@@ -225,5 +236,43 @@ test("rejects missing historical versions and stale restore requests without wri
   const h = harness();
   await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 99, 3, "req-00000025"), CmsNotFoundError);
   await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 3, 2, "req-00000026"), CmsConflictError);
+  assert.equal(h.calls.length, 0);
+});
+
+test("bulk import validates every record before one atomic repository write and forces drafts", async () => {
+  const h = harness({ existing: null });
+  const source = ["project-one", "project-two"].map((id, index) => ({
+    id, type: "project", slug: "project-" + (index + 1), status: "published",
+    publishedAt: "2026-12-01T10:00:00.000Z", publishedBy: "old-author",
+    translations, tags: ["robotics"]
+  }));
+  const imported = await h.service.importDrafts(source, "req-bulk0001");
+  assert.equal(imported.length, 2);
+  assert.deepEqual(imported.map((item) => item.status), ["draft", "draft"]);
+  assert.deepEqual(imported.map((item) => item.version), [1, 1]);
+  assert.ok(imported.every((item) => item.publishedAt === undefined && item.publishedBy === undefined));
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].operation, "bulk-create");
+  assert.equal(h.calls[0].events.length, 2);
+  assert.ok(h.calls[0].events.every((event) => event.metadata.source === "bulk_import"));
+});
+
+test("bulk import rejects duplicate IDs, duplicate type slugs, invalid records and oversized batches before writes", async () => {
+  const h = harness({ existing: null });
+  const make = (id, slug) => ({ id, type: "project", slug, status: "draft", translations });
+  await assert.rejects(() => h.service.importDrafts([make("same", "one"), make("same", "two")], "req-bulk0002"), CmsRequestError);
+  await assert.rejects(() => h.service.importDrafts([make("one", "same"), make("two", "same")], "req-bulk0003"), CmsRequestError);
+  await assert.rejects(() => h.service.importDrafts([make("valid", "valid"), { id: "bad", type: "wrong", slug: "../bad", translations }], "req-bulk0004"), CmsValidationError);
+  await assert.rejects(() => h.service.importDrafts(Array.from({ length: 51 }, (_, index) => make("id-" + index, "slug-" + index)), "req-bulk0005"), CmsRequestError);
+  await assert.rejects(() => h.service.importDrafts([make("valid", "valid")], "bad"), CmsRequestError);
+  assert.equal(h.calls.length, 0);
+});
+
+test("bulk import requires content write permission and enforces the 2 MB payload cap", async () => {
+  const denied = harness({ roles: ["viewer"], existing: null });
+  await assert.rejects(() => denied.service.importDrafts([{ id: "x" }], "req-bulk0006"), CmsPermissionError);
+  const h = harness({ existing: null });
+  const huge = { id: "huge", type: "article", slug: "huge", status: "draft", translations: { en: { title: "Large", summary: "Large", body: "x".repeat(2_100_000) } } };
+  await assert.rejects(() => h.service.importDrafts([huge], "req-bulk0007"), CmsRequestError);
   assert.equal(h.calls.length, 0);
 });
