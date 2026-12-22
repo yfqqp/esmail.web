@@ -26,3 +26,6 @@ Upload authorization signs the `allowed_formats` restriction (`jpg,jpeg,png,webp
 
 
 The local media preview at `/[locale]/media-preview` shares the same MIME and size policy as the server upload service. It only inspects the selected file's metadata in the browser; it does not transmit file bytes. The upload action remains disabled until production authentication, durable rate limiting, audit persistence and a server route are connected.
+
+
+The signature also binds the required `CLOUDINARY_UPLOAD_PRESET`. Before enabling the production route, configure that preset in Cloudinary to enforce the same 12 MB maximum and allowed image formats on Cloudinary's side. The browser-declared size is only an early usability check and is not a trusted security boundary. The application must verify the resulting asset metadata before attaching it to a CMS document.
