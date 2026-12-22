@@ -15,6 +15,14 @@ export class AiGenerationError extends Error {
   }
 }
 
+export class AiAuditError extends Error {
+  code = "AI_AUDIT_FAILED";
+  constructor() {
+    super("AI usage could not be recorded; generated content was withheld.");
+    this.name = "AiAuditError";
+  }
+}
+
 export class AiRequestError extends Error {
   code = "AI_INVALID_REQUEST";
   constructor(message) {
@@ -119,7 +127,8 @@ export class AiGenerationService {
 
       // Audit persistence is deliberately outside the provider-failure catch:
       // a failed audit must never trigger a second vendor call.
-      await this.audit.record({
+      try {
+        await this.audit.record({
         actorId: principal.id,
         task: request.task,
         locale: request.locale,
@@ -129,6 +138,10 @@ export class AiGenerationService {
         inputCharacters: request.input.length,
         outputCharacters: output.length
       });
+
+      } catch {
+        throw new AiAuditError();
+      }
       return Object.freeze({
         text: output.trim(),
         provider: provider.id,
