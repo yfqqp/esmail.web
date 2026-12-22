@@ -1,9 +1,36 @@
 import type { Metadata } from "next";
+import "./../globals.css";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { siteUrl } from "../../lib/site";
 
 const locales = ["ar", "en", "ru"] as const;
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  applicationName: "QAMARIYA",
+  authors: [{ name: "Esmail Almekhlafi" }],
+  creator: "Esmail Almekhlafi",
+  publisher: "QAMARIYA",
+  icons: {
+    icon: [
+      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon/favicon-32x32.png", sizes: "32x32" }
+    ],
+    apple: "/favicon/apple-touch-icon.png"
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "QAMARIYA — Esmail Almekhlafi",
+    description: "Engineering, robotics, artificial intelligence and creative work.",
+    images: ["/assets/brand/og-image.png"]
+  },
+  robots: {
+    index: process.env.VERCEL_ENV === "production",
+    follow: process.env.VERCEL_ENV === "production",
+    googleBot: { index: process.env.VERCEL_ENV === "production", follow: process.env.VERCEL_ENV === "production", "max-image-preview": "large" }
+  }
+};
 type Locale = (typeof locales)[number];
 
 const localizedMetadata: Record<Locale, { title: string; description: string }> = {
@@ -62,8 +89,8 @@ export default async function LocaleLayout({
   if (!locales.includes(locale as Locale)) notFound();
 
   return (
-    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-locale={locale}>
-      {children}
-    </div>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+      <body>{children}</body>
+    </html>
   );
 }
