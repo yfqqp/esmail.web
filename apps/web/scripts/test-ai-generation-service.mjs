@@ -65,7 +65,6 @@ test("does not return generated text when mandatory audit persistence fails", as
   const h = harness({ auditError: true });
   await assert.rejects(() => h.service.generate(request), AiAuditError);
   assert.equal(h.calls.length, 1);
-  assert.equal(h.calls.length, 1);
 });
 
 test("enforces provider timeouts and reports only provider identifiers", async () => {
