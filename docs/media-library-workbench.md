@@ -64,3 +64,8 @@ When one or more queue items are selected, the workbench exposes batch metadata 
 ## Folder lifecycle
 
 Choose a folder in the folder filter to manage it. Renaming updates every asset assigned to that folder and keeps the view on the renamed folder. Removing a folder is non-destructive: its assets are reassigned to the built-in `Unsorted` folder, never deleted. Both operations are local workspace metadata changes and are included in autosave and portable backups.
+
+
+## Editorial tag lifecycle and scoped filtering
+
+The local media workspace derives a tag index with per-tag asset usage counts and provides a dedicated tag filter alongside folder and policy filters. Selecting a tag exposes lifecycle controls: rename applies the normalized name to every matching asset and collapses duplicate values per asset; removal strips only that tag from all assets. Other folders, tags, image metadata and preview state remain unchanged. The controls are browser-local and their changes participate in autosave and portable backups; they do not rename provider-side Cloudinary metadata.

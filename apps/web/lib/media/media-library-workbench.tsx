@@ -30,7 +30,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها.", folder: "المجلد", tags: "الوسوم", folderFilter: "كل المجلدات", folderHint: "اسم مجلد لتنظيم الوسائط", tagsHint: "افصل الوسوم بفواصل", bulkFolder: "مجلد المحدد", bulkTags: "إضافة وسوم للمحدد", applyBulk: "تطبيق على المحدد", bulkFolderHint: "اسم المجلد الجديد", bulkTagsHint: "وسوم تضاف للصور المحددة", folderRename: "إعادة تسمية المجلد", folderRenameHint: "الاسم الجديد للمجلد", renameFolderAction: "إعادة تسمية", folderMoveToDefault: "حذف المجلد ونقل صوره إلى غير مصنف", folderManager: "إدارة المجلد المحدد", folderRenameError: "اختر مجلداً موجوداً واكتب اسماً جديداً"
+    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها.", folder: "المجلد", tags: "الوسوم", folderFilter: "كل المجلدات", folderHint: "اسم مجلد لتنظيم الوسائط", tagsHint: "افصل الوسوم بفواصل", bulkFolder: "مجلد المحدد", bulkTags: "إضافة وسوم للمحدد", applyBulk: "تطبيق على المحدد", bulkFolderHint: "اسم المجلد الجديد", bulkTagsHint: "وسوم تضاف للصور المحددة", folderRename: "إعادة تسمية المجلد", folderRenameHint: "الاسم الجديد للمجلد", renameFolderAction: "إعادة تسمية", folderMoveToDefault: "حذف المجلد ونقل صوره إلى غير مصنف", folderManager: "إدارة المجلد المحدد", folderRenameError: "اختر مجلداً موجوداً واكتب اسماً جديداً", tagFilter: "كل الوسوم", tagManager: "إدارة الوسم المحدد", tagRenameHint: "اسم الوسم الجديد", renameTag: "إعادة تسمية الوسم", removeTag: "حذف الوسم من كل الصور", tagRenameError: "اكتب اسماً صالحاً للوسم"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -50,7 +50,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated.", folder: "Folder", tags: "Tags", folderFilter: "All folders", folderHint: "A folder name for organizing media", tagsHint: "Separate tags with commas", bulkFolder: "Selected folder", bulkTags: "Add tags to selected", applyBulk: "Apply to selected", bulkFolderHint: "New folder name", bulkTagsHint: "Tags to add to selected images", folderRename: "Rename folder", folderRenameHint: "New folder name", renameFolderAction: "Rename", folderMoveToDefault: "Delete folder and move its images to Unsorted", folderManager: "Manage selected folder", folderRenameError: "Choose an existing folder and enter a new name"
+    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated.", folder: "Folder", tags: "Tags", folderFilter: "All folders", folderHint: "A folder name for organizing media", tagsHint: "Separate tags with commas", bulkFolder: "Selected folder", bulkTags: "Add tags to selected", applyBulk: "Apply to selected", bulkFolderHint: "New folder name", bulkTagsHint: "Tags to add to selected images", folderRename: "Rename folder", folderRenameHint: "New folder name", renameFolderAction: "Rename", folderMoveToDefault: "Delete folder and move its images to Unsorted", folderManager: "Manage selected folder", folderRenameError: "Choose an existing folder and enter a new name", tagFilter: "All tags", tagManager: "Manage selected tag", tagRenameHint: "New tag name", renameTag: "Rename tag", removeTag: "Remove tag from all images", tagRenameError: "Enter a valid tag name"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -70,7 +70,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию.", folder: "Папка", tags: "Теги", folderFilter: "Все папки", folderHint: "Название папки для организации медиа", tagsHint: "Разделяйте теги запятыми", bulkFolder: "Папка выбранных", bulkTags: "Добавить теги выбранным", applyBulk: "Применить к выбранным", bulkFolderHint: "Новое имя папки", bulkTagsHint: "Теги для выбранных изображений", folderRename: "Переименовать папку", folderRenameHint: "Новое имя папки", renameFolderAction: "Переименовать", folderMoveToDefault: "Удалить папку и переместить изображения в Unsorted", folderManager: "Управление выбранной папкой", folderRenameError: "Выберите существующую папку и введите новое имя"
+    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию.", folder: "Папка", tags: "Теги", folderFilter: "Все папки", folderHint: "Название папки для организации медиа", tagsHint: "Разделяйте теги запятыми", bulkFolder: "Папка выбранных", bulkTags: "Добавить теги выбранным", applyBulk: "Применить к выбранным", bulkFolderHint: "Новое имя папки", bulkTagsHint: "Теги для выбранных изображений", folderRename: "Переименовать папку", folderRenameHint: "Новое имя папки", renameFolderAction: "Переименовать", folderMoveToDefault: "Удалить папку и переместить изображения в Unsorted", folderManager: "Управление выбранной папкой", folderRenameError: "Выберите существующую папку и введите новое имя", tagFilter: "Все теги", tagManager: "Управление выбранным тегом", tagRenameHint: "Новое название тега", renameTag: "Переименовать тег", removeTag: "Удалить тег у всех изображений", tagRenameError: "Введите корректное название тега"
   }
 } as const;
 
@@ -103,6 +103,9 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [bulkTags, setBulkTags] = useState("");
   const [folderRename, setFolderRename] = useState("");
   const [folderManagerMessage, setFolderManagerMessage] = useState("");
+  const [tagFilter, setTagFilter] = useState("all");
+  const [tagRename, setTagRename] = useState("");
+  const [tagManagerMessage, setTagManagerMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -148,7 +151,10 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const folderOptions = [...new Set(assets.map((asset) => asset.folder || DEFAULT_MEDIA_FOLDER))].sort((a, b) => a.localeCompare(b));
-  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort }).filter((asset) => folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter);
+  const tagCounts = new Map<string, number>();
+  assets.forEach((asset) => (asset.tags || []).forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)));
+  const tagOptions = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
+  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort }).filter((asset) => (folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter) && (tagFilter === "all" || (asset.tags || []).includes(tagFilter)));
   const summary = getMediaLibrarySummary(assets);
   const totalBytes = summary.totalBytes;
   const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
@@ -301,6 +307,23 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     setFolderManagerMessage("");
   }
 
+  function renameSelectedTag() {
+    const nextName = tagRename.trim().normalize("NFC").slice(0, 32);
+    if (tagFilter === "all" || !tagOptions.includes(tagFilter) || !nextName) { setTagManagerMessage(t.tagRenameError); return; }
+    replaceAssets(assetsRef.current.map((asset) => {
+      if (!(asset.tags || []).includes(tagFilter)) return asset;
+      const tags: string[] = []; const seen = new Set<string>();
+      for (const raw of asset.tags || []) { const value = (raw === tagFilter ? nextName : raw).normalize("NFC").trim(); const key = value.toLocaleLowerCase(); if (value && !seen.has(key) && tags.length < 12) { seen.add(key); tags.push(value); } }
+      return { ...asset, tags };
+    }));
+    setTagFilter(nextName); setTagRename(""); setTagManagerMessage("");
+  }
+  function removeSelectedTag() {
+    if (tagFilter === "all" || !tagOptions.includes(tagFilter)) return;
+    replaceAssets(assetsRef.current.map((asset) => ({ ...asset, tags: (asset.tags || []).filter((tag) => tag !== tagFilter) })));
+    setTagFilter("all"); setTagRename(""); setTagManagerMessage("");
+  }
+
   function applyBulkMetadata() {
     const selected = new Set(selectedIds);
     if (!selected.size) return;
@@ -367,6 +390,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
               <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option><option value="missing-alt">{t.missingAltOnly}</option>
             </select>
             <select aria-label={t.folderFilter} value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="all">{t.folderFilter}</option>{folderOptions.map((folder) => <option key={folder} value={folder}>{folder}</option>)}</select>
+            <select aria-label={t.tagFilter} value={tagFilter} onChange={(event) => { setTagFilter(event.target.value); setTagRename(""); setTagManagerMessage(""); }}><option value="all">{t.tagFilter}</option>{tagOptions.map((tag) => <option key={tag} value={tag}>{tag} ({tagCounts.get(tag)})</option>)}</select>
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
             </select>
@@ -376,6 +400,12 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
             <button type="button" onClick={renameSelectedFolder} disabled={!folderRename.trim()}>{t.renameFolderAction}</button>
             <button type="button" className="is-secondary" onClick={moveSelectedFolderToUnsorted}>{t.folderMoveToDefault}</button>
             {folderManagerMessage && <p role="alert">{folderManagerMessage}</p>}
+          </section>}
+          {tagFilter !== "all" && <section className="qam-media-tag-manager" aria-label={t.tagManager}>
+            <label><span>{t.tagManager} · {tagCounts.get(tagFilter) || 0}</span><input value={tagRename} maxLength={32} onChange={(event) => { setTagRename(event.target.value); setTagManagerMessage(""); }} placeholder={t.tagRenameHint} /></label>
+            <button type="button" onClick={renameSelectedTag} disabled={!tagRename.trim()}>{t.renameTag}</button>
+            <button type="button" className="is-secondary" onClick={removeSelectedTag}>{t.removeTag}</button>
+            {tagManagerMessage && <p role="alert">{tagManagerMessage}</p>}
           </section>}
           {limitMessage && <p className="qam-media-limit-message" role="status">{limitMessage}</p>}
           <div className="qam-media-grid" aria-live="polite">

@@ -218,11 +218,11 @@ test("media library can rename a folder and move its assets back to Unsorted", a
   ]);
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.getByLabel("Folder", { exact: true }).press("Tab");
-  await page.getByRole("button", { name: "other-folder.png: other-folder.png" }).click();
+  await page.locator(".qam-media-tile").filter({ hasText: "other-folder.png" }).locator(".qam-media-tile-select").click();
   await page.getByLabel("Folder", { exact: true }).fill("Editorial");
   await page.getByLabel("Folder", { exact: true }).press("Tab");
   await page.getByLabel("All folders").selectOption("Campaign");
-  await page.getByPlaceholder("New folder name").fill("Launch");
+  await page.locator(".qam-media-folder-manager").getByPlaceholder("New folder name").fill("Launch");
   await page.getByRole("button", { name: "Rename" }).click();
   await expect(page.getByLabel("All folders")).toHaveValue("Launch");
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
@@ -234,4 +234,20 @@ test("media library can rename a folder and move its assets back to Unsorted", a
   await page.reload();
   await expect(page.locator(".qam-media-tile").filter({ hasText: "folder-one.png" })).toContainText("Unsorted");
   await expect(page.locator(".qam-media-tile").filter({ hasText: "other-folder.png" })).toContainText("Editorial");
+});
+
+
+test("media library filters, renames and removes tags across assets without losing other metadata", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([{name:"tag-a.png",mimeType:"image/png",buffer:onePixelPng},{name:"tag-b.png",mimeType:"image/png",buffer:onePixelPng},{name:"tag-c.png",mimeType:"image/png",buffer:onePixelPng}]);
+  const a=page.locator(".qam-media-tile").filter({hasText:"tag-a.png"}), b=page.locator(".qam-media-tile").filter({hasText:"tag-b.png"}), c=page.locator(".qam-media-tile").filter({hasText:"tag-c.png"});
+  await a.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("hero, shared"); await page.getByLabel("Tags",{exact:true}).press("Tab");
+  await b.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("shared, editorial"); await page.getByLabel("Tags",{exact:true}).press("Tab");
+  await c.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("editorial"); await page.getByLabel("Tags",{exact:true}).press("Tab");
+  await page.getByLabel("All tags").selectOption("shared"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await page.locator(".qam-media-tag-manager").getByPlaceholder("New tag name").fill("campaign"); await page.getByRole("button",{name:"Rename tag"}).click();
+  await expect(page.getByLabel("All tags")).toHaveValue("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(a).toContainText("campaign"); await expect(b).toContainText("campaign");
+  await page.getByLabel("All tags").selectOption("editorial"); await page.getByRole("button",{name:"Remove tag from all images"}).click();
+  await expect(page.getByLabel("All tags")).toHaveValue("all"); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await page.reload(); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(c).not.toContainText("editorial");
 });
