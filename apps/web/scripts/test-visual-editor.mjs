@@ -86,3 +86,34 @@ test("rejects backslash-normalized external paths and credential-bearing image U
   }
   assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "unsafe-link", type: "button", props: { href: "/\\evil.example", label: "Open", variant: "primary" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
 });
+
+test("limits remote image sources to canonical HTTPS Cloudinary delivery URLs", () => {
+  const valid = "https://res.cloudinary.com/qamariya/image/upload/f_auto,q_auto,w_640/portfolio/profile.webp";
+  const accepted = applyEditorOperation(page, {
+    type: "add",
+    node: { id: "cloud-image", type: "image", props: { src: valid, alt: "Profile" } }
+  }, "editor-1");
+  assert.equal(accepted.nodes[1].props.src, valid);
+
+  for (const src of [
+    "http://res.cloudinary.com/qamariya/image/upload/v1/profile.webp",
+    "https://res.cloudinary.com.evil.example/qamariya/image/upload/v1/profile.webp",
+    "https://example.com/image.webp",
+    "https://res.cloudinary.com/qamariya/video/upload/v1/profile.webp",
+    "https://res.cloudinary.com/qamariya/image/upload/v1/profile.webp?token=secret"
+  ]) {
+    assert.throws(() => applyEditorOperation(page, {
+      type: "add",
+      node: { id: "remote-image", type: "image", props: { src, alt: "Profile" } }
+    }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  }
+});
+
+test("rejects encoded traversal and encoded path separators in local image paths", () => {
+  for (const src of ["/assets/%2e%2e/private.webp", "/assets%2fprivate.webp", "/assets%5cprivate.webp"]) {
+    assert.throws(() => applyEditorOperation(page, {
+      type: "add",
+      node: { id: "encoded-path", type: "image", props: { src, alt: "Image" } }
+    }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  }
+});
