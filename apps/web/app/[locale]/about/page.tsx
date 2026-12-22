@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import LegalFooterLinks from "../../components/legal-footer-links";
 import { siteUrl } from "../../../lib/site";
 
 const about = {
@@ -113,7 +114,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </div>
         </article>
       </section>
-      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><span>{t.role}</span></footer>
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><span>{t.role}</span></footer>
     </main>
   );
 }
