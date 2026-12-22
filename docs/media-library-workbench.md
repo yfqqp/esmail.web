@@ -16,7 +16,7 @@ Browser MIME/size checks are a usability aid only and are not proof of actual fi
 
 ## Upload authorization boundary
 
-`CloudinaryMediaUploadService` issues direct-to-Cloudinary image upload signatures only after authentication, `media:upload` capability checks, rate limiting, metadata policy validation and a metadata-only audit event. It fixes the upload folder and resource type, disables overwrite and never returns the API secret. A production route must inject real authentication, rate-limit and durable audit adapters; no permissive or in-memory fallback exists.
+`CloudinaryMediaUploadService` issues direct-to-Cloudinary image upload signatures only after authentication, `media:upload` capability checks, rate limiting, metadata policy validation and a metadata-only audit event. It fixes the upload folder and resource type, disables overwrite and never returns the API secret. A production route must inject real authentication, rate-limit and upload-intent repository adapters; no permissive or in-memory fallback exists.
 
 ## Provider response verification
 
@@ -29,7 +29,7 @@ Browser MIME/size checks are a usability aid only and are not proof of actual fi
 - Uses the public ID as an idempotency key. A previously verified intent returns its existing asset without repeating side effects.
 - Does not expose Cloudinary credentials or trust a client-supplied delivery URL.
 
-The repository adapter must implement `completeVerifiedUpload` as one database transaction covering intent state, asset record and the durable final verification audit event. The separate audit adapter records that validation passed; it is not a substitute for the atomic completion record. The upload-intent repository must persist the authorization intent before the upload signature is returned. The provider verifier must validate Cloudinary's signed upload response using the server-side API secret. These adapters and a production HTTP route are not implemented or connected in this branch yet.
+The repository adapter must implement `completeVerifiedUpload` as one database transaction covering intent state, asset record and the durable final verification audit event. The separate audit adapter records that validation passed; it is not a substitute for the atomic completion record. The upload-intent repository must implement `createAuthorizedIntent` as an atomic transaction that persists the authorization intent and its audit event before the upload signature is returned. The same repository must support lookup by public ID and atomic verified completion. The provider verifier must validate Cloudinary's signed upload response using the server-side API secret. These adapters and a production HTTP route are not implemented or connected in this branch yet.
 
 ## Mandatory Cloudinary configuration
 

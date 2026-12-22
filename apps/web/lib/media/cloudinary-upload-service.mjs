@@ -22,14 +22,14 @@ function normalizeUploadRequest(value) {
 }
 
 export class CloudinaryMediaUploadService {
-  constructor({ env = process.env, authorizer, rateLimiter, audit }) {
+  constructor({ env = process.env, authorizer, rateLimiter, uploadIntents }) {
     if (!authorizer || typeof authorizer.resolvePrincipal !== "function") throw new TypeError("An authenticated media authorizer is required.");
     if (!rateLimiter || typeof rateLimiter.consume !== "function") throw new TypeError("A media upload rate limiter is required.");
-    if (!audit || typeof audit.record !== "function") throw new TypeError("A media audit writer is required.");
+    if (!uploadIntents || typeof uploadIntents.createAuthorizedIntent !== "function") throw new TypeError("An atomic upload-intent repository is required.");
     this.env = env;
     this.authorizer = authorizer;
     this.rateLimiter = rateLimiter;
-    this.audit = audit;
+    this.uploadIntents = uploadIntents;
   }
 
   async authorizeUpload(value) {
@@ -49,16 +49,35 @@ export class CloudinaryMediaUploadService {
     } catch {
       throw new MediaUploadRequestError("Cloudinary server credentials are not configured.");
     }
+    const intent = Object.freeze({
+      id: "cloudinary:" + authorization.publicId,
+      publicId: authorization.publicId,
+      actorId: principal.id,
+      status: "authorized",
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      folder: authorization.folder,
+      createdAt: authorization.timestamp,
+      expiresAt: authorization.timestamp + 3600
+    });
+    const auditEvent = Object.freeze({
+      actorId: principal.id,
+      action: "media.upload.authorized",
+      provider: "cloudinary",
+      resourceType: "image",
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      publicId: authorization.publicId
+    });
     try {
-      await this.audit.record({
-        actorId: principal.id,
-        action: "media.upload.authorized",
-        provider: "cloudinary",
-        resourceType: "image",
-        mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes,
-        publicId: authorization.publicId
+      const stored = await this.uploadIntents.createAuthorizedIntent({
+        intent,
+        auditEvent,
+        idempotencyKey: "cloudinary:" + authorization.publicId
       });
+      if (!stored || stored.publicId !== authorization.publicId || stored.status !== "authorized") {
+        throw new Error("Upload intent was not durably created.");
+      }
     } catch {
       throw new MediaUploadAuditError();
     }
