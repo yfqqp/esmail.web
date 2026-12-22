@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import "./../globals.css";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { siteUrl } from "../../lib/site";\nimport { getStructuredData, serializeStructuredData } from "../../lib/structured-data";
+import { siteUrl } from "../../lib/site";
+import { getStructuredData, serializeStructuredData } from "../../lib/structured-data";
 
 const locales = ["ar", "en", "ru"] as const;
 
