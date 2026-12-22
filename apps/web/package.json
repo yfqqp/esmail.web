@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "smoke": "node scripts/smoke-test.mjs",
     "design-check": "node scripts/check-design-tokens.mjs",
+    "test:cms": "node --test scripts/test-cms-domain.mjs",
     "test:e2e": "playwright test --config playwright.config.ts"
   },
   "dependencies": {
