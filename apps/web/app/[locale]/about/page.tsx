@@ -87,7 +87,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   return (
     <main id="main-content" tabIndex={-1} className="qam-page qam-about-page">
-      <SiteHeader locale={locale} nav={[[locale === "ar" ? "الرئيسية" : locale === "ru" ? "Главная" : "Home", `/${locale}`]]} />
+      <SiteHeader locale={locale} nav={[[locale === "ar" ? "الرئيسية" : locale === "ru" ? "Главная" : "Home", "/" + locale], [locale === "ar" ? "المشاريع" : locale === "ru" ? "Проекты" : "Projects", "/" + locale + "/projects"], [locale === "ar" ? "المسار" : locale === "ru" ? "Путь" : "Journey", "/" + locale + "/experience"], [locale === "ar" ? "تواصل" : locale === "ru" ? "Контакты" : "Contact", "/" + locale + "/contact"]]} />
       <section className="qam-about-hero">
         <div className="qam-about-image">
           <div className="qam-about-ring" aria-hidden="true" />
@@ -109,7 +109,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <p>{t.p3}</p>
           <div className="qam-actions">
             <Link className="qam-button qam-button-primary" href={`/${locale}`}>{t.home} ↗</Link>
-            <a className="qam-button qam-button-quiet" href="mailto:esmailll.safwan@gmail.com">{t.contact}</a>
+            <a className="qam-button qam-button-quiet" href={"/" + locale + "/contact"}>{t.contact}</a>
           </div>
         </article>
       </section>
