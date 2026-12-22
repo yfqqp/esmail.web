@@ -8,7 +8,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 export class AiGenerationError extends Error {
   code = "AI_GENERATION_FAILED";
   providers;
-  constructor(providers: string[]) {
+  constructor(providers) {
     super("AI generation could not be completed by the configured provider route.");
     this.name = "AiGenerationError";
     this.providers = Object.freeze([...providers]);
@@ -17,17 +17,17 @@ export class AiGenerationError extends Error {
 
 export class AiRequestError extends Error {
   code = "AI_INVALID_REQUEST";
-  constructor(message: string) {
+  constructor(message) {
     super(message);
     this.name = "AiRequestError";
   }
 }
 
-function normalizeInput(value: unknown) {
+function normalizeInput(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new AiRequestError("A generation request object is required.");
   }
-  const input = value as Record<string, unknown>;
+  const input = value;
   if (Object.keys(input).some((key) => !INPUT_FIELDS.has(key))) {
     throw new AiRequestError("The generation request contains unsupported fields.");
   }
@@ -100,6 +100,7 @@ export class AiGenerationService {
         failures.push(provider.id);
         continue;
       }
+      let output;
       try {
         const response = await withTimeout(adapter, {
           model: provider.model,
@@ -107,29 +108,33 @@ export class AiGenerationService {
           user: messages.user,
           maxOutputTokens: request.maxOutputTokens
         }, this.timeoutMs);
-        const output = typeof response === "string" ? response : response?.text;
+        output = typeof response === "string" ? response : response?.text;
         if (typeof output !== "string" || !output.trim() || output.length > 100_000) {
           throw new Error("invalid_provider_response");
         }
-        await this.audit.record({
-          actorId: principal.id,
-          task: request.task,
-          locale: request.locale,
-          provider: provider.id,
-          model: provider.model,
-          usedFallback: index > 0,
-          inputCharacters: request.input.length,
-          outputCharacters: output.length
-        });
-        return Object.freeze({
-          text: output.trim(),
-          provider: provider.id,
-          model: provider.model,
-          usedFallback: index > 0
-        });
       } catch {
         failures.push(provider.id);
+        continue;
       }
+
+      // Audit persistence is deliberately outside the provider-failure catch:
+      // a failed audit must never trigger a second vendor call.
+      await this.audit.record({
+        actorId: principal.id,
+        task: request.task,
+        locale: request.locale,
+        provider: provider.id,
+        model: provider.model,
+        usedFallback: index > 0,
+        inputCharacters: request.input.length,
+        outputCharacters: output.length
+      });
+      return Object.freeze({
+        text: output.trim(),
+        provider: provider.id,
+        model: provider.model,
+        usedFallback: index > 0
+      });
     }
     throw new AiGenerationError(failures);
   }
