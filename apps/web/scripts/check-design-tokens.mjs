@@ -53,5 +53,7 @@ const cmsPagination = allRules(".qam-cms .qam-cms-pagination button");
 assert.match(cmsPagination, /min-height:\s*44px/, "CMS pagination controls should meet the 44px touch target");
 const editorActions = allRules(".qam-editor .qam-editor-toolbar button");
 assert.match(editorActions, /min-height:\s*44px/, "visual editor toolbar controls should meet the 44px touch target");
+const cmsHistoryActions = allRules(".qam-cms-history li button");
+assert.match(cmsHistoryActions, /min-height:\s*44px/, "CMS history restore actions should meet the 44px touch target");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
