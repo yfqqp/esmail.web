@@ -107,8 +107,14 @@ export class AiGenerationService {
     }
     if (!taskPolicy.enabled) throw new AiTaskDisabledError();
 
-    const route = resolveAiRoutingPolicy(this.env);
-    const registry = getAiProviderRegistry(this.env);
+    let route;
+    let registry;
+    try {
+      route = resolveAiRoutingPolicy(this.env);
+      registry = getAiProviderRegistry(this.env);
+    } catch {
+      throw new AiRequestError("The server-side AI provider routing configuration is invalid.");
+    }
     const primary = registry.find((provider) => provider.id === route.primary);
     if (!primary || !primary.configured) throw new AiRequestError("The primary AI provider is not configured.");
     const requestedOutputLimit = input.maxOutputTokens ?? taskPolicy.maxOutputTokens;
