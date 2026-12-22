@@ -1,6 +1,7 @@
 import { validateContentDocument, validatePublishTransition } from "./content-schema.mjs";
 import type { CmsContentDocument } from "./content-schema";
-import { CmsConflictError, CmsPermissionError, type CmsAuditDraft, type CmsRepository, type CmsWriteContext } from "./repository";
+import { CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
+import type { CmsAuditDraft, CmsRepository, CmsWriteContext } from "./repository";
 import { hasCmsCapability, type CmsCapability, type CmsPrincipal } from "./permissions.mjs";
 
 export interface CmsAuthorizer {
@@ -9,8 +10,10 @@ export interface CmsAuthorizer {
 
 export class CmsValidationError extends Error {
   readonly code = "CMS_VALIDATION_FAILED";
-  constructor(readonly issues: ReturnType<typeof validateContentDocument>) {
+  readonly issues: ReturnType<typeof validateContentDocument>;
+  constructor(issues: ReturnType<typeof validateContentDocument>) {
     super("The content does not satisfy CMS validation rules.");
+    this.issues = issues;
     this.name = "CmsValidationError";
   }
 }
