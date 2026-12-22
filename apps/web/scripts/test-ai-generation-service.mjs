@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AiGenerationError, AiGenerationService, AiRequestError } from "../lib/ai/generation-service.mjs";
+import { AiAuditError, AiGenerationError, AiGenerationService, AiRequestError } from "../lib/ai/generation-service.mjs";
 
 const env = {
   OPENAI_API_KEY: "sk-" + "x".repeat(40),
