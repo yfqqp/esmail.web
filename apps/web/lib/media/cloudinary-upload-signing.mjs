@@ -49,6 +49,7 @@ export function createCloudinaryUploadAuthorization({
     folder: safeFolder(folder),
     overwrite: "false",
     public_id: publicId,
+    allowed_formats: "jpg,jpeg,png,webp,avif",
     timestamp: String(timestamp)
   });
 
@@ -58,6 +59,7 @@ export function createCloudinaryUploadAuthorization({
     timestamp,
     folder: parameters.folder,
     publicId,
+    allowedFormats: parameters.allowed_formats,
     overwrite: false,
     signature: signUploadParameters(parameters, apiSecret),
     uploadUrl: "https://api.cloudinary.com/v1_1/" + cloudName + "/image/upload"
