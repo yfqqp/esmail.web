@@ -81,6 +81,30 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       </div>
       <p className="qam-certificate-disclaimer">{locale === "ar" ? "تُعرض الوثائق كما هي دون إعادة صياغة محتواها أو إضافة تفاصيل غير ظاهرة فيها. اضغط على أي وثيقة لفتحها بحجمها الكامل." : locale === "ru" ? "Документы показаны без изменения содержания и без добавления неподтверждённых сведений. Нажмите на документ, чтобы открыть его в полном размере." : "Documents are shown without rewriting their contents or adding unverified details. Select any item to open it at full size."}</p>
     </section>
+    <section className="qam-achievements-section qam-courses-section" aria-labelledby="qam-courses-title">
+      <div className="qam-section-heading">
+        <span>Q / CONTINUOUS LEARNING</span>
+        <h2 id="qam-courses-title">{locale === "ar" ? "الدورات والتعلّم المستمر" : locale === "ru" ? "Курсы и непрерывное обучение" : "Courses & continuous learning"}</h2>
+        <p>{locale === "ar" ? "وثائق الدورات التي توثّق مسار التعلّم وتطوير المهارات." : locale === "ru" ? "Документы о курсах, отражающие обучение и развитие навыков." : "Course documents that record learning and ongoing skill development."}</p>
+      </div>
+      <div className="qam-certificate-grid qam-course-grid">
+        {Array.from({ length: 7 }, (_, index) => {
+          const number = String(index + 1).padStart(2, "0");
+          const label = locale === "ar" ? "شهادة دورة" : locale === "ru" ? "Сертификат курса" : "Course certificate";
+          const src = "/assets/courses/course" + (index + 1) + ".webp";
+          return (
+            <a className="qam-certificate-card" href={src} target="_blank" rel="noreferrer" key={number} aria-label={label + " " + number}>
+              <div className="qam-certificate-image">
+                <img src={src} alt={label + " " + number} loading="lazy" decoding="async" />
+                <span aria-hidden="true">↗</span>
+              </div>
+              <div className="qam-certificate-caption"><span>{number}</span><strong>{label}</strong></div>
+            </a>
+          );
+        })}
+      </div>
+      <p className="qam-certificate-disclaimer">{locale === "ar" ? "تُعرض الشهادات الأصلية دون إضافة أسماء دورات أو جهات غير موثّقة. اضغط على أي شهادة لفتحها كاملة." : locale === "ru" ? "Оригиналы сертификатов показаны без добавления неподтверждённых названий курсов или организаций. Нажмите, чтобы открыть документ полностью." : "Original certificates are shown without adding unverified course or provider names. Select a certificate to open it in full."}</p>
+    </section>
     <div className="qam-experience-actions">
       <Link className="qam-button qam-button-primary" href={"/" + locale + "/projects"}>{locale === "ar" ? "استكشف المشاريع" : locale === "ru" ? "Смотреть проекты" : "Explore projects"} ↗</Link>
       <Link className="qam-button qam-button-quiet" href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link>
