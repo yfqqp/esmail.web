@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validateContentDocument, validatePublishTransition } from "../lib/cms/content-schema.mjs";
+import { hasCmsCapability } from "../lib/cms/permissions.ts";
 
 const validDraft = {
   id: "project-smart-tank",
@@ -23,7 +24,7 @@ test("accepts a complete localized draft", () => {
   assert.deepEqual(validateContentDocument(validDraft), []);
 });
 
-test("rejects unsafe slugs and missing image alternative text", () => {
+test("rejects unsafe slugs and unsafe or inaccessible images", () => {
   const candidate = { ...validDraft, slug: "../admin", coverImage: { url: "javascript:alert(1)", alt: "" } };
   const issues = validateContentDocument(candidate);
   assert.ok(issues.some((issue) => issue.code === "invalid_slug"));
@@ -34,16 +35,25 @@ test("drafts may omit translations but published content may not", () => {
   const partial = { ...validDraft, translations: { en: validDraft.translations.en } };
   assert.deepEqual(validateContentDocument(partial), []);
   const published = { ...partial, status: "published", publishedAt: "2026-12-22T10:00:00.000Z", publishedBy: "editor-1" };
-  assert.ok(validateContentDocument(published).some((issue) => issue.code === "missing_translation"));
+  const issues = validateContentDocument(published);
+  assert.equal(issues.filter((issue) => issue.code === "missing_translation").length, 2);
 });
 
-test("publishing requires a verified actor and complete locale content", () => {
-  const issues = validatePublishTransition(validDraft, "");
-  assert.ok(issues.some((issue) => issue.code === "actor_required"));
-  assert.ok(issues.some((issue) => issue.code === "publish_date_required") === false);
+test("publishing requires a verified actor and accepts a complete record", () => {
+  assert.ok(validatePublishTransition(validDraft, "").some((issue) => issue.code === "actor_required"));
+  assert.deepEqual(validatePublishTransition(validDraft, "owner-1"), []);
 });
 
-test("rejects non-HTTP remote assets and protocol-relative URLs", () => {
+test("rejects protocol-relative asset URLs", () => {
   const candidate = { ...validDraft, coverImage: { url: "//untrusted.example/image.png", alt: "Image" } };
   assert.ok(validateContentDocument(candidate).some((issue) => issue.code === "invalid_asset_url"));
+});
+
+test("publishing and audit capabilities require AAL2", () => {
+  const ownerAal1 = { id: "owner-1", roles: ["owner"], authenticated: true, assuranceLevel: "aal1" };
+  const ownerAal2 = { ...ownerAal1, assuranceLevel: "aal2" };
+  assert.equal(hasCmsCapability(ownerAal1, "content:write"), true);
+  assert.equal(hasCmsCapability(ownerAal1, "content:publish"), false);
+  assert.equal(hasCmsCapability(ownerAal2, "content:publish"), true);
+  assert.equal(hasCmsCapability({ ...ownerAal2, authenticated: false }, "content:read"), false);
 });
