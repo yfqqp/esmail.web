@@ -85,7 +85,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const t = about[locale];
 
   return (
-    <main id="main-content" className="qam-page qam-about-page">
+    <main id="main-content" tabIndex={-1} className="qam-page qam-about-page">
       <SiteHeader locale={locale} nav={[[locale === "ar" ? "الرئيسية" : locale === "ru" ? "Главная" : "Home", `/${locale}`]]} />
       <section className="qam-about-hero">
         <div className="qam-about-image">
