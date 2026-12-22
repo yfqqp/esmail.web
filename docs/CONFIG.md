@@ -28,6 +28,9 @@ Inventory only. Never commit credential values. Use separate development and pro
 | `CRON_SECRET` | Optional convenience cron only | 5 / 5.5 | Server only; not a resilience dependency |
 | `AI_KEY_ENCRYPTION_KEY` | AES-256-GCM master key for AI provider keys | 10 | Server only; password manager only; never in DB, Git or backups |
 | `AI_GATEWAY_DB_URL` | Restricted `ai_gateway` database role | 10 | Server only; no content or personal-data grants |
+| `OPENAI_API_KEY`, `AI_OPENAI_MODEL` | OpenAI provider configuration | 10 | Server only; model ID is non-secret, API key is secret |
+| `ANTHROPIC_API_KEY`, `AI_ANTHROPIC_MODEL` | Anthropic provider configuration | 10 | Server only; model ID is non-secret, API key is secret |
+| `AI_PRIMARY_PROVIDER`, `AI_FALLBACK_PROVIDER` | Cross-vendor routing policy | 10 | Server only; IDs only, no automatic fallback execution |
 
 ## GitHub Actions secrets (backup workflows)
 
