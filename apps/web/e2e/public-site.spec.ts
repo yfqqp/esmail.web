@@ -216,3 +216,25 @@ test("privacy and terms pages are complete and localized", async ({ page }) => {
     }
   }
 });
+
+
+test("about page presents a complete localized founder profile", async ({ page }) => {
+  const cases = [
+    { locale: "ar", method: "كيف أتعامل مع الفكرة", focus: "مجالات أواصل استكشافها", contact: "أحياناً يبدأ العمل الجيد بمحادثة." },
+    { locale: "en", method: "How I approach a problem", focus: "Areas I keep exploring", contact: "Good work often starts with a conversation." },
+    { locale: "ru", method: "Как я подхожу к задачам", focus: "Области постоянного интереса", contact: "Хорошая работа часто начинается с разговора." }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/about");
+    await expect(page.locator(".qam-about-hero")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: item.method })).toBeVisible();
+    await expect(page.locator(".qam-about-method-card")).toHaveCount(3);
+    await expect(page.getByRole("heading", { name: item.focus })).toBeVisible();
+    await expect(page.locator(".qam-about-focus-card")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: item.contact })).toBeVisible();
+    await expect(page.locator(".qam-about-work-links a")).toHaveCount(2);
+    await expect(page.getByRole("link", { name: /contact|تواصل معي|Связаться/ }).last()).toHaveAttribute("href", "/" + item.locale + "/contact");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + item.locale + "/about$"));
+  }
+});

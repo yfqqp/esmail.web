@@ -619,3 +619,49 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-footer-legal a:hover{color:var(--qam-ruby)}
 .qam-footer-legal a:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
 @media(max-width:620px){.qam-footer-legal{width:100%;justify-content:flex-start}}
+
+
+/* Complete multilingual founder profile */
+.qam-about-page { overflow: clip; }
+.qam-about-hero { min-height: auto; padding-bottom: clamp(4rem, 8vw, 7rem); }
+.qam-about-copy .qam-about-lead { color: var(--qam-ink); font: 500 clamp(1.05rem, 1.55vw, 1.25rem)/1.85 var(--font-display); }
+.qam-about-section { max-width: 1440px; margin: 0 auto; padding: clamp(3.5rem, 7vw, 6rem) clamp(1.25rem, 6vw, 6rem); }
+.qam-about-section-heading { max-width: 760px; margin-bottom: 2.5rem; }
+.qam-about-section-heading h2, .qam-about-work h2, .qam-about-cta h2 { margin: 0; color: var(--qam-ink); font: 600 clamp(2rem, 4vw, 3.8rem)/1.2 var(--font-display); }
+.qam-about-section-heading > p:last-child, .qam-about-work > div > p:last-child, .qam-about-cta > div > p:last-child { max-width: 680px; color: rgb(14 17 23 / 68%); font-size: .92rem; line-height: 1.9; }
+.qam-about-approach { border-top: 1px solid rgb(14 17 23 / 13%); }
+.qam-about-approach-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
+.qam-about-method-card { min-height: 230px; padding: 1.6rem; border: 1px solid rgb(0 45 98 / 18%); background: rgb(255 255 255 / 28%); }
+.qam-about-method-card > span, .qam-about-focus-card > span { color: var(--qam-ruby); font-size: .72rem; font-weight: 600; letter-spacing: .12em; }
+.qam-about-method-card h3, .qam-about-focus-card h3 { margin: 2.5rem 0 .65rem; color: var(--qam-cobalt); font: 600 1.4rem/1.3 var(--font-display); }
+.qam-about-method-card p, .qam-about-focus-card p { margin: 0; color: rgb(14 17 23 / 70%); font-size: .84rem; line-height: 1.85; }
+.qam-about-focus { display: grid; grid-template-columns: minmax(220px,.8fr) minmax(0,1.2fr); gap: clamp(2rem,6vw,6rem); background: rgb(0 45 98 / 3%); }
+.qam-about-focus .qam-about-section-heading { margin: 0; }
+.qam-about-focus-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 1.5rem; }
+.qam-about-focus-card { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: .8rem; padding: 1.35rem 0; border-bottom: 1px solid rgb(14 17 23 / 14%); }
+.qam-about-focus-card h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.qam-about-work { max-width: 1440px; margin: 0 auto; padding: clamp(3.5rem,7vw,6rem) clamp(1.25rem,6vw,6rem); display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,.7fr); gap: 3rem; align-items: end; }
+.qam-about-work-links { display: grid; border-top: 1px solid rgb(14 17 23 / 18%); }
+.qam-about-work-links a { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(14 17 23 / 18%); color: var(--qam-cobalt); font-weight: 500; font-size: .88rem; }
+.qam-about-work-links a span { color: var(--qam-ruby); font-size: 1.2rem; }
+.qam-about-cta { max-width: 1320px; margin: 0 auto 2rem; padding: clamp(2rem,5vw,4rem); display: flex; align-items: center; justify-content: space-between; gap: 2rem; background: var(--qam-cobalt); color: white; }
+.qam-about-cta h2 { max-width: 18ch; color: white; }
+.qam-about-cta > div > p:last-child { color: rgb(255 255 255 / 78%); }
+.qam-about-cta .qam-eyebrow { color: var(--qam-amber); }
+.qam-about-cta .qam-eyebrow span { background: var(--qam-amber); }
+.qam-about-cta .qam-button-primary { flex: 0 0 auto; color: var(--qam-ink); background: var(--qam-amber); }
+.qam-about-note { max-width: 1320px; margin: 0 auto 3rem; padding: 0 clamp(1.25rem,4vw,3rem); color: rgb(14 17 23 / 55%); font-size: .72rem; line-height: 1.8; }
+[dir="rtl"] .qam-about-method-card h3 { letter-spacing: 0; }
+@media (max-width: 900px) {
+  .qam-about-focus { grid-template-columns: 1fr; gap: 2rem; }
+  .qam-about-work { grid-template-columns: 1fr; gap: 1.5rem; }
+  .qam-about-cta { margin-inline: 1.25rem; }
+}
+@media (max-width: 640px) {
+  .qam-about-approach-grid { grid-template-columns: 1fr; }
+  .qam-about-method-card { min-height: auto; }
+  .qam-about-method-card h3 { margin-top: 1.2rem; }
+  .qam-about-focus-grid { grid-template-columns: 1fr; }
+  .qam-about-cta { align-items: flex-start; flex-direction: column; padding: 2rem 1.35rem; }
+  .qam-about-cta .qam-button { width: 100%; }
+}

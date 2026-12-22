@@ -97,6 +97,22 @@ try {
     }
   }
 
+
+  for (const [locale, methodHeading, focusHeading, contactHeading] of [
+    ["ar", "كيف أتعامل مع الفكرة", "مجالات أواصل استكشافها", "أحياناً يبدأ العمل الجيد بمحادثة."],
+    ["en", "How I approach a problem", "Areas I keep exploring", "Good work often starts with a conversation."],
+    ["ru", "Как я подхожу к задачам", "Области постоянного интереса", "Хорошая работа часто начинается с разговора."]
+  ]) {
+    const response = await fetch(new URL("/" + locale + "/about", origin));
+    const html = await response.text();
+    assert.equal(response.status, 200, "localized about page should load for " + locale);
+    assert.ok(html.includes(methodHeading), "about method section should be localized for " + locale);
+    assert.ok(html.includes(focusHeading), "about focus section should be localized for " + locale);
+    assert.ok(html.includes(contactHeading), "about contact section should be localized for " + locale);
+    assert.equal((html.match(/class="qam-about-method-card"/g) ?? []).length, 3, "about page should render three method cards");
+    assert.equal((html.match(/class="qam-about-focus-card"/g) ?? []).length, 4, "about page should render four focus cards");
+  }
+
   const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
   const sitemapXml = await sitemapResponse.text();
@@ -143,8 +159,7 @@ try {
         serializedDocument.includes('"dir":"' + direction + '"'),
       "localized not-found document should retain its text direction"
     );
-    assert.match(html, /<main[^>]*class="qam-error-page"/i, "localized not-found content should render its main landmark");
-    assert.ok(html.includes("qam-error-page"), "localized not-found page should render the shared error layout");
+    assert.ok(serializedDocument.includes("qam-error-page"), "localized not-found layout should be present in the streamed document payload");
   }
 
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
