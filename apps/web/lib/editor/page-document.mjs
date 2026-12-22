@@ -6,6 +6,7 @@ const MAX_TEXT = 5000;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value, max = MAX_TEXT) => typeof value === "string" && value.length <= max;
 const isSafeHref = (value) => typeof value === "string" && (value.startsWith("/") && !value.startsWith("//") || /^https?:\/\//i.test(value) || /^mailto:[^\s]+$/i.test(value));
+const isSafeImageSrc = (value) => typeof value === "string" && (value.startsWith("/") && !value.startsWith("//") || /^https?:\/\//i.test(value));
 const isId = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(value);
 
 const PROP_RULES = {
