@@ -88,3 +88,10 @@ Same-origin asset paths reject protocol-relative paths, encoded forward/back sla
 ## CMS content quality analysis
 
 The editorial preview includes a deterministic, read-only quality report for Arabic, English and Russian content. Required title, summary and body omissions are blockers; missing dedicated SEO metadata and tags are recommendations; short copy and long titles are flagged as editorial warnings. Cover images require descriptive alternative text. Scores are heuristic indicators, not a publication authorization: the production publish transition must still use the server-side validation, authenticated actor and AAL2 policy. The report runs locally against the current workspace and does not transmit content.
+
+
+## Idempotent write contract
+
+Repository implementations must scope idempotency records to the operation, authenticated actor and request ID. A request ID is bound to a deterministic fingerprint of the complete mutation payload (including the audit draft and expected version). Replaying the same actor/request/payload returns the original committed result without creating another version or audit event. Reusing the request ID with a different payload returns `CMS_IDEMPOTENCY_CONFLICT` and must not mutate content, versions or audit history. The same request ID from another actor is a separate key and must never replay another actor's result.
+
+The in-memory reference repository implements this contract for create, bulk create and update operations. Production adapters must enforce the same behavior transactionally using a unique idempotency key and payload fingerprint; process-local maps are not a production substitute.

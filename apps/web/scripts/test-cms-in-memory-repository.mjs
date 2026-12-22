@@ -37,3 +37,50 @@ test("failed bulk transaction leaves every document, version and audit event unt
  assert.equal((await r.getAuditTrail("project-one")).length,0);
  assert.equal((await r.listVersions("project-two")).length,0);
 });
+
+
+test("idempotency keys are scoped to actor and reject payload changes",async()=>{
+ const r=make();
+ const first=await r.createWithAudit(draft("project-one","one"),ctx("request-shared1"),event("project-one","request-shared1"));
+ assert.deepEqual(await r.createWithAudit(draft("project-one","one"),ctx("request-shared1"),event("project-one","request-shared1")),first);
+ await assert.rejects(
+  ()=>r.createWithAudit(draft("project-one","changed"),ctx("request-shared1"),event("project-one","request-shared1")),
+  error=>error.code==="CMS_IDEMPOTENCY_CONFLICT"
+ );
+ const otherActor={actorId:"editor-2",requestId:"request-shared1",expectedVersion:null};
+ await assert.rejects(
+  ()=>r.createWithAudit(draft("project-one","one"),otherActor,{...event("project-one","request-shared1"),actorId:"editor-2"}),
+  /ID already exists/
+ );
+ assert.equal((await r.getAuditTrail("project-one")).length,1);
+});
+
+test("update idempotency is scoped and binds the full mutation payload",async()=>{
+ const r=make();
+ await r.createWithAudit(draft(),ctx("request-create1"),event("project-one","request-create1"));
+ const updateContext=ctx("request-update1",1);
+ const updateAudit=event("project-one","request-update1",1,2);
+ const first=await r.updateWithAudit("project-one",{slug:"renamed"},updateContext,updateAudit);
+ assert.deepEqual(await r.updateWithAudit("project-one",{slug:"renamed"},updateContext,updateAudit),first);
+ await assert.rejects(
+  ()=>r.updateWithAudit("project-one",{slug:"different"},updateContext,updateAudit),
+  error=>error.code==="CMS_IDEMPOTENCY_CONFLICT"
+ );
+ assert.equal((await r.getById("project-one")).slug,"renamed");
+ assert.equal((await r.getAuditTrail("project-one")).length,2);
+});
+
+test("bulk idempotency rejects a changed batch without partially writing it",async()=>{
+ const r=make();
+ const items=[draft("project-one","one"),draft("project-two","two")];
+ const audits=items.map(x=>event(x.id,"request-bulk01"));
+ await r.createManyWithAudit(items,ctx("request-bulk01"),audits);
+ const changed=[draft("project-one","one"),draft("project-three","three")];
+ const changedAudits=changed.map(x=>event(x.id,"request-bulk01"));
+ await assert.rejects(
+  ()=>r.createManyWithAudit(changed,ctx("request-bulk01"),changedAudits),
+  error=>error.code==="CMS_IDEMPOTENCY_CONFLICT"
+ );
+ assert.equal((await r.list({limit:10})).total,2);
+ assert.equal((await r.getAuditTrail("project-one")).length,1);
+});

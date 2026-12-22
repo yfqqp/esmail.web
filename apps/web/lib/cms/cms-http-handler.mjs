@@ -25,7 +25,7 @@ function errorResponse(error, requestId) {
   if (code === "CMS_VALIDATION_FAILED") return json({ error: { code, message: error.message, issues: error.issues } }, 422, requestId);
   if (code === "CMS_INVALID_REQUEST") return json({ error: { code, message: error.message } }, 400, requestId);
   if (code === "CMS_NOT_FOUND") return json({ error: { code, message: error.message } }, 404, requestId);
-  if (code === "CMS_VERSION_CONFLICT") return json({ error: { code, message: error.message, expectedVersion: error.expectedVersion, actualVersion: error.actualVersion } }, 409, requestId);
+  if (code === "CMS_VERSION_CONFLICT" || code === "CMS_IDEMPOTENCY_CONFLICT") return json({ error: { code, message: error.message, ...(code === "CMS_VERSION_CONFLICT" ? { expectedVersion: error.expectedVersion, actualVersion: error.actualVersion } : {}) } }, 409, requestId);
   if (code === "CMS_PERMISSION_DENIED") return json({ error: { code, message: error.message } }, 403, requestId);
   return json({ error: { code: "CMS_INTERNAL_ERROR", message: "The CMS request could not be completed." } }, 500, requestId);
 }

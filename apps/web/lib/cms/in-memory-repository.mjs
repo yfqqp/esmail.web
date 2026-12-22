@@ -3,6 +3,28 @@
  * NOT a production persistence adapter: state is process-local and lost on restart.
  */
 function copy(value) { return value === undefined ? undefined : structuredClone(value); }
+function stableValue(value) {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableValue(value[key])]));
+  }
+  return value;
+}
+function fingerprint(value) { return JSON.stringify(stableValue(value)); }
+function idempotencyKey(operation, context) {
+  return JSON.stringify([operation, context.actorId, context.requestId]);
+}
+function replayOrThrow(store, key, payloadFingerprint) {
+  const prior = store.get(key);
+  if (!prior) return null;
+  if (prior.fingerprint !== payloadFingerprint) {
+    throw Object.assign(new Error("This request ID was already used with a different payload."), { code: "CMS_IDEMPOTENCY_CONFLICT" });
+  }
+  return copy(prior.result);
+}
+function rememberIdempotency(store, key, payloadFingerprint, result) {
+  store.set(key, { fingerprint: payloadFingerprint, result: copy(result) });
+}
 function slugKey(document) { return document.type + ":" + document.slug.normalize("NFC").toLocaleLowerCase(); }
 function assertAudit(context, audit, resourceId, previousVersion, nextVersion) {
   if (!context || typeof context.actorId !== "string" || !context.actorId.trim() || typeof context.requestId !== "string" || !context.requestId.trim()) throw new TypeError("A valid CMS write context is required.");
@@ -56,9 +78,11 @@ export class InMemoryCmsRepository {
     return copy(saved);
   }
   async createWithAudit(document, context, audit) {
-    const key = "create:" + context.requestId;
-    if (this.#idempotency.has(key)) return copy(this.#idempotency.get(key));
     assertAudit(context,audit,document.id,0,1);
+    const key = idempotencyKey("create", context);
+    const payloadFingerprint = fingerprint({ document, audit });
+    const replay = replayOrThrow(this.#idempotency, key, payloadFingerprint);
+    if (replay !== null) return replay;
     const now=this.#now();
     if (this.#documents.has(document.id)) throw new Error("CMS content ID already exists.");
     if ([...this.#documents.values()].some(item=>slugKey(item)===slugKey(document))) throw new Error("CMS content slug already exists.");
@@ -66,13 +90,15 @@ export class InMemoryCmsRepository {
     const saved={...copy(document),version:1,updatedAt:now,updatedBy:context.actorId};
     const version={id:this.#id(),resourceId:saved.id,version:1,snapshot:copy(saved),createdAt:now,createdBy:context.actorId};
     const event={...copy(audit),id:this.#id(),occurredAt:now};
-    this.#documents.set(saved.id,saved); this.#versions.set(saved.id,[version]); this.#audit.push(event); this.#idempotency.set(key,saved);
+    this.#documents.set(saved.id,saved); this.#versions.set(saved.id,[version]); this.#audit.push(event); rememberIdempotency(this.#idempotency,key,payloadFingerprint,saved);
     return copy(saved);
   }
   async createManyWithAudit(documents,context,audits) {
-    const key="bulk-create:"+context.requestId;
-    if(this.#idempotency.has(key)) return copy(this.#idempotency.get(key));
     if(!Array.isArray(documents)||!documents.length||documents.length!==audits.length) throw new TypeError("Bulk content and audit arrays must be non-empty and aligned.");
+    const key=idempotencyKey("bulk-create",context);
+    const payloadFingerprint=fingerprint({documents,audits});
+    const replay=replayOrThrow(this.#idempotency,key,payloadFingerprint);
+    if(replay!==null) return replay;
     const ids=new Set(), slugs=new Set();
     documents.forEach((doc,index)=>{
       assertAudit(context,audits[index],doc.id,0,1);
@@ -86,7 +112,7 @@ export class InMemoryCmsRepository {
     const versions=saved.map(doc=>({id:this.#id(),resourceId:doc.id,version:1,snapshot:copy(doc),createdAt:now,createdBy:context.actorId}));
     const events=audits.map(event=>({...copy(event),id:this.#id(),occurredAt:now}));
     saved.forEach((doc,index)=>{this.#documents.set(doc.id,doc);this.#versions.set(doc.id,[versions[index]]);});
-    this.#audit.push(...events);this.#idempotency.set(key,saved);return copy(saved);
+    this.#audit.push(...events);rememberIdempotency(this.#idempotency,key,payloadFingerprint,saved);return copy(saved);
   }
   async update(id,patch,context) {
     const current=this.#documents.get(id); if(!current) throw new Error("CMS content not found.");
@@ -98,7 +124,10 @@ export class InMemoryCmsRepository {
     return copy(candidate);
   }
   async updateWithAudit(id,patch,context,audit) {
-    const key="update:"+context.requestId+":"+id; if(this.#idempotency.has(key)) return copy(this.#idempotency.get(key));
+    const key=idempotencyKey("update",context);
+    const payloadFingerprint=fingerprint({id,patch,audit,expectedVersion:context.expectedVersion});
+    const replay=replayOrThrow(this.#idempotency,key,payloadFingerprint);
+    if(replay!==null) return replay;
     const current=this.#documents.get(id); if(!current) throw new Error("CMS content not found.");
     if(context.expectedVersion!==current.version) throw new Error("CMS content version conflict.");
     assertAudit(context,audit,id,current.version,current.version+1);
@@ -107,7 +136,7 @@ export class InMemoryCmsRepository {
     this.#beforeCommit({operation:"updateWithAudit",current:copy(current),candidate:copy(candidate),audit:copy(audit)});
     const version={id:this.#id(),resourceId:id,version:candidate.version,snapshot:copy(candidate),createdAt:candidate.updatedAt,createdBy:context.actorId};
     const event={...copy(audit),id:this.#id(),occurredAt:candidate.updatedAt};
-    this.#documents.set(id,candidate);this.#versions.set(id,[...(this.#versions.get(id)??[]),version]);this.#audit.push(event);this.#idempotency.set(key,candidate);
+    this.#documents.set(id,candidate);this.#versions.set(id,[...(this.#versions.get(id)??[]),version]);this.#audit.push(event);rememberIdempotency(this.#idempotency,key,payloadFingerprint,candidate);
     return copy(candidate);
   }
   async getAuditTrail(resourceId,limit=50) {
