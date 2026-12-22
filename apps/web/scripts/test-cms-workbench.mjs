@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
   isTranslationComplete, submitCmsPreviewForReview, summarizeCmsDocuments,
-  updateCmsPreviewTranslation, restoreCmsPreviewArchived
+  updateCmsPreviewTranslation, restoreCmsPreviewArchived, rejectCmsPreviewReview, archiveCmsPreviewDocument
 } from "../lib/cms/cms-workbench-model.mjs";
 
 const translation = (title) => ({ title, summary: "A useful summary", body: "A sufficiently detailed body." });
@@ -86,4 +86,28 @@ test("prevents direct edits to archived content until it is restored", () => {
   const archived = { ...docs[0], status: "archived" };
   assert.throws(() => updateCmsPreviewTranslation(archived, "en", { title: "No" }, "editor-1"), /restored before editing/);
   assert.throws(() => restoreCmsPreviewArchived(docs[0], "editor-1"), /Only archived/);
+});
+
+test("returns review content to draft without publishing and increments the version", () => {
+  const next = rejectCmsPreviewReview(docs[1], "reviewer-1", "2026-12-22T13:00:00Z");
+  assert.equal(next.status, "draft");
+  assert.equal(next.version, docs[1].version + 1);
+  assert.equal(next.updatedBy, "reviewer-1");
+  assert.equal(docs[1].status, "review");
+});
+test("rejects review rejection for non-review content and missing reviewer", () => {
+  assert.throws(() => rejectCmsPreviewReview(docs[0], "reviewer-1"), /Only content in review/);
+  assert.throws(() => rejectCmsPreviewReview(docs[1], ""), /editor identity/);
+});
+test("archives content as a new version and clears publication metadata", () => {
+  const next = archiveCmsPreviewDocument(docs[0], "owner-1", "2026-12-22T13:00:00Z");
+  assert.equal(next.status, "archived");
+  assert.equal(next.version, docs[0].version + 1);
+  assert.equal(next.publishedAt, undefined);
+  assert.equal(next.publishedBy, undefined);
+  assert.equal(docs[0].status, "published");
+});
+test("rejects archiving an archived record and missing actor", () => {
+  assert.throws(() => archiveCmsPreviewDocument(docs[0], ""), /editor identity/);
+  assert.throws(() => archiveCmsPreviewDocument({ ...docs[0], status: "archived" }, "owner-1"), /already archived/);
 });
