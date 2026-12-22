@@ -30,16 +30,16 @@ function allRules(selector) {
   const escaped = selector.replaceAll(".", "\\.");
   const matches = [...css.matchAll(new RegExp("(?:^|\\n)" + escaped + "\\s*\\{([^}]*)\\}", "g"))];
   assert.ok(matches.length, "Missing CSS rule for " + selector);
-  return matches.map((match) => match[1]).join("\\n");
+  return matches.map((match) => match[1]).join("\n");
 }
 
 const menu = allRules(".qam-menu-toggle");
-assert.match(menu, /min-width:\\s*44px/, "mobile menu target should be at least 44px wide");
-assert.match(menu, /min-height:\\s*44px/, "mobile menu target should be at least 44px tall");
+assert.match(menu, /min-width:\s*44px/, "mobile menu target should be at least 44px wide");
+assert.match(menu, /min-height:\s*44px/, "mobile menu target should be at least 44px tall");
 const language = allRules(".qam-languages button");
-assert.match(language, /min-width:\\s*44px/, "language controls should be at least 44px wide");
-assert.match(language, /min-height:\\s*44px/, "language controls should be at least 44px tall");
+assert.match(language, /min-width:\s*44px/, "language controls should be at least 44px wide");
+assert.match(language, /min-height:\s*44px/, "language controls should be at least 44px tall");
 const nav = allRules(".qam-nav a");
-assert.match(nav, /min-height:\\s*44px/, "navigation links should have at least 44px height");
+assert.match(nav, /min-height:\s*44px/, "navigation links should have at least 44px height");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
