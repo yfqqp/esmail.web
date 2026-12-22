@@ -77,12 +77,15 @@ export function resolveAiRoutingPolicy(env = {}) {
   });
 }
 
-export function validateAiGenerationRequest(input) {
+export function validateAiGenerationRequest(input, env = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("A generation request object is required.");
   const allowed = new Set(["provider", "model", "locale", "task", "input", "maxOutputTokens"]);
   for (const key of Object.keys(input)) if (!allowed.has(key)) throw new TypeError("Unsupported AI request field: " + key);
   if (!PROVIDER_IDS.includes(input.provider)) throw new TypeError("Unsupported AI provider.");
-  if (!safeModel(input.model)) throw new TypeError("A valid configured model identifier is required.");
+  const provider = describeProvider(input.provider, env);
+  if (!provider.configured || !safeModel(input.model) || input.model !== provider.model) {
+    throw new TypeError("The requested model must exactly match a configured provider with a valid server-side key.");
+  }
   if (!["ar", "en", "ru"].includes(input.locale)) throw new TypeError("AI output locale must be ar, en or ru.");
   if (!["draft-content", "translate", "summarize", "seo-metadata"].includes(input.task)) throw new TypeError("Unsupported AI task.");
   if (typeof input.input !== "string" || input.input.trim().length === 0 || input.input.length > 30000) throw new TypeError("AI input must contain between 1 and 30,000 characters.");
