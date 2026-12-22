@@ -5,8 +5,23 @@ const MAX_DEPTH = 12;
 const MAX_TEXT = 5000;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value, max = MAX_TEXT) => typeof value === "string" && value.length <= max;
-const isSafeHref = (value) => typeof value === "string" && (value.startsWith("/") && !value.startsWith("//") || /^https?:\/\//i.test(value) || /^mailto:[^\s]+$/i.test(value));
-const isSafeImageSrc = (value) => typeof value === "string" && (value.startsWith("/") && !value.startsWith("//") || /^https?:\/\//i.test(value));
+const hasUnsafeUrlCharacters = (value) => /[\\\u0000-\u0020\u007f]/.test(value) || value.trim() !== value;
+const isSafeLocalPath = (value) => value.startsWith("/") && !value.startsWith("//") && !hasUnsafeUrlCharacters(value);
+const isSafeWebUrl = (value) => {
+  if (hasUnsafeUrlCharacters(value)) return false;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:") && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+};
+const isSafeHref = (value) => typeof value === "string" && (
+  isSafeLocalPath(value) ||
+  isSafeWebUrl(value) ||
+  (!hasUnsafeUrlCharacters(value) && /^mailto:[^\s]+$/i.test(value))
+);
+const isSafeImageSrc = (value) => typeof value === "string" && (isSafeLocalPath(value) || isSafeWebUrl(value));
 const isId = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(value);
 
 const PROP_RULES = {
