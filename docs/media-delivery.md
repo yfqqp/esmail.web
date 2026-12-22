@@ -15,3 +15,8 @@ The public media URL builder lives in `apps/web/lib/media/cloudinary.mjs`.
 The signing helper creates an authorization payload only; it does not perform an upload or make Cloudinary network requests. It must remain server-only and must be called only after an authenticated media endpoint enforces the user's upload permission, rate limits, file-size/type checks and audit logging. The browser may receive the short-lived signature and API key, but never the API secret. Delete, rename and asset-management operations remain outside this phase. No Cloudinary account settings or existing assets are changed by this code.
 
 Set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` to the public cloud identifier when wiring the media adapter. Never place `CLOUDINARY_API_SECRET` in a browser bundle.
+
+
+## Authorized upload service
+
+`CloudinaryMediaUploadService` is the server-side application boundary for issuing direct-to-Cloudinary image upload signatures. It requires an authenticated owner, admin or editor with `media:upload`, consumes a rate-limit allowance, accepts only JPEG/PNG/WebP/AVIF up to 12 MB, fixes the upload folder and resource type, disables overwrite, and writes a metadata-only audit event before releasing the signature. It never returns the API secret. A production route must inject the real authentication, rate-limit and durable audit adapters; the service deliberately has no in-memory or permissive fallback. No upload is executed by the GitHub test suite.
