@@ -6,7 +6,7 @@ Inventory only. Never commit credential values. Use separate development and pro
 
 | Variable | Consumer | Phase | Handling |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URLs, sitemap and Open Graph | 1 | Public origin |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URLs, sitemap and Open Graph | 1 | Public HTTPS origin; set explicitly in Vercel for production, including the final custom domain. The legacy GitHub Pages subpath is only a local/CI fallback. |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Fixed-width media URL builder | 4 | Public Cloudinary identifier |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Captcha widget | 3 / 9 | Public site key |
 
