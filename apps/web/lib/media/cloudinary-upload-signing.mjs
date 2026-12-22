@@ -1,0 +1,73 @@
+import { createHash, randomUUID } from "node:crypto";
+
+const DEFAULT_FOLDER = "qamariya/media";
+const MAX_SECRET_LENGTH = 512;
+
+function requiredString(value, label, min = 1, max = 256) {
+  if (typeof value !== "string" || value.length < min || value.length > max || value.trim() !== value) {
+    throw new TypeError(label + " is invalid.");
+  }
+  return value;
+}
+
+function safeFolder(value) {
+  requiredString(value, "Cloudinary folder", 1, 120);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_/-]*$/.test(value) || value.includes("//") || value.split("/").some((part) => part === "." || part === "..")) {
+    throw new TypeError("Cloudinary folder contains an unsafe path.");
+  }
+  return value.replace(/^\/+|\/+$/g, "");
+}
+
+function signUploadParameters(parameters, apiSecret) {
+  const serialized = Object.keys(parameters)
+    .sort()
+    .map((key) => key + "=" + parameters[key])
+    .join("&");
+  return createHash("sha1").update(serialized + apiSecret, "utf8").digest("hex");
+}
+
+/**
+ * Create a short-lived, upload-only authorization payload.
+ * This module must only be imported by server-side code.
+ */
+export function createCloudinaryUploadAuthorization({
+  cloudName,
+  apiKey,
+  apiSecret,
+  folder = DEFAULT_FOLDER,
+  nowSeconds = Math.floor(Date.now() / 1000)
+}) {
+  requiredString(cloudName, "Cloudinary cloud name", 2, 64);
+  if (!/^[a-z0-9][a-z0-9_-]+$/i.test(cloudName)) throw new TypeError("Cloudinary cloud name is invalid.");
+  requiredString(apiKey, "Cloudinary API key", 4, 128);
+  requiredString(apiSecret, "Cloudinary API secret", 20, MAX_SECRET_LENGTH);
+  if (!Number.isSafeInteger(nowSeconds) || nowSeconds <= 0) throw new TypeError("A valid server timestamp is required.");
+
+  const timestamp = nowSeconds;
+  const publicId = "asset-" + randomUUID();
+  const parameters = Object.freeze({
+    folder: safeFolder(folder),
+    overwrite: "false",
+    public_id: publicId,
+    timestamp: String(timestamp)
+  });
+
+  return Object.freeze({
+    cloudName,
+    apiKey,
+    timestamp,
+    folder: parameters.folder,
+    publicId,
+    overwrite: false,
+    signature: signUploadParameters(parameters, apiSecret),
+    uploadUrl: "https://api.cloudinary.com/v1_1/" + cloudName + "/image/upload"
+  });
+}
+
+export const cloudinaryUploadPolicy = Object.freeze({
+  folder: DEFAULT_FOLDER,
+  resourceType: "image",
+  overwrite: false,
+  signatureAlgorithm: "sha1",
+  signatureTtlSeconds: 3600
+});
