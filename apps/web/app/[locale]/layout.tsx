@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { siteUrl } from "../../lib/site";
 
 const locales = ["ar", "en", "ru"] as const;
 type Locale = (typeof locales)[number];
@@ -33,7 +34,6 @@ export async function generateMetadata({
   if (!locales.includes(raw as Locale)) return {};
   const locale = raw as Locale;
   const content = localizedMetadata[locale];
-  const siteUrl = "https://yfqqp.github.io/esmail.web";
 
   return {
     title: content.title,
