@@ -39,7 +39,7 @@ function validateGenerationInput(input) {
   if (typeof model !== "string" || !/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw new TypeError("A valid provider model is required.");
   if (typeof system !== "string" || system.length < 1 || system.length > 30_000) throw new TypeError("Provider system instructions are outside the allowed size.");
   if (typeof user !== "string" || user.length < 1 || user.length > 60_000) throw new TypeError("Provider input is outside the allowed size.");
-  if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 8192) throw new RangeError("Provider output token limit must be between 64 and 8192.");
+  if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 8192) throw new TypeError("Provider output token limit must be between 64 and 8192.");
   if (signal !== undefined && (typeof signal !== "object" || typeof signal.aborted !== "boolean")) throw new TypeError("Provider abort signal is invalid.");
   return { model, system, user, maxOutputTokens, signal };
 }
