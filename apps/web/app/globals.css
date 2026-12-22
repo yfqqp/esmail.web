@@ -232,3 +232,9 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media (max-width: 520px) {
   .qam-menu-toggle { width: 38px; height: 38px; }
 }
+
+.qam-error-page { min-height: 100svh; padding: clamp(2rem, 8vw, 8rem); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: var(--qam-ground); color: var(--qam-ink); }
+.qam-error-page h1 { max-width: 13ch; margin: .5rem 0 1rem; font: 600 clamp(3rem, 8vw, 6.5rem)/1.08 var(--font-display); }
+.qam-error-page > p:not(.qam-eyebrow) { max-width: 42rem; color: rgb(14 17 23 / 68%); line-height: 1.8; }
+.qam-error-mark { margin-bottom: 1rem; color: var(--qam-ruby); font: 700 clamp(3rem, 9vw, 7rem)/1 var(--font-body); letter-spacing: -.08em; }
+.qam-error-page .qam-actions { margin-top: 1.5rem; }
