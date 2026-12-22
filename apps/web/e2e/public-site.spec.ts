@@ -265,6 +265,25 @@ test("all five project case studies are available in Arabic, English and Russian
     await page.goto("/" + locale + "/projects");
     await expect(page.locator(".qam-project-card")).toHaveCount(5);
 
+
+
+    for (const project of projects) {
+      const link = page.locator('.qam-project-card a[href="/' + locale + '/projects/' + project.slug + '"]').first();
+      await expect(link).toBeVisible();
+      await link.click();
+      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects/" + project.slug + "$"));
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.getByRole("heading", { level: 1, name: project.names[localeIndex] })).toBeVisible();
+      await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
+      await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale + "/projects/" + project.slug + "$"));
+      await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects", exact: true }).last().click();
+      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
+    }
+  }
+});
+
+
 test("project explorer searches, filters, clears and localizes results", async ({ page }) => {
   const cases = [
     { locale: "ar", search: "ابحث في المشاريع", all: "كل المجالات", reset: "مسح البحث والفلاتر", term: "Arduino", result: "الخزان الذكي", empty: "ما لقينا مشاريع تطابق بحثك" },
@@ -295,24 +314,6 @@ test("project explorer searches, filters, clears and localizes results", async (
     await expect(page.locator(".qam-project-card").first()).toContainText(categoryName ?? "");
   }
 });
-
-
-    for (const project of projects) {
-      const link = page.locator('.qam-project-card a[href="/' + locale + '/projects/' + project.slug + '"]').first();
-      await expect(link).toBeVisible();
-      await link.click();
-      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects/" + project.slug + "$"));
-      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
-      await expect(page.getByRole("heading", { level: 1, name: project.names[localeIndex] })).toBeVisible();
-      await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
-      await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale + "/projects/" + project.slug + "$"));
-      await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects", exact: true }).last().click();
-      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
-    }
-  }
-});
-
 
 test("homepage presents the complete localized portfolio and clear next steps", async ({ page }) => {
   const cases = [
