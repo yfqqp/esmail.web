@@ -18,9 +18,15 @@ Supported locales are Arabic (`ar`), English (`en`), and Russian (`ru`). Each tr
 - Updates carry an expected version. A persistence adapter must reject stale writes rather than silently overwrite another editor's changes.
 - Every write must be attributable to an authenticated actor and request ID; audit events record the action and version transition.
 
+## Authorization and service boundary
+
+The application service resolves an authenticated principal for every operation. Roles are capability-based: owner/admin can manage and publish; editors can write and submit for review; translators can update localized content; viewers are read-only. Publishing, archiving, and audit-log access require AAL2 assurance. The role policy is a domain guard, not a replacement for server-side identity verification, database RLS, or least-privilege service credentials.
+
+All content writes pass through `CmsContentService`. It validates content before mutation, supplies actor/request/version context to the repository, and appends an audit event after successful persistence. The repository adapter must enforce expected-version concurrency atomically.
+
 ## Persistence adapter boundary
 
-`CmsRepository` is the only persistence port exposed to application services. A future Supabase adapter must implement the port with server-side authorization and database constraints. Client-side checks are usability validation only; they never replace server authorization, RLS, or database constraints.
+`CmsRepository` is the only persistence port exposed to application services. A future Supabase adapter must implement the port with server-side authorization and database constraints.
 
 ## Explicitly not enabled yet
 
