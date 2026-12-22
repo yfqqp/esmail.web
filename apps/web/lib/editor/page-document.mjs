@@ -37,7 +37,7 @@ function validateNode(node, path, errors, ids, depth) {
   else {
     for (const key of Object.keys(node.props)) if (!allowed.includes(key)) issue(errors, path + ".props." + key, "unknown_prop", "This property is not supported for the component.");
     if (node.type === "heading" && ![1,2,3,4].includes(node.props.level)) issue(errors, path + ".props.level", "invalid_heading_level", "Heading level must be between 1 and 4.");
-    if (node.type === "image" && (!isSafeHref(node.props.src) || !isText(node.props.alt, 240) || !node.props.alt.trim())) issue(errors, path + ".props", "invalid_image", "Images need a safe source and meaningful alternative text.");
+    if (node.type === "image" && (!isSafeImageSrc(node.props.src) || !isText(node.props.alt, 240) || !node.props.alt.trim())) issue(errors, path + ".props", "invalid_image", "Images need a safe source and meaningful alternative text.");
     if (node.type === "button" && (!isSafeHref(node.props.href) || !isText(node.props.label, 120) || !node.props.label.trim())) issue(errors, path + ".props", "invalid_button", "Buttons need a safe destination and accessible label.");
     if (node.type === "paragraph" && node.props.text !== undefined) issue(errors, path + ".props.text", "use_content", "Paragraph copy belongs in localized content, not component props.");
   }
