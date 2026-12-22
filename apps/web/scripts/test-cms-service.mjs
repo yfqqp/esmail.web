@@ -17,7 +17,7 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", authenticated = t
   let document = existing;
   const audit = [];
   const calls = [];
-  const versions = existing ? [structuredClone(existing)] : [];
+  const versions = existing ? [{ id: "version-" + existing.version, resourceId: existing.id, version: existing.version, snapshot: structuredClone(existing), createdAt: existing.updatedAt, createdBy: existing.updatedBy }] : [];
   const repository = {
     async list() { return { items: [], nextCursor: null, total: 0 }; },
     async getById() { return document; },
