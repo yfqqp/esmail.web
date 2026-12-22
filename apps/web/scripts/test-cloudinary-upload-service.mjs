@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CloudinaryMediaUploadService, MediaUploadAuditError, MediaUploadDeniedError, MediaUploadRequestError } from "../lib/media/cloudinary-upload-service.mjs";
 
-const env = { CLOUDINARY_CLOUD_NAME: "qamariya", CLOUDINARY_API_KEY: "1234567890", CLOUDINARY_API_SECRET: "secret-" + "x".repeat(40) };
+const env = { CLOUDINARY_CLOUD_NAME: "qamariya", CLOUDINARY_API_KEY: "1234567890", CLOUDINARY_API_SECRET: "secret-" + "x".repeat(40), CLOUDINARY_UPLOAD_PRESET: "qamariya_images" };
 function harness({ roles = ["editor"], authenticated = true, auditError = false, envOverride = {} } = {}) {
   const events = [];
   const service = new CloudinaryMediaUploadService({
@@ -52,6 +52,6 @@ test("fails closed when audit storage is unavailable", async () => {
 });
 
 test("does not issue upload signatures without server-side Cloudinary credentials", async () => {
-  const h = harness({ envOverride: { CLOUDINARY_API_SECRET: "" } });
+  const h = harness({ envOverride: { CLOUDINARY_UPLOAD_PRESET: "" } });
   await assert.rejects(() => h.service.authorizeUpload({ mimeType: "image/jpeg", sizeBytes: 1024 }), MediaUploadRequestError);
 });
