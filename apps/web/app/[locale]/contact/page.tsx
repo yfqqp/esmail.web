@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import LegalFooterLinks from "../../components/legal-footer-links";
 import ContactComposer from "../../components/contact-composer";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 
@@ -46,6 +47,6 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
     </section>
     <ContactComposer locale={locale} />
     <aside className="qam-contact-note"><span>✳</span><p>{t.contact.response}</p></aside>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
   </main>;
 }
