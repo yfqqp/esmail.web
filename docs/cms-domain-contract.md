@@ -38,3 +38,13 @@ All content writes pass through `CmsContentService`. It validates content before
 ## Verification
 
 Run `npm run test:cms --workspace @qamariya/web` for content-schema and role-policy tests, and `npm run test:cms-service --workspace @qamariya/web` for service-level authorization, optimistic concurrency, publication/archive transitions, audit coupling, and request validation. The repository adapter is not implemented yet; atomicity is a required adapter contract, not a claim about a live database.
+
+
+## Draft creation and mutation boundaries
+
+- New content enters through `CmsContentService.createDraft`. The service forces draft status, version 1, and server-derived editor metadata; callers cannot choose publisher metadata.
+- The repository adapter must implement `createWithAudit` as one database transaction, just like `updateWithAudit`. Content creation and its `created` audit event must commit or roll back together.
+- The adapter must enforce unique content IDs and unique slugs within the applicable content type/locale scope. It must also enforce request-ID idempotency so a retried mutation cannot create duplicate content or duplicate audit records.
+- Draft updates accept only `slug`, `translations`, `coverImage` and `tags`. IDs, type, status, version, timestamps, actor and publication metadata are server-owned and rejected if supplied.
+- The service performs early optimistic-version checks; the future database adapter must still perform compare-and-swap on `expectedVersion` inside the same transaction that writes content and audit.
+- This remains an application/domain contract. There is no database adapter, authenticated admin API, or live persistence in this phase.
