@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SiteHeader from "../../../components/site-header";
+import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
+
+const slugs = ["smart-tank","smart-farm","doctor-assistant-robot"] as const;
+type ProjectSlug = (typeof slugs)[number];
+
+const copy = {
+  ar: {
+    back: "جميع المشاريع", overview: "نظرة عامة", challenge: "التحدي", approach: "كيف بُنيت الفكرة", outcome: "ما الذي توضحه التجربة",
+    process: "منهج العمل", processBody: "بدأ العمل بتحديد المهمة الأساسية، ثم تقسيمها إلى مدخلات وقرارات واستجابة يمكن اختبارها. هذا الوصف يشرح النموذج التعليمي كما هو، ولا يفترض وجود مواصفات أو نتائج لم يتم توثيقها.",
+    scope: "نطاق المشروع", scopeBody: "هذا العمل نموذج أولي أو تصور تعليمي، وليس منتجاً تجارياً جاهزاً. التفاصيل المعروضة تقتصر على الفكرة والمكونات والنهج المعروف.",
+    next: "الخطوة التالية", nextBody: "الخطوة المنطقية التالية هي توثيق نسخة البناء الفعلية بالصور والمخططات ونتائج الاختبار، ثم مقارنة الأداء بالهدف الأصلي قبل إضافة مزايا جديدة.",
+    status: "نموذج أولي / تجربة تعليمية", contact: "ناقش مشروعاً مشابهاً"
+  },
+  en: {
+    back: "All projects", overview: "Overview", challenge: "The challenge", approach: "How the concept works", outcome: "What the experiment demonstrates",
+    process: "Working approach", processBody: "The work starts by defining the core task, then separating it into inputs, decisions and a response that can be tested. This describes the educational concept without claiming undocumented specifications or results.",
+    scope: "Project scope", scopeBody: "This is a prototype or learning concept, not a production-ready commercial product. The page is intentionally limited to the known idea, components and approach.",
+    next: "Next iteration", nextBody: "The next useful step is to document the actual build with photographs, diagrams and test results, then compare observed performance with the original goal before expanding the feature set.",
+    status: "Prototype / learning project", contact: "Discuss a similar project"
+  },
+  ru: {
+    back: "Все проекты", overview: "Обзор", challenge: "Задача", approach: "Принцип работы", outcome: "Результат эксперимента",
+    process: "Подход к работе", processBody: "Сначала определяется основная задача, затем она разделяется на входные данные, решения и проверяемую реакцию. Описание отражает учебную концепцию и не заявляет неподтверждённые характеристики или результаты.",
+    scope: "Границы проекта", scopeBody: "Это прототип или учебная концепция, а не готовый коммерческий продукт. Страница содержит только известную идею, компоненты и подход.",
+    next: "Следующая итерация", nextBody: "Следующий полезный шаг — задокументировать реальную сборку фотографиями, схемами и результатами испытаний, а затем сравнить их с исходной целью.",
+    status: "Прототип / учебный проект", contact: "Обсудить похожий проект"
+  }
+} as const;
+
+export function generateStaticParams() {
+  return slugs.map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale, slug } = await params;
+  if (!Object.hasOwn(portfolio, locale) || !slugs.includes(slug as ProjectSlug)) return {};
+  const language = locale as PortfolioLocale;
+  const index = slugs.indexOf(slug as ProjectSlug);
+  const project = portfolio[language].projects.items[index];
+  const canonical = `/${locale}/projects/${slug}`;
+  return {
+    title: project.name,
+    description: project.summary,
+    alternates: {
+      canonical,
+      languages: Object.fromEntries((["ar", "en", "ru"] as const).map((code) => [code, `/${code}/projects/${slug}`]))
+    },
+    openGraph: { type: "article", title: project.name, description: project.summary, url: canonical }
+  };
+}
+
+export default async function ProjectDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale: rawLocale, slug } = await params;
+  if (!Object.hasOwn(portfolio, rawLocale) || !slugs.includes(slug as ProjectSlug)) notFound();
+  const locale = rawLocale as PortfolioLocale;
+  const index = slugs.indexOf(slug as ProjectSlug);
+  const project = portfolio[locale].projects.items[index];
+  const t = copy[locale];
+  const nav = [[portfolio[locale].nav.home, "/" + locale], [portfolio[locale].nav.about, "/" + locale + "/about"], [portfolio[locale].nav.projects, "/" + locale + "/projects"], [portfolio[locale].nav.contact, "/" + locale + "/contact"]] as const;
+
+  return (
+    <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-project-detail-page">
+      <SiteHeader locale={locale} nav={nav} />
+      <section className="qam-project-detail-hero">
+        <Link className="qam-project-back" href={"/" + locale + "/projects"}>← {t.back}</Link>
+        <p className="qam-eyebrow"><span />{project.category}</p>
+        <div className="qam-project-detail-heading">
+          <span className="qam-project-detail-number">Q / {project.number}</span>
+          <h1>{project.name}</h1>
+          <p>{project.summary}</p>
+          <span className="qam-project-detail-status">{t.status}</span>
+        </div>
+      </section>
+      <section className="qam-project-detail-body">
+        <div className="qam-project-detail-overview">
+          <p className="qam-project-detail-label">{t.overview}</p>
+          <h2>{project.name}</h2>
+          <p>{project.summary}</p>
+          <ul className="qam-tags">{project.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
+        </div>
+        <div className="qam-project-detail-facts">
+          <article><span>01</span><h2>{t.challenge}</h2><p>{project.challenge}</p></article>
+          <article><span>02</span><h2>{t.approach}</h2><p>{project.approach}</p></article>
+          <article><span>03</span><h2>{t.outcome}</h2><p>{project.outcome}</p></article>
+        </div>
+        <div className="qam-project-detail-notes">
+          <article><span>Q / PROCESS</span><h2>{t.process}</h2><p>{t.processBody}</p></article>
+          <article><span>Q / SCOPE</span><h2>{t.scope}</h2><p>{t.scopeBody}</p></article>
+          <article><span>Q / NEXT</span><h2>{t.next}</h2><p>{t.nextBody}</p></article>
+        </div>
+      </section>
+      <section className="qam-project-detail-cta">
+        <p>{locale === "ar" ? "هل لديك فكرة تقنية مشابهة؟" : locale === "ru" ? "Есть похожая техническая идея?" : "Working on a related technical idea?"}</p>
+        <Link className="qam-button qam-button-primary" href={"/" + locale + "/contact"}>{t.contact} ↗</Link>
+        <Link className="qam-button qam-button-quiet" href={"/" + locale + "/projects"}>{t.back}</Link>
+      </section>
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><span>{project.name}</span></footer>
+    </main>
+  );
+}
