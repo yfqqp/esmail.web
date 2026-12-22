@@ -24,7 +24,7 @@ test("triage queue prioritizes blockers, excludes archived and then ranks warnin
  assert.equal(queue[0].blockerCount,3);assert.equal(queue[1].warningCount,2);
 });
 test("triage queue is locale-aware, immutable and deterministic",()=>{
- const d=doc();d.id="locale";d.translations.ru.title="Русский заголовок";const before=structuredClone(d);
+ const d=doc();d.id="locale";d.translations.ru.title="Русский заголовок";delete d.translations.ru.seoTitle;const before=structuredClone(d);
  assert.deepEqual(buildCmsContentQualityQueue([d],"ru"),buildCmsContentQualityQueue([d],"ru"));
  assert.equal(buildCmsContentQualityQueue([d],"ru")[0].title,"Русский заголовок");assert.deepEqual(d,before);
 });
