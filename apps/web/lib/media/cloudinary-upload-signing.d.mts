@@ -2,6 +2,7 @@ export interface CloudinaryUploadAuthorizationOptions {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
+  uploadPreset: string;
   folder?: string;
   nowSeconds?: number;
 }
@@ -11,6 +12,7 @@ export interface CloudinaryUploadAuthorization {
   timestamp: number;
   folder: string;
   publicId: string;
+  uploadPreset: string;
   allowedFormats: "jpg,jpeg,png,webp,avif";
   overwrite: false;
   signature: string;
