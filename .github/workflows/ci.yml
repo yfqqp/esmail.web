@@ -67,6 +67,8 @@ jobs:
         run: npm run test:cms-workbench --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
+      - name: Test recoverable local editor drafts
+        run: npm run test:editor-drafts --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
       - name: Install Chromium for browser tests

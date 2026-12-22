@@ -1006,3 +1006,13 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media(max-width:720px){.qam-case-study-index{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-case-study-index li:last-child:nth-child(odd){grid-column:1/-1}.qam-case-study-pager{gap:.4rem}.qam-case-study-pager a{padding:.45rem}.qam-project-section-nav{position:static}}
 @media(max-width:420px){.qam-case-study-navigation-heading{align-items:flex-start;flex-direction:column}.qam-case-study-index{grid-template-columns:1fr 1fr}.qam-case-study-index a,.qam-case-study-index li>span{min-height:72px}}
 @media(prefers-reduced-motion:reduce){.qam-project-progress span{transition:none}}
+
+
+/* Recoverable browser-local visual editor drafts */
+.qam-editor-save{min-height:40px;padding:.55rem .85rem;border:1px solid var(--qam-cobalt);background:var(--qam-cobalt);color:#fff;font:600 .72rem var(--font-body);cursor:pointer}
+.qam-editor-save:hover{background:#06417e}
+.qam-editor-save:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-editor-save-status{align-self:center;min-width:5rem;color:var(--qam-muted,#626b78);font-size:.65rem}
+.qam-editor-save-status.is-saved{color:var(--qam-emerald)}
+.qam-editor-save-status.is-error{color:var(--qam-ruby)}
+@media(max-width:720px){.qam-editor-save-status{flex-basis:100%}.qam-editor-save{min-height:44px}}

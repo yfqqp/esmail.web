@@ -31,7 +31,8 @@
     "test:media-library": "node --test scripts/test-media-library-model.mjs",
     "test:media-e2e": "playwright test --config playwright.media.config.ts",
     "test:media-verification": "node --test scripts/test-media-upload-verification.mjs",
-    "test:projects": "node --test scripts/test-project-search.mjs"
+    "test:projects": "node --test scripts/test-project-search.mjs",
+    "test:editor-drafts": "node --test scripts/test-local-draft-store.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

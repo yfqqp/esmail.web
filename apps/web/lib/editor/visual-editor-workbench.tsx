@@ -13,14 +13,15 @@ import {
   serializePageDocument
 } from "./page-document.mjs";
 import { VisualPageRenderer } from "./visual-page-renderer";
+import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
 
 const labels: Record<Locale, Record<string, string>> = {
-  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم.", export: "تصدير JSON", import: "استيراد JSON", imported: "تم استيراد الصفحة والتحقق منها.", exported: "تم تجهيز ملف JSON للتنزيل.", width: "العرض", gap: "المسافة", columns: "عدد الأعمدة", tone: "النمط", padding: "الحشو", fit: "ملاءمة الصورة", ratio: "نسبة الصورة", variant: "شكل الزر", size: "الحجم", color: "لون النص", background: "لون الخلفية", fontSize: "حجم الخط", maxWidth: "أقصى عرض", radius: "استدارة الزوايا", textAlign: "محاذاة النص", margin: "الهامش", selectHint: "اضغط على عنصر في المعاينة لتحديده" },
-  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server.", export: "Export JSON", import: "Import JSON", imported: "Page imported and validated.", exported: "JSON file prepared for download.", width: "Width", gap: "Gap", columns: "Columns", tone: "Tone", padding: "Padding", fit: "Image fit", ratio: "Image ratio", variant: "Button style", size: "Size", color: "Text color", background: "Background", fontSize: "Font size", maxWidth: "Maximum width", radius: "Corner radius", textAlign: "Text alignment", margin: "Margin", selectHint: "Click a component in the preview to select it" },
-  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер.", export: "Экспорт JSON", import: "Импорт JSON", imported: "Страница импортирована и проверена.", exported: "Файл JSON подготовлен к загрузке.", width: "Ширина", gap: "Интервал", columns: "Колонки", tone: "Стиль", padding: "Отступ", fit: "Вписывание", ratio: "Пропорции", variant: "Стиль кнопки", size: "Размер", color: "Цвет текста", background: "Фон", fontSize: "Размер шрифта", maxWidth: "Макс. ширина", radius: "Скругление", textAlign: "Выравнивание", margin: "Внешний отступ", selectHint: "Нажмите на элемент в предпросмотре, чтобы выбрать его" }
+  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "مسودة محلية في هذا المتصفح · تُحفظ التغييرات تلقائياً على هذا الجهاز فقط.", saveLocal: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت على هذا الجهاز", saveError: "تعذّر الحفظ المحلي", restored: "تمت استعادة المسودة المحلية السابقة.", export: "تصدير JSON", import: "استيراد JSON", imported: "تم استيراد الصفحة والتحقق منها.", exported: "تم تجهيز ملف JSON للتنزيل.", width: "العرض", gap: "المسافة", columns: "عدد الأعمدة", tone: "النمط", padding: "الحشو", fit: "ملاءمة الصورة", ratio: "نسبة الصورة", variant: "شكل الزر", size: "الحجم", color: "لون النص", background: "لون الخلفية", fontSize: "حجم الخط", maxWidth: "أقصى عرض", radius: "استدارة الزوايا", textAlign: "محاذاة النص", margin: "الهامش", selectHint: "اضغط على عنصر في المعاينة لتحديده" },
+  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "Browser-local draft · changes autosave on this device only.", saveLocal: "Save draft", saving: "Saving…", saved: "Saved on this device", saveError: "Local save failed", restored: "Previous local draft restored.", export: "Export JSON", import: "Import JSON", imported: "Page imported and validated.", exported: "JSON file prepared for download.", width: "Width", gap: "Gap", columns: "Columns", tone: "Tone", padding: "Padding", fit: "Image fit", ratio: "Image ratio", variant: "Button style", size: "Size", color: "Text color", background: "Background", fontSize: "Font size", maxWidth: "Maximum width", radius: "Corner radius", textAlign: "Text alignment", margin: "Margin", selectHint: "Click a component in the preview to select it" },
+  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Локальный черновик браузера · изменения сохраняются только на этом устройстве.", saveLocal: "Сохранить черновик", saving: "Сохранение…", saved: "Сохранено на устройстве", saveError: "Не удалось сохранить", restored: "Предыдущий локальный черновик восстановлен.", export: "Экспорт JSON", import: "Импорт JSON", imported: "Страница импортирована и проверена.", exported: "Файл JSON подготовлен к загрузке.", width: "Ширина", gap: "Интервал", columns: "Колонки", tone: "Стиль", padding: "Отступ", fit: "Вписывание", ratio: "Пропорции", variant: "Стиль кнопки", size: "Размер", color: "Цвет текста", background: "Фон", fontSize: "Размер шрифта", maxWidth: "Макс. ширина", radius: "Скругление", textAlign: "Выравнивание", margin: "Внешний отступ", selectHint: "Нажмите на элемент в предпросмотре, чтобы выбрать его" }
 };
 
 const initialDocument: VisualPageDocument = {
@@ -92,9 +93,56 @@ export function VisualEditorWorkbench() {
   const [history, setHistory] = useState(() => createEditorHistory(initialDocument));
   const [selectedId, setSelectedId] = useState("hero-heading");
   const [notice, setNotice] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const document = history.present;
+  const draftKey = `qamariya:visual-editor:${document.slug}:v1`;
   const t = labels[locale];
   const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);
+
+  useEffect(() => {
+    try {
+      const restored = readLocalDraft(window.localStorage, draftKey);
+      if (restored) {
+        setHistory(createEditorHistory(restored.document));
+        setSelectedId(restored.document.nodes[0]?.id ?? "");
+        setNotice(labels[locale].restored);
+        setSaveStatus("saved");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : labels[locale].saveError);
+      setSaveStatus("error");
+    } finally {
+      setDraftReady(true);
+    }
+  // The key is stable for this editor route; restoration runs once on mount.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    setSaveStatus("saving");
+    const timeout = window.setTimeout(() => {
+      try {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        setSaveStatus("saved");
+      } catch {
+        setSaveStatus("error");
+      }
+    }, 450);
+    return () => window.clearTimeout(timeout);
+  }, [draftReady, document, draftKey]);
+
+  function saveDraftNow() {
+    try {
+      writeLocalDraft(window.localStorage, draftKey, document);
+      setSaveStatus("saved");
+      setNotice(labels[locale].saved);
+    } catch (error) {
+      setSaveStatus("error");
+      setNotice(error instanceof Error ? error.message : labels[locale].saveError);
+    }
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -206,7 +254,7 @@ export function VisualEditorWorkbench() {
         <label>{t.locale}<select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
         <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
         <button type="button" onClick={() => setHistory((current) => redoEditorHistory(current, "local-editor-session"))} disabled={!history.future.length}>{t.redo}</button>
-        <button type="button" onClick={exportPage}>{t.export}</button>
+        <button type="button" className="qam-editor-save" onClick={saveDraftNow}>{t.saveLocal}</button><span className={`qam-editor-save-status is-${saveStatus}`} role="status" aria-live="polite">{saveStatus === "saving" ? t.saving : saveStatus === "saved" ? t.saved : saveStatus === "error" ? t.saveError : ""}</span><button type="button" onClick={exportPage}>{t.export}</button>
         <label className="qam-editor-file-import">{t.import}<input type="file" accept="application/json,.json" onChange={importPage} /></label>
       </div>
     </header>
