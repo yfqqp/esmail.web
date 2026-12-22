@@ -72,3 +72,37 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.getByRole("button", { name: "Reset sample data" }).click();
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Home");
 });
+
+test("CMS content import previews conflicts and invalid rows before adding valid drafts", async ({ page }) => {
+  await page.goto("/en/cms-preview");
+  const valid = {
+    id: "imported-preview-project", type: "project", slug: "imported-preview-project", status: "published",
+    translations: {
+      ar: { title: "مشروع مستورد", summary: "ملخص", body: "تفاصيل المشروع المستورد." },
+      en: { title: "Imported Preview Project", summary: "An imported project", body: "A valid imported project record." },
+      ru: { title: "Импортированный проект", summary: "Краткое описание", body: "Описание импортированного проекта." }
+    }, tags: ["import", "robotics"], publishedAt: "2026-12-01T10:00:00.000Z", publishedBy: "old-owner"
+  };
+  const duplicate = { ...valid, id: "page-home", slug: "another-slug" };
+  const invalid = { ...valid, id: "invalid-import-record", slug: "invalid-import-record", translations: { en: { title: "", summary: "", body: "" } } };
+  await page.getByLabel("Import content JSON").setInputFiles({
+    name: "content-import.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, documents: [valid, duplicate, invalid] }))
+  });
+  const preview = page.locator(".qam-cms-import-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Total records: 3");
+  await expect(preview).toContainText("Ready to import: 1");
+  await expect(preview).toContainText("Conflicts: 1");
+  await expect(preview).toContainText("Invalid records: 1");
+  await expect(preview).toContainText("Imported Preview Project");
+  await expect(preview).toContainText("An item with this ID already exists.");
+  await expect(preview).toContainText("title is required");
+  await expect(preview.locator('input[type="checkbox"]:checked')).toHaveCount(1);
+  await preview.getByRole("button", { name: "Import valid records" }).click();
+  await expect(page.locator(".qam-cms-notice")).toContainText("Selected records added as local drafts.");
+  await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Imported Preview Project");
+  await expect(page.locator(".qam-cms-status")).toContainText("draft");
+  await page.reload();
+  await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Imported Preview Project");
+});
