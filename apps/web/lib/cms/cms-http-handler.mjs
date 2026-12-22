@@ -67,14 +67,16 @@ function queryInteger(value, fallback, min, max, name) {
  * per-principal limits. No persistence or authentication implementation is
  * silently selected by this module.
  */
-export function createCmsHttpHandler({ service, verifyRequest, rateLimit }) {
+export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPrincipal }) {
   if (!service || typeof service.list !== "function" || typeof service.createDraft !== "function" ||
       typeof service.importDrafts !== "function" || typeof service.saveDraft !== "function" ||
-      typeof verifyRequest !== "function" || typeof rateLimit !== "function") {
+      typeof verifyRequest !== "function" || typeof rateLimit !== "function" ||
+      (withPrincipal !== undefined && typeof withPrincipal !== "function")) {
     throw new TypeError("CMS service, request verification and rate-limit adapters are required.");
   }
 
   return async function handleCmsRequest(request) {
+    const execute = async () => {
     let requestId = "unassigned";
     try {
       requestId = requestIdFor(request);
@@ -138,5 +140,7 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit }) {
     } catch (error) {
       return errorResponse(error, requestId);
     }
+    };
+    return typeof withPrincipal === "function" ? withPrincipal(request, execute) : execute();
   };
 }
