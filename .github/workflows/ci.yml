@@ -33,6 +33,8 @@ jobs:
         run: npm run design-check --workspace @qamariya/web
       - name: Test site URL normalization
         run: npm run test:site --workspace @qamariya/web
+      - name: Test multilingual project search model
+        run: npm run test:projects --workspace @qamariya/web
       - name: Test Cloudinary media URL builder
         run: npm run test:media --workspace @qamariya/web
       - name: Test Cloudinary server-side upload signing
