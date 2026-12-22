@@ -33,6 +33,17 @@ function extractAnthropicText(payload) {
     .join("\n");
 }
 
+function validateGenerationInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("A provider generation request is required.");
+  const { model, system, user, maxOutputTokens, signal } = input;
+  if (typeof model !== "string" || !/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw new TypeError("A valid provider model is required.");
+  if (typeof system !== "string" || system.length < 1 || system.length > 30_000) throw new TypeError("Provider system instructions are outside the allowed size.");
+  if (typeof user !== "string" || user.length < 1 || user.length > 60_000) throw new TypeError("Provider input is outside the allowed size.");
+  if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 8192) throw new RangeError("Provider output token limit must be between 64 and 8192.");
+  if (signal !== undefined && (typeof signal !== "object" || typeof signal.aborted !== "boolean")) throw new TypeError("Provider abort signal is invalid.");
+  return { model, system, user, maxOutputTokens, signal };
+}
+
 async function postJson(fetchImpl, provider, url, headers, body, signal) {
   const response = await fetchImpl(url, {
     method: "POST",
@@ -40,7 +51,11 @@ async function postJson(fetchImpl, provider, url, headers, body, signal) {
     body: JSON.stringify(body),
     signal
   });
+  if (!response || typeof response.ok !== "boolean" || !Number.isInteger(response.status)) {
+    throw new AiProviderHttpError(provider, 0);
+  }
   if (!response.ok) throw new AiProviderHttpError(provider, response.status);
+  if (typeof response.json !== "function") throw new AiProviderHttpError(provider, response.status);
   let payload;
   try {
     payload = await response.json();
@@ -50,13 +65,21 @@ async function postJson(fetchImpl, provider, url, headers, body, signal) {
   return payload;
 }
 
+function boundedText(text, provider) {
+  if (typeof text !== "string" || !text.trim() || text.length > 100_000) {
+    throw new AiProviderHttpError(provider, 200);
+  }
+  return { text: text.trim() };
+}
+
 export function createHttpAiProviderAdapters({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("A server-side fetch implementation is required.");
   const adapters = {};
   const openAiKey = env.OPENAI_API_KEY;
   if (typeof openAiKey === "string" && openAiKey.trim() === openAiKey && openAiKey.length >= 20) {
     adapters.openai = {
-      async generate({ model, system, user, maxOutputTokens, signal }) {
+      async generate(input) {
+        const { model, system, user, maxOutputTokens, signal } = validateGenerationInput(input);
         const payload = await postJson(fetchImpl, "openai", ENDPOINTS.openai, {
           Authorization: "Bearer " + openAiKey,
           "Content-Type": "application/json"
@@ -67,8 +90,7 @@ export function createHttpAiProviderAdapters({ env = process.env, fetchImpl = gl
           max_output_tokens: maxOutputTokens
         }, signal);
         const text = extractOpenAiText(payload);
-        if (!text.trim()) throw new AiProviderHttpError("openai", 200);
-        return { text };
+        return boundedText(text, "openai");
       }
     };
   }
@@ -76,7 +98,8 @@ export function createHttpAiProviderAdapters({ env = process.env, fetchImpl = gl
   const anthropicKey = env.ANTHROPIC_API_KEY;
   if (typeof anthropicKey === "string" && anthropicKey.trim() === anthropicKey && anthropicKey.length >= 20) {
     adapters.anthropic = {
-      async generate({ model, system, user, maxOutputTokens, signal }) {
+      async generate(input) {
+        const { model, system, user, maxOutputTokens, signal } = validateGenerationInput(input);
         const payload = await postJson(fetchImpl, "anthropic", ENDPOINTS.anthropic, {
           "x-api-key": anthropicKey,
           "anthropic-version": "2023-06-01",
@@ -88,8 +111,7 @@ export function createHttpAiProviderAdapters({ env = process.env, fetchImpl = gl
           max_tokens: maxOutputTokens
         }, signal);
         const text = extractAnthropicText(payload);
-        if (!text.trim()) throw new AiProviderHttpError("anthropic", 200);
-        return { text };
+        return boundedText(text, "anthropic");
       }
     };
   }
