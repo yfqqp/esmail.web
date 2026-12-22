@@ -99,3 +99,15 @@ test("grants media upload only to owner, admin and editor roles", () => {
   assert.equal(hasCmsCapability(principal("translator"), "media:upload"), false);
   assert.equal(hasCmsCapability(principal("viewer"), "media:upload"), false);
 });
+
+test("rejects encoded separators and traversal in same-origin asset URLs", () => {
+  const base = {
+    id: "safe-url-test", type: "project", slug: "safe-url-test", status: "draft", version: 1,
+    translations: { en: { title: "Title", summary: "Summary", body: "Body" } },
+    updatedAt: new Date().toISOString(), updatedBy: "editor"
+  };
+  for (const url of ["/assets/%2e%2e/private.webp", "/assets%2fprivate.webp", "/assets%5cprivate.webp", "/%2F%2Fevil.example/image.webp", "/assets/%zz.webp"]) {
+    assert.ok(validateContentDocument({ ...base, coverImage: { url, alt: "Image" } }).some((issue) => issue.code === "invalid_asset_url"), url);
+  }
+  assert.deepEqual(validateContentDocument({ ...base, coverImage: { url: "/assets/profile.webp", alt: "Profile" } }), []);
+});
