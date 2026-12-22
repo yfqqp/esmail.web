@@ -46,6 +46,7 @@ try {
       assert.match(html, /href="#main-content"/i, `apps/web/scripts/smoke-test.mjs should expose a skip-navigation link`);
       assert.match(html, /<main[^>]*id="main-content"/i, `apps/web/scripts/smoke-test.mjs should expose the main landmark target`);
       assert.match(html, /aria-controls="qam-primary-navigation"/i, `apps/web/scripts/smoke-test.mjs should expose the mobile navigation relationship`);
+      if (!path.includes("/legal/")) assert.match(html, /class="qam-footer-legal"/, `${path} should link to the legal pages from its footer`);
     }
   }
 
