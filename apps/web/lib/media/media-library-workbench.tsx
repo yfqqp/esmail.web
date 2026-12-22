@@ -21,7 +21,7 @@ const messages = {
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
     notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
-    localOnly: "تُحفظ البيانات الوصفية في هذا المتصفح فقط؛ يلزم اختيار ملفات الصور مجدداً بعد إعادة التحميل.", bytes: "بايت",
+    localOnly: "التغييرات مؤقتة في هذه الصفحة ولا تُحفظ بعد مغادرتها.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
@@ -41,7 +41,7 @@ const messages = {
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
     titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
     notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
-    localOnly: "Metadata is saved in this browser only. Original image files must be selected again after reload.", bytes: "bytes",
+    localOnly: "Changes are temporary and will not be saved after leaving this page.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
     all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
     oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
@@ -61,7 +61,7 @@ const messages = {
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
     titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
     notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
-    localOnly: "Метаданные сохраняются только в этом браузере; после перезагрузки исходные файлы нужно выбрать повторно.", bytes: "байт",
+    localOnly: "Изменения временные и не сохранятся после выхода со страницы.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
     all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
     oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
@@ -98,37 +98,6 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [storageReady, setStorageReady] = useState(false);\n  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(MEDIA_WORKSPACE_STORAGE_KEY);
-      if (stored) {
-        const restored = parseMediaWorkspaceBackup(stored);
-        assetsRef.current = restored;
-        setAssets(restored);
-        setActiveId(restored[0]?.id ?? null);
-        const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
-        nextId.current = Math.max(0, ...numericIds);
-        setWorkspaceStatus("restored");
-      }
-      setStorageWritable(true);
-    } catch {
-      setWorkspaceStatus("error");
-    } finally {
-      setStorageReady(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!storageReady || !storageWritable) return;
-    try {
-      const snapshot = createMediaWorkspaceSnapshot(assets);
-      window.localStorage.setItem(MEDIA_WORKSPACE_STORAGE_KEY, JSON.stringify(snapshot));
-      setWorkspaceStatus("saved");
-    } catch {
-      setWorkspaceStatus("error");
-    }
-  }, [assets, storageReady, storageWritable]);
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -259,7 +228,6 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
       setQuery("");
       setFilter("all");
       setSort("newest");
-      setStorageWritable(true);
       setWorkspaceStatus("restored");
       const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
       nextId.current = Math.max(nextId.current, ...numericIds);
@@ -278,8 +246,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <div className="qam-media-header-tools">
-        <span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+      <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
         <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
         <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
         <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
