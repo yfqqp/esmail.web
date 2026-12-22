@@ -54,16 +54,19 @@ try {
     assert.equal(response.status, 200, `${asset} should be served`);
   }
 
-  for (let index = 1; index <= 12; index += 1) {
-    const asset = `/assets/achievements/cert${index}.webp`;
-    const response = await fetch(new URL(asset, origin));
-    assert.equal(response.status, 200, `${asset} should be served`);
-    assert.match(response.headers.get("content-type") ?? "", /image\/webp/i, `${asset} should be served as WebP`);
+  for (const [folder, prefix, total] of [["achievements", "cert", 12], ["courses", "course", 7]]) {
+    for (let index = 1; index <= total; index += 1) {
+      const asset = `/assets/${folder}/${prefix}${index}.webp`;
+      const response = await fetch(new URL(asset, origin));
+      assert.equal(response.status, 200, `${asset} should be served`);
+      assert.match(response.headers.get("content-type") ?? "", /image\/webp/i, `${asset} should be served as WebP`);
+    }
   }
 
   const experienceResponse = await fetch(new URL("/en/experience", origin));
   const experienceHtml = await experienceResponse.text();
-  assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 12, "experience page should render all twelve achievement documents");
+  assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");
+  assert.equal((experienceHtml.match(/qam-course-grid/g) ?? []).length, 1, "experience page should render a separate course gallery");
 
   const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
@@ -99,7 +102,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 24 localized routes, sitemap, robots, 3 asset URLs, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 24 localized routes, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
