@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AiAuditError, AiGenerationError, AiGenerationService, AiRequestError } from "../lib/ai/generation-service.mjs";
+import { AiAuditError, AiGenerationError, AiGenerationService, AiRequestError, AiTaskDisabledError, AiTaskPolicyError } from "../lib/ai/generation-service.mjs";
 
 const env = {
   OPENAI_API_KEY: "sk-" + "x".repeat(40),
@@ -22,6 +22,7 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback
     adapters,
     rateLimiter: { async consume(input) { events.push({ type: "rate", ...input }); } },
     audit: { async record(event) { if (auditError) throw new Error("audit unavailable"); events.push({ type: "audit", ...event }); } },
+    taskPolicy: { async resolvePolicy({ task }) { return { enabled: true, maxOutputTokens: 1024 }; } },
     timeoutMs
   });
   return { service, calls, events };
@@ -74,4 +75,32 @@ test("enforces provider timeouts and reports only provider identifiers", async (
     assert.deepEqual(error.providers, ["openai"]);
     return true;
   });
+});
+
+test("enforces the server task policy and caps caller output limits", async () => {
+  const h = harness();
+  const result = await h.service.generate({ ...request, maxOutputTokens: 4096 });
+  assert.equal(result.text, "مسودة عربية");
+  assert.equal(h.calls[0].input.maxOutputTokens, 1024);
+});
+
+test("blocks disabled tasks before rate limiting or provider calls", async () => {
+  const h = harness();
+  h.service.taskPolicy = { async resolvePolicy() { return { enabled: false, maxOutputTokens: 1024 }; } };
+  await assert.rejects(() => h.service.generate(request), AiTaskDisabledError);
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.events.length, 0);
+});
+
+test("fails closed when task policy storage is missing, invalid or unavailable", async () => {
+  for (const resolvePolicy of [
+    async () => null,
+    async () => ({ enabled: true, maxOutputTokens: 9000 }),
+    async () => { throw new Error("policy store unavailable"); }
+  ]) {
+    const h = harness();
+    h.service.taskPolicy = { resolvePolicy };
+    await assert.rejects(() => h.service.generate(request), AiTaskPolicyError);
+    assert.equal(h.calls.length, 0);
+  }
 });
