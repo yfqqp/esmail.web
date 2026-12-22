@@ -264,6 +264,39 @@ test("all five project case studies are available in Arabic, English and Russian
   for (const [localeIndex, locale] of ["ar", "en", "ru"].entries()) {
     await page.goto("/" + locale + "/projects");
     await expect(page.locator(".qam-project-card")).toHaveCount(5);
+
+test("project explorer searches, filters, clears and localizes results", async ({ page }) => {
+  const cases = [
+    { locale: "ar", search: "ابحث في المشاريع", all: "كل المجالات", reset: "مسح البحث والفلاتر", term: "Arduino", result: "الخزان الذكي", empty: "ما لقينا مشاريع تطابق بحثك" },
+    { locale: "en", search: "Search projects", all: "All fields", reset: "Clear search and filters", term: "Arduino", result: "Smart Tank", empty: "No projects match your search" },
+    { locale: "ru", search: "Поиск проектов", all: "Все направления", reset: "Сбросить поиск и фильтры", term: "Arduino", result: "Умный резервуар", empty: "ничего не найдено" }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/projects");
+    const search = page.getByRole("searchbox", { name: item.search });
+    await expect(search).toBeVisible();
+    await expect(page.locator(".qam-project-card")).toHaveCount(5);
+    await search.fill(item.term);
+    await expect(page.locator(".qam-project-card")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: new RegExp(item.result) })).toBeVisible();
+    await page.getByRole("button", { name: item.reset }).click();
+    await expect(page.locator(".qam-project-card")).toHaveCount(5);
+    await page.getByRole("button", { name: item.all, exact: true }).click();
+    await search.fill("this-will-not-match-any-project");
+    await expect(page.locator(".qam-project-card")).toHaveCount(0);
+    await expect(page.locator(".qam-project-empty")).toContainText(item.empty);
+    await page.getByRole("button", { name: item.reset }).click();
+    await expect(page.locator(".qam-project-card")).toHaveCount(5);
+    const categoryButton = page.locator(".qam-project-filter-group button").nth(1);
+    const categoryName = await categoryButton.textContent();
+    await categoryButton.click();
+    await expect(categoryButton).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".qam-project-card")).toHaveCount(1);
+    await expect(page.locator(".qam-project-card").first()).toContainText(categoryName ?? "");
+  }
+});
+
+
     for (const project of projects) {
       const link = page.locator('.qam-project-card a[href="/' + locale + '/projects/' + project.slug + '"]').first();
       await expect(link).toBeVisible();

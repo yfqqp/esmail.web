@@ -90,6 +90,15 @@ try {
     assert.ok(html.includes('name="message"'), "contact composer should expose the message field for " + locale);
   }
 
+  for (const locale of ["ar", "en", "ru"]) {
+    const response = await fetch(new URL("/" + locale + "/projects", origin));
+    const html = await response.text();
+    assert.equal(response.status, 200, "localized project explorer should load for " + locale);
+    assert.match(html, /type="search"/, "project explorer should server-render its search field");
+    assert.match(html, /qam-project-filter-group/, "project explorer should server-render its category filters");
+    assert.equal((html.match(/class="qam-project-card"/g) ?? []).length, 5, "project explorer should render all five projects before filtering");
+  }
+
   const experienceResponse = await fetch(new URL("/en/experience", origin));
   const experienceHtml = await experienceResponse.text();
   assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");

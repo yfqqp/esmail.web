@@ -958,3 +958,21 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-certificate-viewer button:focus-visible{outline:3px solid #ffbf00;outline-offset:3px}
 @media(max-width:600px){.qam-certificate-viewer{width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem)}.qam-certificate-viewer-shell{max-height:calc(100dvh - 1rem);min-height:min(420px,calc(100dvh - 1rem))}.qam-certificate-viewer-stage{padding:.45rem}.qam-certificate-viewer-stage img{max-height:calc(100dvh - 170px)}.qam-certificate-viewer-header,.qam-certificate-viewer-controls{padding:.6rem}}
 @media(prefers-reduced-motion:reduce){.qam-certificate-card{transition:none}}
+
+
+/* Localized project explorer */
+.qam-project-explorer{display:grid;gap:1rem;margin:0 0 1.4rem;padding:1.1rem;border:1px solid var(--qam-line,#d9d4c9);background:rgb(255 255 255 / 62%)}
+.qam-project-search{display:grid;gap:.45rem;color:var(--qam-ink);font-size:.76rem;font-weight:650}
+.qam-project-search input{width:100%;min-height:48px;padding:.7rem .85rem;border:1px solid rgb(14 17 23 / 25%);border-radius:0;background:#fff;color:var(--qam-ink);font:400 .9rem var(--font-body)}
+.qam-project-search input:focus-visible{outline:3px solid var(--qam-cobalt);outline-offset:2px;border-color:var(--qam-cobalt)}
+.qam-project-filter-group{display:flex;flex-wrap:wrap;gap:.5rem}
+.qam-project-filter-group button,.qam-project-reset{min-height:40px;padding:.5rem .75rem;border:1px solid rgb(0 45 98 / 24%);background:transparent;color:var(--qam-cobalt);font:600 .7rem var(--font-body);cursor:pointer}
+.qam-project-filter-group button:hover,.qam-project-reset:not(:disabled):hover{background:rgb(0 45 98 / 7%)}
+.qam-project-filter-group button.is-active{background:var(--qam-cobalt);border-color:var(--qam-cobalt);color:#fff}
+.qam-project-filter-group button:focus-visible,.qam-project-reset:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-project-explorer-meta{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.7rem;border-top:1px solid rgb(14 17 23 / 12%)}
+.qam-project-explorer-meta p{margin:0;color:var(--qam-muted);font-size:.72rem;font-variant-numeric:tabular-nums}
+.qam-project-reset:disabled{opacity:.42;cursor:not-allowed}
+.qam-project-results{display:grid;gap:1rem}
+.qam-project-empty{margin:0;padding:2.5rem 1rem;border:1px dashed rgb(14 17 23 / 25%);color:var(--qam-muted);font-size:.85rem;text-align:center}
+@media(max-width:620px){.qam-project-explorer{padding:.8rem}.qam-project-explorer-meta{align-items:flex-start;flex-direction:column}.qam-project-reset{width:100%}}
