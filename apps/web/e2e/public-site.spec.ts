@@ -234,7 +234,7 @@ test("about page presents a complete localized founder profile", async ({ page }
     await expect(page.locator(".qam-about-focus-card")).toHaveCount(4);
     await expect(page.getByRole("heading", { name: item.contact })).toBeVisible();
     await expect(page.locator(".qam-about-work-links a")).toHaveCount(2);
-    await expect(page.getByRole("link", { name: /contact|تواصل معي|Связаться/ }).last()).toHaveAttribute("href", "/" + item.locale + "/contact");
+    await expect(page.getByRole("link", { name: /Get in touch|تواصل معي|Связаться/ }).last()).toHaveAttribute("href", "/" + item.locale + "/contact");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + item.locale + "/about$"));
   }
 });
