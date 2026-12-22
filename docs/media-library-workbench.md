@@ -23,7 +23,7 @@ Browser MIME/size checks are a usability aid only and are not proof of actual fi
 `CloudinaryMediaVerificationService` runs after a direct upload and before an asset can be attached to CMS content.
 
 - Requires a matching authorized upload intent, actor and exact generated public ID.
-- Delegates Cloudinary response-signature verification to a server-only provider verifier; a false, missing or throwing verifier fails closed.
+- Verifies Cloudinary's response signature server-side using the documented SHA-1 or SHA-256 digest over the returned public ID and version, compared in constant time.
 - Checks resource type, allowed format, actual byte count, expected MIME type, dimensions, pixel budget and canonical HTTPS Cloudinary delivery host/path.
 - Writes a verification-passed audit event before asking the repository to atomically mark the intent verified, register the asset and write the durable completion audit record.
 - Uses the public ID as an idempotency key. A previously verified intent returns its existing asset without repeating side effects.

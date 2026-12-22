@@ -1,19 +1,26 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
-import { CloudinaryMediaVerificationService, MediaUploadVerificationError } from "../lib/media/media-upload-verification.mjs";
+import { CloudinaryMediaVerificationService, MediaUploadVerificationError, verifyCloudinaryUploadResponseSignature } from "../lib/media/media-upload-verification.mjs";
 
 const publicId = "asset-123e4567-e89b-12d3-a456-426614174000";
 const env = { CLOUDINARY_CLOUD_NAME: "qamariya", CLOUDINARY_API_SECRET: "secret-" + "x".repeat(40) };
-const response = { public_id: publicId, resource_type: "image", format: "webp", bytes: 1200, width: 800, height: 600,
-  version: 1797960000, secure_url: "https://res.cloudinary.com/qamariya/image/upload/v1797960000/qamariya/media/asset.webp" };
-function harness({ intent = {}, signatureValid = true, auditFails = false, commitFails = false } = {}) {
+const response = {
+  public_id: publicId, resource_type: "image", format: "webp", bytes: 1200, width: 800, height: 600,
+  version: 1797960000,
+  secure_url: "https://res.cloudinary.com/qamariya/image/upload/v1797960000/qamariya/media/asset.webp"
+};
+response.signature = createHash("sha1")
+  .update("public_id=" + publicId + "&version=" + response.version + env.CLOUDINARY_API_SECRET)
+  .digest("hex");
+
+function harness({ intent = {}, auditFails = false, commitFails = false } = {}) {
   const calls = [];
   const savedIntent = { id: "intent-1", actorId: "editor-1", publicId, status: "authorized",
     mimeType: "image/webp", sizeBytes: 1200, folder: "qamariya/media", ...intent };
   const service = new CloudinaryMediaVerificationService({
     env,
     uploadIntents: { async findByPublicId(id) { calls.push(["intent", id]); return id === publicId ? savedIntent : null; } },
-    providerVerifier: { async verifyUploadedResponse(input) { calls.push(["verify", input.response.public_id, input.apiSecret]); return signatureValid; } },
     audit: { async record(event) { calls.push(["audit", event]); if (auditFails) throw new Error("audit unavailable"); } },
     assetRepository: { async completeVerifiedUpload(input) { calls.push(["commit", input]); if (commitFails) throw new Error("database unavailable"); return input.asset; } }
   });
@@ -23,12 +30,16 @@ function harness({ intent = {}, signatureValid = true, auditFails = false, commi
 test("verifies Cloudinary signature and exact authorized metadata before committing an asset", async () => {
   const h = harness();
   const asset = await h.service.verifyUploadedAsset({ publicId, response });
-  assert.equal(asset.publicId, publicId); assert.equal(asset.mimeType, "image/webp");
-  assert.equal(asset.sizeBytes, 1200); assert.equal(asset.width, 800); assert.equal(asset.uploadedBy, "editor-1");
-  assert.deepEqual(h.calls.map((call) => call[0]), ["intent", "verify", "audit", "commit"]);
-  assert.equal(h.calls[3][1].idempotencyKey, "cloudinary:" + publicId);
+  assert.equal(asset.publicId, publicId);
+  assert.equal(asset.mimeType, "image/webp");
+  assert.equal(asset.sizeBytes, 1200);
+  assert.equal(asset.width, 800);
+  assert.equal(asset.uploadedBy, "editor-1");
+  assert.deepEqual(h.calls.map((call) => call[0]), ["intent", "audit", "commit"]);
+  assert.equal(h.calls[2][1].idempotencyKey, "cloudinary:" + publicId);
   assert.equal(JSON.stringify(asset).includes(env.CLOUDINARY_API_SECRET), false);
 });
+
 test("rejects unknown, mismatched and revoked upload intents", async () => {
   for (const intent of [{ status: "revoked" }, { publicId: "asset-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }, { actorId: "" }]) {
     const h = harness({ intent });
@@ -37,11 +48,14 @@ test("rejects unknown, mismatched and revoked upload intents", async () => {
   const h = harness();
   await assert.rejects(() => h.service.verifyUploadedAsset({ publicId: "asset-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", response }), MediaUploadVerificationError);
 });
+
 test("rejects invalid provider signatures without audit or attachment", async () => {
-  const h = harness({ signatureValid: false });
-  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response }), /signature is invalid/);
-  assert.deepEqual(h.calls.map((call) => call[0]), ["intent", "verify"]);
+  const h = harness();
+  const tampered = { ...response, signature: "0".repeat(40) };
+  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: tampered }), /signature is invalid/);
+  assert.deepEqual(h.calls.map((call) => call[0]), ["intent"]);
 });
+
 test("rejects tampered URLs, formats, oversized files and unsafe dimensions", async () => {
   const badResponses = [
     { ...response, secure_url: "http://res.cloudinary.com/qamariya/image/upload/asset.webp" },
@@ -57,6 +71,7 @@ test("rejects tampered URLs, formats, oversized files and unsafe dimensions", as
     assert.equal(h.calls.some((call) => call[0] === "commit"), false);
   }
 });
+
 test("fails closed when audit or the atomic repository commit is unavailable", async () => {
   const audit = harness({ auditFails: true });
   await assert.rejects(() => audit.service.verifyUploadedAsset({ publicId, response }), /not attached/);
@@ -64,12 +79,21 @@ test("fails closed when audit or the atomic repository commit is unavailable", a
   const commit = harness({ commitFails: true });
   await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response }), /could not be committed/);
 });
+
 test("returns a previously verified asset idempotently without repeating side effects", async () => {
   const existingAsset = { publicId, secureUrl: response.secure_url };
   const h = harness({ intent: { status: "verified", asset: existingAsset } });
   assert.equal(await h.service.verifyUploadedAsset({ publicId, response }), existingAsset);
   assert.deepEqual(h.calls.map((call) => call[0]), ["intent"]);
 });
+
+test("matches the Cloudinary documented SHA-1 response signature example", () => {
+  const documented = { public_id: "sample", version: "1315060510", signature: "b4ad47fb4e25c7bf5f92a20089f9db59bc302313" };
+  assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd"), true);
+  assert.equal(verifyCloudinaryUploadResponseSignature({ ...documented, version: "1315060511" }, "abcd"), false);
+  assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd", "sha256"), false);
+});
+
 test("requires every server-side dependency", () => {
   assert.throws(() => new CloudinaryMediaVerificationService({}), /upload-intent repository/);
 });

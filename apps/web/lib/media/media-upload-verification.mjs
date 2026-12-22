@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
 const FORMAT_MIME_TYPES = Object.freeze({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" });
 const MAX_IMAGE_DIMENSION = 12000;
 const MAX_IMAGE_PIXELS = 100_000_000;
@@ -11,6 +13,17 @@ export class MediaUploadVerificationError extends Error {
 }
 function requiredAdapter(adapter, method, label) {
   if (!adapter || typeof adapter[method] !== "function") throw new TypeError("A " + label + " adapter is required.");
+}
+export function verifyCloudinaryUploadResponseSignature(response, apiSecret, algorithm = "sha1") {
+  if (!response || typeof response !== "object" || typeof response.public_id !== "string" || !response.public_id ||
+      !Number.isSafeInteger(Number(response.version)) || Number(response.version) < 1 ||
+      typeof response.signature !== "string" || !["sha1", "sha256"].includes(algorithm) ||
+      typeof apiSecret !== "string" || apiSecret.length < 20) return false;
+  const expected = createHash(algorithm).update("public_id=" + response.public_id + "&version=" + String(Number(response.version)) + apiSecret, "utf8").digest();
+  const length = algorithm === "sha1" ? 40 : 64;
+  if (!new RegExp("^[a-f0-9]{" + length + "}$").test(response.signature)) return false;
+  const actual = Buffer.from(response.signature, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 function validPublicId(value) {
   return typeof value === "string" && /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
@@ -26,12 +39,11 @@ function safeCloudinaryUrl(value, cloudName) {
 }
 
 export class CloudinaryMediaVerificationService {
-  constructor({ env = process.env, uploadIntents, providerVerifier, audit, assetRepository }) {
+  constructor({ env = process.env, uploadIntents, audit, assetRepository }) {
     requiredAdapter(uploadIntents, "findByPublicId", "upload-intent repository");
-    requiredAdapter(providerVerifier, "verifyUploadedResponse", "Cloudinary response verifier");
     requiredAdapter(audit, "record", "media audit writer");
     requiredAdapter(assetRepository, "completeVerifiedUpload", "verified media repository");
-    this.env = env; this.uploadIntents = uploadIntents; this.providerVerifier = providerVerifier;
+    this.env = env; this.uploadIntents = uploadIntents;
     this.audit = audit; this.assetRepository = assetRepository;
   }
 
@@ -54,10 +66,10 @@ export class CloudinaryMediaVerificationService {
     if (typeof cloudName !== "string" || !cloudName || typeof apiSecret !== "string" || apiSecret.length < 20) {
       throw new MediaUploadVerificationError("Cloudinary verification credentials are unavailable.");
     }
-    let providerVerified = false;
-    try { providerVerified = await this.providerVerifier.verifyUploadedResponse({ response, apiSecret }); }
-    catch { throw new MediaUploadVerificationError("Cloudinary response signature verification failed."); }
-    if (providerVerified !== true) throw new MediaUploadVerificationError("Cloudinary response signature is invalid.");
+    const algorithm = this.env.CLOUDINARY_SIGNATURE_ALGORITHM || "sha1";
+    if (!verifyCloudinaryUploadResponseSignature(response, apiSecret, algorithm)) {
+      throw new MediaUploadVerificationError("Cloudinary response signature is invalid.");
+    }
 
     const mimeType = FORMAT_MIME_TYPES[response.format];
     if (!Object.values(FORMAT_MIME_TYPES).includes(intent.mimeType) ||
