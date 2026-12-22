@@ -33,6 +33,8 @@ jobs:
         run: npm run design-check --workspace @qamariya/web
       - name: Test CMS domain rules
         run: npm run test:cms --workspace @qamariya/web
+      - name: Test visual editor document and operations
+        run: npm run test:editor --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
