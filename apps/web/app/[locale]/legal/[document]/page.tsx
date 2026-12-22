@@ -33,7 +33,7 @@ const legal = {
         ["8. التواصل", ["للاستفسارات حول هذه الشروط أو طلب الإذن باستخدام محتوى الموقع، راسل: esmailll.safwan@gmail.com."]]
       ]
     },
-    updated: "آخر مراجعة: 22 ديسمبر 2026", home: "الرئيسية", privacy: "الخصوصية", terms: "شروط الاستخدام", contact: "تواصل"
+    updated: "آخر مراجعة: 22 ديسمبر 2026", home: "الرئيسية", links: { privacy: "الخصوصية", terms: "شروط الاستخدام" }, contact: "تواصل"
   },
   en: {
     nav: [["Home", "/en"], ["About", "/en/about"], ["Projects", "/en/projects"], ["Contact", "/en/contact"]],
@@ -64,7 +64,7 @@ const legal = {
         ["8. Contact", ["For questions about these terms or permission to use website content, email: esmailll.safwan@gmail.com."]]
       ]
     },
-    updated: "Last reviewed: 22 December 2026", home: "Home", privacy: "Privacy", terms: "Terms of use", contact: "Contact"
+    updated: "Last reviewed: 22 December 2026", home: "Home", links: { privacy: "Privacy", terms: "Terms of use" }, contact: "Contact"
   },
   ru: {
     nav: [["Главная", "/ru"], ["Обо мне", "/ru/about"], ["Проекты", "/ru/projects"], ["Контакты", "/ru/contact"]],
@@ -95,12 +95,13 @@ const legal = {
         ["8. Контакты", ["По вопросам об этих условиях или разрешении на использование материалов сайта пишите: esmailll.safwan@gmail.com."]]
       ]
     },
-    updated: "Последняя проверка: 22 декабря 2026 г.", home: "Главная", privacy: "Конфиденциальность", terms: "Условия", contact: "Контакты"
+    updated: "Последняя проверка: 22 декабря 2026 г.", home: "Главная", links: { privacy: "Конфиденциальность", terms: "Условия" }, contact: "Контакты"
   }
 } as const;
 
 type Locale = keyof typeof legal;
 type DocumentKind = "privacy" | "terms";
+type LegalDocument = { title: string; description: string; intro: string; sections: readonly (readonly [string, readonly string[]])[] };
 
 export function generateStaticParams() {
   return (["ar", "en", "ru"] as const).flatMap((locale) => ["privacy", "terms"].map((document) => ({ locale, document })));
@@ -109,7 +110,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; document: string }> }) {
   const { locale, document } = await params;
   if (!Object.hasOwn(legal, locale) || (document !== "privacy" && document !== "terms")) return {};
-  const page = legal[locale as Locale][document as DocumentKind];
+  const page: LegalDocument = legal[locale as Locale][document as DocumentKind];
   return {
     title: page.title,
     description: page.description,
@@ -128,7 +129,7 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
   const locale = rawLocale as Locale;
   const document = rawDocument as DocumentKind;
   const t = legal[locale];
-  const page = t[document];
+  const page: LegalDocument = t[document];
   const rtl = locale === "ar";
 
   return <main id="main-content" tabIndex={-1} className="qam-page qam-legal-page">
@@ -147,8 +148,8 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
         </section>)}
       </div>
       <nav className="qam-legal-related" aria-label={rtl ? "روابط قانونية" : locale === "ru" ? "Правовая информация" : "Legal information"}>
-        <Link aria-current={document === "privacy" ? "page" : undefined} href={`/${locale}/legal/privacy`}>{t.privacy}</Link>
-        <Link aria-current={document === "terms" ? "page" : undefined} href={`/${locale}/legal/terms`}>{t.terms}</Link>
+        <Link aria-current={document === "privacy" ? "page" : undefined} href={`/${locale}/legal/privacy`}>{t.links.privacy}</Link>
+        <Link aria-current={document === "terms" ? "page" : undefined} href={`/${locale}/legal/terms`}>{t.links.terms}</Link>
         <Link href={`/${locale}/contact`}>{t.contact}</Link>
         <Link href={`/${locale}`}>{t.home} ↗</Link>
       </nav>
