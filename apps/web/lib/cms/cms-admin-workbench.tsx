@@ -27,7 +27,8 @@ const copy = {
     previous: "السابق", next: "التالي", page: "صفحة", of: "من", empty: "لا توجد نتائج مطابقة.",
     typeNames: { page: "صفحة", project: "مشروع", experience: "خبرة", achievement: "إنجاز", article: "مقال" },
     statusNames: { draft: "مسودة", review: "مراجعة", published: "منشور", archived: "مؤرشف" },
-    event: "النشاط الأخير", noEvents: "لا توجد تغييرات في هذه الجلسة.", fields: "حقول الترجمة", tags: "الوسوم", history: "سجل الإصدارات", noHistory: "لا توجد إصدارات سابقة في هذه الجلسة.", restoreVersion: "استعادة هذا الإصدار"
+    event: "النشاط الأخير", noEvents: "لا توجد تغييرات في هذه الجلسة.", fields: "حقول الترجمة", tags: "الوسوم", history: "سجل الإصدارات", noHistory: "لا توجد إصدارات سابقة في هذه الجلسة.", restoreVersion: "استعادة هذا الإصدار",
+    unsaved: "تعديلات غير محفوظة", discard: "تراجع عن التعديلات", livePreview: "معاينة مباشرة", searchPreview: "معاينة نتيجة البحث", chars: "حرف", emptyTitle: "عنوان المحتوى سيظهر هنا", emptySummary: "أضف ملخصاً ليظهر في المعاينة.",
   },
   en: {
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
@@ -41,7 +42,8 @@ const copy = {
     previous: "Previous", next: "Next", page: "Page", of: "of", empty: "No matching content.",
     typeNames: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article" },
     statusNames: { draft: "Draft", review: "Review", published: "Published", archived: "Archived" },
-    event: "Recent activity", noEvents: "No changes in this session.", fields: "Translation fields", tags: "Tags", history: "Version history", noHistory: "No previous versions in this session.", restoreVersion: "Restore this version"
+    event: "Recent activity", noEvents: "No changes in this session.", fields: "Translation fields", tags: "Tags", history: "Version history", noHistory: "No previous versions in this session.", restoreVersion: "Restore this version",
+    unsaved: "Unsaved changes", discard: "Discard edits", livePreview: "Live preview", searchPreview: "Search result preview", chars: "characters", emptyTitle: "Your content title appears here", emptySummary: "Add a summary to preview it here.",
   },
   ru: {
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
@@ -55,7 +57,8 @@ const copy = {
     previous: "Назад", next: "Далее", page: "Страница", of: "из", empty: "Ничего не найдено.",
     typeNames: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" },
     statusNames: { draft: "Черновик", review: "Проверка", published: "Опубликовано", archived: "Архив" },
-    event: "Последние действия", noEvents: "Изменений в этой сессии нет.", fields: "Поля перевода", tags: "Теги", history: "История версий", noHistory: "В этой сессии нет предыдущих версий.", restoreVersion: "Восстановить эту версию"
+    event: "Последние действия", noEvents: "Изменений в этой сессии нет.", fields: "Поля перевода", tags: "Теги", history: "История версий", noHistory: "В этой сессии нет предыдущих версий.", restoreVersion: "Восстановить эту версию",
+    unsaved: "Есть несохранённые изменения", discard: "Отменить изменения", livePreview: "Предпросмотр", searchPreview: "Предпросмотр в поиске", chars: "симв.", emptyTitle: "Здесь появится заголовок", emptySummary: "Добавьте краткое описание для предпросмотра.",
   }
 } as const;
 
@@ -84,6 +87,13 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const selected = documents.find((document) => document.id === selectedId) ?? null;
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
   const translation = selected?.translations[activeLocale];
+  const hasUnsavedChanges = Object.keys(formValues).length > 0;
+  const previewTitle = formValues.title ?? translation?.title ?? "";
+  const previewSummary = formValues.summary ?? translation?.summary ?? "";
+  const previewBody = formValues.body ?? translation?.body ?? "";
+  const previewSeoTitle = formValues.seoTitle ?? translation?.seoTitle ?? previewTitle;
+  const previewSeoDescription = formValues.seoDescription ?? translation?.seoDescription ?? previewSummary;
+  const fieldLimits: Record<TranslationField, number> = { title: 90, summary: 180, body: 20_000, seoTitle: 60, seoDescription: 160 };
 
   function updateDocument(next: CmsContentDocument, event: string) {
     const previous = documents.find((document) => document.id === next.id);
@@ -247,11 +257,37 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
             {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => { setActiveLocale(value); setFormValues({}); }}>{value.toUpperCase()}</button>)}
           </div>
           <div className="qam-cms-fields">
-            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={formValues[field] ?? translation?.body ?? ""} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} /> : <input value={formValues[field] ?? translation?.[field] ?? ""} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} />}</label>)}
+            {fieldNames.map((field) => {
+              const value = formValues[field] ?? translation?.[field] ?? "";
+              const limit = fieldLimits[field];
+              return <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>
+                {field === "body"
+                  ? <textarea rows={7} maxLength={limit} value={value} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} />
+                  : <input maxLength={limit} value={value} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} />}
+                <small className="qam-cms-field-count">{value.length.toLocaleString(locale)} / {limit.toLocaleString(locale)} {t.chars}</small>
+              </label>;
+            })}
           </div>
+          <section className="qam-cms-live-preview" aria-label={t.livePreview}>
+            <div className="qam-cms-preview-heading"><h3>{t.livePreview}</h3>{hasUnsavedChanges && <span>{t.unsaved}</span>}</div>
+            <article className="qam-cms-content-preview">
+              <span>{t.typeNames[selected.type]} · {selected.slug}</span>
+              <h4>{previewTitle || t.emptyTitle}</h4>
+              <p>{previewSummary || t.emptySummary}</p>
+              <div>{previewBody || t.emptySummary}</div>
+            </article>
+            <div className="qam-cms-search-preview">
+              <h4>{t.searchPreview}</h4>
+              <strong>{previewSeoTitle || t.emptyTitle}</strong>
+              <span>qamariya.com/{selected.slug}</span>
+              <p>{previewSeoDescription || t.emptySummary}</p>
+              <small>{previewSeoTitle.length}/60 · {previewSeoDescription.length}/160</small>
+            </div>
+          </section>
           <div className="qam-cms-action-row">
             {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
-              <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "review"}>{t.save}</button>
+              <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "review" || !hasUnsavedChanges}>{t.save}</button>
+              {hasUnsavedChanges && <button type="button" className="qam-cms-secondary" onClick={() => { setFormValues({}); setNotice(""); }}>{t.discard}</button>}
               {selected.status === "review" && <button type="button" className="qam-cms-secondary" onClick={returnToDraft}>{t.reject}</button>}
               <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3 || Object.keys(formValues).length > 0} onClick={submitForReview}>{t.submit}</button>
               <button type="button" className="qam-cms-secondary" onClick={archiveSelected}>{t.archive}</button>

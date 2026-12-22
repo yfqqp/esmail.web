@@ -786,3 +786,24 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
   .qam-home-project-card { transition: none; }
   .qam-home-project-card:hover { transform: none; }
 }
+
+
+/* CMS editorial preview: live copy, search snippet and explicit unsaved state. */
+.qam-cms-field-count { display:block; margin-top:.35rem; color:rgb(14 17 23 / 55%); font-size:.68rem; text-align:end; font-variant-numeric:tabular-nums; }
+.qam-cms-live-preview { display:grid; gap:1rem; margin:1.5rem 0; padding:1.2rem; border:1px solid rgb(0 45 98 / 18%); background:rgb(255 255 255 / 38%); }
+.qam-cms-preview-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.7rem; }
+.qam-cms-preview-heading h3,.qam-cms-search-preview h4 { margin:0; color:var(--qam-cobalt); font:600 1.05rem/1.35 var(--font-display); }
+.qam-cms-preview-heading>span { padding:.35rem .6rem; border-radius:999px; color:#704900; background:rgb(255 191 0 / 18%); font-size:.68rem; }
+.qam-cms-content-preview { padding:clamp(1rem,3vw,1.8rem); border:1px solid rgb(14 17 23 / 12%); background:var(--qam-ground); }
+.qam-cms-content-preview>span { color:var(--qam-emerald); font-size:.67rem; font-weight:600; }
+.qam-cms-content-preview h4 { margin:.7rem 0; color:var(--qam-cobalt); font:600 clamp(1.45rem,3vw,2.1rem)/1.3 var(--font-display); overflow-wrap:anywhere; }
+.qam-cms-content-preview p { margin:.5rem 0 1rem; color:rgb(14 17 23 / 72%); font-size:.88rem; line-height:1.8; }
+.qam-cms-content-preview>div { color:rgb(14 17 23 / 78%); font-size:.84rem; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
+.qam-cms-search-preview { max-width:680px; padding:1rem 1.1rem; border:1px solid rgb(14 17 23 / 10%); background:white; }
+.qam-cms-search-preview h4 { margin-bottom:.75rem; font-size:.82rem; }
+.qam-cms-search-preview strong { display:block; color:#1a0dab; font:500 1.08rem/1.4 Arial,sans-serif; overflow-wrap:anywhere; }
+.qam-cms-search-preview>span { display:block; margin:.2rem 0 .4rem; color:#188038; font: .72rem Arial,sans-serif; overflow-wrap:anywhere; }
+.qam-cms-search-preview p { margin:0; color:#4d5156; font:.78rem/1.6 Arial,sans-serif; }
+.qam-cms-search-preview small { display:block; margin-top:.55rem; color:rgb(14 17 23 / 52%); font-size:.65rem; text-align:end; }
+.qam-cms-live-preview:focus-within { outline:2px solid rgb(0 45 98 / 28%); outline-offset:2px; }
+@media(max-width:620px){.qam-cms-live-preview{padding:.8rem}.qam-cms-content-preview{padding:1rem}}
