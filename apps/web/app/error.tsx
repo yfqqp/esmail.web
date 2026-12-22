@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function GlobalError({
   error,
@@ -18,11 +19,11 @@ export default function GlobalError({
     <main className="qam-error-page" role="alert">
       <span className="qam-error-mark" aria-hidden="true">✳</span>
       <p className="qam-eyebrow">QAMARIYA / SOMETHING WENT WRONG</p>
-      <h1>We couldn't load this page.</h1>
+      <h1>We couldn&apos;t load this page.</h1>
       <p>Please try again. If the problem continues, return to the homepage.</p>
       <div className="qam-actions">
         <button className="qam-button qam-button-primary" type="button" onClick={reset}>Try again</button>
-        <a className="qam-button qam-button-quiet" href="/en">Go to homepage</a>
+        <Link className="qam-button qam-button-quiet" href="/en">Go to homepage</Link>
       </div>
     </main>
   );
