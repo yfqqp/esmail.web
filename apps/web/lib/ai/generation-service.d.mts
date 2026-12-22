@@ -4,7 +4,7 @@ export class AiGenerationError extends Error {
   readonly code: "AI_GENERATION_FAILED";
   readonly providers: readonly AiProviderId[];
 }
-export class AiRequestError extends Error {
+export class AiAuditError extends Error {\n  readonly code: "AI_AUDIT_FAILED";\n}\nexport class AiRequestError extends Error {
   readonly code: "AI_INVALID_REQUEST";
 }
 export interface AiProviderAdapter {
