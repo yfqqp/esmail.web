@@ -20,13 +20,14 @@ export function createMediaWorkspaceSnapshot(items, savedAt = new Date().toISOSt
         typeof item.sizeBytes !== "number" || !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
         typeof item.lastModified !== "number" || !Number.isFinite(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
-        typeof item.altText !== "string" || item.altText.length > 300 || !validDimensions(item.dimensions)) {
+        typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
       throw new TypeError("The media workspace contains invalid asset metadata.");
     }
     ids.add(item.id);
     return {
       id: item.id, name: item.name, mimeType: item.mimeType, sizeBytes: item.sizeBytes,
       lastModified: item.lastModified, title: item.title, altText: item.altText,
+      folder: item.folder || "Unsorted", tags: item.tags ? [...item.tags] : [],
       dimensions: item.dimensions ? { width: item.dimensions.width, height: item.dimensions.height } : null
     };
   });
@@ -60,7 +61,7 @@ export function restoreMediaWorkspaceSnapshot(snapshot) {
     }
     ids.add(item.id);
     const draft = createMediaDraft({ name: item.name, type: item.mimeType, size: item.sizeBytes, lastModified: item.lastModified }, item.id);
-    return updateMediaDraft([draft], item.id, { title: item.title, altText: item.altText, dimensions: item.dimensions })[0];
+    return updateMediaDraft([draft], item.id, { title: item.title, altText: item.altText, folder: item.folder || "Unsorted", tags: item.tags || [], dimensions: item.dimensions })[0];
   });
 }
 

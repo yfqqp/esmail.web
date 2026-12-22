@@ -9,6 +9,8 @@ type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
 type MediaFilter = "all" | "valid" | "invalid" | "missing-alt";
 type MediaSort = "newest" | "oldest" | "name" | "largest";
+const DEFAULT_MEDIA_FOLDER = "Unsorted";
+function parseTags(value: string) { return [...new Set(value.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) => tag.slice(0, 32).normalize("NFC"))) ].slice(0, 12); }
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
@@ -28,7 +30,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها."
+    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها.", folder: "المجلد", tags: "الوسوم", folderFilter: "كل المجلدات", folderHint: "اسم مجلد لتنظيم الوسائط", tagsHint: "افصل الوسوم بفواصل"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -48,7 +50,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated."
+    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated.", folder: "Folder", tags: "Tags", folderFilter: "All folders", folderHint: "A folder name for organizing media", tagsHint: "Separate tags with commas"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -68,7 +70,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию."
+    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию.", folder: "Папка", tags: "Теги", folderFilter: "Все папки", folderHint: "Название папки для организации медиа", tagsHint: "Разделяйте теги запятыми"
   }
 } as const;
 
@@ -96,6 +98,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MediaFilter>("all");
   const [sort, setSort] = useState<MediaSort>("newest");
+  const [folderFilter, setFolderFilter] = useState("all");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -140,7 +143,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   }, []);
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
-  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort });
+  const folderOptions = [...new Set(assets.map((asset) => asset.folder || DEFAULT_MEDIA_FOLDER))].sort((a, b) => a.localeCompare(b));
+  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort }).filter((asset) => folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter);
   const summary = getMediaLibrarySummary(assets);
   const totalBytes = summary.totalBytes;
   const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
@@ -223,6 +227,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     setSelectedIds([]);
     setQuery("");
     setFilter("all");
+    setFolderFilter("all");
     setLimitMessage("");
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -262,6 +267,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
       setSelectedIds([]);
       setQuery("");
       setFilter("all");
+      setFolderFilter("all");
       setSort("newest");
       setWorkspaceStatus("restored");
       const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
@@ -273,7 +279,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
-  function updateActive(patch: { title?: string; altText?: string }) {
+  function updateActive(patch: { title?: string; altText?: string; folder?: string; tags?: string[] }) {
     if (!active) return;
     replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
   }
@@ -318,6 +324,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
             <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
               <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option><option value="missing-alt">{t.missingAltOnly}</option>
             </select>
+            <select aria-label={t.folderFilter} value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="all">{t.folderFilter}</option>{folderOptions.map((folder) => <option key={folder} value={folder}>{folder}</option>)}</select>
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
             </select>
@@ -328,7 +335,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
               <label className="qam-media-select"><input type="checkbox" checked={selectedIds.includes(asset.id)} onChange={(event) => toggleSelected(asset.id, event.target.checked)} aria-label={t.select + " " + asset.name} /><span>{t.select}</span></label>
               <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
                 <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
-                <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small className="qam-media-tile-filename" title={asset.name}>{asset.name}</small><small className="qam-media-tile-size">{formatBytes(asset.sizeBytes, locale)}</small></span>
+                <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small className="qam-media-tile-filename" title={asset.name}>{asset.name}</small><small className="qam-media-tile-size">{formatBytes(asset.sizeBytes, locale)} · {asset.folder || DEFAULT_MEDIA_FOLDER}</small>{asset.tags?.length ? <small className="qam-media-tile-tags">{asset.tags.join(" · ")}</small> : null}</span>
                 <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
               </button>
               <button type="button" className="qam-media-tile-remove" onClick={() => removeOne(asset.id)} aria-label={t.remove + " " + asset.name}>×</button>
@@ -367,6 +374,10 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
             <small>{t.titleHint}</small>
             <label>{t.alt}<textarea value={active.altText} maxLength={300} rows={3} onChange={(event) => updateActive({ altText: event.target.value })} /></label>
             <small>{t.altHint}</small>
+            <label>{t.folder}<input value={active.folder || DEFAULT_MEDIA_FOLDER} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value || DEFAULT_MEDIA_FOLDER })} /></label>
+            <small>{t.folderHint}</small>
+            <label>{t.tags}<input value={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onChange={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
+            <small>{t.tagsHint}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
           <button type="button" className="qam-media-upload" disabled>{t.upload}</button>
