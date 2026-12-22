@@ -11,6 +11,7 @@ export interface CloudinaryUploadAuthorization {
   timestamp: number;
   folder: string;
   publicId: string;
+  allowedFormats: "jpg,jpeg,png,webp,avif";
   overwrite: false;
   signature: string;
   uploadUrl: string;
