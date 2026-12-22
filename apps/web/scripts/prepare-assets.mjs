@@ -7,6 +7,8 @@ const publicRoot = resolve(process.cwd(), "public");
 const assets = [
   ["assets/profile.webp", "assets/profile.webp"],
   ["assets/brand", "assets/brand"],
+  ["assets/achievements", "assets/achievements"],
+  ["assets/courses", "assets/courses"],
   ["favicon", "favicon"]
 ];
 
