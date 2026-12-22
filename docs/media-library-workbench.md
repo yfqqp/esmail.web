@@ -39,3 +39,8 @@ Configure the upload preset to enforce the same 12 MB maximum, approved image fo
 ## Public delivery
 
 The public media URL builder generates HTTPS URLs with automatic format/quality negotiation, bounded responsive widths and validated public IDs. Delete, rename and asset-management operations remain outside this phase. No Cloudinary account settings or existing assets are changed by this code.
+
+
+## Alt-text quality review
+
+The queue summary reports the percentage of policy-valid images with non-empty alternative text. The dedicated **Missing alt text** filter isolates only valid images that still need a description; rejected files remain in the separate invalid filter. The coverage percentage is based on valid images only, and is 100% when there are no valid images in the queue. This is a local editorial aid, not a publication gate or proof that the description is meaningful.
