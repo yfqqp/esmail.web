@@ -132,7 +132,7 @@ try {
     const response = await fetch(new URL("/" + locale + "/projects/not-a-real-project", origin));
     const html = await response.text();
     assert.equal(response.status, 404, "unknown localized project should return HTTP 404 for " + locale);
-    const serializedDocument = html.replace(/\\\\/g, "");
+    const serializedDocument = html.replace(/\\/g, "");
     assert.ok(
       new RegExp('<html[^>]*lang="' + locale + '"', "i").test(html) ||
         serializedDocument.includes('"lang":"' + locale + '"'),
