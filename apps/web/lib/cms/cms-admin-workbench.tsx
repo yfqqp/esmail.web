@@ -225,6 +225,8 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   function applyContentImport() {
     if (!contentImportPreview) return;
     try {
+      const additions = applyCmsContentImport(contentImportPreview, documents, contentImportSelection);
+      if (additions.length === 0) throw new Error(t.importEmpty);
       const importedAt = new Date().toISOString();
       const importedDocuments = additions.map(item => ({ ...item, version: 1, updatedAt: importedAt, updatedBy: "local-import" })) as CmsContentDocument[];
       const nextDocuments = [...documents, ...importedDocuments];
