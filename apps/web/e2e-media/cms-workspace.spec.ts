@@ -75,6 +75,9 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
 
 test("CMS content import previews conflicts and invalid rows before adding valid drafts", async ({ page }) => {
   await page.goto("/en/cms-preview");
+  const exportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export content JSON" }).click();
+  expect((await exportDownload).suggestedFilename()).toBe("qamariya-content-export.json");
   const valid = {
     id: "imported-preview-project", type: "project", slug: "imported-preview-project", status: "published",
     translations: {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyCmsContentImport, prepareCmsContentImport } from "../lib/cms/cms-import-preview.mjs";
+import { applyCmsContentImport, prepareCmsContentImport, serializeCmsContentExport } from "../lib/cms/cms-import-preview.mjs";
 const translations={ar:{title:"مشروع",summary:"ملخص المشروع",body:"تفاصيل المشروع"},en:{title:"Project",summary:"Project summary",body:"Project details"},ru:{title:"Проект",summary:"Краткое описание",body:"Описание проекта"}};
 const doc=(id,slug)=>({id,type:"project",slug,status:"published",version:7,updatedAt:"2026-12-01T00:00:00.000Z",updatedBy:"old-user",publishedAt:"2026-12-02T00:00:00.000Z",publishedBy:"old-user",translations,tags:["robotics"]});
 test("previews supported raw arrays and versioned exports while converting records to safe drafts",()=>{
