@@ -25,7 +25,7 @@ const MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,119}$/;
 const PROVIDER_IDS = Object.freeze(Object.keys(PROVIDERS));
 
 function hasSecret(value) {
-  return typeof value === "string" && value.length >= 20 && value.length <= 512 && value === value.trim() && !/[\\u0000-\\u001f\\u007f]/.test(value);
+  return typeof value === "string" && value.length >= 20 && value.length <= 512 && value === value.trim() && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
 function safeModel(value) {
