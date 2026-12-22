@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { AiGenerationError, AiGenerationService, AiRequestError } from "../lib/ai/generation-service.mjs";
+
+const env = {
+  OPENAI_API_KEY: "sk-" + "x".repeat(40),
+  ANTHROPIC_API_KEY: "sk-ant-" + "y".repeat(40),
+  AI_OPENAI_MODEL: "configured-openai-model",
+  AI_ANTHROPIC_MODEL: "configured-anthropic-model"
+};
+const request = { locale: "ar", task: "draft-content", input: "اكتب وصفاً للمشروع" };
+function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback, auditError = false, timeoutMs = 1000 } = {}) {
+  const calls = [];
+  const events = [];
+  const adapters = {
+    openai: { async generate(input) { calls.push({ provider: "openai", input }); return primary ? primary() : { text: "مسودة عربية" }; } },
+    anthropic: { async generate(input) { calls.push({ provider: "anthropic", input }); return fallback ? fallback() : { text: "مسودة بديلة" }; } }
+  };
+  const service = new AiGenerationService({
+    env,
+    authorizer: { async resolvePrincipal() { return { id: "owner-1", roles, authenticated: true, assuranceLevel }; } },
+    adapters,
+    rateLimiter: { async consume(input) { events.push({ type: "rate", ...input }); } },
+    audit: { async record(event) { if (auditError) throw new Error("audit unavailable"); events.push({ type: "audit", ...event }); } },
+    timeoutMs
+  });
+  return { service, calls, events };
+}
+
+test("runs the configured primary provider and writes a metadata-only audit event", async () => {
+  const h = harness();
+  const result = await h.service.generate(request);
+  assert.equal(result.provider, "openai");
+  assert.equal(result.usedFallback, false);
+  assert.equal(result.text, "مسودة عربية");
+  assert.equal(h.events.filter((event) => event.type === "audit").length, 1);
+  assert.equal(JSON.stringify(h.events).includes(request.input), false);
+});
+
+test("requires owner/admin role and AAL2 before rate limiting or provider calls", async () => {
+  const editor = harness({ roles: ["editor"] });
+  await assert.rejects(() => editor.service.generate(request), AiRequestError);
+  const low = harness({ assuranceLevel: "aal1" });
+  await assert.rejects(() => low.service.generate(request), AiRequestError);
+  assert.equal(editor.calls.length + low.calls.length, 0);
+});
+
+test("does not use fallback unless explicitly enabled", async () => {
+  const h = harness({ primary: async () => { throw new Error("vendor down"); } });
+  await assert.rejects(() => h.service.generate(request), AiGenerationError);
+  assert.equal(h.calls.length, 1);
+  const result = await h.service.generate(request, { allowFallback: true });
+  assert.equal(result.provider, "anthropic");
+  assert.equal(result.usedFallback, true);
+});
+
+test("rejects unknown request fields and never permits caller-selected provider or model", async () => {
+  const h = harness();
+  await assert.rejects(() => h.service.generate({ ...request, provider: "anthropic" }), AiRequestError);
+  await assert.rejects(() => h.service.generate({ ...request, system: "override" }), AiRequestError);
+  assert.equal(h.calls.length, 0);
+});
+
+test("does not return generated text when mandatory audit persistence fails", async () => {
+  const h = harness({ auditError: true });
+  await assert.rejects(() => h.service.generate(request), AiGenerationError);
+});
+
+test("enforces provider timeouts and reports only provider identifiers", async () => {
+  const h = harness({ primary: () => new Promise(() => {}), timeoutMs: 1000 });
+  await assert.rejects(() => h.service.generate(request), (error) => {
+    assert.ok(error instanceof AiGenerationError);
+    assert.deepEqual(error.providers, ["openai"]);
+    return true;
+  });
+});
