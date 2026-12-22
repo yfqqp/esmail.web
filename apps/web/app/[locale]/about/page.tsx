@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
@@ -90,7 +91,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="qam-about-hero">
         <div className="qam-about-image">
           <div className="qam-about-ring" aria-hidden="true" />
-          <img src="/assets/profile.webp" alt={locale === "ar" ? "صورة إسماعيل المخلافي" : "Portrait of Esmail Almekhlafi"} />
+          <Image
+            src="/assets/profile.webp"
+            alt={locale === "ar" ? "صورة إسماعيل المخلافي" : "Portrait of Esmail Almekhlafi"}
+            width={880}
+            height={1100}
+            sizes="(max-width: 900px) 78vw, 440px"
+            priority
+          />
           <span>{t.role}</span>
         </div>
         <article className="qam-about-copy">
