@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import LanguageSwitcher from "./language-switcher";
 
 type NavItem = readonly [string, string];
@@ -22,7 +23,27 @@ export default function SiteHeader({
   homeLabel?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   return (
     <header className="qam-header">
@@ -31,6 +52,7 @@ export default function SiteHeader({
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
       <button
+        ref={toggleRef}
         className="qam-menu-toggle"
         type="button"
         aria-label={menuOpen ? labels.close : labels.open}
@@ -41,9 +63,19 @@ export default function SiteHeader({
         <span /><span />
       </button>
       <nav id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
-        {nav.map(([label, href]) => (
-          <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>
-        ))}
+        {nav.map(([label, href]) => {
+          const isCurrentPage = pathname === href.split("#")[0];
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isCurrentPage ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              {label}
+            </Link>
+          );
+        })}
       </nav>
       <LanguageSwitcher locale={locale} />
     </header>
