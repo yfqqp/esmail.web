@@ -61,3 +61,8 @@ The application service enforces an explicit editorial gate:
 5. Restoring archived content requires the archive capability at AAL2 and returns it to `draft`, never directly to published.
 
 Each transition uses the same atomic `updateWithAudit` repository contract and optimistic expected-version check. The repository adapter must enforce compare-and-swap and write the audit event in the same database transaction. A service-level pre-read is not sufficient to prevent concurrent writes.
+
+
+## Immutable version history and restore
+
+The repository exposes bounded version listing and exact-version lookup. Restoring a historical snapshot never rewinds the live version counter: it validates the snapshot, creates a new draft at `current.version + 1`, clears publication metadata, and records the source version in the audit event. The persistence adapter must atomically preserve the pre-update snapshot, write the new document, append the audit event, and enforce the expected version in one transaction. Version rows are immutable; the service does not offer update or delete operations for them.
