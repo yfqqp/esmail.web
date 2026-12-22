@@ -611,3 +611,11 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-legal-related a:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
 [dir=rtl] .qam-legal-document{text-align:start}
 @media(max-width:600px){.qam-legal-document{width:calc(100% - 2rem);padding-top:2.5rem}.qam-legal-sections p{font-size:.88rem;line-height:1.9}}
+
+
+/* Shared legal links are present in every public page footer. */
+.qam-footer-legal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem 1rem}
+.qam-footer-legal a{min-height:44px;display:inline-flex;align-items:center;color:inherit;font-size:.72rem;text-decoration:underline;text-decoration-color:rgb(14 17 23 / 28%);text-underline-offset:.25em}
+.qam-footer-legal a:hover{color:var(--qam-ruby)}
+.qam-footer-legal a:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+@media(max-width:620px){.qam-footer-legal{width:100%;justify-content:flex-start}}
