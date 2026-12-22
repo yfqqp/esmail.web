@@ -26,6 +26,16 @@ The immutable operation engine supports adding, removing, moving, updating compo
 
 The history layer supports bounded undo/redo (default consumer limit: 50 steps). Undo and redo create new monotonically increasing versions instead of rewinding the version counter, so optimistic concurrency remains viable.
 
+## Portable page documents
+
+The engine provides validated JSON interchange:
+- Export serializes only a page document that passes the complete tree validator.
+- Import accepts JSON up to 1 MB, parses it as data (never executable code), validates every node and property, and returns an independent clone.
+- Invalid JSON, unsupported nodes, unsafe URLs, duplicate IDs, invalid styles, and oversized payloads are rejected before the editor state changes.
+- The workbench exposes localized import/export controls. Imported documents replace the current in-memory preview and start a fresh undo/redo history.
+
+This is a portable local file workflow, not server persistence or publication. Imported content remains a draft unless its validated status is explicitly part of the accepted document; no import action publishes content.
+
 ## Integration boundary
 
 This module does not authenticate users or persist content. A future server-side editor service must:
