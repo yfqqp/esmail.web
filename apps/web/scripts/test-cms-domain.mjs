@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 import { validateContentDocument, validatePublishTransition } from "../lib/cms/content-schema.mjs";
 import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 
@@ -89,4 +90,13 @@ test("bounds body size, image dimensions, tags and rejects unknown fields", () =
 test("rejects duplicate or oversized tag collections", () => {
   assert.ok(validateContentDocument({ ...validDraft, tags: ["Robotics", "robotics"] }).some((issue) => issue.code === "duplicate_tags"));
   assert.ok(validateContentDocument({ ...validDraft, tags: Array.from({ length: 31 }, (_, index) => "tag-" + index) }).some((issue) => issue.code === "invalid_tags"));
+});
+
+test("grants media upload only to owner, admin and editor roles", () => {
+  const principal = (role) => ({ id: "actor", roles: [role], authenticated: true, assuranceLevel: "aal2" });
+  assert.equal(hasCmsCapability(principal("owner"), "media:upload"), true);
+  assert.equal(hasCmsCapability(principal("admin"), "media:upload"), true);
+  assert.equal(hasCmsCapability(principal("editor"), "media:upload"), true);
+  assert.equal(hasCmsCapability(principal("translator"), "media:upload"), false);
+  assert.equal(hasCmsCapability(principal("viewer"), "media:upload"), false);
 });
