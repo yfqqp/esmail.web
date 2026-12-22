@@ -164,8 +164,9 @@ test("contact composer creates a prefilled email draft without submitting data t
   await page.getByLabel("Message").fill("I would like to discuss a small robotics project.");
   await page.getByRole("button", { name: "Prepare email" }).click();
   const draft = page.getByRole("link", { name: "Open email draft" });
-  await expect(draft).toHaveAttribute("href", /^mailto:esmailll\\.safwan@gmail\\.com\\?subject=/);
-  await expect(draft).toHaveAttribute("href", /Test%20Visitor/);
-  await expect(draft).toHaveAttribute("href", /visitor%40example\\.com/);
+  const href = await draft.getAttribute("href");
+  expect(href?.startsWith("mailto:esmailll.safwan@gmail.com?subject=")).toBe(true);
+  expect(href).toContain("Test%20Visitor");
+  expect(href).toContain("visitor%40example.com");
   await expect(page.getByText(/Nothing is submitted to or stored/)).toBeVisible();
 });
