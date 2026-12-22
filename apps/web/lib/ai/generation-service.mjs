@@ -6,8 +6,8 @@ const INPUT_FIELDS = new Set(["locale", "task", "input", "maxOutputTokens"]);
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 export class AiGenerationError extends Error {
-  readonly code = "AI_GENERATION_FAILED";
-  readonly providers: readonly string[];
+  code = "AI_GENERATION_FAILED";
+  providers;
   constructor(providers: string[]) {
     super("AI generation could not be completed by the configured provider route.");
     this.name = "AiGenerationError";
@@ -16,7 +16,7 @@ export class AiGenerationError extends Error {
 }
 
 export class AiRequestError extends Error {
-  readonly code = "AI_INVALID_REQUEST";
+  code = "AI_INVALID_REQUEST";
   constructor(message: string) {
     super(message);
     this.name = "AiRequestError";
@@ -80,12 +80,12 @@ export class AiGenerationService {
     const registry = getAiProviderRegistry(this.env);
     const primary = registry.find((provider) => provider.id === route.primary);
     if (!primary || !primary.configured) throw new AiRequestError("The primary AI provider is not configured.");
-    await this.rateLimiter.consume({ actorId: principal.id, task: input.task });
     const request = validateAiGenerationRequest({
       ...input,
       provider: primary.id,
       model: primary.model
     }, this.env);
+    await this.rateLimiter.consume({ actorId: principal.id, task: request.task });
     const messages = buildAiTaskMessages(request);
     const candidates = [primary];
     if (allowFallback && route.fallbackReady && route.fallback) {
