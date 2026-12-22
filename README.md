@@ -6,7 +6,8 @@ QAMARIYA is the personal platform and portfolio of Esmail Almekhlafi. The reposi
 
 - `index.html`, `assets/`, `favicon/`, `robots.txt`, and `sitemap.xml`: the existing public GitHub Pages site. These files remain intact during the new application build.
 - `apps/web/`: the new Next.js application, with Arabic, English, and Russian routes.
-- `apps/web/lib/cms/`: CMS domain contracts, validation and permission policy. Persistence and authentication adapters are intentionally not connected yet.
+- `apps/web/lib/cms/`: CMS domain contracts, validation, optimistic concurrency and permission policy. Persistence and authentication adapters are intentionally not connected yet.
+- `apps/web/lib/ai/`: OpenAI/Anthropic provider registry, cross-vendor routing policy and bounded localized generation request validation. It does not call external AI APIs yet.
 - `apps/web/lib/editor/`: validated visual-page document model, operations, undo/redo history, renderer, and development workbench.
 - `docs/`: architecture contracts, design quality gates, and environment configuration guidance.
 - `assets/` and `favicon/`: preserved source media and brand assets copied into the Next.js public directory during local development/build.
