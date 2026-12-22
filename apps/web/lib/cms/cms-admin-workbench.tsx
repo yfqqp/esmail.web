@@ -217,7 +217,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     if (!contentImportPreview) return;
     try {
       const additions = applyCmsContentImport(contentImportPreview, documents, contentImportSelection);
-      setDocuments(current => [...current, ...additions.map((item, index) => ({ ...item, version: 1, updatedAt: new Date().toISOString(), updatedBy: "local-import" })) as CmsContentDocument[]]);
+      setDocuments(current => [...current, ...additions.map(item => ({ ...item, version: 1, updatedAt: new Date().toISOString(), updatedBy: "local-import" })) as CmsContentDocument[]]);
       setVersionHistory(current => ({ ...current, ...Object.fromEntries(additions.map(item => [item.id, []])) }));
       setEvents(current => [...additions.map(item => "Imported draft: " + item.slug), ...current].slice(0, 50));
       setSelectedId(additions[0].id); setPage(1); setContentImportPreview(null); setContentImportSelection([]); setFormValues({}); setNotice(t.importDone);
