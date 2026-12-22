@@ -56,7 +56,7 @@ export function restoreMediaWorkspaceSnapshot(snapshot) {
         !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
         !Number.isFinite(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
-        typeof item.altText !== "string" || item.altText.length > 300 || !validDimensions(item.dimensions)) {
+        typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
       throw new TypeError("The media workspace backup contains invalid asset metadata.");
     }
     ids.add(item.id);

@@ -10,7 +10,7 @@ type MediaDraft = ReturnType<typeof createMediaDraft>;
 type MediaFilter = "all" | "valid" | "invalid" | "missing-alt";
 type MediaSort = "newest" | "oldest" | "name" | "largest";
 const DEFAULT_MEDIA_FOLDER = "Unsorted";
-function parseTags(value: string) { return [...new Set(value.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) => tag.slice(0, 32).normalize("NFC"))) ].slice(0, 12); }
+function parseTags(value: string) { const seen = new Set<string>(); return value.split(",").map((tag) => tag.trim().slice(0, 32).normalize("NFC")).filter((tag) => { const key = tag.toLocaleLowerCase(); if (!tag || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12); }
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
