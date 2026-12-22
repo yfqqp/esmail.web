@@ -305,3 +305,75 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
     transition: none;
   }
 }
+
+
+/* Portfolio pages */
+.qam-portfolio-page { overflow: clip; }
+.qam-page-intro { max-width: 1440px; margin: 0 auto; padding: clamp(4rem,9vw,8rem) clamp(1.25rem,6vw,6rem) 4rem; }
+.qam-page-intro h1,.qam-contact-copy h1 { max-width: 13ch; margin: 0; font: 600 clamp(3rem,7vw,6.7rem)/1.08 var(--font-display); letter-spacing: -.045em; }
+.qam-page-intro>p:last-child { max-width: 690px; margin: 1.6rem 0 0; color: rgb(14 17 23 / 70%); font-size: clamp(1rem,1.4vw,1.12rem); line-height: 1.9; }
+.qam-projects-list,.qam-timeline-section,.qam-skills-section { max-width: 1440px; margin: 0 auto; padding: 1rem clamp(1.25rem,6vw,6rem) 5rem; }
+.qam-section-heading { display: flex; align-items: baseline; gap: 1.5rem; padding-bottom: 1.4rem; border-bottom: 1px solid rgb(14 17 23 / 22%); }
+.qam-section-heading>span { color: var(--qam-ruby); font-size: .68rem; font-weight: 600; letter-spacing: .13em; }
+.qam-section-heading h2 { margin: 0; font: 600 clamp(1.6rem,3vw,2.5rem)/1.2 var(--font-display); }
+.qam-project-card { display: grid; grid-template-columns: 76px minmax(0,1fr) 150px; gap: clamp(1rem,3vw,3rem); padding: 3rem 0; border-bottom: 1px solid rgb(14 17 23 / 13%); }
+.qam-project-index { color: var(--qam-ruby); font: 500 1.3rem var(--font-body); }
+.qam-project-main { min-width: 0; }
+.qam-project-category,.qam-project-status,.qam-contact-number { color: var(--qam-emerald); font-size: .66rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.qam-project-main>h2 { margin: .55rem 0 1rem; color: var(--qam-cobalt); font: 600 clamp(2rem,4vw,3.5rem)/1.15 var(--font-display); }
+.qam-project-summary { max-width: 760px; margin: 0; color: rgb(14 17 23 / 75%); font-size: 1.02rem; line-height: 1.85; }
+.qam-project-status { align-self: start; justify-self: end; padding: .55rem .7rem; border: 1px solid rgb(9 121 105 / 25%); border-radius: 999px; font-size: .58rem; letter-spacing: 0; text-align: center; text-transform: none; }
+.qam-project-details { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; margin-top: 2rem; }
+.qam-project-details h3 { margin: 0 0 .55rem; color: var(--qam-ruby); font-size: .72rem; }
+.qam-project-details p { margin: 0; color: rgb(14 17 23 / 68%); font-size: .82rem; line-height: 1.8; }
+.qam-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.qam-tags li { padding: .45rem .7rem; border: 1px solid rgb(0 45 98 / 16%); border-radius: 999px; color: var(--qam-cobalt); font-size: .68rem; }
+.qam-portfolio-note,.qam-contact-note { max-width: 1320px; margin: 0 auto 5rem; padding: 1.5rem clamp(1.25rem,4vw,3rem); display: flex; align-items: flex-start; gap: 1.2rem; border-block: 1px solid rgb(14 17 23 / 20%); }
+.qam-portfolio-note>span,.qam-contact-note>span { color: var(--qam-ruby); font-size: 1.5rem; }
+.qam-portfolio-note h2 { margin: 0 0 .4rem; font: 600 1.35rem var(--font-display); }
+.qam-portfolio-note p,.qam-contact-note p { max-width: 800px; margin: 0; color: rgb(14 17 23 / 66%); font-size: .82rem; line-height: 1.8; }
+.qam-timeline { position: relative; display: grid; margin: 0; padding: 2.5rem 0 0; list-style: none; }
+.qam-timeline::before { content: ""; position: absolute; inset-block: 3rem 2rem; inset-inline-start: 23px; width: 1px; background: rgb(0 45 98 / 25%); }
+.qam-timeline li { position: relative; display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 1.5rem; padding-bottom: 2.5rem; }
+.qam-timeline-marker { position: relative; z-index: 1; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--qam-cobalt); border-radius: 50%; color: var(--qam-cobalt); background: var(--qam-ground); font-size: .68rem; }
+.qam-timeline-content time { color: var(--qam-ruby); font-size: .7rem; font-weight: 600; }
+.qam-timeline-content h3 { margin: .45rem 0 .5rem; font: 600 clamp(1.25rem,2.5vw,1.8rem)/1.3 var(--font-display); }
+.qam-timeline-content p { max-width: 720px; margin: 0; color: rgb(14 17 23 / 68%); font-size: .86rem; line-height: 1.8; }
+.qam-skills-section { padding-top: 0; }
+.qam-skill-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 3rem; margin: 0; padding: 1rem 0 0; list-style: none; }
+.qam-skill-grid li { min-height: 76px; display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(14 17 23 / 13%); font: 500 1.05rem/1.5 var(--font-display); }
+.qam-skill-grid li span { color: var(--qam-ruby); font: 500 .68rem var(--font-body); }
+.qam-contact-layout { max-width: 1440px; min-height: min(760px,calc(100svh - 150px)); margin: 0 auto; padding: clamp(4rem,9vw,8rem) clamp(1.25rem,6vw,6rem); display: grid; grid-template-columns: minmax(0,1fr) minmax(320px,.8fr); align-items: center; gap: clamp(3rem,8vw,8rem); }
+.qam-contact-copy h1 { font-size: clamp(3rem,6vw,5.8rem); }
+.qam-contact-intro { max-width: 590px; margin: 1.5rem 0 0; color: rgb(14 17 23 / 70%); font-size: 1rem; line-height: 1.9; }
+.qam-contact-availability { display: flex; align-items: center; gap: .7rem; margin-top: 2rem; color: var(--qam-emerald); font-size: .76rem; }
+.qam-contact-availability span { width: 8px; height: 8px; border-radius: 50%; background: var(--qam-turquoise); box-shadow: 0 0 0 5px rgb(0 163 108 / 10%); }
+.qam-contact-options { display: grid; gap: 1rem; }
+.qam-contact-card { display: block; padding: 1.7rem; border: 1px solid rgb(14 17 23 / 17%); background: rgb(255 255 255 / 28%); transition: border-color .2s ease,transform .2s ease,background .2s ease; }
+.qam-contact-card:hover { transform: translateY(-3px); border-color: var(--qam-cobalt); background: rgb(255 255 255 / 60%); }
+.qam-contact-card h2 { margin: 1.2rem 0 .4rem; color: var(--qam-cobalt); font: 600 1.65rem var(--font-display); }
+.qam-contact-card p { margin: 0 0 1.2rem; color: rgb(14 17 23 / 68%); font-size: .85rem; overflow-wrap: anywhere; }
+.qam-contact-card strong { color: var(--qam-ruby); font-size: .76rem; }
+[dir="rtl"] .qam-page-intro h1,[dir="rtl"] .qam-contact-copy h1 { letter-spacing: 0; line-height: 1.22; }
+[dir="rtl"] .qam-timeline::before { inset-inline-start: auto; inset-inline-end: 23px; }
+@media(max-width:900px) {
+ .qam-project-card { grid-template-columns: 48px minmax(0,1fr); }
+ .qam-project-status { grid-column: 2; justify-self: start; grid-row: 1; }
+ .qam-project-index { grid-row: 1 / span 2; }
+ .qam-contact-layout { grid-template-columns: 1fr; gap: 3rem; }
+ .qam-contact-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+ .qam-page-intro { padding-top: 3.5rem; padding-bottom: 2.5rem; }
+ .qam-page-intro h1,.qam-contact-copy h1 { font-size: clamp(2.8rem,12vw,4.2rem); }
+ .qam-section-heading { align-items: flex-start; flex-direction: column; gap: .55rem; }
+ .qam-project-card { grid-template-columns: 34px minmax(0,1fr); gap: .75rem; padding: 2.2rem 0; }
+ .qam-project-details { grid-template-columns: 1fr; gap: 1rem; }
+ .qam-timeline li { grid-template-columns: 40px minmax(0,1fr); gap: .9rem; }
+ .qam-timeline-marker { width: 40px; height: 40px; }
+ .qam-timeline::before { inset-inline-start: 19px; }
+ [dir="rtl"] .qam-timeline::before { inset-inline-start: auto; inset-inline-end: 19px; }
+ .qam-skill-grid,.qam-contact-options { grid-template-columns: 1fr; }
+ .qam-portfolio-note,.qam-contact-note { margin-bottom: 3rem; }
+}
+@media(prefers-reduced-motion:reduce) { .qam-contact-card { transition: none; } }
