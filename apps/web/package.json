@@ -36,7 +36,8 @@
     "test:cms-workspace": "node --test scripts/test-cms-local-workspace.mjs",
     "test:cms-diff": "node --test scripts/test-cms-version-diff.mjs",
     "test:cms-quality": "node --test scripts/test-cms-content-quality.mjs",
-    "test:media-workspace": "node --test scripts/test-media-library-workspace.mjs"
+    "test:media-workspace": "node --test scripts/test-media-library-workspace.mjs",
+    "test:cms-memory": "node --test scripts/test-cms-in-memory-repository.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

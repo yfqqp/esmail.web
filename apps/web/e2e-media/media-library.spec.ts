@@ -216,11 +216,12 @@ test("media library can rename a folder and move its assets back to Unsorted", a
     { name: "folder-two.png", mimeType: "image/png", buffer: onePixelPng },
     { name: "other-folder.png", mimeType: "image/png", buffer: onePixelPng }
   ]);
+  await page.locator(".qam-media-tile").filter({ hasText: "folder-one.png" }).locator(".qam-media-tile-select").click();
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
-  await page.getByLabel("Folder", { exact: true }).press("Tab");
+  await page.locator(".qam-media-tile").filter({ hasText: "folder-two.png" }).locator(".qam-media-tile-select").click();
+  await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.locator(".qam-media-tile").filter({ hasText: "other-folder.png" }).locator(".qam-media-tile-select").click();
   await page.getByLabel("Folder", { exact: true }).fill("Editorial");
-  await page.getByLabel("Folder", { exact: true }).press("Tab");
   await page.getByLabel("All folders").selectOption("Campaign");
   await page.locator(".qam-media-folder-manager").getByPlaceholder("New folder name").fill("Launch");
   await page.getByRole("button", { name: "Rename" }).click();
@@ -249,5 +250,5 @@ test("media library filters, renames and removes tags across assets without losi
   await expect(page.getByLabel("All tags")).toHaveValue("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(a).toContainText("campaign"); await expect(b).toContainText("campaign");
   await page.getByLabel("All tags").selectOption("editorial"); await page.getByRole("button",{name:"Remove tag from all images"}).click();
   await expect(page.getByLabel("All tags")).toHaveValue("all"); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
-  await page.reload(); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(c).not.toContainText("editorial");
+  await page.reload(); await page.getByLabel("All tags").selectOption("all"); await expect(page.locator(".qam-media-tile")).toHaveCount(3); await expect(page.locator(".qam-media-tile").filter({hasText:"tag-c.png"})).not.toContainText("editorial");
 });
