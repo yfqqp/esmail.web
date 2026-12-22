@@ -99,6 +99,19 @@ try {
     assert.equal((html.match(/class="qam-project-card"/g) ?? []).length, 5, "project explorer should render all five projects before filtering");
   }
 
+  for (const locale of ["ar", "en", "ru"]) {
+    for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
+      const response = await fetch(new URL("/" + locale + "/projects/" + slug, origin));
+      const html = await response.text();
+      assert.equal(response.status, 200, "localized project case study should load: " + locale + "/" + slug);
+      assert.match(html, /qam-case-study-index/, "case study should render its project index");
+      assert.match(html, /rel="next"|rel="prev"/, "case study should provide adjacent navigation where applicable");
+      assert.match(html, /project-challenge/, "case study should include its challenge anchor");
+      assert.match(html, /project-approach/, "case study should include its approach anchor");
+      assert.match(html, /project-outcome/, "case study should include its outcome anchor");
+    }
+  }
+
   const experienceResponse = await fetch(new URL("/en/experience", origin));
   const experienceHtml = await experienceResponse.text();
   assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");

@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
-import { filterProjects, type SearchableProject } from "../../lib/project-search";
+import { filterProjects, type SearchableProject } from "../../lib/project-search.mjs";
 import type { PortfolioLocale } from "../../lib/portfolio";
 
 const projectSlugs: Record<string, string> = { "01": "smart-tank", "02": "smart-farm", "03": "doctor-assistant-robot", "04": "safe-home", "05": "autonomous-navigation-robot" };

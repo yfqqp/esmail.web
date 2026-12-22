@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
+import ProjectCaseStudyNavigation from "../../../components/project-case-study-navigation";
 import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
 
 const slugs = ["smart-tank","smart-farm","doctor-assistant-robot","safe-home","autonomous-navigation-robot"] as const;
@@ -9,21 +10,21 @@ type ProjectSlug = (typeof slugs)[number];
 
 const copy = {
   ar: {
-    back: "جميع المشاريع", overview: "نظرة عامة", challenge: "التحدي", approach: "كيف بُنيت الفكرة", outcome: "ما الذي توضحه التجربة",
+    back: "جميع المشاريع", overview: "نظرة عامة", challenge: "التحدي", approach: "كيف بُنيت الفكرة", outcome: "ما الذي توضحه التجربة", sections: "انتقل إلى القسم",
     process: "منهج العمل", processBody: "بدأ العمل بتحديد المهمة الأساسية، ثم تقسيمها إلى مدخلات وقرارات واستجابة يمكن اختبارها. هذا الوصف يشرح النموذج التعليمي كما هو، ولا يفترض وجود مواصفات أو نتائج لم يتم توثيقها.",
     scope: "نطاق المشروع", scopeBody: "هذا العمل نموذج أولي أو تصور تعليمي، وليس منتجاً تجارياً جاهزاً. التفاصيل المعروضة تقتصر على الفكرة والمكونات والنهج المعروف.",
     next: "الخطوة التالية", nextBody: "الخطوة المنطقية التالية هي توثيق نسخة البناء الفعلية بالصور والمخططات ونتائج الاختبار، ثم مقارنة الأداء بالهدف الأصلي قبل إضافة مزايا جديدة.",
     status: "نموذج أولي / تجربة تعليمية", contact: "ناقش مشروعاً مشابهاً"
   },
   en: {
-    back: "All projects", overview: "Overview", challenge: "The challenge", approach: "How the concept works", outcome: "What the experiment demonstrates",
+    back: "All projects", overview: "Overview", challenge: "The challenge", approach: "How the concept works", outcome: "What the experiment demonstrates", sections: "On this page",
     process: "Working approach", processBody: "The work starts by defining the core task, then separating it into inputs, decisions and a response that can be tested. This describes the educational concept without claiming undocumented specifications or results.",
     scope: "Project scope", scopeBody: "This is a prototype or learning concept, not a production-ready commercial product. The page is intentionally limited to the known idea, components and approach.",
     next: "Next iteration", nextBody: "The next useful step is to document the actual build with photographs, diagrams and test results, then compare observed performance with the original goal before expanding the feature set.",
     status: "Prototype / learning project", contact: "Discuss a similar project"
   },
   ru: {
-    back: "Все проекты", overview: "Обзор", challenge: "Задача", approach: "Принцип работы", outcome: "Результат эксперимента",
+    back: "Все проекты", overview: "Обзор", challenge: "Задача", approach: "Принцип работы", outcome: "Результат эксперимента", sections: "Разделы страницы",
     process: "Подход к работе", processBody: "Сначала определяется основная задача, затем она разделяется на входные данные, решения и проверяемую реакцию. Описание отражает учебную концепцию и не заявляет неподтверждённые характеристики или результаты.",
     scope: "Границы проекта", scopeBody: "Это прототип или учебная концепция, а не готовый коммерческий продукт. Страница содержит только известную идею, компоненты и подход.",
     next: "Следующая итерация", nextBody: "Следующий полезный шаг — задокументировать реальную сборку фотографиями, схемами и результатами испытаний, а затем сравнить их с исходной целью.",
@@ -73,9 +74,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <h1>{project.name}</h1>
           <p>{project.summary}</p>
           <span className="qam-project-detail-status">{t.status}</span>
+          <p className="qam-project-detail-count">{locale === "ar" ? "المشروع" : locale === "ru" ? "Проект" : "Project"} {index + 1} / {slugs.length}</p>
+          <div className="qam-project-progress" role="progressbar" aria-label={locale === "ar" ? "موضع المشروع ضمن المجموعة" : locale === "ru" ? "Положение проекта в подборке" : "Project position in the collection"} aria-valuemin={1} aria-valuemax={slugs.length} aria-valuenow={index + 1}><span style={{ width: ((index + 1) / slugs.length * 100) + "%" }} /></div>
         </div>
       </section>
-      <section className="qam-project-detail-body">
+      <nav className="qam-project-section-nav" aria-label={t.sections}><a href="#project-overview">{t.overview}</a><a href="#project-challenge">{t.challenge}</a><a href="#project-approach">{t.approach}</a><a href="#project-outcome">{t.outcome}</a></nav>
+      <section className="qam-project-detail-body" id="project-overview">
         <div className="qam-project-detail-overview">
           <p className="qam-project-detail-label">{t.overview}</p>
           <h2>{project.name}</h2>
@@ -83,9 +87,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <ul className="qam-tags">{project.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
         </div>
         <div className="qam-project-detail-facts">
-          <article><span>01</span><h2>{t.challenge}</h2><p>{project.challenge}</p></article>
-          <article><span>02</span><h2>{t.approach}</h2><p>{project.approach}</p></article>
-          <article><span>03</span><h2>{t.outcome}</h2><p>{project.outcome}</p></article>
+          <article id="project-challenge"><span>01</span><h2>{t.challenge}</h2><p>{project.challenge}</p></article>
+          <article id="project-approach"><span>02</span><h2>{t.approach}</h2><p>{project.approach}</p></article>
+          <article id="project-outcome"><span>03</span><h2>{t.outcome}</h2><p>{project.outcome}</p></article>
         </div>
         <div className="qam-project-detail-notes">
           <article><span>Q / PROCESS</span><h2>{t.process}</h2><p>{t.processBody}</p></article>
@@ -93,6 +97,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <article><span>Q / NEXT</span><h2>{t.next}</h2><p>{t.nextBody}</p></article>
         </div>
       </section>
+      <ProjectCaseStudyNavigation locale={locale} currentIndex={index} projects={portfolio[locale].projects.items} />
       <section className="qam-project-detail-cta">
         <p>{locale === "ar" ? "هل لديك فكرة تقنية مشابهة؟" : locale === "ru" ? "Есть похожая техническая идея?" : "Working on a related technical idea?"}</p>
         <Link className="qam-button qam-button-primary" href={"/" + locale + "/contact"}>{t.contact} ↗</Link>

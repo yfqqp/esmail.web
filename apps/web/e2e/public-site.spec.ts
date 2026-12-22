@@ -315,6 +315,39 @@ test("project explorer searches, filters, clears and localizes results", async (
   }
 });
 
+test("project case studies provide complete localized navigation", async ({ page }) => {
+  const cases = [
+    { locale: "ar", nav: "التنقّل بين دراسات المشاريع" },
+    { locale: "en", nav: "Project case studies" },
+    { locale: "ru", nav: "Навигация по проектам" }
+  ];
+  const slugs = ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"];
+  for (const item of cases) {
+    for (let index = 0; index < slugs.length; index += 1) {
+      await page.goto("/" + item.locale + "/projects/" + slugs[index]);
+      const navigation = page.getByRole("region", { name: item.nav });
+      await expect(navigation).toBeVisible();
+      await expect(navigation.locator('[aria-current="step"]')).toBeVisible();
+      await expect(navigation.locator("ol > li")).toHaveCount(5);
+      await expect(navigation.locator('[role="progressbar"]')).toHaveCount(0);
+      if (index === 0) {
+        await expect(navigation.locator(".qam-case-study-previous")).toHaveCount(0);
+      } else {
+        await expect(navigation.locator('a[rel="prev"]')).toHaveAttribute("href", "/" + item.locale + "/projects/" + slugs[index - 1]);
+      }
+      if (index === slugs.length - 1) {
+        await expect(navigation.locator(".qam-case-study-next")).toHaveCount(0);
+      } else {
+        await expect(navigation.locator('a[rel="next"]')).toHaveAttribute("href", "/" + item.locale + "/projects/" + slugs[index + 1]);
+      }
+      await expect(page.locator(".qam-project-section-nav a")).toHaveCount(4);
+      await expect(page.locator("#project-challenge")).toBeAttached();
+      await expect(page.locator("#project-approach")).toBeAttached();
+      await expect(page.locator("#project-outcome")).toBeAttached();
+    }
+  }
+});
+
 test("homepage presents the complete localized portfolio and clear next steps", async ({ page }) => {
   const cases = [
     { locale: "ar", title: "خمس أفكار نكتشفها بالتجربة والبناء.", approach: "يبدأ الأمر بالفضول، ثم نرسم طريقاً واضحاً.", contact: "هل لديك فكرة تستحق التجربة؟" },
