@@ -591,3 +591,23 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
   outline-offset: 4px;
   border-radius: 2px;
 }
+
+
+/* Long-form legal pages: readable measure, clear hierarchy and localized direction. */
+.qam-legal-document{width:min(100% - 2.5rem,920px);margin:0 auto;padding:clamp(3rem,8vw,7rem) 0 4rem}
+.qam-legal-heading{max-width:780px;padding-bottom:clamp(2rem,5vw,3.5rem);border-bottom:1px solid rgb(14 17 23 / 18%)}
+.qam-legal-heading .qam-eyebrow{margin-bottom:1.2rem}
+.qam-legal-heading h1{max-width:16ch;color:var(--qam-cobalt);font:600 clamp(2.8rem,7vw,5.6rem)/1.12 var(--font-display);letter-spacing:-.035em}
+[dir=rtl] .qam-legal-heading h1{letter-spacing:0;line-height:1.25}
+.qam-legal-intro{max-width:66ch;margin:1.35rem 0 1rem;color:rgb(14 17 23 / 76%);font-size:clamp(1rem,1.8vw,1.18rem);line-height:1.95}
+.qam-legal-heading time{display:block;color:var(--qam-emerald);font-size:.76rem;font-weight:600}
+.qam-legal-sections{display:grid;gap:0}
+.qam-legal-sections section{padding:clamp(1.6rem,4vw,2.4rem) 0;border-bottom:1px solid rgb(14 17 23 / 12%)}
+.qam-legal-sections h2{margin:0 0 .9rem;color:var(--qam-cobalt);font:600 clamp(1.3rem,2.6vw,1.8rem)/1.4 var(--font-display)}
+.qam-legal-sections p{max-width:74ch;margin:.65rem 0 0;color:rgb(14 17 23 / 76%);font-size:.91rem;line-height:2}
+.qam-legal-related{display:flex;flex-wrap:wrap;gap:.55rem 1.3rem;padding-top:1.7rem}
+.qam-legal-related a{min-height:44px;display:inline-flex;align-items:center;color:var(--qam-cobalt);font-size:.8rem;font-weight:600;text-decoration:underline;text-decoration-color:rgb(0 45 98 / 28%);text-underline-offset:.25em}
+.qam-legal-related a[aria-current=page]{color:var(--qam-ruby);text-decoration-color:currentColor}
+.qam-legal-related a:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+[dir=rtl] .qam-legal-document{text-align:start}
+@media(max-width:600px){.qam-legal-document{width:calc(100% - 2rem);padding-top:2.5rem}.qam-legal-sections p{font-size:.88rem;line-height:1.9}}
