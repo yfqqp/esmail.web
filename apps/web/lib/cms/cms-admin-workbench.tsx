@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
-  submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation
+  submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation, restoreCmsPreviewArchived
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
 
@@ -18,7 +18,7 @@ const copy = {
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
     total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
     search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
-    create: "مسودة جديدة", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
+    create: "مسودة جديدة", restore: "استعادة من الأرشيف", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
     slug: "الرابط المختصر", version: "الإصدار", updated: "آخر تحديث", translations: "اكتمال الترجمات",
     titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO",
     save: "حفظ التعديلات محلياً", submit: "إرسال للمراجعة", publishLocked: "النشر يتطلب خدمة موثّقة وصلاحية AAL2",
@@ -32,7 +32,7 @@ const copy = {
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
     total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
     search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
-    create: "New draft", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
+    create: "New draft", restore: "Restore from archive", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
     slug: "Slug", version: "Version", updated: "Last updated", translations: "Translation completeness",
     titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description",
     save: "Save changes locally", submit: "Submit for review", publishLocked: "Publishing requires an authenticated service and AAL2",
@@ -46,7 +46,7 @@ const copy = {
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
     total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
     search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
-    create: "Новый черновик", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
+    create: "Новый черновик", restore: "Восстановить из архива", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
     slug: "Адрес", version: "Версия", updated: "Обновлено", translations: "Переводы",
     titleField: "Заголовок", summary: "Краткое описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание",
     save: "Сохранить локально", submit: "Отправить на проверку", publishLocked: "Публикация требует авторизации и AAL2",
@@ -74,6 +74,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
   const [events, setEvents] = useState<string[]>([]);
+  const [formValues, setFormValues] = useState<Partial<Record<TranslationField, string>>>({});
 
   const summary = useMemo(() => summarizeCmsDocuments(documents), [documents]);
   const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, page, pageSize: 6 }), [documents, query, status, type, page]);
@@ -98,29 +99,39 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     setQuery("");
     setPage(1);
     setNotice("");
+    setFormValues({});
   }
 
   function saveTranslation() {
     if (!selected) return;
     try {
-      const updated = updateCmsPreviewTranslation(selected, activeLocale, {
-        title: selected.translations[activeLocale]?.title ?? "",
-        summary: selected.translations[activeLocale]?.summary ?? "",
-        body: selected.translations[activeLocale]?.body ?? "",
-        seoTitle: selected.translations[activeLocale]?.seoTitle ?? "",
-        seoDescription: selected.translations[activeLocale]?.seoDescription ?? ""
-      }, "preview-editor");
+      if (Object.keys(formValues).length === 0) {
+        setNotice(t.saved);
+        return;
+      }
+      const updated = updateCmsPreviewTranslation(selected, activeLocale, formValues, "preview-editor");
       updateDocument(updated, t.saved);
+      setFormValues({});
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to update this preview record.");
     }
   }
 
   function editField(field: TranslationField, value: string) {
-    if (!selected) return;
-    const updated = updateCmsPreviewTranslation(selected, activeLocale, { [field]: value }, "preview-editor");
-    setDocuments((current) => current.map((document) => document.id === selected.id ? updated : document));
+    setFormValues((current) => ({ ...current, [field]: value }));
     setNotice("");
+    setFormValues({});
+  }
+
+  function restoreArchived() {
+    if (!selected) return;
+    try {
+      const updated = restoreCmsPreviewArchived(selected, "preview-editor");
+      updateDocument(updated, t.saved);
+      setFormValues({});
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to restore this preview record.");
+    }
   }
 
   function submitForReview() {
@@ -154,7 +165,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
         {result.items.length ? <div className="qam-cms-record-list">
           {result.items.map((document) => {
             const progress = getCmsTranslationCompleteness(document);
-            return <button type="button" key={document.id} className={"qam-cms-record" + (selectedId === document.id ? " is-active" : "")} onClick={() => { setSelectedId(document.id); setActiveLocale(locale); setNotice(""); }}>
+            return <button type="button" key={document.id} className={"qam-cms-record" + (selectedId === document.id ? " is-active" : "")} onClick={() => { setSelectedId(document.id); setActiveLocale(locale); setNotice(""); setFormValues({}); }}>
               <span className="qam-cms-record-top"><strong>{document.translations[locale]?.title ?? document.translations.en?.title ?? document.slug}</strong><span className={"qam-cms-status status-" + document.status}>{t.statusNames[document.status]}</span></span>
               <span className="qam-cms-record-meta"><span>{t.typeNames[document.type]}</span><span>{document.slug}</span><span>v{document.version}</span></span>
               <span className="qam-cms-progress"><span style={{ width: (progress.complete / progress.total * 100) + "%" }} /></span>
@@ -173,14 +184,16 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           <div className="qam-cms-section-heading"><div><h2>{t.edit}</h2><span>{selected.id} · {t.version} {selected.version}</span></div><span className={"qam-cms-status status-" + selected.status}>{t.statusNames[selected.status]}</span></div>
           <div className="qam-cms-detail-meta"><span>{t.slug}: <strong>{selected.slug}</strong></span><span>{t.updated}: <strong>{new Date(selected.updatedAt).toLocaleDateString(locale)}</strong></span></div>
           <div className="qam-cms-locale-tabs" role="group" aria-label={t.language}>
-            {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => setActiveLocale(value)}>{value.toUpperCase()}</button>)}
+            {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => { setActiveLocale(value); setFormValues({}); }}>{value.toUpperCase()}</button>)}
           </div>
           <div className="qam-cms-fields">
-            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={translation?.body ?? ""} onChange={(event) => editField(field, event.target.value)} /> : <input value={translation?.[field] ?? ""} onChange={(event) => editField(field, event.target.value)} />}</label>)}
+            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={formValues[field] ?? translation?.body ?? ""} disabled={selected.status === "archived"} onChange={(event) => editField(field, event.target.value)} /> : <input value={formValues[field] ?? translation?.[field] ?? ""} disabled={selected.status === "archived"} onChange={(event) => editField(field, event.target.value)} />}</label>)}
           </div>
           <div className="qam-cms-action-row">
-            <button type="button" className="qam-cms-secondary" onClick={saveTranslation}>{t.save}</button>
-            <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3} onClick={submitForReview}>{t.submit}</button>
+            {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
+              <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "archived"}>{t.save}</button>
+              <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3} onClick={submitForReview}>{t.submit}</button>
+            </>}
           </div>
           <p className="qam-cms-locked-note">{t.publishLocked}</p>
           {notice && <p className="qam-cms-notice" role="status">{notice}</p>}
