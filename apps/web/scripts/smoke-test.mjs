@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+
+const port = Number(process.env.SMOKE_PORT ?? 4173);
+const origin = `http://127.0.0.1:${port}`;
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
+  cwd: process.cwd(),
+  env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port) },
+  stdio: ["ignore", "pipe", "pipe"]
+});
+
+let serverOutput = "";
+server.stdout.on("data", (chunk) => { serverOutput += chunk.toString(); });
+server.stderr.on("data", (chunk) => { serverOutput += chunk.toString(); });
+
+async function waitForServer() {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`Next.js server exited early.\n${serverOutput}`);
+    try {
+      const response = await fetch(origin);
+      if (response.status < 500) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error(`Next.js server did not become ready.\n${serverOutput}`);
+}
+
+try {
+  await waitForServer();
+
+  for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
+    for (const path of [`/${locale}`, `/${locale}/about`]) {
+      const response = await fetch(new URL(path, origin));
+      assert.equal(response.status, 200, `${path} should return HTTP 200`);
+      const html = await response.text();
+      assert.match(html, new RegExp(`lang="${locale}"\\s+dir="${direction}"`), `${path} should expose the correct language and direction`);
+      assert.match(html, new RegExp(`hreflang="ar"`), `${path} should expose Arabic alternate metadata`);
+      assert.match(html, new RegExp(`hreflang="en"`), `${path} should expose English alternate metadata`);
+      assert.match(html, new RegExp(`hreflang="ru"`), `${path} should expose Russian alternate metadata`);
+    }
+  }
+
+  for (const asset of ["/assets/profile.webp", "/assets/brand/emblem-rosette.png", "/favicon/favicon.svg"]) {
+    const response = await fetch(new URL(asset, origin));
+    assert.equal(response.status, 200, `${asset} should be served`);
+  }
+
+  const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
+  assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
+
+  console.log("QAMARIYA smoke tests passed: 6 localized pages, 3 asset URLs and 404 handling.");
+} finally {
+  server.kill("SIGTERM");
+}
