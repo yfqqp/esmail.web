@@ -118,7 +118,7 @@ test("project cards open complete localized case studies and return to the index
     await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
     await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("smart-tank"));
-    await page.getByRole("link", { name: new RegExp(locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects") }).click();
+    await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects", exact: true }).click();
     await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
   }
 });
@@ -153,4 +153,19 @@ test("experience page presents all twelve original achievement documents", async
     await expect(opened).toHaveURL(/\/assets\/achievements\/cert1\.webp$/);
     await opened.close();
   }
+});
+
+
+test("contact composer creates a prefilled email draft without submitting data to the site", async ({ page }) => {
+  await page.goto("/en/contact");
+  await page.getByLabel("Your name").fill("Test Visitor");
+  await page.getByLabel("Your email").fill("visitor@example.com");
+  await page.getByLabel("What would you like to discuss?").selectOption("Technical collaboration");
+  await page.getByLabel("Message").fill("I would like to discuss a small robotics project.");
+  await page.getByRole("button", { name: "Prepare email" }).click();
+  const draft = page.getByRole("link", { name: "Open email draft" });
+  await expect(draft).toHaveAttribute("href", /^mailto:esmailll\\.safwan@gmail\\.com\\?subject=/);
+  await expect(draft).toHaveAttribute("href", /Test%20Visitor/);
+  await expect(draft).toHaveAttribute("href", /visitor%40example\\.com/);
+  await expect(page.getByText(/Nothing is submitted to or stored/)).toBeVisible();
 });
