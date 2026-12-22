@@ -211,3 +211,8 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media (prefers-reduced-motion: reduce) {
   .qam-button, .qam-nav a { transition: none; }
 }
+
+.qam-languages button { min-width: 32px; height: 30px; display: grid; place-items: center; padding: 0 .45rem; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .68rem; cursor: pointer; }
+.qam-languages button[aria-current="page"] { color: white; background: var(--qam-ink); }
+.qam-languages button:focus-visible { outline: 2px solid var(--qam-ruby); outline-offset: 3px; }
+@media (max-width: 520px) { .qam-languages button { min-width: 29px; } }
