@@ -925,3 +925,11 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-media-bulk-remove{min-height:44px;padding:.65rem .9rem;border:1px solid #b00020;border-radius:8px;background:transparent;color:#b00020;font:inherit;font-weight:650;cursor:pointer}
 .qam-media-bulk-remove:focus-visible,.qam-media-select input:focus-visible{outline:3px solid #ffbf00;outline-offset:3px}
 @media(max-width:640px){.qam-media-queue-head{align-items:flex-start;flex-wrap:wrap}.qam-media-bulk-remove{width:100%}}
+
+
+/* Portable media metadata export action */
+.qam-media-export{min-height:42px;padding:.55rem .8rem;border:1px solid rgb(9 121 105 / 35%);background:rgb(9 121 105 / 7%);color:var(--qam-emerald);font:600 .7rem var(--font-body);cursor:pointer}
+.qam-media-export:hover{background:rgb(9 121 105 / 13%)}
+.qam-media-export:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-media-queue-head>div>small{display:block;line-height:1.8}
+@media(max-width:620px){.qam-media-export{width:100%}}
