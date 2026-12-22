@@ -125,3 +125,23 @@ export function restoreCmsPreviewArchived(document, actor, now = new Date().toIS
     updatedBy: actor
   };
 }
+
+export function rejectCmsPreviewReview(document, actor, now = new Date().toISOString()) {
+  if (document.status !== "review") throw new Error("Only content in review can be returned to draft.");
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) throw new TypeError("An editor identity is required.");
+  return { ...document, status: "draft", version: document.version + 1, updatedAt: now, updatedBy: actor };
+}
+
+export function archiveCmsPreviewDocument(document, actor, now = new Date().toISOString()) {
+  if (document.status === "archived") throw new Error("Content is already archived.");
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) throw new TypeError("An editor identity is required.");
+  return {
+    ...document,
+    status: "archived",
+    publishedAt: undefined,
+    publishedBy: undefined,
+    version: document.version + 1,
+    updatedAt: now,
+    updatedBy: actor
+  };
+}
