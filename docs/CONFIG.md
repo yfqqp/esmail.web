@@ -71,3 +71,13 @@ Set these in provider dashboards, not in `.env` files:
 ## Platform status
 
 The repository has a development branch and a pre-change backup branch. Vercel, Supabase development, Cloudinary development, the private backup repository, and their secrets still require owner-side account setup/confirmation. The GitHub Pages site remains the current public site until final cutover approval.
+
+
+### Cloudinary server-side upload service
+
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET` (server-only; never prefix with `NEXT_PUBLIC_`)
+- `CLOUDINARY_UPLOAD_FOLDER` (optional; defaults to `qamariya/media`)
+
+The upload service accepts JPEG, PNG, WebP and AVIF images up to 12 MB, fixes the upload folder and disables overwrite. API credentials are read only in server-side code.
