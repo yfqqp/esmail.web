@@ -18,7 +18,7 @@ const copy = {
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
     incomplete: "ترجمات ناقصة", total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
     search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
-    create: "مسودة جديدة", restore: "استعادة من الأرشيف", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
+    create: "مسودة جديدة", restore: "استعادة من الأرشيف", reject: "إرجاع للمسودة", archive: "أرشفة", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
     slug: "الرابط المختصر", version: "الإصدار", updated: "آخر تحديث", translations: "اكتمال الترجمات",
     titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO",
     save: "حفظ التعديلات محلياً", submit: "إرسال للمراجعة", publishLocked: "النشر يتطلب خدمة موثّقة وصلاحية AAL2",
@@ -32,7 +32,7 @@ const copy = {
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
     incomplete: "Incomplete translations", total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
     search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
-    create: "New draft", restore: "Restore from archive", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
+    create: "New draft", restore: "Restore from archive", reject: "Return to draft", archive: "Archive", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
     slug: "Slug", version: "Version", updated: "Last updated", translations: "Translation completeness",
     titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description",
     save: "Save changes locally", submit: "Submit for review", publishLocked: "Publishing requires an authenticated service and AAL2",
@@ -46,7 +46,7 @@ const copy = {
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
     incomplete: "Неполные переводы", total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
     search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
-    create: "Новый черновик", restore: "Восстановить из архива", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
+    create: "Новый черновик", restore: "Восстановить из архива", reject: "Вернуть в черновики", archive: "В архив", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
     slug: "Адрес", version: "Версия", updated: "Обновлено", translations: "Переводы",
     titleField: "Заголовок", summary: "Краткое описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание",
     save: "Сохранить локально", submit: "Отправить на проверку", publishLocked: "Публикация требует авторизации и AAL2",
@@ -145,6 +145,28 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  function returnToDraft() {
+    if (!selected) return;
+    try {
+      const updated = rejectCmsPreviewReview(selected, "preview-reviewer");
+      updateDocument(updated, t.reject);
+      setFormValues({});
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.reject);
+    }
+  }
+
+  function archiveSelected() {
+    if (!selected) return;
+    try {
+      const updated = archiveCmsPreviewDocument(selected, "preview-owner");
+      updateDocument(updated, t.archive);
+      setFormValues({});
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.archive);
+    }
+  }
+
   return <main className="qam-cms" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-cms-header">
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
@@ -193,8 +215,10 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           </div>
           <div className="qam-cms-action-row">
             {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
-              <button type="button" className="qam-cms-secondary" onClick={saveTranslation}>{t.save}</button>
+              <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "review"}>{t.save}</button>
+              {selected.status === "review" && <button type="button" className="qam-cms-secondary" onClick={returnToDraft}>{t.reject}</button>}
               <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3 || Object.keys(formValues).length > 0} onClick={submitForReview}>{t.submit}</button>
+              <button type="button" className="qam-cms-secondary" onClick={archiveSelected}>{t.archive}</button>
             </>}
           </div>
           <p className="qam-cms-locked-note">{t.publishLocked}</p>
