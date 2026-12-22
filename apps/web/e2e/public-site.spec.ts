@@ -73,3 +73,16 @@ test("public pages do not overflow at supported responsive review widths", async
     }
   }
 });
+
+test("localized pages expose canonical URLs and all language alternates", async ({ page }) => {
+  for (const locale of locales) {
+    for (const route of ["/", "/about", "/projects", "/experience", "/contact"]) {
+      await page.goto("/" + locale.code + route);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale.code + route.replaceAll("/", "\\/") + "$"));
+      await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", "");
+      for (const language of ["ar", "en", "ru", "x-default"]) {
+        await expect(page.locator('link[rel="alternate"][hreflang="' + language + '"]')).toHaveAttribute("href", /.+/);
+      }
+    }
+  }
+});
