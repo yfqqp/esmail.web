@@ -103,7 +103,8 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const selected = documents.find((document) => document.id === selectedId) ?? null;
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
   const versionDiff = selected && compareSnapshot ? compareCmsVersions(selected, compareSnapshot) : [];
-  const qualityReport = selected ? evaluateCmsContentQuality(selected) : null;
+  const qualityDocument = selected && Object.keys(formValues).length > 0 ? { ...selected, translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...formValues } } } : selected;
+  const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument) : null;
   const translation = selected?.translations[activeLocale];
   const hasUnsavedChanges = Object.keys(formValues).length > 0;
   const previewTitle = formValues.title ?? translation?.title ?? "";

@@ -10,6 +10,10 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");
 
   const title = page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
+  await title.fill("");
+  await expect(page.locator(".qam-cms-quality")).toContainText("A title is required");
+  await title.fill("Home");
+  await expect(page.locator(".qam-cms-quality")).not.toContainText("A title is required");
   await title.fill("A locally persisted QAMARIYA title");
   await page.getByRole("button", { name: "Save changes locally" }).click();
   await expect(page.locator(".qam-cms-notice")).toContainText("Draft updated locally.");
