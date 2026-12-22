@@ -182,3 +182,28 @@ test("media library organizes assets into folders and tags with persistent metad
   await expect(page.getByLabel("Folder", { exact: true })).toHaveValue("Campaign");
   await expect(page.getByLabel("Tags", { exact: true })).toHaveValue("hero, homepage, launch");
 });
+
+
+test("media library applies folder and additive tags to a selected batch", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "batch-a.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "batch-b.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "untouched.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await page.getByLabel("Select batch-a.png").check();
+  await page.getByLabel("Select batch-b.png").check();
+  await page.getByPlaceholder("New folder name").fill("Campaign");
+  await page.getByPlaceholder("Tags to add to selected images").fill("homepage, launch");
+  await page.getByRole("button", { name: "Apply to selected (2)" }).click();
+  const first = page.locator(".qam-media-tile").filter({ hasText: "batch-a.png" });
+  const second = page.locator(".qam-media-tile").filter({ hasText: "batch-b.png" });
+  const untouched = page.locator(".qam-media-tile").filter({ hasText: "untouched.png" });
+  await expect(first).toContainText("Campaign");
+  await expect(first).toContainText("homepage · launch");
+  await expect(second).toContainText("Campaign");
+  await expect(second).toContainText("homepage · launch");
+  await expect(untouched).toContainText("Unsorted");
+  await page.reload();
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "batch-a.png" })).toContainText("homepage · launch");
+});
