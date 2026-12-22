@@ -79,5 +79,6 @@ The repository has a development branch and a pre-change backup branch. Vercel, 
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET` (server-only; never prefix with `NEXT_PUBLIC_`)
 - `CLOUDINARY_UPLOAD_FOLDER` (optional; defaults to `qamariya/media`)
+- `CLOUDINARY_UPLOAD_PRESET` (required; configure it in Cloudinary with a 12 MB maximum and the approved image formats)
 
 The upload service accepts JPEG, PNG, WebP and AVIF images up to 12 MB, fixes the upload folder and disables overwrite. API credentials are read only in server-side code.
