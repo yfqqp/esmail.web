@@ -63,7 +63,8 @@ test("rejects unknown request fields and never permits caller-selected provider 
 
 test("does not return generated text when mandatory audit persistence fails", async () => {
   const h = harness({ auditError: true });
-  await assert.rejects(() => h.service.generate(request), AiGenerationError);
+  await assert.rejects(() => h.service.generate(request), AiAuditError);
+  assert.equal(h.calls.length, 1);
 });
 
 test("enforces provider timeouts and reports only provider identifiers", async () => {
