@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createCmsRequestSecurity } from "../lib/cms/cms-request-security.mjs";
+
+const principal = Object.freeze({ id: "editor-1", roles: ["editor"], authenticated: true, assuranceLevel: "aal1" });
+const request = (method = "GET", headers = {}) => new Request("https://cms.example.test/api/cms", { method, headers });
+
+function setup(overrides = {}) {
+  const calls = [];
+  const security = createCmsRequestSecurity({
+    allowedOrigins: ["https://cms.example.test"],
+    resolveSession: async () => principal,
+    verifyCsrf: async () => true,
+    consumeRateLimit: async ({ principal: actor }) => { calls.push(actor.id); return true; },
+    ...overrides
+  });
+  return { security, calls };
+}
+
+test("requires explicit session, CSRF, rate-limit and trusted-origin configuration", () => {
+  assert.throws(() => createCmsRequestSecurity({}), /adapters are required/);
+  assert.throws(() => createCmsRequestSecurity({
+    resolveSession: async () => principal, verifyCsrf: async () => true,
+    consumeRateLimit: async () => true, allowedOrigins: []
+  }), /trusted CMS origin/);
+  assert.throws(() => createCmsRequestSecurity({
+    resolveSession: async () => principal, verifyCsrf: async () => true,
+    consumeRateLimit: async () => true, allowedOrigins: ["http://cms.example.test"]
+  }), /HTTPS/);
+});
+
+test("resolves and exposes one immutable principal only inside the request scope", async () => {
+  const { security } = setup();
+  assert.equal(await security.authorizer.resolvePrincipal(), null);
+  const result = await security.withPrincipal(request(), async () => ({
+    verified: await security.verifyRequest(),
+    resolved: await security.authorizer.resolvePrincipal()
+  }));
+  assert.equal(result.verified, true);
+  assert.deepEqual(result.resolved, principal);
+  assert.equal(Object.isFrozen(result.resolved), true);
+  assert.equal(await security.authorizer.resolvePrincipal(), null);
+});
+
+test("fails closed for missing, invalid or unauthenticated sessions", async () => {
+  for (const resolveSession of [async () => null, async () => ({ ...principal, authenticated: false }), async () => ({ ...principal, roles: ["root"] })]) {
+    const { security } = setup({ resolveSession });
+    const allowed = await security.withPrincipal(request(), () => security.verifyRequest());
+    assert.equal(allowed, false);
+  }
+});
+
+test("requires a trusted same-origin Origin header for unsafe requests", async () => {
+  const { security } = setup();
+  for (const headers of [
+    { origin: "https://evil.example" },
+    { origin: "https://cms.example.test.attacker.invalid" },
+    { origin: "https://cms.example.test", "sec-fetch-site": "cross-site" },
+    { "sec-fetch-site": "cross-site" }
+  ]) {
+    const allowed = await security.withPrincipal(request("POST", { "content-type": "application/json", ...headers }), () => security.verifyRequest());
+    assert.equal(allowed, false);
+  }
+});
+
+test("requires JSON and a successful CSRF verifier for mutations", async () => {
+  let csrfCalls = 0;
+  const { security } = setup({ verifyCsrf: async () => { csrfCalls++; return false; } });
+  const noJson = await security.withPrincipal(request("POST", { origin: "https://cms.example.test" }), () => security.verifyRequest());
+  assert.equal(noJson, false);
+  const badCsrf = await security.withPrincipal(request("PATCH", { origin: "https://cms.example.test", "content-type": "application/json" }), () => security.verifyRequest());
+  assert.equal(badCsrf, false);
+  assert.equal(csrfCalls, 1);
+});
+
+test("allows safe same-origin reads without CSRF while rejecting cross-site fetches", async () => {
+  const { security } = setup();
+  assert.equal(await security.withPrincipal(request(), () => security.verifyRequest()), true);
+  assert.equal(await security.withPrincipal(request("GET", { "sec-fetch-site": "cross-site" }), () => security.verifyRequest()), false);
+});
+
+test("rate limits the same authenticated principal and fails closed on limiter errors", async () => {
+  const { security, calls } = setup();
+  const allowed = await security.withPrincipal(request(), () => security.rateLimit(request()));
+  assert.equal(allowed, true);
+  assert.deepEqual(calls, ["editor-1"]);
+  const failing = setup({ consumeRateLimit: async () => { throw new Error("backend unavailable"); } }).security;
+  assert.equal(await failing.withPrincipal(request(), () => failing.rateLimit(request())), false);
+});
+
+test("does not leak request identity across concurrent requests", async () => {
+  const { security } = setup({ resolveSession: async req => ({ ...principal, id: req.headers.get("x-actor") }) });
+  const [a, b] = await Promise.all(["actor-a", "actor-b"].map(id =>
+    security.withPrincipal(request("GET", { "x-actor": id }), async () => {
+      await new Promise(resolve => setTimeout(resolve, id === "actor-a" ? 8 : 1));
+      return (await security.authorizer.resolvePrincipal())?.id;
+    })
+  ));
+  assert.equal(a, "actor-a");
+  assert.equal(b, "actor-b");
+});
