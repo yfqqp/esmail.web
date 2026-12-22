@@ -6,9 +6,9 @@ export class MediaUploadDeniedError extends Error {
   code = "MEDIA_UPLOAD_DENIED";
   constructor() { super("Media upload requires an authenticated media-capable principal."); this.name = "MediaUploadDeniedError"; }
 }
-export class MediaUploadAuditError extends Error {
-  code = "MEDIA_UPLOAD_AUDIT_FAILED";
-  constructor() { super("Media upload authorization could not be audited; no signature was released."); this.name = "MediaUploadAuditError"; }
+export class MediaUploadIntentError extends Error {
+  code = "MEDIA_UPLOAD_INTENT_COMMIT_FAILED";
+  constructor() { super("The upload intent and audit event could not be committed; no signature was released."); this.name = "MediaUploadIntentError"; }
 }
 export class MediaUploadRequestError extends Error {
   code = "MEDIA_UPLOAD_INVALID_REQUEST";

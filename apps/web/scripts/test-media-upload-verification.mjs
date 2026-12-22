@@ -78,7 +78,7 @@ test("fails closed when audit or the atomic repository commit is unavailable", a
   await assert.rejects(() => audit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /not attached/);
   assert.equal(audit.calls.some((call) => call[0] === "commit"), false);
   const commit = harness({ commitFails: true });
-  await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response }), /could not be committed/);
+  await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /could not be committed/);
 });
 
 test("rejects expired or cross-user upload intents", async () => {
@@ -91,7 +91,7 @@ test("rejects expired or cross-user upload intents", async () => {
 test("returns a previously verified asset idempotently without repeating side effects", async () => {
   const existingAsset = { publicId, secureUrl: response.secure_url };
   const h = harness({ intent: { status: "verified", asset: existingAsset } });
-  assert.equal(await h.service.verifyUploadedAsset({ publicId, response }), existingAsset);
+  assert.equal(await h.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), existingAsset);
   assert.deepEqual(h.calls.map((call) => call[0]), ["intent"]);
 });
 
