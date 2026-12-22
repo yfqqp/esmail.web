@@ -8,7 +8,7 @@ const env = { CLOUDINARY_CLOUD_NAME: "qamariya", CLOUDINARY_API_SECRET: "secret-
 const response = {
   public_id: publicId, resource_type: "image", format: "webp", bytes: 1200, width: 800, height: 600,
   version: 1797960000,
-  secure_url: "https://res.cloudinary.com/qamariya/image/upload/v1797960000/qamariya/media/asset.webp"
+  secure_url: "https://res.cloudinary.com/qamariya/image/upload/v1797960000/qamariya/media/" + publicId + ".webp"
 };
 response.signature = createHash("sha1")
   .update("public_id=" + publicId + "&version=" + response.version + env.CLOUDINARY_API_SECRET)
@@ -115,6 +115,8 @@ test("matches the Cloudinary documented SHA-1 response signature example", () =>
   assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd"), true);
   assert.equal(verifyCloudinaryUploadResponseSignature({ ...documented, version: "1315060511" }, "abcd"), false);
   assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd", "sha256"), false);
+  const sha256 = { ...documented, signature: createHash("sha256").update("public_id=sample&version=1315060510abcd").digest("hex") };
+  assert.equal(verifyCloudinaryUploadResponseSignature(sha256, "abcd", "sha256"), true);
 });
 
 test("requires every server-side dependency", () => {
