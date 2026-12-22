@@ -43,6 +43,8 @@ jobs:
         run: npm run test:ai-prompts --workspace @qamariya/web
       - name: Test AI generation execution, access and fallback controls
         run: npm run test:ai-service --workspace @qamariya/web
+      - name: Test server-side AI provider HTTP adapters
+        run: npm run test:ai-adapters --workspace @qamariya/web
       - name: Test CMS domain rules
         run: npm run test:cms --workspace @qamariya/web
       - name: Test CMS application service and audit contract
