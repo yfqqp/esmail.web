@@ -132,3 +132,14 @@ test("binds the HTTP boundary and service authorizer to the same verified reques
   }));
   assert.equal(denied.status, 403);
 });
+
+test("keeps separate security adapter instances isolated from each other", async () => {
+  const first = setup().security;
+  const second = setup({ resolveSession: async () => ({ ...principal, id: "other-instance" }) }).security;
+  const seen = await first.withPrincipal(request(), async () => ({
+    first: (await first.authorizer.resolvePrincipal())?.id,
+    second: await second.authorizer.resolvePrincipal()
+  }));
+  assert.equal(seen.first, "editor-1");
+  assert.equal(seen.second, null);
+});
