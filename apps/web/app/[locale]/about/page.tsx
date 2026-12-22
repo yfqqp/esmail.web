@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LanguageSwitcher from "../../components/language-switcher";
+import SiteHeader from "../../components/site-header";
 
 const about = {
   en: {
@@ -45,13 +45,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   return (
     <main className="qam-page qam-about-page">
-      <header className="qam-header">
-        <Link className="qam-brand" href={`/${locale}`}>
-          <img src="https://yfqqp.github.io/esmail.web/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
-          <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
-        </Link>
-        <LanguageSwitcher locale={locale} />
-      </header>
+      <SiteHeader locale={locale} nav={[[locale === "ar" ? "الرئيسية" : locale === "ru" ? "Главная" : "Home", `/${locale}`]]} />
       <section className="qam-about-hero">
         <div className="qam-about-image">
           <div className="qam-about-ring" aria-hidden="true" />
