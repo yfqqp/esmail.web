@@ -103,6 +103,34 @@ function validateNode(node, path, errors, ids, depth) {
   return count;
 }
 
+export function serializePageDocument(document) {
+  const issues = validatePageDocument(document);
+  if (issues.length) throw new TypeError("Cannot export an invalid page document.");
+  const serialized = JSON.stringify(document, null, 2);
+  if (serialized.length > 1_000_000) throw new RangeError("Page export exceeds the 1 MB limit.");
+  return serialized;
+}
+
+export function parsePageDocument(serialized) {
+  if (typeof serialized !== "string" || serialized.length === 0 || serialized.length > 1_000_000) {
+    throw new TypeError("Page import must be a non-empty JSON string no larger than 1 MB.");
+  }
+  let document;
+  try {
+    document = JSON.parse(serialized);
+  } catch {
+    throw new SyntaxError("Page import is not valid JSON.");
+  }
+  const issues = validatePageDocument(document);
+  if (issues.length) {
+    const error = new TypeError("Imported page document failed validation.");
+    error.code = "EDITOR_IMPORT_INVALID";
+    error.issues = issues;
+    throw error;
+  }
+  return clone(document);
+}
+
 export function validatePageDocument(document) {
   const errors = [];
   if (!isRecord(document)) return [{ path: "", code: "invalid_document", message: "Page document must be an object." }];
