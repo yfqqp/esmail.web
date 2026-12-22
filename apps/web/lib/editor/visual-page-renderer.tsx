@@ -47,7 +47,7 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
     case "container":
       return <div key={node.id} className={`qam-editor-container ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ maxWidth: props.width === "narrow" ? "760px" : props.width === "full" ? "none" : "1200px", gap: props.gap === "small" ? ".5rem" : props.gap === "large" ? "2rem" : "1rem" }}>{children}</div>;
     case "grid":
-      return <div key={node.id} className={`qam-editor-grid ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{children}</div>;
+      return <div key={node.id} className={`qam-editor-grid ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, Number(props.columns) || 2))}, minmax(0, 1fr))`, gap: props.gap === "small" ? ".6rem" : props.gap === "large" ? "2rem" : "1.5rem" }}>{children}</div>;
     case "stack":
       return <div key={node.id} className={`qam-editor-stack ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ gap: props.gap === "small" ? ".5rem" : props.gap === "large" ? "2rem" : "1rem", alignItems: props.align === "center" ? "center" : props.align === "end" ? "flex-end" : "flex-start" }}>{children}</div>;
     case "heading": {
@@ -92,7 +92,11 @@ export function VisualPageRenderer({ document, locale, selectedId = null, onSele
     .qam-editor-stack{display:flex;flex-direction:column;gap:1rem}
     .qam-editor-image{margin:0;overflow:hidden}
     .qam-editor-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:.75rem 1.2rem;border-radius:999px;background:var(--qam-cobalt,#002D62);color:white;font:500 .9rem var(--font-body,Arial,sans-serif);text-decoration:none}
-    .qam-editor-spacer{min-height:2rem}\n    .qam-editor-spacer-small{min-height:1rem}\n    .qam-editor-spacer-large{min-height:4rem}
+    .qam-editor-button-secondary{background:#097969}
+    .qam-editor-button-outline{background:transparent;color:var(--qam-cobalt,#002D62);border:1px solid currentColor}
+    .qam-editor-spacer{min-height:2rem}
+    .qam-editor-spacer-small{min-height:1rem}
+    .qam-editor-spacer-large{min-height:4rem}
     .qam-visual-page [data-editor-selected="true"]{outline:2px solid #b00020;outline-offset:3px;cursor:pointer}
     .qam-visual-page [data-editor-node]{cursor:pointer}
     @media(max-width:640px){.qam-editor-grid{grid-template-columns:1fr}}
