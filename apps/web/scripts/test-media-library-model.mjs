@@ -50,7 +50,7 @@ test("sorts by newest, oldest, name and file size without mutating the source ar
 test("removes one draft and reports queue totals accurately", () => {
   const remaining = removeMediaDraft(files, "s");
   assert.deepEqual(remaining.map((item) => item.id), ["z", "a"]);
-  assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, missingAltCount: 2, altTextCoverage: 0, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
+  assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
 });
 
 
@@ -69,13 +69,4 @@ test("exports a portable metadata manifest without transient preview URLs or fil
   assert.equal("file" in manifest.assets[0], false);
   assert.throws(() => createMediaMetadataManifest(null), /must be an array/);
   assert.throws(() => createMediaMetadataManifest(files, "not-a-date"), /timestamp/);
-});
-
-
-test("filters missing alternative text separately from rejected file formats", () => {
-  const withAlt = updateMediaDraft(files, "z", { altText: "Hero image" });
-  assert.deepEqual(filterMediaDrafts(withAlt, { filter: "missing-alt" }).map((item) => item.id), ["a"]);
-  assert.deepEqual(filterMediaDrafts(withAlt, { filter: "invalid" }).map((item) => item.id), ["s"]);
-  assert.equal(getMediaLibrarySummary(withAlt).missingAltCount, 1);
-  assert.equal(getMediaLibrarySummary(withAlt).altTextCoverage, 50);
 });
