@@ -9,3 +9,5 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+apps/web/public/assets/
+apps/web/public/favicon/
