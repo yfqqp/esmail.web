@@ -41,10 +41,11 @@ test("CMS service bulk import persists a complete batch with version and audit r
 test("service conflicts and failed bulk writes do not leave partial records",async()=>{
  const {repository,service}=setup();
  const created=await service.createDraft(newDraft("project-one","one"),"service-create-002");
- await assert.rejects(()=>service.saveDraft(created.id,{slug:"stale"},0,"service-stale-001"));
+ await service.saveDraft(created.id,{slug:"one-v2"},1,"service-edit-002");
+ await assert.rejects(()=>service.saveDraft(created.id,{slug:"stale"},1,"service-stale-001"));
  await assert.rejects(()=>service.importDrafts([newDraft("project-two","two"),newDraft("project-three","two")],"service-bulk-002"));
  assert.equal((await repository.list({limit:10})).total,1);
- assert.equal((await service.getAuditTrail("project-one",10)).length,1);
+ assert.equal((await service.getAuditTrail("project-one",10)).length,2);
 });
 test("low-assurance principals cannot publish or inspect audit history",async()=>{
  const {service}=setup(["editor"],"aal1");
