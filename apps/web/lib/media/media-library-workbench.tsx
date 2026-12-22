@@ -86,7 +86,8 @@ function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale
 
 export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const t = messages[locale];
-  const inputRef = useRef<HTMLInputElement>(null);\n  const backupInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
@@ -97,8 +98,10 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [sort, setSort] = useState<MediaSort>("newest");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [storageReady, setStorageReady] = useState(false);
-  const [storageWritable, setStorageWritable] = useState(false);\n  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageWritable, setStorageWritable] = useState(false);
+  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
 
   useEffect(() => {
     try {
