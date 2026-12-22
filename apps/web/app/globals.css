@@ -1104,3 +1104,8 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-quality-queue-export{min-height:40px;padding:.45rem .7rem;border:1px solid var(--qam-emerald);background:transparent;color:var(--qam-emerald);font:650 .65rem var(--font-body);cursor:pointer}
 .qam-cms-quality-queue-export:hover{background:rgb(9 121 105 / 7%)}
 .qam-cms-quality-queue-export:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:2px}
+
+/* Progressive editorial queue disclosure */
+.qam-cms-quality-queue-more{justify-self:start;min-height:44px;padding:.55rem .85rem;border:1px solid var(--qam-cobalt);background:transparent;color:var(--qam-cobalt);font:600 .7rem var(--font-body);cursor:pointer}
+.qam-cms-quality-queue-more:hover{background:rgb(0 45 98 / 7%)}
+.qam-cms-quality-queue-more:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
