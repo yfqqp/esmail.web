@@ -42,6 +42,34 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       <div className="qam-section-heading"><span>Q / PRACTICE</span><h2>{t.experience.skillsTitle}</h2></div>
       <ul className="qam-skill-grid">{t.experience.skills.map((skill, index) => <li key={skill}><span>{String(index + 1).padStart(2, "0")}</span>{skill}</li>)}</ul>
     </section>
+    <section className="qam-achievements-section" aria-labelledby="qam-achievements-title">
+      <div className="qam-section-heading">
+        <span>Q / RECOGNITION</span>
+        <h2 id="qam-achievements-title">{locale === "ar" ? "شهادات ووثائق الإنجاز" : locale === "ru" ? "Сертификаты и награды" : "Certificates & recognition"}</h2>
+        <p>{locale === "ar" ? "مجموعة من الوثائق التي توثّق المشاركات والإنجازات التعليمية." : locale === "ru" ? "Документы, подтверждающие участие и учебные достижения." : "A collection of documents recording educational participation and achievements."}</p>
+      </div>
+      <div className="qam-certificate-grid">
+        {Array.from({ length: 12 }, (_, index) => {
+          const number = String(index + 1).padStart(2, "0");
+          const label = locale === "ar" ? "وثيقة إنجاز" : locale === "ru" ? "Документ о достижении" : "Achievement document";
+          const src = "/assets/achievements/cert" + (index + 1) + ".webp";
+          return (
+            <a className="qam-certificate-card" href={src} target="_blank" rel="noreferrer" key={number} aria-label={label + " " + number}>
+              <div className="qam-certificate-image">
+                <img src={src} alt={label + " " + number} loading="lazy" decoding="async" />
+                <span aria-hidden="true">↗</span>
+              </div>
+              <div className="qam-certificate-caption"><span>{number}</span><strong>{label}</strong></div>
+            </a>
+          );
+        })}
+      </div>
+      <p className="qam-certificate-disclaimer">{locale === "ar" ? "تُعرض الوثائق كما هي دون إعادة صياغة محتواها أو إضافة تفاصيل غير ظاهرة فيها. اضغط على أي وثيقة لفتحها بحجمها الكامل." : locale === "ru" ? "Документы показаны без изменения содержания и без добавления неподтверждённых сведений. Нажмите на документ, чтобы открыть его в полном размере." : "Documents are shown without rewriting their contents or adding unverified details. Select any item to open it at full size."}</p>
+    </section>
+    <div className="qam-experience-actions">
+      <Link className="qam-button qam-button-primary" href={"/" + locale + "/projects"}>{locale === "ar" ? "استكشف المشاريع" : locale === "ru" ? "Смотреть проекты" : "Explore projects"} ↗</Link>
+      <Link className="qam-button qam-button-quiet" href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link>
+    </div>
     <aside className="qam-portfolio-note"><span>i</span><p>{t.experience.note}</p></aside>
     <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
   </main>;
