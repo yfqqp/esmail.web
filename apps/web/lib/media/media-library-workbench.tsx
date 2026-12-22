@@ -21,7 +21,7 @@ const messages = {
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
     notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
-    localOnly: "التغييرات مؤقتة في هذه الصفحة ولا تُحفظ بعد مغادرتها.", bytes: "بايت",
+    localOnly: "تُحفظ البيانات الوصفية في هذا المتصفح فقط؛ يلزم اختيار ملفات الصور مجدداً بعد إعادة التحميل.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
@@ -41,7 +41,7 @@ const messages = {
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
     titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
     notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
-    localOnly: "Changes are temporary and will not be saved after leaving this page.", bytes: "bytes",
+    localOnly: "Metadata is saved in this browser only. Original image files must be selected again after reload.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
     all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
     oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
@@ -61,7 +61,7 @@ const messages = {
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
     titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
     notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
-    localOnly: "Изменения временные и не сохранятся после выхода со страницы.", bytes: "байт",
+    localOnly: "Метаданные сохраняются только в этом браузере; после перезагрузки исходные файлы нужно выбрать повторно.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
     all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
     oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
@@ -259,39 +259,6 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
       setQuery("");
       setFilter("all");
       setSort("newest");
-      setWorkspaceStatus("restored");
-      const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
-      nextId.current = Math.max(nextId.current, ...numericIds);
-    } catch {
-      setWorkspaceStatus("error");
-    } finally {
-      if (backupInputRef.current) backupInputRef.current.value = "";
-    }
-  }
-
-  function exportWorkspaceBackup() {
-    const snapshot = createMediaWorkspaceSnapshot(assets);
-    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "qamariya-media-workspace-backup.json";
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  async function importWorkspaceBackup(file: File | undefined) {
-    if (!file) return;
-    try {
-      const restored = parseMediaWorkspaceBackup(await file.text());
-      objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrls.current.clear();
-      replaceAssets(restored);
-      setActiveId(restored[0]?.id ?? null);
-      setSelectedIds([]);
-      setQuery("");
-      setFilter("all");
-      setSort("newest");
       setStorageWritable(true);
       setWorkspaceStatus("restored");
       const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
@@ -311,18 +278,14 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <div className="qam-media-header-tools"><div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
-        <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
-        <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
-        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
-      </div>
+      <div className="qam-media-header-tools">
+        <span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
         <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
         <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
         <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
       </div>
     </header>
     <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
-    <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceStatus === "restored" ? t.restored : workspaceStatus === "saved" ? t.saved : t.backupHelp}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceStatus === "restored" ? t.restored : workspaceStatus === "saved" ? t.saved : t.backupHelp}</p>
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
