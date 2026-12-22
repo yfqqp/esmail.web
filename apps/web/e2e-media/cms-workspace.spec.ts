@@ -64,7 +64,7 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input").fill("A temporary title that should be replaced");
   await page.getByRole("button", { name: "Save changes locally" }).click();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles(backupPath!);
+  await page.getByLabel("Import backup").setInputFiles(backupPath!);
   await expect(page.locator(".qam-cms-notice")).toContainText("Backup imported and validated.");
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("A locally persisted QAMARIYA title");
 
@@ -105,7 +105,7 @@ test("CMS content import previews conflicts and invalid rows before adding valid
   await preview.getByRole("button", { name: "Import valid records" }).click();
   await expect(page.locator(".qam-cms-notice")).toContainText("Selected records added as local drafts.");
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Imported Preview Project");
-  await expect(page.locator(".qam-cms-status")).toContainText("draft");
+  await expect(page.getByRole("button", { name: /Imported Preview Project/ }).locator(".qam-cms-status")).toHaveText("Draft");
   await page.reload();
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Imported Preview Project");
 });
