@@ -503,3 +503,11 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media(max-width:900px){.qam-certificate-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.qam-certificate-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.qam-certificate-card{padding:.45rem}.qam-certificate-caption{font-size:.8rem;gap:.45rem}.qam-certificate-image{aspect-ratio:1.2}.qam-achievements-section{padding-inline:1rem}.qam-experience-actions{padding-inline:1rem}}
 @media(prefers-reduced-motion:reduce){.qam-certificate-card{transition:none}.qam-certificate-card:hover{transform:none}}
+
+
+/* Course certificate collection follows the same visual system as achievements. */
+.qam-courses-section{border-top:1px solid var(--qam-line,#d9d4c9);background:rgb(0 45 98 / 2%)}
+.qam-course-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.qam-courses-section .qam-section-heading>span{color:var(--qam-emerald,#097969)}
+@media(max-width:900px){.qam-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.qam-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
