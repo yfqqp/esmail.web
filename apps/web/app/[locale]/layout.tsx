@@ -6,8 +6,10 @@ import { siteUrl } from "../../lib/site";
 
 const locales = ["ar", "en", "ru"] as const;
 
-export const metadata: Metadata = {
+const sharedMetadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  title: { default: "QAMARIYA — Esmail Almekhlafi", template: "%s | QAMARIYA" },
+  description: "QAMARIYA — the personal platform of Esmail Almekhlafi, documenting engineering, robotics, artificial intelligence and creative work.",
   applicationName: "QAMARIYA",
   authors: [{ name: "Esmail Almekhlafi" }],
   creator: "Esmail Almekhlafi",
@@ -18,6 +20,15 @@ export const metadata: Metadata = {
       { url: "/favicon/favicon-32x32.png", sizes: "32x32" }
     ],
     apple: "/favicon/apple-touch-icon.png"
+  },
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    title: "QAMARIYA — Esmail Almekhlafi",
+    description: "Engineering, robotics, artificial intelligence and creative work.",
+    siteName: "QAMARIYA",
+    locale: "en_US",
+    images: [{ url: "/assets/brand/og-image.png", width: 1200, height: 630, alt: "QAMARIYA — Esmail Almekhlafi" }]
   },
   twitter: {
     card: "summary_large_image",
@@ -63,6 +74,7 @@ export async function generateMetadata({
   const content = localizedMetadata[locale];
 
   return {
+    ...sharedMetadata,
     title: content.title,
     description: content.description,
     alternates: {
@@ -70,6 +82,7 @@ export async function generateMetadata({
       languages: { ar: "/ar", en: "/en", ru: "/ru", "x-default": "/en" }
     },
     openGraph: {
+      ...sharedMetadata.openGraph,
       title: content.title,
       description: content.description,
       url: `${siteUrl}/${locale}`,
