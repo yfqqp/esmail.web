@@ -170,6 +170,7 @@ test("media library organizes assets into folders and tags with persistent metad
   await page.locator("#qam-media-files").setInputFiles([{ name: "campaign-hero.png", mimeType: "image/png", buffer: onePixelPng }]);
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.getByLabel("Tags", { exact: true }).fill("hero, homepage, launch");
+  await page.getByLabel("Tags", { exact: true }).press("Tab");
   await expect(page.locator(".qam-media-tile")).toContainText("Campaign");
   await expect(page.locator(".qam-media-tile")).toContainText("hero · homepage · launch");
   await page.getByPlaceholder("Search file name, title or alternative text").fill("homepage");

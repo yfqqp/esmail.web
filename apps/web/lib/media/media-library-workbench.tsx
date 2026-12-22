@@ -376,7 +376,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
             <small>{t.altHint}</small>
             <label>{t.folder}<input value={active.folder || DEFAULT_MEDIA_FOLDER} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value || DEFAULT_MEDIA_FOLDER })} /></label>
             <small>{t.folderHint}</small>
-            <label>{t.tags}<input value={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onChange={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
+            <label>{t.tags}<input key={active.id} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
             <small>{t.tagsHint}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
