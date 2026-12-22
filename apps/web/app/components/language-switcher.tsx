@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 const locales = [
   { code: "ar", label: "ع", name: "العربية" },
@@ -10,10 +10,12 @@ const locales = [
 
 export default function LanguageSwitcher({ locale }: { locale: string }) {
   const router = useRouter();
+  const pathname = usePathname();
 
   function selectLanguage(nextLocale: (typeof locales)[number]["code"]) {
     document.cookie = `qamariya-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    router.push(`/${nextLocale}`);
+    const localizedPath = pathname.replace(/^\/(ar|en|ru)(?=\/|$)/, `/${nextLocale}`);
+    router.push(localizedPath);
     router.refresh();
   }
 
@@ -25,6 +27,7 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
           type="button"
           aria-label={item.name}
           aria-current={locale === item.code ? "page" : undefined}
+          disabled={locale === item.code}
           onClick={() => selectLanguage(item.code)}
         >
           {item.label}
