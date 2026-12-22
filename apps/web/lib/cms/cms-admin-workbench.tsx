@@ -86,11 +86,9 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const translation = selected?.translations[activeLocale];
 
   function updateDocument(next: CmsContentDocument, event: string) {
-    setDocuments((current) => {
-      const previous = current.find((document) => document.id === next.id);
-      if (previous) setVersionHistory((history) => ({ ...history, [next.id]: [structuredClone(previous), ...(history[next.id] ?? [])].slice(0, 10) }));
-      return current.map((document) => document.id === next.id ? next : document);
-    });
+    const previous = documents.find((document) => document.id === next.id);
+    if (previous) setVersionHistory((history) => ({ ...history, [next.id]: [structuredClone(previous), ...(history[next.id] ?? [])].slice(0, 10) }));
+    setDocuments((current) => current.map((document) => document.id === next.id ? next : document));
     setNotice(event);
     setEvents((current) => [next.id + " · " + event, ...current].slice(0, 8));
   }
