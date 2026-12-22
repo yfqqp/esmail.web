@@ -8,7 +8,9 @@ import {
   createEditorHistory,
   commitEditorHistory,
   undoEditorHistory,
-  redoEditorHistory
+  redoEditorHistory,
+  parsePageDocument,
+  serializePageDocument
 } from "./page-document.mjs";
 import { VisualPageRenderer } from "./visual-page-renderer";
 
@@ -16,9 +18,9 @@ type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
 
 const labels: Record<Locale, Record<string, string>> = {
-  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم." },
-  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server." },
-  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер." }
+  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم.", export: "تصدير JSON", import: "استيراد JSON", imported: "تم استيراد الصفحة والتحقق منها.", exported: "تم تجهيز ملف JSON للتنزيل." },
+  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server.", export: "Export JSON", import: "Import JSON", imported: "Page imported and validated.", exported: "JSON file prepared for download." },
+  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер.", export: "Экспорт JSON", import: "Импорт JSON", imported: "Страница импортирована и проверена.", exported: "Файл JSON подготовлен к загрузке." }
 };
 
 const initialDocument: VisualPageDocument = {
@@ -108,6 +110,38 @@ export function VisualEditorWorkbench() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  function exportPage() {
+    try {
+      const blob = new Blob([serializePageDocument(document)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = `qamariya-${document.slug}-v${document.version}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setNotice(t.exported);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The page could not be exported.");
+    }
+  }
+
+  async function importPage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 1_000_000) throw new RangeError("Import files must be no larger than 1 MB.");
+      const imported = parsePageDocument(await file.text());
+      setHistory(createEditorHistory(imported));
+      setSelectedId(imported.nodes[0]?.id ?? "");
+      setNotice(t.imported);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The page could not be imported.");
+    } finally {
+      input.value = "";
+    }
+  }
+
   function commit(operation: EditorOperation) {
     try {
       setHistory((current) => commitEditorHistory(current, operation, "local-editor-session"));
@@ -172,6 +206,8 @@ export function VisualEditorWorkbench() {
         <label>{t.locale}<select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
         <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
         <button type="button" onClick={() => setHistory((current) => redoEditorHistory(current, "local-editor-session"))} disabled={!history.future.length}>{t.redo}</button>
+        <button type="button" onClick={exportPage}>{t.export}</button>
+        <label className="qam-editor-file-import">{t.import}<input type="file" accept="application/json,.json" onChange={importPage} /></label>
       </div>
     </header>
     <div className="qam-editor-notice">{t.draftNotice} <span>{t.status} · v{document.version}</span></div>
