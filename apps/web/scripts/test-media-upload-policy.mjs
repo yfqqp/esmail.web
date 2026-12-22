@@ -10,13 +10,14 @@ test("accepts supported raster image formats within the size limit", () => {
 });
 
 test("rejects SVG, documents, unknown MIME types and oversized files", () => {
-  assert.deepEqual(validateMediaUploadMetadata({ mimeType: "image/svg+xml", sizeBytes: 100 }), { valid: false, reason: "unsupported_type" });
-  assert.deepEqual(validateMediaUploadMetadata({ mimeType: "application/pdf", sizeBytes: 100 }), { valid: false, reason: "unsupported_type" });
+  for (const mimeType of ["image/svg+xml", "application/pdf", "image/gif", "", "text/plain"]) {
+    assert.deepEqual(validateMediaUploadMetadata({ mimeType, sizeBytes: 100 }), { valid: false, reason: "unsupported_type" });
+  }
   assert.deepEqual(validateMediaUploadMetadata({ mimeType: "image/png", sizeBytes: MEDIA_UPLOAD_MAX_BYTES + 1 }), { valid: false, reason: "invalid_size" });
 });
 
 test("rejects malformed or caller-extended metadata", () => {
-  assert.deepEqual(validateMediaUploadMetadata({ mimeType: "image/png", sizeBytes: 1, publicId: "forged" }), { valid: false, reason: "invalid_request" });
-  assert.deepEqual(validateMediaUploadMetadata(null), { valid: false, reason: "invalid_request" });
-  assert.deepEqual(validateMediaUploadMetadata({ mimeType: "image/jpeg", sizeBytes: 0 }), { valid: false, reason: "invalid_size" });
+  for (const value of [null, [], "image/png", { mimeType: "image/jpeg", sizeBytes: 0 }, { mimeType: "image/jpeg", sizeBytes: -1 }, { mimeType: "image/jpeg", sizeBytes: 1.5 }, { mimeType: "image/jpeg", sizeBytes: Number.MAX_SAFE_INTEGER + 1 }, { mimeType: "image/jpeg", sizeBytes: 1, publicId: "forged" }]) {
+    assert.deepEqual(validateMediaUploadMetadata(value), { valid: false, reason: value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some((key) => !["mimeType", "sizeBytes"].includes(key)) ? "invalid_request" : value?.mimeType === "image/jpeg" ? "invalid_size" : "invalid_request" });
+  }
 });
