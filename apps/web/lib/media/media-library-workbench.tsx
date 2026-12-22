@@ -30,7 +30,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها.", folder: "المجلد", tags: "الوسوم", folderFilter: "كل المجلدات", folderHint: "اسم مجلد لتنظيم الوسائط", tagsHint: "افصل الوسوم بفواصل"
+    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها.", folder: "المجلد", tags: "الوسوم", folderFilter: "كل المجلدات", folderHint: "اسم مجلد لتنظيم الوسائط", tagsHint: "افصل الوسوم بفواصل", bulkFolder: "مجلد المحدد", bulkTags: "إضافة وسوم للمحدد", applyBulk: "تطبيق على المحدد", bulkFolderHint: "اسم المجلد الجديد", bulkTagsHint: "وسوم تضاف للصور المحددة"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -50,7 +50,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated.", folder: "Folder", tags: "Tags", folderFilter: "All folders", folderHint: "A folder name for organizing media", tagsHint: "Separate tags with commas"
+    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated.", folder: "Folder", tags: "Tags", folderFilter: "All folders", folderHint: "A folder name for organizing media", tagsHint: "Separate tags with commas", bulkFolder: "Selected folder", bulkTags: "Add tags to selected", applyBulk: "Apply to selected", bulkFolderHint: "New folder name", bulkTagsHint: "Tags to add to selected images"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -70,7 +70,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию.", folder: "Папка", tags: "Теги", folderFilter: "Все папки", folderHint: "Название папки для организации медиа", tagsHint: "Разделяйте теги запятыми"
+    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию.", folder: "Папка", tags: "Теги", folderFilter: "Все папки", folderHint: "Название папки для организации медиа", tagsHint: "Разделяйте теги запятыми", bulkFolder: "Папка выбранных", bulkTags: "Добавить теги выбранным", applyBulk: "Применить к выбранным", bulkFolderHint: "Новое имя папки", bulkTagsHint: "Теги для выбранных изображений"
   }
 } as const;
 
@@ -99,6 +99,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [filter, setFilter] = useState<MediaFilter>("all");
   const [sort, setSort] = useState<MediaSort>("newest");
   const [folderFilter, setFolderFilter] = useState("all");
+  const [bulkFolder, setBulkFolder] = useState("");
+  const [bulkTags, setBulkTags] = useState("");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -279,6 +281,22 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  function applyBulkMetadata() {
+    const selected = new Set(selectedIds);
+    if (!selected.size) return;
+    const folder = bulkFolder.trim().slice(0, 60);
+    const additions = parseTags(bulkTags);
+    if (!folder && !additions.length) return;
+    const next = assetsRef.current.map((asset) => {
+      if (!selected.has(asset.id)) return asset;
+      const tags = [...new Set([...(asset.tags || []), ...additions].map((tag) => tag.normalize("NFC")))].slice(0, 12);
+      return { ...asset, ...(folder ? { folder } : {}), ...(additions.length ? { tags } : {}) };
+    });
+    replaceAssets(next);
+    setBulkFolder("");
+    setBulkTags("");
+  }
+
   function updateActive(patch: { title?: string; altText?: string; folder?: string; tags?: string[] }) {
     if (!active) return;
     replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
@@ -316,7 +334,11 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
             <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
             {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button> }
             {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
-            {selectedIds.length > 0 && <button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button>}
+            {selectedIds.length > 0 && <><div className="qam-media-bulk-metadata" aria-label={t.applyBulk}>
+              <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
+              <label><span className="sr-only">{t.bulkTags}</span><input value={bulkTags} maxLength={400} onChange={(event) => setBulkTags(event.target.value)} placeholder={t.bulkTagsHint} /></label>
+              <button type="button" onClick={applyBulkMetadata} disabled={!bulkFolder.trim() && !parseTags(bulkTags).length}>{t.applyBulk} ({selectedIds.length})</button>
+            </div><button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button></>}
             {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
           <div className="qam-media-toolbar">
