@@ -87,3 +87,127 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* QAMARIYA editorial founder experience */
+.qam-page {
+  --qam-ground: #F7F4EC;
+  --qam-ink: #0E1117;
+  --qam-cobalt: #002D62;
+  --qam-ruby: #B00020;
+  --qam-amber: #FFBF00;
+  --qam-emerald: #097969;
+  --qam-turquoise: #00A36C;
+  min-height: 100svh;
+  color: var(--qam-ink);
+  background:
+    radial-gradient(ellipse at 82% 18%, rgb(0 163 108 / 7%), transparent 32rem),
+    radial-gradient(ellipse at 8% 82%, rgb(255 191 0 / 9%), transparent 28rem),
+    var(--qam-ground);
+}
+.qam-header {
+  min-height: 86px;
+  padding: 1rem clamp(1.25rem, 5vw, 5.5rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-bottom: 1px solid rgb(14 17 23 / 10%);
+}
+.qam-brand { display: inline-flex; align-items: center; gap: .7rem; }
+.qam-brand img { width: 38px; height: 38px; object-fit: contain; }
+.qam-brand span { display: grid; gap: .12rem; }
+.qam-brand strong { font: 700 .88rem var(--font-body); letter-spacing: .13em; }
+.qam-brand small { font-size: .56rem; letter-spacing: .15em; color: var(--qam-emerald); }
+.qam-nav { display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 2.4rem); }
+.qam-nav a { color: rgb(14 17 23 / 67%); font-size: .78rem; transition: color .2s ease; }
+.qam-nav a:hover { color: var(--qam-ruby); }
+.qam-languages { display: flex; gap: .2rem; padding: .25rem; border: 1px solid rgb(14 17 23 / 13%); border-radius: 999px; }
+.qam-languages a { min-width: 32px; height: 30px; display: grid; place-items: center; border-radius: 999px; font-size: .68rem; }
+.qam-languages a[aria-current="page"] { color: white; background: var(--qam-ink); }
+.qam-hero {
+  min-height: min(790px, calc(100svh - 140px));
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(400px, 1.08fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 5rem);
+  padding: 4.5rem clamp(1.25rem, 5vw, 5.5rem) 5rem;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.qam-hero-copy { position: relative; z-index: 3; max-width: 640px; }
+.qam-eyebrow { display: flex; align-items: center; gap: .7rem; margin: 0 0 1.4rem; color: var(--qam-emerald); font: 600 .68rem var(--font-body); letter-spacing: .16em; }
+.qam-eyebrow span { width: 24px; height: 2px; background: var(--qam-ruby); }
+.qam-kicker { margin: 0 0 1rem; color: rgb(14 17 23 / 52%); font-size: .65rem; letter-spacing: .2em; }
+.qam-hero h1, .qam-about-copy h1 { max-width: 11ch; margin: 0; font: 600 clamp(3.1rem, 6vw, 6.3rem)/1.07 var(--font-display); letter-spacing: -.045em; }
+.qam-intro { max-width: 490px; margin: 1.6rem 0 0; color: rgb(14 17 23 / 69%); font-size: clamp(.95rem, 1.25vw, 1.08rem); line-height: 1.9; }
+.qam-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+.qam-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 1rem; padding: .8rem 1.2rem; border-radius: 999px; font-size: .76rem; font-weight: 500; transition: transform .2s ease, background .2s ease, color .2s ease; }
+.qam-button:hover { transform: translateY(-2px); }
+.qam-button-primary { color: white; background: var(--qam-cobalt); }
+.qam-button-primary:hover { background: #06417f; }
+.qam-button-quiet { border: 1px solid rgb(14 17 23 / 20%); }
+.qam-button-quiet:hover { background: rgb(14 17 23 / 5%); }
+.qam-footnote { margin: 3rem 0 0; color: rgb(14 17 23 / 48%); font-size: .68rem; }
+.qam-portrait-stage { position: relative; width: min(100%, 660px); min-height: 570px; justify-self: center; isolation: isolate; }
+.qam-portrait-arch { position: absolute; z-index: -1; width: 72%; height: 88%; left: 14%; bottom: 3%; overflow: hidden; border: 1px solid rgb(0 45 98 / 55%); border-radius: 50% 50% 5px 5px; }
+.qam-portrait-arch::before { content: ""; position: absolute; inset: 8%; border: 1px solid rgb(0 45 98 / 28%); border-radius: 50% 50% 0 0; }
+.qam-glass { position: absolute; bottom: 0; width: 1px; height: 100%; left: 50%; transform-origin: bottom; background: rgb(0 45 98 / 32%); }
+.qam-glass-blue { transform: rotate(-48deg); }
+.qam-glass-red { transform: rotate(-24deg); background: rgb(176 0 32 / 40%); }
+.qam-glass-gold { transform: rotate(24deg); background: rgb(255 191 0 / 65%); }
+.qam-glass-green { transform: rotate(48deg); background: rgb(9 121 105 / 40%); }
+.qam-portrait { position: absolute; z-index: 1; width: 74%; height: 87%; left: 13%; bottom: 3%; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.qam-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; mix-blend-mode: multiply; }
+.qam-portrait-word { position: absolute; z-index: 2; color: var(--qam-cobalt); font: 700 clamp(3.3rem, 7vw, 7.8rem)/.82 var(--font-body); letter-spacing: -.075em; white-space: nowrap; pointer-events: none; }
+.qam-word-top { top: 4%; left: 0; }
+.qam-word-bottom { right: -2%; bottom: 7%; color: var(--qam-ruby); font-size: clamp(2.5rem, 5.6vw, 6.1rem); }
+.qam-portrait-caption { position: absolute; z-index: 3; right: 3%; top: 49%; padding: .55rem .8rem; color: var(--qam-ground); background: var(--qam-ink); font-size: .56rem; letter-spacing: .13em; transform: rotate(90deg) translateX(50%); transform-origin: right center; }
+.qam-teaser { max-width: 1400px; margin: 0 auto; padding: 2rem clamp(1.25rem, 5vw, 5.5rem) 4rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; border-top: 1px solid rgb(14 17 23 / 12%); }
+.qam-teaser-mark { color: var(--qam-ruby); font-size: 2rem; }
+.qam-teaser p { max-width: 680px; color: rgb(14 17 23 / 68%); font: 500 1.05rem/1.7 var(--font-display); }
+.qam-teaser a { color: var(--qam-cobalt); font-size: .75rem; white-space: nowrap; }
+.qam-footer { min-height: 65px; padding: 1.1rem clamp(1.25rem, 5vw, 5.5rem); display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid rgb(14 17 23 / 10%); color: rgb(14 17 23 / 48%); font-size: .62rem; letter-spacing: .08em; }
+.qam-about-hero { max-width: 1400px; min-height: calc(100svh - 151px); margin: 0 auto; padding: 5rem clamp(1.25rem, 6vw, 6rem); display: grid; grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(3rem, 8vw, 9rem); }
+.qam-about-image { position: relative; width: 100%; max-width: 440px; aspect-ratio: 4 / 5; justify-self: center; }
+.qam-about-image::before { content: ""; position: absolute; inset: 0 8% 7% 0; border-radius: 48% 48% 4px 4px; background: var(--qam-cobalt); }
+.qam-about-image img { position: absolute; inset: 4% 0 0 8%; width: 92%; height: 96%; object-fit: cover; object-position: center 20%; border-radius: 48% 48% 3px 3px; mix-blend-mode: multiply; }
+.qam-about-image span { position: absolute; bottom: 0; right: -3%; padding: .8rem 1rem; color: white; background: var(--qam-ruby); font-size: .66rem; letter-spacing: .08em; }
+.qam-about-ring { position: absolute; z-index: -1; width: 110%; aspect-ratio: 1; border: 1px solid rgb(0 45 98 / 23%); border-radius: 50%; top: -8%; left: -8%; }
+.qam-about-copy { max-width: 650px; }
+.qam-about-copy h1 { max-width: 12ch; font-size: clamp(3rem, 5vw, 5.3rem); margin-bottom: 2rem; }
+.qam-about-copy > p:not(.qam-eyebrow) { color: rgb(14 17 23 / 70%); font-size: .93rem; line-height: 1.95; margin: 1rem 0; }
+[dir="rtl"] .qam-hero h1, [dir="rtl"] .qam-about-copy h1 { letter-spacing: 0; line-height: 1.22; }
+[dir="rtl"] .qam-portrait-word { letter-spacing: -.06em; }
+[dir="rtl"] .qam-portrait-caption { right: auto; left: 3%; transform: rotate(-90deg) translateX(-50%); transform-origin: left center; }
+@media (max-width: 900px) {
+  .qam-header { min-height: 74px; }
+  .qam-nav { display: none; }
+  .qam-hero { min-height: auto; grid-template-columns: 1fr; gap: 1rem; padding-top: 4rem; }
+  .qam-hero-copy { max-width: 680px; }
+  .qam-hero h1 { max-width: 12ch; font-size: clamp(3.4rem, 11vw, 5.8rem); }
+  .qam-portrait-stage { width: min(100%, 580px); min-height: min(125vw, 600px); margin-top: 1.2rem; }
+  .qam-teaser { grid-template-columns: auto 1fr; }
+  .qam-teaser a { grid-column: 2; }
+  .qam-about-hero { grid-template-columns: 1fr; gap: 3.5rem; padding-top: 3.5rem; }
+  .qam-about-image { width: min(78vw, 400px); }
+}
+@media (max-width: 520px) {
+  .qam-header { padding-inline: 1rem; }
+  .qam-brand img { width: 32px; height: 32px; }
+  .qam-brand strong { font-size: .76rem; }
+  .qam-languages a { min-width: 29px; }
+  .qam-hero { padding: 3.3rem 1.15rem 3.5rem; }
+  .qam-hero h1 { font-size: clamp(3.1rem, 14vw, 4.7rem); }
+  .qam-intro { font-size: .94rem; }
+  .qam-portrait-stage { min-height: 112vw; }
+  .qam-portrait-word { font-size: 14vw; }
+  .qam-word-bottom { font-size: 10vw; bottom: 10%; }
+  .qam-portrait-caption { font-size: .48rem; }
+  .qam-teaser { padding: 1.7rem 1.15rem 3rem; }
+  .qam-footer { padding-inline: 1.15rem; flex-direction: column; justify-content: center; }
+  .qam-about-hero { padding-inline: 1.15rem; }
+  .qam-about-copy h1 { font-size: clamp(2.8rem, 12vw, 4rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qam-button, .qam-nav a { transition: none; }
+}
