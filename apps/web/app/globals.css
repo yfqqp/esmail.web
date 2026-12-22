@@ -566,3 +566,28 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
   .qam-contact-form-actions { align-items: stretch; flex-direction: column; }
   .qam-contact-form-actions button,.qam-contact-draft-link { width: 100%; }
 }
+
+
+/* Localized not-found language switcher */
+.qam-error-languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--qam-line, rgba(14, 17, 23, 0.16));
+  color: var(--qam-ink, #0E1117);
+  font-size: 0.9rem;
+}
+.qam-error-languages a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-underline-offset: 0.25em;
+}
+.qam-error-languages a:focus-visible {
+  outline: 3px solid var(--qam-cobalt, #002D62);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
