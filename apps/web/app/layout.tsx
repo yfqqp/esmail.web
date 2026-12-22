@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { siteUrl } from "../lib/site";
 
+const isProduction = process.env.VERCEL_ENV === "production";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -45,7 +47,11 @@ export const metadata: Metadata = {
     description: "Engineering, robotics, artificial intelligence and creative work.",
     images: ["/assets/brand/og-image.png"]
   },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
+  robots: {
+    index: isProduction,
+    follow: isProduction,
+    googleBot: { index: isProduction, follow: isProduction, "max-image-preview": "large" }
+  }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
