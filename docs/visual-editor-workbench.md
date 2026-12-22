@@ -6,9 +6,10 @@ The client-side workbench provides a local, non-persistent editing sandbox aroun
 - Component tree with selection and nested hierarchy.
 - Add, remove and select common page components.
 - Localized content editing for Arabic, English and Russian.
-- Basic component properties (heading level, button destination, image source/alt text, alignment and responsive text color).
+- Structural and content blocks: section, container, grid, stack, heading, paragraph, image, button, spacer and divider.
+- Basic component properties (heading level, button destination, image source/alt text, alignment, responsive text color/background and padding).
 - Base, tablet and mobile preview modes.
-- Undo/redo using the bounded editor history.
+- Undo/redo using the bounded editor history, including Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside form fields.
 - Live preview through the shared `VisualPageRenderer`.
 
 ## Safety and deliberate limitations
