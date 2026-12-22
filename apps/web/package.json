@@ -14,7 +14,9 @@
     "design-check": "node scripts/check-design-tokens.mjs",
     "test:cms": "node --test scripts/test-cms-domain.mjs",
     "test:e2e": "playwright test --config playwright.config.ts",
-    "test:editor": "node --test scripts/test-visual-editor.mjs"
+    "test:editor": "node --test scripts/test-visual-editor.mjs",
+    "test:site": "node --test scripts/test-site-url.mjs",
+    "test:media": "node --test scripts/test-cloudinary-media.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
