@@ -1,0 +1,31 @@
+name: QAMARIYA CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "qamariya/**"
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web typecheck, lint and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+        working-directory: .
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
