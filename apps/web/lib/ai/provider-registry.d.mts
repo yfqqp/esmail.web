@@ -38,7 +38,7 @@ export function resolveAiRoutingPolicy(env?: Record<string, string | undefined>)
   fallbackReady: boolean;
   crossCompanyFallback: boolean;
 };
-export function validateAiGenerationRequest(input: AiGenerationRequest): Readonly<Required<AiGenerationRequest>>;
+export function validateAiGenerationRequest(input: AiGenerationRequest, env?: Record<string, string | undefined>): Readonly<Required<AiGenerationRequest>>;
 export const aiProviderConstants: {
   readonly providerIds: readonly AiProviderId[];
   readonly locales: readonly AiLocale[];
