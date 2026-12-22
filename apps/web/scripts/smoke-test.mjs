@@ -140,7 +140,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 24 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 30 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
