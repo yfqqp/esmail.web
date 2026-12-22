@@ -1,0 +1,192 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
+import {
+  createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
+  submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation
+} from "./cms-workbench-model.mjs";
+import { cmsPreviewDocuments } from "./cms-preview-data";
+
+type Locale = CmsLocale;
+type StatusFilter = CmsStatus | "all";
+type TypeFilter = CmsContentType | "all";
+type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
+
+const copy = {
+  ar: {
+    title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
+    total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
+    search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
+    create: "مسودة جديدة", list: "المحتوى", edit: "تحرير المحتوى", noSelection: "اختر محتوى من القائمة لعرضه وتحريره.",
+    slug: "الرابط المختصر", version: "الإصدار", updated: "آخر تحديث", translations: "اكتمال الترجمات",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO",
+    save: "حفظ التعديلات محلياً", submit: "إرسال للمراجعة", publishLocked: "النشر يتطلب خدمة موثّقة وصلاحية AAL2",
+    missing: "أكمل الترجمات العربية والإنجليزية والروسية أولاً.", saved: "تم تحديث المسودة محلياً.", submitted: "أُرسلت المسودة للمراجعة (محاكاة محلية).",
+    previous: "السابق", next: "التالي", page: "صفحة", of: "من", empty: "لا توجد نتائج مطابقة.",
+    typeNames: { page: "صفحة", project: "مشروع", experience: "خبرة", achievement: "إنجاز", article: "مقال" },
+    statusNames: { draft: "مسودة", review: "مراجعة", published: "منشور", archived: "مؤرشف" },
+    event: "النشاط الأخير", noEvents: "لا توجد تغييرات في هذه الجلسة.", fields: "حقول الترجمة", tags: "الوسوم"
+  },
+  en: {
+    title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
+    total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
+    search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
+    create: "New draft", list: "Content", edit: "Edit content", noSelection: "Choose an item from the list to inspect and edit it.",
+    slug: "Slug", version: "Version", updated: "Last updated", translations: "Translation completeness",
+    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description",
+    save: "Save changes locally", submit: "Submit for review", publishLocked: "Publishing requires an authenticated service and AAL2",
+    missing: "Complete Arabic, English and Russian translations first.", saved: "Draft updated locally.", submitted: "Draft submitted for review (local simulation).",
+    previous: "Previous", next: "Next", page: "Page", of: "of", empty: "No matching content.",
+    typeNames: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article" },
+    statusNames: { draft: "Draft", review: "Review", published: "Published", archived: "Archived" },
+    event: "Recent activity", noEvents: "No changes in this session.", fields: "Translation fields", tags: "Tags"
+  },
+  ru: {
+    title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
+    total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
+    search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
+    create: "Новый черновик", list: "Контент", edit: "Редактирование", noSelection: "Выберите материал в списке для просмотра и редактирования.",
+    slug: "Адрес", version: "Версия", updated: "Обновлено", translations: "Переводы",
+    titleField: "Заголовок", summary: "Краткое описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание",
+    save: "Сохранить локально", submit: "Отправить на проверку", publishLocked: "Публикация требует авторизации и AAL2",
+    missing: "Сначала заполните арабский, английский и русский переводы.", saved: "Черновик обновлён локально.", submitted: "Черновик отправлен на проверку (локальная симуляция).",
+    previous: "Назад", next: "Далее", page: "Страница", of: "из", empty: "Ничего не найдено.",
+    typeNames: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" },
+    statusNames: { draft: "Черновик", review: "Проверка", published: "Опубликовано", archived: "Архив" },
+    event: "Последние действия", noEvents: "Изменений в этой сессии нет.", fields: "Поля перевода", tags: "Теги"
+  }
+} as const;
+
+const locales: readonly Locale[] = ["ar", "en", "ru"];
+const statuses: readonly StatusFilter[] = ["all", "draft", "review", "published", "archived"];
+const types: readonly TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
+const fieldNames: readonly TranslationField[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
+
+export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
+  const t = copy[locale];
+  const [documents, setDocuments] = useState<CmsContentDocument[]>(() => structuredClone(cmsPreviewDocuments));
+  const [selectedId, setSelectedId] = useState<string>(cmsPreviewDocuments[0].id);
+  const [activeLocale, setActiveLocale] = useState<Locale>(locale);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [type, setType] = useState<TypeFilter>("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [notice, setNotice] = useState("");
+  const [events, setEvents] = useState<string[]>([]);
+
+  const summary = useMemo(() => summarizeCmsDocuments(documents), [documents]);
+  const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, page, pageSize: 6 }), [documents, query, status, type, page]);
+  const selected = documents.find((document) => document.id === selectedId) ?? null;
+  const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
+  const translation = selected?.translations[activeLocale];
+
+  function updateDocument(next: CmsContentDocument, event: string) {
+    setDocuments((current) => current.map((document) => document.id === next.id ? next : document));
+    setNotice(event);
+    setEvents((current) => [next.id + " · " + event, ...current].slice(0, 8));
+  }
+
+  function createDraft() {
+    const id = "preview-" + Date.now().toString(36);
+    const draft = createCmsPreviewDraft(id, "preview-editor") as CmsContentDocument;
+    setDocuments((current) => [draft, ...current]);
+    setSelectedId(id);
+    setActiveLocale(locale);
+    setStatus("all");
+    setType("all");
+    setQuery("");
+    setPage(1);
+    setNotice("");
+  }
+
+  function saveTranslation() {
+    if (!selected) return;
+    try {
+      const updated = updateCmsPreviewTranslation(selected, activeLocale, {
+        title: selected.translations[activeLocale]?.title ?? "",
+        summary: selected.translations[activeLocale]?.summary ?? "",
+        body: selected.translations[activeLocale]?.body ?? "",
+        seoTitle: selected.translations[activeLocale]?.seoTitle ?? "",
+        seoDescription: selected.translations[activeLocale]?.seoDescription ?? ""
+      }, "preview-editor");
+      updateDocument(updated, t.saved);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to update this preview record.");
+    }
+  }
+
+  function editField(field: TranslationField, value: string) {
+    if (!selected) return;
+    const updated = updateCmsPreviewTranslation(selected, activeLocale, { [field]: value }, "preview-editor");
+    setDocuments((current) => current.map((document) => document.id === selected.id ? updated : document));
+    setNotice("");
+  }
+
+  function submitForReview() {
+    if (!selected) return;
+    try {
+      const updated = submitCmsPreviewForReview(selected, "preview-editor");
+      updateDocument(updated, t.submitted);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.missing);
+    }
+  }
+
+  return <main className="qam-cms" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    <header className="qam-cms-header">
+      <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
+      <button type="button" className="qam-cms-primary" onClick={createDraft}>＋ {t.create}</button>
+    </header>
+    <div className="qam-cms-preview-warning" role="note"><strong>PREVIEW</strong><span>{t.preview}</span></div>
+    <section className="qam-cms-stats" aria-label={t.title}>
+      {([{ key: "total", value: summary.total }, { key: "draft", value: summary.draft }, { key: "review", value: summary.review }, { key: "published", value: summary.published }, { key: "archived", value: summary.archived }] as const).map((item) =>
+        <article className="qam-cms-stat" key={item.key}><span>{t[item.key]}</span><strong>{item.value}</strong></article>)}
+    </section>
+    <section className="qam-cms-toolbar" aria-label={t.list}>
+      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} placeholder={t.search} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
+      <label><span>{t.status}</span><select value={status} onChange={(event) => { setStatus(event.target.value as StatusFilter); setPage(1); }} >{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : t.statusNames[value]}</option>)}</select></label>
+      <label><span>{t.type}</span><select value={type} onChange={(event) => { setType(event.target.value as TypeFilter); setPage(1); }} >{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : t.typeNames[value]}</option>)}</select></label>
+    </section>
+    <div className="qam-cms-layout">
+      <section className="qam-cms-list-panel">
+        <div className="qam-cms-section-heading"><h2>{t.list}</h2><span>{result.total}</span></div>
+        {result.items.length ? <div className="qam-cms-record-list">
+          {result.items.map((document) => {
+            const progress = getCmsTranslationCompleteness(document);
+            return <button type="button" key={document.id} className={"qam-cms-record" + (selectedId === document.id ? " is-active" : "")} onClick={() => { setSelectedId(document.id); setActiveLocale(locale); setNotice(""); }}>
+              <span className="qam-cms-record-top"><strong>{document.translations[locale]?.title ?? document.translations.en?.title ?? document.slug}</strong><span className={"qam-cms-status status-" + document.status}>{t.statusNames[document.status]}</span></span>
+              <span className="qam-cms-record-meta"><span>{t.typeNames[document.type]}</span><span>{document.slug}</span><span>v{document.version}</span></span>
+              <span className="qam-cms-progress"><span style={{ width: (progress.complete / progress.total * 100) + "%" }} /></span>
+              <span className="qam-cms-record-foot"><span>{t.translations}</span><span>{progress.complete}/{progress.total}</span></span>
+            </button>;
+          })}
+        </div> : <p className="qam-cms-empty">{t.empty}</p>}
+        <div className="qam-cms-pagination">
+          <button type="button" disabled={!result.hasPrevious} onClick={() => setPage((value) => Math.max(1, value - 1))}>{t.previous}</button>
+          <span>{t.page} {result.page} {t.of} {result.totalPages}</span>
+          <button type="button" disabled={!result.hasNext} onClick={() => setPage((value) => value + 1)}>{t.next}</button>
+        </div>
+      </section>
+      <section className="qam-cms-editor-panel">
+        {selected ? <>
+          <div className="qam-cms-section-heading"><div><h2>{t.edit}</h2><span>{selected.id} · {t.version} {selected.version}</span></div><span className={"qam-cms-status status-" + selected.status}>{t.statusNames[selected.status]}</span></div>
+          <div className="qam-cms-detail-meta"><span>{t.slug}: <strong>{selected.slug}</strong></span><span>{t.updated}: <strong>{new Date(selected.updatedAt).toLocaleDateString(locale)}</strong></span></div>
+          <div className="qam-cms-locale-tabs" role="group" aria-label={t.language}>
+            {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => setActiveLocale(value)}>{value.toUpperCase()}</button>)}
+          </div>
+          <div className="qam-cms-fields">
+            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={translation?.body ?? ""} onChange={(event) => editField(field, event.target.value)} /> : <input value={translation?.[field] ?? ""} onChange={(event) => editField(field, event.target.value)} />}</label>)}
+          </div>
+          <div className="qam-cms-action-row">
+            <button type="button" className="qam-cms-secondary" onClick={saveTranslation}>{t.save}</button>
+            <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3} onClick={submitForReview}>{t.submit}</button>
+          </div>
+          <p className="qam-cms-locked-note">{t.publishLocked}</p>
+          {notice && <p className="qam-cms-notice" role="status">{notice}</p>}
+          <div className="qam-cms-activity"><h3>{t.event}</h3>{events.length ? <ul>{events.map((event, index) => <li key={index}>{event}</li>)}</ul> : <p>{t.noEvents}</p>}</div>
+        </> : <p className="qam-cms-empty">{t.noSelection}</p>}
+      </section>
+    </div>
+  </main>;
+}
