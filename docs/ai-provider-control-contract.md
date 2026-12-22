@@ -36,3 +36,8 @@ This is configuration, validation and routing policy only. It does not make vend
 `http-provider-adapters.mjs` supplies fixed-endpoint HTTP adapters for the OpenAI Responses API and Anthropic Messages API. API keys are read only from server environment variables and are placed in request headers; adapter metadata never returns them. Requests are bounded by the generation service timeout and use the abort signal. HTTP error bodies are not forwarded to callers. The adapters are transport code only: they do not activate credentials, send requests until invoked, or configure a production AI endpoint.
 
 The OpenAI adapter uses the Responses API rather than the retired Assistants API. See the [official OpenAI API quickstart](https://platform.openai.com/overview) for the Responses endpoint and request pattern.
+
+
+## AI control center preview
+
+The development-only `/[locale]/ai-control-preview` route renders the sanitized provider status from server environment variables. It never serializes API keys to the browser. The UI can draft and validate primary/fallback routing and per-task output limits locally, but does not persist settings or send model requests. Persistent configuration, owner/admin AAL2 authorization, audit storage and runtime service wiring remain prerequisites for production activation.
