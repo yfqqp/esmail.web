@@ -99,6 +99,37 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [limitMessage, setLimitMessage] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [storageReady, setStorageReady] = useState(false);\n  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
 
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(MEDIA_WORKSPACE_STORAGE_KEY);
+      if (stored) {
+        const restored = parseMediaWorkspaceBackup(stored);
+        assetsRef.current = restored;
+        setAssets(restored);
+        setActiveId(restored[0]?.id ?? null);
+        const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
+        nextId.current = Math.max(0, ...numericIds);
+        setWorkspaceStatus("restored");
+      }
+      setStorageWritable(true);
+    } catch {
+      setWorkspaceStatus("error");
+    } finally {
+      setStorageReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady || !storageWritable) return;
+    try {
+      const snapshot = createMediaWorkspaceSnapshot(assets);
+      window.localStorage.setItem(MEDIA_WORKSPACE_STORAGE_KEY, JSON.stringify(snapshot));
+      setWorkspaceStatus("saved");
+    } catch {
+      setWorkspaceStatus("error");
+    }
+  }, [assets, storageReady, storageWritable]);
+
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
@@ -238,6 +269,40 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  function exportWorkspaceBackup() {
+    const snapshot = createMediaWorkspaceSnapshot(assets);
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "qamariya-media-workspace-backup.json";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importWorkspaceBackup(file: File | undefined) {
+    if (!file) return;
+    try {
+      const restored = parseMediaWorkspaceBackup(await file.text());
+      objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.current.clear();
+      replaceAssets(restored);
+      setActiveId(restored[0]?.id ?? null);
+      setSelectedIds([]);
+      setQuery("");
+      setFilter("all");
+      setSort("newest");
+      setStorageWritable(true);
+      setWorkspaceStatus("restored");
+      const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
+      nextId.current = Math.max(nextId.current, ...numericIds);
+    } catch {
+      setWorkspaceStatus("error");
+    } finally {
+      if (backupInputRef.current) backupInputRef.current.value = "";
+    }
+  }
+
   function updateActive(patch: { title?: string; altText?: string }) {
     if (!active) return;
     replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
@@ -246,13 +311,18 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+      <div className="qam-media-header-tools"><div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+        <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
+        <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
+        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
+      </div>
         <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
         <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
         <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
       </div>
     </header>
     <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
+    <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceStatus === "restored" ? t.restored : workspaceStatus === "saved" ? t.saved : t.backupHelp}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceStatus === "restored" ? t.restored : workspaceStatus === "saved" ? t.saved : t.backupHelp}</p>
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
