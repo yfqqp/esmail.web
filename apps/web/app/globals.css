@@ -1118,3 +1118,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-media-workspace-status{margin:-.25rem 0 1rem;color:var(--qam-emerald);font-size:.68rem;min-height:1rem}
 .qam-media-workspace-status.is-error{color:var(--qam-ruby)}
 @media(max-width:720px){.qam-media-header-tools{justify-content:flex-start;width:100%}.qam-media-backup-button{flex:1 1 calc(50% - .5rem);min-height:44px}}
+
+
+/* Media organization: folders and editorial tags */
+.qam-media-toolbar{flex-wrap:wrap}
+.qam-media-toolbar select{min-width:0;max-width:100%}
+.qam-media-fields input{width:100%;min-height:42px;padding:.65rem .75rem;border:1px solid rgb(14 17 23 / 18%);background:#fff;color:var(--qam-ink);font:400 .72rem var(--font-body)}
+.qam-media-fields input:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:2px}
+.qam-media-tile-tags{display:block;max-width:100%;overflow-wrap:anywhere;color:var(--qam-emerald);font-size:.58rem}
+@media(max-width:600px){.qam-media-toolbar select{flex:1 1 100%;min-height:42px}}
