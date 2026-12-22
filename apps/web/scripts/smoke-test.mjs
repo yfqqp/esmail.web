@@ -95,7 +95,8 @@ try {
       assert.ok((html.match(/class="qam-legal-sections"/g) ?? []).length === 1, "legal sections should render");
     }
   }
-\n  const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
+
+  const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
   const sitemapXml = await sitemapResponse.text();
   for (const locale of ["ar", "en", "ru"]) {
@@ -130,8 +131,8 @@ try {
     const response = await fetch(new URL("/" + locale + "/projects/not-a-real-project", origin));
     const html = await response.text();
     assert.equal(response.status, 404, "unknown localized project should return HTTP 404 for " + locale);
-    assert.ok(html.includes('lang="' + locale + '"'), "localized not-found page should retain its document language");
-    assert.ok(html.includes('dir="' + direction + '"'), "localized not-found page should retain its text direction");
+    assert.match(html, new RegExp('<main[^>]*lang="' + locale + '"'), "localized not-found content should retain its language");
+    assert.match(html, new RegExp('<main[^>]*dir="' + direction + '"'), "localized not-found content should retain its text direction");
     assert.ok(html.includes("qam-error-page"), "localized not-found page should render the shared error layout");
   }
 
