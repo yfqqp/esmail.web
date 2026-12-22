@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 const locales = ["ar", "en", "ru"] as const;
 type Locale = (typeof locales)[number];
@@ -11,15 +12,14 @@ export default async function LocaleLayout({
   children,
   params
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
   params: Promise<{ locale: string }>;
 }>) {
   const { locale } = await params;
   if (!locales.includes(locale as Locale)) notFound();
 
-  const isArabic = locale === "ar";
   return (
-    <div lang={locale} dir={isArabic ? "rtl" : "ltr"} data-locale={locale}>
+    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} data-locale={locale}>
       {children}
     </div>
   );
