@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
+import { siteUrl } from "../../../lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -12,7 +13,21 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     en: "The learning journey, robotics competitions and achievements of Esmail Almekhlafi.",
     ru: "Образовательный путь, конкурсы по робототехнике и достижения Исмаила Аль-Мехляфи."
   };
-  return { title: titles[locale as PortfolioLocale], description: descriptions[locale as PortfolioLocale], alternates: { canonical: "/" + locale + "/experience", languages: { ar: "/ar/experience", en: "/en/experience", ru: "/ru/experience", "x-default": "/en/experience" } } };
+  const title = titles[locale as PortfolioLocale];
+  const description = descriptions[locale as PortfolioLocale];
+  return {
+    title,
+    description,
+    alternates: { canonical: "/" + locale + "/experience", languages: { ar: "/ar/experience", en: "/en/experience", ru: "/ru/experience", "x-default": "/en/experience" } },
+    openGraph: {
+      title,
+      description,
+      url: siteUrl + "/" + locale + "/experience",
+      type: "website",
+      locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US"
+    },
+    twitter: { card: "summary_large_image", title, description }
+  };
 }
 
 export default async function ExperiencePage({ params }: { params: Promise<{ locale: string }> }) {
