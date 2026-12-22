@@ -207,3 +207,31 @@ test("media library applies folder and additive tags to a selected batch", async
   await page.reload();
   await expect(page.locator(".qam-media-tile").filter({ hasText: "batch-a.png" })).toContainText("homepage · launch");
 });
+
+
+test("media library can rename a folder and move its assets back to Unsorted", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "folder-one.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "folder-two.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "other-folder.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await page.getByLabel("Folder", { exact: true }).fill("Campaign");
+  await page.getByLabel("Folder", { exact: true }).press("Tab");
+  await page.getByRole("button", { name: "other-folder.png: other-folder.png" }).click();
+  await page.getByLabel("Folder", { exact: true }).fill("Editorial");
+  await page.getByLabel("Folder", { exact: true }).press("Tab");
+  await page.getByLabel("All folders").selectOption("Campaign");
+  await page.getByPlaceholder("New folder name").fill("Launch");
+  await page.getByRole("button", { name: "Rename" }).click();
+  await expect(page.getByLabel("All folders")).toHaveValue("Launch");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await expect(page.locator(".qam-media-tile")).toContainText("Launch");
+  await page.getByRole("button", { name: "Delete folder and move its images to Unsorted" }).click();
+  await expect(page.getByLabel("All folders")).toHaveValue("all");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(3);
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "folder-one.png" })).toContainText("Unsorted");
+  await page.reload();
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "folder-one.png" })).toContainText("Unsorted");
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "other-folder.png" })).toContainText("Editorial");
+});
