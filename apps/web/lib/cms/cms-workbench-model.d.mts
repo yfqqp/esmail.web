@@ -58,3 +58,10 @@ export function restoreCmsPreviewArchived(document: CmsContentDocument, actor: s
 export function rejectCmsPreviewReview(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
 export function archiveCmsPreviewDocument(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
 export function createCmsPreviewDraft(id: string, actor: string, now?: string): Omit<CmsContentDocument, "updatedAt" | "updatedBy"> & { updatedAt: string; updatedBy: string };
+
+export function restoreCmsPreviewVersion(
+  document: CmsContentDocument,
+  snapshot: CmsContentDocument,
+  actor: string,
+  now?: string
+): CmsContentDocument;
