@@ -35,7 +35,7 @@ try {
   await waitForServer();
 
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
-    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`]) {
+    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`, `/${locale}/projects/safe-home`, `/${locale}/projects/autonomous-navigation-robot`]) {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
