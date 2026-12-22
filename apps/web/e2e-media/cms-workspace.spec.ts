@@ -4,6 +4,10 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.goto("/en/cms-preview");
   await expect(page.locator(".qam-cms")).toBeVisible();
   await expect(page.locator(".qam-cms-workspace-status")).toContainText("Workspace saved on this device.");
+  await expect(page.locator(".qam-cms-quality")).toContainText("Content quality");
+  await expect(page.locator(".qam-cms-quality-locales")).toContainText("AR");
+  await expect(page.locator(".qam-cms-quality-locales")).toContainText("EN");
+  await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");
 
   const title = page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
   await title.fill("A locally persisted QAMARIYA title");

@@ -10,6 +10,7 @@ import {
 import { cmsPreviewDocuments } from "./cms-preview-data";
 import { parseCmsWorkspaceBackup, readCmsLocalWorkspace, serializeCmsWorkspaceBackup, writeCmsLocalWorkspace } from "./cms-local-workspace.mjs";
 import { compareCmsVersions } from "./cms-version-diff.mjs";
+import { evaluateCmsContentQuality } from "./cms-content-quality.mjs";
 
 type Locale = CmsLocale;
 type StatusFilter = CmsStatus | "all";
@@ -18,6 +19,7 @@ type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescript
 
 const copy = {
   ar: {
+    qualityTitle: "تقييم جودة المحتوى", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين قبل المراجعة", qualityScore: "درجة الجودة", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى الأساسي مطلوب", qualityMissingSeoTitle: "أضف عنوان SEO مخصصاً", qualityMissingSeoDescription: "أضف وصف SEO مخصصاً", qualityTitleTooLong: "العنوان طويل؛ يفضّل ألا يتجاوز 60 حرفاً", qualitySummaryTooShort: "الملخص قصير جداً؛ أضف سياقاً مفيداً", qualityBodyTooShort: "المحتوى قصير جداً؛ أضف تفاصيل أكثر", qualityImageAltMissing: "الصورة تحتاج إلى نص بديل وصفي", qualityTagsMissing: "أضف وسوماً لتسهيل التصنيف", qualityLocaleReady: "مكتمل", qualityLocaleBlocked: "نواقص أساسية", qualityLocaleWarnings: "تحسينات مقترحة", qualityGlobal: "فحوصات عامة",
     saveWorkspace: "حفظ مساحة العمل", exportWorkspace: "تصدير نسخة", importWorkspace: "استيراد نسخة", resetWorkspace: "إعادة بيانات العرض", workspaceSaved: "تم حفظ مساحة العمل على هذا الجهاز.", workspaceRestored: "تمت استعادة مساحة العمل المحلية.", workspaceImported: "تم استيراد النسخة الاحتياطية والتحقق منها.", workspaceSaving: "جارٍ حفظ مساحة العمل…", workspaceSaveError: "تعذر حفظ مساحة العمل المحلية.", resetConfirm: "سيتم استبدال مساحة العمل المحلية ببيانات العرض. هل تريد المتابعة؟",
     compare: "مقارنة مع الإصدار الحالي", compareTitle: "مقارنة الإصدارات", older: "الإصدار السابق", current: "الإصدار الحالي", noChanges: "لا توجد اختلافات بين الإصدارين.",
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
@@ -35,6 +37,7 @@ const copy = {
     unsaved: "تعديلات غير محفوظة", discard: "تراجع عن التعديلات", livePreview: "معاينة مباشرة", searchPreview: "معاينة نتيجة البحث", chars: "حرف", emptyTitle: "عنوان المحتوى سيظهر هنا", emptySummary: "أضف ملخصاً ليظهر في المعاينة.",
   },
   en: {
+    qualityTitle: "Content quality", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement before review", qualityScore: "Quality score", qualityMissingTitle: "A title is required", qualityMissingSummary: "A summary is required", qualityMissingBody: "Main content is required", qualityMissingSeoTitle: "Add a dedicated SEO title", qualityMissingSeoDescription: "Add a dedicated SEO description", qualityTitleTooLong: "Title is long; aim for 60 characters or fewer", qualitySummaryTooShort: "Summary is too short; add useful context", qualityBodyTooShort: "Body is very short; add more detail", qualityImageAltMissing: "The cover image needs descriptive alternative text", qualityTagsMissing: "Add tags to improve content discovery", qualityLocaleReady: "Complete", qualityLocaleBlocked: "Required items missing", qualityLocaleWarnings: "Suggested improvements", qualityGlobal: "Document checks",
     saveWorkspace: "Save workspace", exportWorkspace: "Export backup", importWorkspace: "Import backup", resetWorkspace: "Reset sample data", workspaceSaved: "Workspace saved on this device.", workspaceRestored: "Local workspace restored.", workspaceImported: "Backup imported and validated.", workspaceSaving: "Saving workspace…", workspaceSaveError: "Local workspace could not be saved.", resetConfirm: "Replace the local workspace with sample data?",
     compare: "Compare with current", compareTitle: "Version comparison", older: "Previous version", current: "Current version", noChanges: "There are no differences between these versions.",
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
@@ -52,6 +55,7 @@ const copy = {
     unsaved: "Unsaved changes", discard: "Discard edits", livePreview: "Live preview", searchPreview: "Search result preview", chars: "characters", emptyTitle: "Your content title appears here", emptySummary: "Add a summary to preview it here.",
   },
   ru: {
+    qualityTitle: "Качество контента", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения перед проверкой", qualityScore: "Оценка качества", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется краткое описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Добавьте отдельный SEO-заголовок", qualityMissingSeoDescription: "Добавьте отдельное SEO-описание", qualityTitleTooLong: "Заголовок слишком длинный; желательно до 60 символов", qualitySummaryTooShort: "Описание слишком короткое; добавьте контекст", qualityBodyTooShort: "Текст слишком короткий; добавьте подробности", qualityImageAltMissing: "Для обложки нужен описательный альтернативный текст", qualityTagsMissing: "Добавьте теги для удобной навигации", qualityLocaleReady: "Готово", qualityLocaleBlocked: "Не заполнены обязательные поля", qualityLocaleWarnings: "Рекомендуемые улучшения", qualityGlobal: "Проверки документа",
     saveWorkspace: "Сохранить рабочее пространство", exportWorkspace: "Экспорт резервной копии", importWorkspace: "Импорт резервной копии", resetWorkspace: "Сбросить демонстрационные данные", workspaceSaved: "Рабочее пространство сохранено на устройстве.", workspaceRestored: "Локальное рабочее пространство восстановлено.", workspaceImported: "Резервная копия импортирована и проверена.", workspaceSaving: "Сохранение…", workspaceSaveError: "Не удалось сохранить локальное рабочее пространство.", resetConfirm: "Заменить локальное рабочее пространство демонстрационными данными?",
     compare: "Сравнить с текущей версией", compareTitle: "Сравнение версий", older: "Предыдущая версия", current: "Текущая версия", noChanges: "Между версиями нет различий.",
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
@@ -99,6 +103,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const selected = documents.find((document) => document.id === selectedId) ?? null;
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
   const versionDiff = selected && compareSnapshot ? compareCmsVersions(selected, compareSnapshot) : [];
+  const qualityReport = selected ? evaluateCmsContentQuality(selected) : null;
   const translation = selected?.translations[activeLocale];
   const hasUnsavedChanges = Object.keys(formValues).length > 0;
   const previewTitle = formValues.title ?? translation?.title ?? "";
@@ -380,6 +385,26 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           <div className="qam-cms-locale-tabs" role="group" aria-label={t.language}>
             {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => { setActiveLocale(value); setFormValues({}); }}>{value.toUpperCase()}</button>)}
           </div>
+          {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
+            <div className="qam-cms-quality-heading"><h3>{t.qualityTitle}</h3><span className={qualityReport.ready ? "is-ready" : "is-warning"}>{qualityReport.ready ? t.qualityReady : t.qualityNeedsWork}</span></div>
+            <div className="qam-cms-quality-locales">
+              {qualityReport.locales.map((item) => <div key={item.locale} className="qam-cms-quality-locale">
+                <strong>{item.locale.toUpperCase()}</strong><span>{item.score}%</span><span className={item.ready ? "is-ready" : "is-warning"}>{item.ready ? t.qualityLocaleReady : t.qualityLocaleBlocked}</span>
+                <div className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></div>
+              </div>)}
+            </div>
+            {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues" aria-live="polite">
+              <strong>{t.qualityGlobal}</strong>
+              <ul>{qualityReport.issues.map((issue) => <li key={issue.code + issue.locale + issue.field} className={"is-" + issue.severity}>
+                <span>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}</span>{({
+                  missing_title:t.qualityMissingTitle,missing_summary:t.qualityMissingSummary,missing_body:t.qualityMissingBody,
+                  missing_seo_title:t.qualityMissingSeoTitle,missing_seo_description:t.qualityMissingSeoDescription,
+                  title_too_long:t.qualityTitleTooLong,summary_too_short:t.qualitySummaryTooShort,body_too_short:t.qualityBodyTooShort,
+                  cover_alt_missing:t.qualityImageAltMissing,tags_missing:t.qualityTagsMissing
+                } as Record<string,string>)[issue.code] ?? issue.field}
+              </li>)}</ul>
+            </div>}
+          </section>}
           <div className="qam-cms-fields">
             {fieldNames.map((field) => {
               const value = formValues[field] ?? translation?.[field] ?? "";

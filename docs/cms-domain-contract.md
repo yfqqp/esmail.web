@@ -83,3 +83,8 @@ The CMS service accepts portable JSON import batches of 1–50 records and at mo
 ### URL validation hardening
 
 Same-origin asset paths reject protocol-relative paths, encoded forward/back slashes, malformed percent escapes, and decoded dot segments. Absolute asset URLs must use HTTP(S) without embedded credentials. This is URL-shape validation only; an authenticated media service must still verify that an uploaded asset belongs to the configured Cloudinary account before CMS attachment.
+
+
+## CMS content quality analysis
+
+The editorial preview includes a deterministic, read-only quality report for Arabic, English and Russian content. Required title, summary and body omissions are blockers; missing dedicated SEO metadata and tags are recommendations; short copy and long titles are flagged as editorial warnings. Cover images require descriptive alternative text. Scores are heuristic indicators, not a publication authorization: the production publish transition must still use the server-side validation, authenticated actor and AAL2 policy. The report runs locally against the current workspace and does not transmit content.

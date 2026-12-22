@@ -69,6 +69,8 @@ jobs:
         run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test CMS version comparison model
         run: npm run test:cms-diff --workspace @qamariya/web
+      - name: Test CMS content quality analysis
+        run: npm run test:cms-quality --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
       - name: Test recoverable local editor drafts
