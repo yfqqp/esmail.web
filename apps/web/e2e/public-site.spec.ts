@@ -132,7 +132,7 @@ test("unknown project slugs return a not-found page", async ({ page }) => {
 test("experience page presents all twelve original achievement documents", async ({ page }) => {
   for (const locale of ["ar", "en", "ru"]) {
     await page.goto("/" + locale + "/experience");
-    const cards = page.locator(".qam-certificate-card");
+    const cards = page.locator(".qam-achievements-section:not(.qam-courses-section) .qam-certificate-card");
     await expect(cards).toHaveCount(12);
     await expect(page.getByRole("heading", { name: locale === "ar" ? "شهادات ووثائق الإنجاز" : locale === "ru" ? "Сертификаты и награды" : "Certificates & recognition" })).toBeVisible();
     await expect(cards.first().locator("img")).toHaveAttribute("loading", "lazy");
