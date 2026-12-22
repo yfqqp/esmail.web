@@ -46,6 +46,18 @@ function validateMutationInput(id: string, expectedVersion: number, requestId: s
   }
 }
 
+function normalizeDraftPatch(value: unknown): NonNullable<Parameters<CmsRepository["update"]>[1]> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new CmsRequestError("A content patch object is required.");
+  }
+  const allowed = new Set(["slug", "translations", "coverImage", "tags"]);
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.some(([key]) => !allowed.has(key))) {
+    throw new CmsRequestError("The content patch contains unsupported fields.");
+  }
+  return Object.fromEntries(entries) as NonNullable<Parameters<CmsRepository["update"]>[1]>;
+}
+
 function auditDraft(
   actorId: string,
   action: CmsAuditDraft["action"],
@@ -144,16 +156,17 @@ export class CmsContentService {
   ): Promise<CmsContentDocument> {
     const principal = await this.require("content:write");
     validateMutationInput(id, expectedVersion, requestId);
+    const safePatch = normalizeDraftPatch(patch);
     const current = await this.repository.getById(id);
     if (!current) throw new CmsNotFoundError();
     this.assertExpectedVersion(expectedVersion, current.version);
 
     const candidate: CmsContentDocument = {
       ...current,
-      ...patch,
-      translations: patch.translations ?? current.translations,
-      coverImage: patch.coverImage ?? current.coverImage,
-      tags: patch.tags ?? current.tags,
+      ...safePatch,
+      translations: safePatch.translations ?? current.translations,
+      coverImage: safePatch.coverImage ?? current.coverImage,
+      tags: safePatch.tags ?? current.tags,
       status: "draft",
       version: current.version + 1,
       publishedAt: undefined,
@@ -167,7 +180,7 @@ export class CmsContentService {
     const context: CmsWriteContext = { actorId: principal.id, requestId, expectedVersion };
     return this.repository.updateWithAudit(
       id,
-      { ...patch, status: "draft", publishedAt: undefined, publishedBy: undefined },
+      { ...safePatch, status: "draft", publishedAt: undefined, publishedBy: undefined },
       context,
       auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId)
     );
