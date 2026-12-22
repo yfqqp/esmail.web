@@ -61,7 +61,8 @@ export function validateContentDocument(value, { requireAllLocales = false } = {
   if (!isNonEmpty(value.updatedAt) || Number.isNaN(Date.parse(value.updatedAt))) add(errors, "updatedAt", "invalid_date", "A valid ISO date is required.");
   if (!isNonEmpty(value.updatedBy)) add(errors, "updatedBy", "required", "An editor identifier is required.");
 
-  errors.push(...validateLocalizedContent(value.translations, { requireAllLocales }));
+  const mustHaveAllLocales = requireAllLocales || value.status === "published";
+  errors.push(...validateLocalizedContent(value.translations, { requireAllLocales: mustHaveAllLocales }));
 
   if (value.coverImage !== undefined) {
     if (!isRecord(value.coverImage) || !isSafeUrl(value.coverImage.url)) {
@@ -76,10 +77,6 @@ export function validateContentDocument(value, { requireAllLocales = false } = {
       add(errors, "publishedAt", "publish_date_required", "Published content requires a valid publication date.");
     }
     if (!isNonEmpty(value.publishedBy)) add(errors, "publishedBy", "publisher_required", "Published content requires a publisher identifier.");
-    if (!requireAllLocales) {
-      // Publishing is intentionally stricter than saving a draft.
-      errors.push(...validateLocalizedContent(value.translations, { requireAllLocales: true }));
-    }
   }
 
   if (value.tags !== undefined && (!Array.isArray(value.tags) || value.tags.some((tag) => !isNonEmpty(tag)))) {
