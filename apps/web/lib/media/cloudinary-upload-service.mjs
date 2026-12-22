@@ -1,8 +1,6 @@
 import { hasCmsCapability } from "../cms/permissions.mjs";
 import { createCloudinaryUploadAuthorization } from "./cloudinary-upload-signing.mjs";
-
-const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES, validateMediaUploadMetadata } from "./media-upload-policy.mjs";
 
 export class MediaUploadDeniedError extends Error {
   code = "MEDIA_UPLOAD_DENIED";
@@ -18,14 +16,9 @@ export class MediaUploadRequestError extends Error {
 }
 
 function normalizeUploadRequest(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key) => !["mimeType", "sizeBytes"].includes(key))) {
-    throw new MediaUploadRequestError("A valid image upload request is required.");
-  }
-  if (!ALLOWED_MIME_TYPES.has(value.mimeType)) throw new MediaUploadRequestError("Only JPEG, PNG, WebP and AVIF images are accepted.");
-  if (!Number.isSafeInteger(value.sizeBytes) || value.sizeBytes < 1 || value.sizeBytes > MAX_IMAGE_BYTES) {
-    throw new MediaUploadRequestError("Image size must be between 1 byte and 12 MB.");
-  }
-  return { mimeType: value.mimeType, sizeBytes: value.sizeBytes };
+  const result = validateMediaUploadMetadata(value);
+  if (!result.valid) throw new MediaUploadRequestError("The image does not meet the upload policy: " + result.reason + ".");
+  return { mimeType: result.mimeType, sizeBytes: result.sizeBytes };
 }
 
 export class CloudinaryMediaUploadService {
@@ -43,7 +36,7 @@ export class CloudinaryMediaUploadService {
     const input = normalizeUploadRequest(value);
     const principal = await this.authorizer.resolvePrincipal();
     if (!principal || !hasCmsCapability(principal, "media:upload")) throw new MediaUploadDeniedError();
-    await this.rateLimiter.consume({ actorId: principal.id, resource: "cloudinary-image-upload", maxBytes: MAX_IMAGE_BYTES });
+    await this.rateLimiter.consume({ actorId: principal.id, resource: "cloudinary-image-upload", maxBytes: MEDIA_UPLOAD_MAX_BYTES });
     let authorization;
     try {
       authorization = createCloudinaryUploadAuthorization({
@@ -73,8 +66,8 @@ export class CloudinaryMediaUploadService {
 }
 
 export const cloudinaryMediaUploadPolicy = Object.freeze({
-  maxImageBytes: MAX_IMAGE_BYTES,
-  mimeTypes: Object.freeze([...ALLOWED_MIME_TYPES]),
+  maxImageBytes: MEDIA_UPLOAD_MAX_BYTES,
+  mimeTypes: MEDIA_UPLOAD_MIME_TYPES,
   resourceType: "image",
   folder: "qamariya/media",
   overwrite: false
