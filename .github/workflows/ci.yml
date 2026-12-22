@@ -25,6 +25,10 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/qamariya-npm-audit.json || true
+          node -e 'const a=require("/tmp/qamariya-npm-audit.json"); for (const [name, issue] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name, severity:issue.severity, direct:issue.isDirect, range:issue.range, fixAvailable:issue.fixAvailable, advisories:issue.via.map(v => typeof v === "string" ? v : {title:v.title, url:v.url, range:v.range})}))'
       - name: Check design contrast and touch targets
         run: npm run design-check --workspace @qamariya/web
       - run: npm run typecheck
