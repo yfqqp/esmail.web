@@ -208,6 +208,33 @@ export class CmsContentService {
     );
   }
 
+  async importDrafts(value: unknown, requestId: string): Promise<CmsContentDocument[]> {
+    const principal = await this.require("content:write");
+    if (typeof requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(requestId)) throw new CmsRequestError("A valid request ID (8–128 safe characters) is required.");
+    if (!Array.isArray(value) || value.length < 1 || value.length > 50) throw new CmsRequestError("A bulk import must contain between 1 and 50 content records.");
+    let encoded: string;
+    try { encoded = JSON.stringify(value); } catch { throw new CmsRequestError("The import must be valid JSON data."); }
+    if (typeof encoded !== "string" || new TextEncoder().encode(encoded).byteLength > 2 * 1024 * 1024) throw new CmsRequestError("The bulk import cannot exceed 2 MB.");
+    const ids = new Set<string>();
+    const slugs = new Set<string>();
+    const documents: Array<Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">> = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new CmsRequestError("Every imported record must be an object.");
+      const candidate = { ...raw, status: "draft" as const, publishedAt: undefined, publishedBy: undefined, version: 1, updatedAt: new Date().toISOString(), updatedBy: principal.id } as CmsContentDocument;
+      const issues = validateContentDocument(candidate);
+      if (issues.length) throw new CmsValidationError(issues);
+      if (ids.has(candidate.id)) throw new CmsRequestError("The import contains duplicate content identifiers.");
+      const slugKey = candidate.type + ":" + candidate.slug;
+      if (slugs.has(slugKey)) throw new CmsRequestError("The import contains duplicate slugs for the same content type.");
+      ids.add(candidate.id); slugs.add(slugKey);
+      const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, ...document } = candidate;
+      documents.push(document);
+    }
+    const now = new Date().toISOString();
+    const audits = documents.map((document) => auditDraft(principal.id, "created", document.id, 0, 1, requestId, { source: "bulk_import", importedAt: now }));
+    return this.repository.createManyWithAudit(documents, { actorId: principal.id, requestId, expectedVersion: null }, audits);
+  }
+
   async saveDraft(
     id: string,
     patch: Parameters<CmsRepository["update"]>[1],
