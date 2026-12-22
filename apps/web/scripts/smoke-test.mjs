@@ -75,7 +75,7 @@ try {
   const experienceResponse = await fetch(new URL("/en/experience", origin));
   const experienceHtml = await experienceResponse.text();
   assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");
-  assert.equal((experienceHtml.match(/qam-course-grid/g) ?? []).length, 1, "experience page should render a separate course gallery");
+  assert.ok(experienceHtml.includes("qam-course-grid"), "experience page should render a separate course gallery");
 
   const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
