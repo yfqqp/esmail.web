@@ -98,11 +98,11 @@ export function submitCmsPreviewForReview(document, actor, now = new Date().toIS
 
 export function createCmsPreviewDraft(id, actor, now = new Date().toISOString()) {
   if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(id)) throw new TypeError("A valid draft identifier is required.");
-  if (typeof actor !== "string" || !actor.trim()) throw new TypeError("An editor identity is required.");
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) throw new TypeError("An editor identity is required.");
   return {
     id,
     type: "page",
-    slug: "untitled-page",
+    slug: "untitled-" + id.replace(/^preview-/, "").slice(0, 100),
     status: "draft",
     version: 1,
     translations: {},
