@@ -43,6 +43,7 @@ export class CloudinaryMediaUploadService {
         cloudName: this.env.CLOUDINARY_CLOUD_NAME,
         apiKey: this.env.CLOUDINARY_API_KEY,
         apiSecret: this.env.CLOUDINARY_API_SECRET,
+        uploadPreset: this.env.CLOUDINARY_UPLOAD_PRESET,
         folder: this.env.CLOUDINARY_UPLOAD_FOLDER || "qamariya/media"
       });
     } catch {
@@ -70,5 +71,6 @@ export const cloudinaryMediaUploadPolicy = Object.freeze({
   mimeTypes: MEDIA_UPLOAD_MIME_TYPES,
   resourceType: "image",
   folder: "qamariya/media",
-  overwrite: false
+  overwrite: false,
+  requiresCloudinaryPresetLimits: true
 });
