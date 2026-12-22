@@ -442,3 +442,9 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-editor .qam-editor-toolbar button,.qam-editor .qam-editor-breakpoints button,.qam-editor .qam-editor-add-grid button,.qam-editor .qam-editor-node-actions button,.qam-editor .qam-editor-danger{min-height:44px;min-width:44px}
 .qam-editor select,.qam-editor input,.qam-editor textarea,.qam-cms input,.qam-cms select,.qam-cms textarea{min-height:44px}
 .qam-cms .qam-cms-pagination button,.qam-cms .qam-cms-locale-tabs button{min-height:44px;min-width:44px}
+
+.qam-cms-history ol{display:grid;gap:9px;padding-inline-start:22px;margin:12px 0 0}
+.qam-cms-history li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgb(14 17 23 / 8%);font-size:11px;color:#66717d}
+.qam-cms-history li button{min-height:44px;flex:0 0 auto}
+.qam-cms-history li span{overflow-wrap:anywhere}
+@media(max-width:520px){.qam-cms-history li{align-items:flex-start;flex-direction:column}.qam-cms-history li button{width:100%}}
