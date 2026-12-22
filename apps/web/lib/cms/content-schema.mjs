@@ -11,7 +11,7 @@ const isSafeUrl = (value) => {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
   } catch {
-    return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\\\");
+    return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\");
   }
 };
 
