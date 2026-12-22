@@ -35,7 +35,7 @@ try {
   await waitForServer();
 
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
-    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`]) {
+    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`]) {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
@@ -62,7 +62,10 @@ try {
     assert.ok(sitemapXml.includes(`hreflang="${locale}"`), `sitemap should include ${locale} alternate links`);
   }
   assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
-  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 15, "sitemap should include fifteen localized routes");
+  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 24, "sitemap should include all twenty-four localized routes");
+  for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot"]) {
+    for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/projects/${slug}`), `sitemap should include ${locale} ${slug}`);
+  }
 
   const robotsResponse = await fetch(new URL("/robots.txt", origin));
   assert.equal(robotsResponse.status, 200, "robots.txt should be served");
@@ -85,7 +88,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 15 localized pages, sitemap, robots, 3 asset URLs, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 24 localized routes, sitemap, robots, 3 asset URLs, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
