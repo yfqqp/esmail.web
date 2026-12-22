@@ -20,7 +20,9 @@ test("edits localized content immutably and increments version", () => {
   assert.equal(page.nodes[0].children[0].content.en, "Welcome");
 });
 test("rejects scriptable and non-image URL schemes and duplicate node IDs", () => {
-  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "image-node", type: "image", props: { src: "javascript:alert(1)", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");\n  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "mail-image", type: "image", props: { src: "mailto:test@example.com", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");\n  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "data-image", type: "image", props: { src: "data:image/svg+xml,<svg/>", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "image-node", type: "image", props: { src: "javascript:alert(1)", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "mail-image", type: "image", props: { src: "mailto:test@example.com", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "data-image", type: "image", props: { src: "data:image/svg+xml,<svg/>", alt: "x" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
   assert.ok(validatePageDocument({ ...page, nodes: [...page.nodes, { ...page.nodes[0] }] }).some((issue) => issue.code === "duplicate_id"));
 });
 test("prevents moving a parent into its descendant", () => {
