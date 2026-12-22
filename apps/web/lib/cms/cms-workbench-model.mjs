@@ -61,6 +61,7 @@ export function filterCmsDocuments(documents, options = {}) {
 
 export function updateCmsPreviewTranslation(document, locale, patch, actor, now = new Date().toISOString()) {
   if (!CMS_PREVIEW_LOCALES.includes(locale)) throw new TypeError("Unsupported content locale.");
+  if (document.status === "archived") throw new Error("Archived content must be restored before editing.");
   if (!record(patch) || Object.keys(patch).length === 0 || Object.keys(patch).some((key) => !EDITABLE_FIELDS.has(key))) {
     throw new TypeError("Only translation fields may be edited.");
   }
@@ -106,6 +107,20 @@ export function createCmsPreviewDraft(id, actor, now = new Date().toISOString())
     version: 1,
     translations: {},
     tags: [],
+    updatedAt: now,
+    updatedBy: actor
+  };
+}
+
+export function restoreCmsPreviewArchived(document, actor, now = new Date().toISOString()) {
+  if (document.status !== "archived") throw new Error("Only archived content can be restored.");
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) throw new TypeError("An editor identity is required.");
+  return {
+    ...document,
+    status: "draft",
+    publishedAt: undefined,
+    publishedBy: undefined,
+    version: document.version + 1,
     updatedAt: now,
     updatedBy: actor
   };
