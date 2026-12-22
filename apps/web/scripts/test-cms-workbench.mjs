@@ -70,7 +70,7 @@ test("creates a minimal incomplete draft without inventing translated content", 
   assert.equal(draft.status, "draft");
   assert.equal(draft.version, 1);
   assert.deepEqual(draft.translations, {});
-  assert.equal(draft.slug, "untitled-page-123");
+  assert.equal(draft.slug, "untitled-new-page-123");
   assert.notEqual(createCmsPreviewDraft("preview-second-456", "editor-1").slug, draft.slug);
   assert.throws(() => createCmsPreviewDraft("../unsafe", "editor-1"), /identifier/);
   assert.throws(() => createCmsPreviewDraft("new-page-123", "x".repeat(129)), /editor identity/);
