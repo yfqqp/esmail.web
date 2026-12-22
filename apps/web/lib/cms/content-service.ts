@@ -102,6 +102,40 @@ export class CmsContentService {
     return this.repository.getAuditTrail(resourceId, limit);
   }
 
+  async createDraft(
+    input: Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">,
+    requestId: string
+  ): Promise<CmsContentDocument> {
+    const principal = await this.require("content:write");
+    if (typeof requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(requestId)) {
+      throw new CmsRequestError("A valid request ID (8–128 safe characters) is required.");
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new CmsRequestError("A content document is required.");
+    }
+    const candidate: CmsContentDocument = {
+      ...input,
+      status: "draft",
+      version: 1,
+      publishedAt: undefined,
+      publishedBy: undefined,
+      updatedAt: new Date().toISOString(),
+      updatedBy: principal.id
+    };
+    const issues = validateContentDocument(candidate);
+    if (issues.length) throw new CmsValidationError(issues);
+    return this.repository.createWithAudit(
+      {
+        ...input,
+        status: "draft",
+        publishedAt: undefined,
+        publishedBy: undefined
+      },
+      { actorId: principal.id, requestId, expectedVersion: null },
+      auditDraft(principal.id, "created", input.id, 0, 1, requestId)
+    );
+  }
+
   async saveDraft(
     id: string,
     patch: Parameters<CmsRepository["update"]>[1],
