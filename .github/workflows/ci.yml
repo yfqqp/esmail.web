@@ -1,0 +1,80 @@
+name: QAMARIYA CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "qamariya/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qamariya-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web typecheck, lint and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/qamariya-npm-audit.json || true
+          node -e 'const a=require("/tmp/qamariya-npm-audit.json"); const issues=Object.entries(a.vulnerabilities ?? {}); for (const [name, issue] of issues) console.log(JSON.stringify({name, severity:issue.severity, direct:issue.isDirect, range:issue.range, fixAvailable:issue.fixAvailable})); if (issues.length) process.exit(1); console.log("npm audit passed: no known vulnerabilities")'
+      - name: Check design contrast and touch targets
+        run: npm run design-check --workspace @qamariya/web
+      - name: Test site URL normalization
+        run: npm run test:site --workspace @qamariya/web
+      - name: Test Cloudinary media URL builder
+        run: npm run test:media --workspace @qamariya/web
+      - name: Test Cloudinary server-side upload signing
+        run: npm run test:media-signing --workspace @qamariya/web
+      - name: Test authorized Cloudinary upload service
+        run: npm run test:media-service --workspace @qamariya/web
+      - name: Test shared media upload policy
+        run: npm run test:media-policy --workspace @qamariya/web
+      - name: Test AI provider registry and routing policy
+        run: npm run test:ai --workspace @qamariya/web
+      - name: Test AI control center task and routing policies
+        run: npm run test:ai-control --workspace @qamariya/web
+      - name: Test localized AI task prompt boundaries
+        run: npm run test:ai-prompts --workspace @qamariya/web
+      - name: Test AI generation execution, access and fallback controls
+        run: npm run test:ai-service --workspace @qamariya/web
+      - name: Test fail-closed server AI task policy
+        run: npm run test:ai-policy --workspace @qamariya/web
+      - name: Test server-side AI provider HTTP adapters
+        run: npm run test:ai-adapters --workspace @qamariya/web
+      - name: Test CMS domain rules
+        run: npm run test:cms --workspace @qamariya/web
+      - name: Test CMS application service and audit contract
+        run: npm run test:cms-service --workspace @qamariya/web
+      - name: Test CMS editorial workbench filtering and workflow rules
+        run: npm run test:cms-workbench --workspace @qamariya/web
+      - name: Test visual editor document and operations
+        run: npm run test:editor --workspace @qamariya/web
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright end-to-end tests
+        run: npm run test:e2e --workspace @qamariya/web
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qamariya-playwright-report
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Smoke test production routes and assets
+        run: npm run smoke --workspace @qamariya/web

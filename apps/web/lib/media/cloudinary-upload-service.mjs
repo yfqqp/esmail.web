@@ -1,0 +1,76 @@
+import { hasCmsCapability } from "../cms/permissions.mjs";
+import { createCloudinaryUploadAuthorization } from "./cloudinary-upload-signing.mjs";
+import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES, validateMediaUploadMetadata } from "./media-upload-policy.mjs";
+
+export class MediaUploadDeniedError extends Error {
+  code = "MEDIA_UPLOAD_DENIED";
+  constructor() { super("Media upload requires an authenticated media-capable principal."); this.name = "MediaUploadDeniedError"; }
+}
+export class MediaUploadAuditError extends Error {
+  code = "MEDIA_UPLOAD_AUDIT_FAILED";
+  constructor() { super("Media upload authorization could not be audited; no signature was released."); this.name = "MediaUploadAuditError"; }
+}
+export class MediaUploadRequestError extends Error {
+  code = "MEDIA_UPLOAD_INVALID_REQUEST";
+  constructor(message) { super(message); this.name = "MediaUploadRequestError"; }
+}
+
+function normalizeUploadRequest(value) {
+  const result = validateMediaUploadMetadata(value);
+  if (!result.valid) throw new MediaUploadRequestError("The image does not meet the upload policy: " + result.reason + ".");
+  return { mimeType: result.mimeType, sizeBytes: result.sizeBytes };
+}
+
+export class CloudinaryMediaUploadService {
+  constructor({ env = process.env, authorizer, rateLimiter, audit }) {
+    if (!authorizer || typeof authorizer.resolvePrincipal !== "function") throw new TypeError("An authenticated media authorizer is required.");
+    if (!rateLimiter || typeof rateLimiter.consume !== "function") throw new TypeError("A media upload rate limiter is required.");
+    if (!audit || typeof audit.record !== "function") throw new TypeError("A media audit writer is required.");
+    this.env = env;
+    this.authorizer = authorizer;
+    this.rateLimiter = rateLimiter;
+    this.audit = audit;
+  }
+
+  async authorizeUpload(value) {
+    const input = normalizeUploadRequest(value);
+    const principal = await this.authorizer.resolvePrincipal();
+    if (!principal || !hasCmsCapability(principal, "media:upload")) throw new MediaUploadDeniedError();
+    await this.rateLimiter.consume({ actorId: principal.id, resource: "cloudinary-image-upload", maxBytes: MEDIA_UPLOAD_MAX_BYTES });
+    let authorization;
+    try {
+      authorization = createCloudinaryUploadAuthorization({
+        cloudName: this.env.CLOUDINARY_CLOUD_NAME,
+        apiKey: this.env.CLOUDINARY_API_KEY,
+        apiSecret: this.env.CLOUDINARY_API_SECRET,
+        uploadPreset: this.env.CLOUDINARY_UPLOAD_PRESET,
+        folder: this.env.CLOUDINARY_UPLOAD_FOLDER || "qamariya/media"
+      });
+    } catch {
+      throw new MediaUploadRequestError("Cloudinary server credentials are not configured.");
+    }
+    try {
+      await this.audit.record({
+        actorId: principal.id,
+        action: "media.upload.authorized",
+        provider: "cloudinary",
+        resourceType: "image",
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        publicId: authorization.publicId
+      });
+    } catch {
+      throw new MediaUploadAuditError();
+    }
+    return authorization;
+  }
+}
+
+export const cloudinaryMediaUploadPolicy = Object.freeze({
+  maxImageBytes: MEDIA_UPLOAD_MAX_BYTES,
+  mimeTypes: MEDIA_UPLOAD_MIME_TYPES,
+  resourceType: "image",
+  folder: "qamariya/media",
+  overwrite: false,
+  requiresCloudinaryPresetLimits: true
+});
