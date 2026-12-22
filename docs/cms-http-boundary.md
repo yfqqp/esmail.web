@@ -4,7 +4,7 @@ This module provides a framework-neutral HTTP boundary for the CMS application s
 
 ## Required adapters
 
-- `withPrincipal(request, callback)` must establish an isolated request-scoped principal context before invoking the callback. Use `createCmsRequestSecurity` for this wrapper.
+- `withPrincipal(request, callback)` is mandatory and must establish an isolated request-scoped principal context before invoking the callback. Use `createCmsRequestSecurity` for this wrapper.
 - `verifyRequest()` must return exactly `true` only inside a verified request scope.
 - `rateLimit(request)` must enforce a bounded per-principal limit and return exactly `true` when allowed.
 - `authorizer.resolvePrincipal()` from the same security adapter must be supplied to `CmsContentService`, ensuring the service sees the principal verified for that exact request.
