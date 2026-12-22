@@ -65,11 +65,11 @@ jobs:
         run: npm run test:editor --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
       - name: Test local media library interactions
         run: npm run test:media-e2e --workspace @qamariya/web
       - run: npm run build
-      - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
       - name: Run Playwright end-to-end tests
         run: npm run test:e2e --workspace @qamariya/web
       - name: Upload Playwright report
