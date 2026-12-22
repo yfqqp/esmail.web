@@ -7,7 +7,13 @@ export type CmsVersionDiffEntry = Readonly<{
   locale?: "ar" | "en" | "ru";
   kind: CmsVersionDiffKind;
 }>;
-export function compareCmsVersions(
-  current: Record<string, unknown> & { id: string; translations?: Record<string, Record<string, unknown>> },
-  previous: Record<string, unknown> & { id: string; translations?: Record<string, Record<string, unknown>> }
-): readonly CmsVersionDiffEntry[];
+export interface CmsVersionComparable {
+  id: string;
+  slug?: unknown;
+  type?: unknown;
+  status?: unknown;
+  tags?: unknown;
+  coverImage?: unknown;
+  translations?: Partial<Record<"ar" | "en" | "ru", Partial<Record<"title" | "summary" | "body" | "seoTitle" | "seoDescription", string>>>>;
+}
+export function compareCmsVersions(current: CmsVersionComparable, previous: CmsVersionComparable): readonly CmsVersionDiffEntry[];
