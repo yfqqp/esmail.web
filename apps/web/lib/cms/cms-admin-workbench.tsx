@@ -9,6 +9,7 @@ import {
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
 import { parseCmsWorkspaceBackup, readCmsLocalWorkspace, serializeCmsWorkspaceBackup, writeCmsLocalWorkspace } from "./cms-local-workspace.mjs";
+import { compareCmsVersions } from "./cms-version-diff.mjs";
 
 type Locale = CmsLocale;
 type StatusFilter = CmsStatus | "all";
@@ -18,6 +19,7 @@ type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescript
 const copy = {
   ar: {
     saveWorkspace: "حفظ مساحة العمل", exportWorkspace: "تصدير نسخة", importWorkspace: "استيراد نسخة", resetWorkspace: "إعادة بيانات العرض", workspaceSaved: "تم حفظ مساحة العمل على هذا الجهاز.", workspaceRestored: "تمت استعادة مساحة العمل المحلية.", workspaceImported: "تم استيراد النسخة الاحتياطية والتحقق منها.", workspaceSaving: "جارٍ حفظ مساحة العمل…", workspaceSaveError: "تعذر حفظ مساحة العمل المحلية.", resetConfirm: "سيتم استبدال مساحة العمل المحلية ببيانات العرض. هل تريد المتابعة؟",
+    compare: "مقارنة مع الإصدار الحالي", compareTitle: "مقارنة الإصدارات", older: "الإصدار السابق", current: "الإصدار الحالي", noChanges: "لا توجد اختلافات بين الإصدارين.",
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
     incomplete: "ترجمات ناقصة", total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
     search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
@@ -34,6 +36,7 @@ const copy = {
   },
   en: {
     saveWorkspace: "Save workspace", exportWorkspace: "Export backup", importWorkspace: "Import backup", resetWorkspace: "Reset sample data", workspaceSaved: "Workspace saved on this device.", workspaceRestored: "Local workspace restored.", workspaceImported: "Backup imported and validated.", workspaceSaving: "Saving workspace…", workspaceSaveError: "Local workspace could not be saved.", resetConfirm: "Replace the local workspace with sample data?",
+    compare: "Compare with current", compareTitle: "Version comparison", older: "Previous version", current: "Current version", noChanges: "There are no differences between these versions.",
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
     incomplete: "Incomplete translations", total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
     search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
@@ -50,6 +53,7 @@ const copy = {
   },
   ru: {
     saveWorkspace: "Сохранить рабочее пространство", exportWorkspace: "Экспорт резервной копии", importWorkspace: "Импорт резервной копии", resetWorkspace: "Сбросить демонстрационные данные", workspaceSaved: "Рабочее пространство сохранено на устройстве.", workspaceRestored: "Локальное рабочее пространство восстановлено.", workspaceImported: "Резервная копия импортирована и проверена.", workspaceSaving: "Сохранение…", workspaceSaveError: "Не удалось сохранить локальное рабочее пространство.", resetConfirm: "Заменить локальное рабочее пространство демонстрационными данными?",
+    compare: "Сравнить с текущей версией", compareTitle: "Сравнение версий", older: "Предыдущая версия", current: "Текущая версия", noChanges: "Между версиями нет различий.",
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
     incomplete: "Неполные переводы", total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
     search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
@@ -84,6 +88,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [notice, setNotice] = useState("");
   const [events, setEvents] = useState<string[]>([]);
   const [versionHistory, setVersionHistory] = useState<Record<string, CmsContentDocument[]>>({});
+  const [compareSnapshot, setCompareSnapshot] = useState<CmsContentDocument | null>(null);
   const [formValues, setFormValues] = useState<Partial<Record<TranslationField, string>>>({});
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -93,6 +98,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, locale: localeFilter, page, pageSize: 6 }), [documents, query, status, type, localeFilter, page]);
   const selected = documents.find((document) => document.id === selectedId) ?? null;
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
+  const versionDiff = selected && compareSnapshot ? compareCmsVersions(selected, compareSnapshot) : [];
   const translation = selected?.translations[activeLocale];
   const hasUnsavedChanges = Object.keys(formValues).length > 0;
   const previewTitle = formValues.title ?? translation?.title ?? "";
@@ -415,7 +421,15 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           <p className="qam-cms-locked-note">{t.publishLocked}</p>
           {notice && <p className="qam-cms-notice" role="status">{notice}</p>}
           <div className="qam-cms-activity"><h3>{t.event}</h3>{events.length ? <ul>{events.map((event, index) => <li key={index}>{event}</li>)}</ul> : <p>{t.noEvents}</p>}</div>
-          <div className="qam-cms-activity qam-cms-history"><h3>{t.history}</h3>{(versionHistory[selected.id] ?? []).length ? <ol>{(versionHistory[selected.id] ?? []).map((snapshot) => <li key={snapshot.version}><span>v{snapshot.version} · {new Date(snapshot.updatedAt).toLocaleString(locale)}</span><button type="button" className="qam-cms-secondary" disabled={selected.status === "review"} onClick={() => restoreHistoricalVersion(snapshot)}>{t.restoreVersion}</button></li>)}</ol> : <p>{t.noHistory}</p>}</div>
+          <div className="qam-cms-activity qam-cms-history"><h3>{t.history}</h3>{(versionHistory[selected.id] ?? []).length ? <ol>{(versionHistory[selected.id] ?? []).map((snapshot) => <li key={snapshot.version}><span>v{snapshot.version} · {new Date(snapshot.updatedAt).toLocaleString(locale)}</span><div className="qam-cms-history-actions"><button type="button" className="qam-cms-secondary" onClick={() => setCompareSnapshot(structuredClone(snapshot))}>{t.compare}</button><button type="button" className="qam-cms-secondary" disabled={selected.status === "review"} onClick={() => restoreHistoricalVersion(snapshot)}>{t.restoreVersion}</button></div></li>)}</ol> : <p>{t.noHistory}</p>}</div>
+          {compareSnapshot && <section className="qam-cms-version-diff" aria-label={t.compareTitle}>
+            <div className="qam-cms-version-diff-heading"><h3>{t.compareTitle}</h3><button type="button" className="qam-cms-secondary" onClick={() => setCompareSnapshot(null)} aria-label="Close version comparison">×</button></div>
+            <div className="qam-cms-version-diff-meta"><span>{t.older}: v{compareSnapshot.version}</span><span>{t.current}: v{selected.version}</span></div>
+            {versionDiff.length === 0 ? <p>{t.noChanges}</p> : <ol>{versionDiff.map((change) => <li key={change.path} className={"is-" + change.kind}>
+              <strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? ""}</span>
+              <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
+            </li>)}</ol>}
+          </section>}
         </> : <p className="qam-cms-empty">{t.noSelection}</p>}
       </section>
     </div>
