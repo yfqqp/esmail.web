@@ -1,56 +1,71 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES, validateMediaUploadMetadata } from "./media-upload-policy.mjs";
+import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
+import { createMediaDraft, filterMediaDrafts, removeMediaDraft, updateMediaDraft } from "./media-library-model.mjs";
 
 type Locale = "ar" | "en" | "ru";
-type Validation = ReturnType<typeof validateMediaUploadMetadata>;
-type SelectedFile = { name: string; mimeType: string; sizeBytes: number; lastModified: number };
+type MediaDraft = ReturnType<typeof createMediaDraft>;
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
-    preview: "معاينة محلية فقط — لا يتم رفع الملفات أو إرسالها إلى Cloudinary",
-    choose: "اختر صورة", drop: "أفلت الصورة هنا أو اخترها من جهازك", selected: "تفاصيل الملف",
-    noFile: "لم يتم اختيار صورة بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى",
-    upload: "رفع الصورة", blocked: "الرفع متوقف حالياً حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.",
-    valid: "الملف يطابق سياسة الصيغ والحجم", invalid: "تعذّر قبول الملف:",
-    reasons: { invalid_request: "بيانات الملف غير صحيحة", unsupported_type: "صيغة الصورة غير مدعومة", invalid_size: "الحجم يجب أن يكون بين 1 بايت و12 ميجابايت" },
-    reset: "إزالة الصورة", name: "اسم الملف", type: "نوع الملف", size: "الحجم", dimensions: "الأبعاد",
-    alt: "النص البديل للصورة", altHint: "وصف قصير يقرأه قارئ الشاشة ويظهر عند تعذّر تحميل الصورة",
-    titleField: "عنوان داخلي", titleHint: "اسم واضح يساعدك على تمييز الصورة داخل المكتبة",
-    dragActive: "أفلت الصورة لإضافتها", imagePreview: "معاينة الصورة", notImage: "تعذّرت معاينة هذا الملف كصورة",
-    emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور", localOnly: "هذه البيانات مؤقتة في هذه الصفحة ولا تُحفظ بعد مغادرتها.",
-    bytes: "بايت", ready: "جاهز للمعاينة", fileInput: "اختيار ملف صورة"
+    preview: "مساحة عمل محلية — لا يتم رفع الملفات أو إرسالها إلى Cloudinary",
+    choose: "اختر صوراً", drop: "أفلت الصور هنا أو اخترها من جهازك", selected: "تفاصيل الصورة",
+    noFile: "لم تتم إضافة صور بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى لكل صورة",
+    upload: "رفع الصور", blocked: "الرفع متوقف حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.",
+    valid: "مطابقة للسياسة", invalid: "غير مقبولة", reset: "إزالة الصورة", name: "اسم الملف",
+    type: "الصيغة", size: "الحجم", dimensions: "الأبعاد", alt: "النص البديل للصورة",
+    altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
+    titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
+    notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
+    localOnly: "التغييرات مؤقتة في هذه الصفحة ولا تُحفظ بعد مغادرتها.", bytes: "بايت",
+    ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
+    all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
+    oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
+    total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
+    invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
+    fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
+    queue: "قائمة الصور", status: "الحالة", modified: "آخر تعديل"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
-    preview: "Local preview only — files are not uploaded or sent to Cloudinary",
-    choose: "Choose an image", drop: "Drop an image here or browse your device", selected: "File details",
-    noFile: "No image selected yet", accepted: "Accepted formats", limit: "Maximum size",
-    upload: "Upload image", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.",
-    valid: "File matches the format and size policy", invalid: "This file cannot be accepted:",
-    reasons: { invalid_request: "Invalid file metadata", unsupported_type: "Unsupported image format", invalid_size: "Size must be between 1 byte and 12 MB" },
-    reset: "Remove image", name: "File name", type: "File type", size: "Size", dimensions: "Dimensions",
-    alt: "Image alternative text", altHint: "A concise description for screen readers and when the image cannot load",
-    titleField: "Internal title", titleHint: "A clear name to help identify this image in the library",
-    dragActive: "Drop the image to add it", imagePreview: "Image preview", notImage: "This file could not be previewed as an image",
-    emptyAlt: "Add alternative text before using this image in published content", localOnly: "These details are temporary and will not be saved after leaving this page.",
-    bytes: "bytes", ready: "Ready for preview", fileInput: "Choose image file"
+    preview: "Local workspace — files are not uploaded or sent to Cloudinary",
+    choose: "Choose images", drop: "Drop images here or browse your device", selected: "Image details",
+    noFile: "No images added yet", accepted: "Accepted formats", limit: "Maximum per image",
+    upload: "Upload images", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.",
+    valid: "Policy compliant", invalid: "Rejected", reset: "Remove image", name: "File name",
+    type: "Format", size: "Size", dimensions: "Dimensions", alt: "Image alternative text",
+    altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
+    titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
+    notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
+    localOnly: "Changes are temporary and will not be saved after leaving this page.", bytes: "bytes",
+    ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
+    all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
+    oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
+    total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
+    invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
+    fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
+    queue: "Image queue", status: "Status", modified: "Last modified"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
-    preview: "Только локальный просмотр — файлы не отправляются в Cloudinary",
-    choose: "Выбрать изображение", drop: "Перетащите изображение сюда или выберите на устройстве", selected: "Сведения о файле",
-    noFile: "Изображение ещё не выбрано", accepted: "Поддерживаемые форматы", limit: "Максимальный размер",
-    upload: "Загрузить изображение", blocked: "Загрузка отключена до подключения серверных прав, ограничения частоты и аудита.",
-    valid: "Файл соответствует требованиям формата и размера", invalid: "Файл не принят:",
-    reasons: { invalid_request: "Некорректные данные файла", unsupported_type: "Формат изображения не поддерживается", invalid_size: "Размер должен быть от 1 байта до 12 МБ" },
-    reset: "Удалить изображение", name: "Имя файла", type: "Тип файла", size: "Размер", dimensions: "Размеры",
-    alt: "Альтернативный текст", altHint: "Краткое описание для программ чтения с экрана и при ошибке загрузки",
-    titleField: "Внутреннее название", titleHint: "Понятное имя для поиска изображения в медиатеке",
-    dragActive: "Отпустите файл, чтобы добавить его", imagePreview: "Предпросмотр изображения", notImage: "Не удалось показать этот файл как изображение",
-    emptyAlt: "Добавьте альтернативный текст перед публикацией изображения", localOnly: "Данные временные и не сохранятся после выхода со страницы.",
-    bytes: "байт", ready: "Готово к просмотру", fileInput: "Выбрать файл изображения"
+    preview: "Локальная рабочая область — файлы не отправляются в Cloudinary",
+    choose: "Выбрать изображения", drop: "Перетащите изображения сюда или выберите на устройстве", selected: "Сведения об изображении",
+    noFile: "Изображения ещё не добавлены", accepted: "Поддерживаемые форматы", limit: "Максимум для одного файла",
+    upload: "Загрузить изображения", blocked: "Загрузка отключена до подключения серверных прав, ограничений частоты и аудита.",
+    valid: "Соответствует требованиям", invalid: "Отклонено", reset: "Удалить изображение", name: "Имя файла",
+    type: "Формат", size: "Размер", dimensions: "Размеры", alt: "Альтернативный текст",
+    altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
+    titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
+    notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
+    localOnly: "Изменения временные и не сохранятся после выхода со страницы.", bytes: "байт",
+    ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
+    all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
+    oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
+    total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
+    invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
+    fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
+    queue: "Список изображений", status: "Статус", modified: "Изменён"
   }
 } as const;
 
@@ -60,104 +75,170 @@ function formatBytes(bytes: number, locale: Locale) {
   }).format(bytes / (1024 * 1024));
 }
 
+function rejectionReason(reason: string, t: typeof messages[Locale]) {
+  if (reason === "unsupported_type") return t.unsupported;
+  if (reason === "invalid_size") return t.sizeError;
+  return t.fileError;
+}
+
 export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const t = messages[locale];
   const inputRef = useRef<HTMLInputElement>(null);
-  const [selected, setSelected] = useState<SelectedFile | null>(null);
-  const [validation, setValidation] = useState<Validation | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
+  const objectUrls = useRef(new Set<string>());
+  const nextId = useRef(0);
+  const [assets, setAssets] = useState<MediaDraft[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("newest");
   const [dragging, setDragging] = useState(false);
-  const [altText, setAltText] = useState("");
-  const [assetTitle, setAssetTitle] = useState("");
+  const [limitMessage, setLimitMessage] = useState("");
 
-  useEffect(() => {
-    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
-  }, [previewUrl]);
+  useEffect(() => () => {
+    objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrls.current.clear();
+  }, []);
 
-  function clearSelection() {
-    setSelected(null);
-    setValidation(null);
-    setPreviewUrl(null);
-    setDimensions(null);
-    setPreviewFailed(false);
-    setAltText("");
-    setAssetTitle("");
+  const active = assets.find((asset) => asset.id === activeId) ?? null;
+  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort });
+  const totalBytes = assets.reduce((sum, asset) => sum + asset.sizeBytes, 0);
+
+  function addFiles(fileList: FileList | File[]) {
+    const incoming = Array.from(fileList);
+    setLimitMessage("");
+    setAssets((current) => {
+      const room = Math.max(0, 24 - current.length);
+      const accepted = incoming.slice(0, room).map((file) => {
+        const id = "media-" + (++nextId.current);
+        const validation = createMediaDraft(file, id, null);
+        const previewUrl = validation.valid ? URL.createObjectURL(file) : null;
+        if (previewUrl) objectUrls.current.add(previewUrl);
+        return createMediaDraft(file, id, previewUrl);
+      });
+      if (incoming.length > room) setLimitMessage(t.maxItems);
+      if (!activeId && accepted.length) setActiveId(accepted[0].id);
+      return [...current, ...accepted];
+    });
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function chooseFile(file?: File) {
-    if (!file) return;
-    const result = validateMediaUploadMetadata({ mimeType: file.type, sizeBytes: file.size });
-    setSelected({ name: file.name, mimeType: file.type, sizeBytes: file.size, lastModified: file.lastModified });
-    setValidation(result);
-    setDimensions(null);
-    setPreviewFailed(false);
-    setAltText("");
-    setAssetTitle(file.name.replace(/\.[^.]+$/, ""));
-    setPreviewUrl(result.valid ? URL.createObjectURL(file) : null);
+  function removeOne(id: string) {
+    const target = assets.find((asset) => asset.id === id);
+    if (target?.previewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+      objectUrls.current.delete(target.previewUrl);
+    }
+    const next = removeMediaDraft(assets, id);
+    setAssets(next);
+    if (activeId === id) setActiveId(next[0]?.id ?? null);
   }
 
-  const valid = validation?.valid === true;
+  function clearAll() {
+    assets.forEach((asset) => {
+      if (asset.previewUrl) {
+        URL.revokeObjectURL(asset.previewUrl);
+        objectUrls.current.delete(asset.previewUrl);
+      }
+    });
+    setAssets([]);
+    setActiveId(null);
+    setQuery("");
+    setFilter("all");
+    setLimitMessage("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function updateActive(patch: { title?: string; altText?: string }) {
+    if (!active) return;
+    setAssets((current) => updateMediaDraft(current, active.id, patch));
+  }
+
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
     </header>
     <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
-    <section className="qam-media-workspace" aria-label={t.title}>
+    <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
         <div className={"qam-media-drop" + (dragging ? " is-dragging" : "")}
           onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-          onDrop={(event) => { event.preventDefault(); setDragging(false); chooseFile(event.dataTransfer.files?.[0]); }}>
+          onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}>
           <span className="qam-media-symbol" aria-hidden="true">▧</span>
-          <h2>{dragging ? t.dragActive : t.drop}</h2>
+          <h2>{dragging ? t.drop : t.drop}</h2>
           <p>{t.accepted}: JPG · PNG · WebP · AVIF</p>
-          <label className="qam-media-picker" htmlFor="qam-media-file">{t.choose}</label>
-          <input ref={inputRef} id="qam-media-file" className="qam-media-file-input" type="file"
+          <label className="qam-media-picker" htmlFor="qam-media-files">{t.choose}</label>
+          <input ref={inputRef} id="qam-media-files" className="qam-media-file-input" type="file" multiple
             accept={MEDIA_UPLOAD_MIME_TYPES.join(",")} aria-label={t.fileInput}
-            onChange={(event) => chooseFile(event.target.files?.[0])} />
-          <small>{t.limit}: 12 MB</small>
+            onChange={(event) => { if (event.target.files) addFiles(event.target.files); }} />
+          <small>{t.limit}: {formatBytes(MEDIA_UPLOAD_MAX_BYTES, locale)} · 24 files / session</small>
         </div>
 
-        <section className="qam-media-preview-card" aria-labelledby="qam-media-preview-title">
-          <div className="qam-media-section-heading"><div><span>01 / VISUAL</span><h2 id="qam-media-preview-title">{t.imagePreview}</h2></div>
-            {valid && <span className="qam-media-status-good">{t.ready}</span>}
+        <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
+          <div className="qam-media-queue-head">
+            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{assets.length} {t.count} · {t.total}: {formatBytes(totalBytes, locale)}</small></div>
+            {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
-          {previewUrl && !previewFailed ? <div className="qam-media-image-stage">
-            {/* Local object URL only; this image is never sent to a remote service. */}
-            <img src={previewUrl} alt={altText || selected?.name || ""} onLoad={(event) => setDimensions({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} onError={() => setPreviewFailed(true)} />
-          </div> : <div className="qam-media-empty-preview"><span aria-hidden="true">▧</span><p>{selected && previewFailed ? t.notImage : t.noFile}</p></div>}
-          {dimensions && <p className="qam-media-dimensions">{t.dimensions}: {dimensions.width} × {dimensions.height} px</p>}
+          <div className="qam-media-toolbar">
+            <label className="qam-media-search"><span className="sr-only">Search</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
+            <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option>
+            </select>
+            <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
+            </select>
+          </div>
+          {limitMessage && <p className="qam-media-limit-message" role="status">{limitMessage}</p>}
+          <div className="qam-media-grid" aria-live="polite">
+            {visibleAssets.length ? visibleAssets.map((asset) => <article key={asset.id} className={"qam-media-tile" + (activeId === asset.id ? " is-active" : "")}>
+              <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-pressed={activeId === asset.id}>
+                <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
+                <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small>{formatBytes(asset.sizeBytes, locale)}</small></span>
+                <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
+              </button>
+              <button type="button" className="qam-media-tile-remove" onClick={() => removeOne(asset.id)} aria-label={t.remove + " " + asset.name}>×</button>
+            </article>) : <p className="qam-media-no-results">{assets.length ? t.noFile : t.noFile}</p>}
+          </div>
+        </section>
+
+        <section className="qam-media-preview-card" aria-labelledby="qam-media-preview-title">
+          <div className="qam-media-section-heading"><div><span>02 / VISUAL</span><h2 id="qam-media-preview-title">{t.imagePreview}</h2></div>
+            {active?.valid && <span className="qam-media-status-good">{t.ready}</span>}
+          </div>
+          {active?.previewUrl && !active.previewFailed ? <div className="qam-media-image-stage">
+            <img src={active.previewUrl} alt={active.altText || active.name}
+              onLoad={(event) => setAssets((current) => updateMediaDraft(current, active.id, { dimensions: { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight } }))}
+              onError={() => setAssets((current) => updateMediaDraft(current, active.id, { previewFailed: true }))} />
+          </div> : <div className="qam-media-empty-preview"><span aria-hidden="true">▧</span><p>{active ? t.notImage : t.chooseOne}</p></div>}
+          {active?.dimensions && <p className="qam-media-dimensions">{t.dimensions}: {active.dimensions.width} × {active.dimensions.height} px</p>}
         </section>
       </div>
 
       <aside className="qam-media-inspector">
-        <div className="qam-media-section-heading"><div><span>02 / DETAILS</span><h2>{t.selected}</h2></div></div>
-        {selected ? <>
+        <div className="qam-media-section-heading"><div><span>03 / INSPECTOR</span><h2>{t.selected}</h2></div></div>
+        {active ? <>
           <dl className="qam-media-file-facts">
-            <div><dt>{t.name}</dt><dd title={selected.name}>{selected.name}</dd></div>
-            <div><dt>{t.type}</dt><dd>{selected.mimeType || "—"}</dd></div>
-            <div><dt>{t.size}</dt><dd>{formatBytes(selected.sizeBytes, locale)} <small>({selected.sizeBytes.toLocaleString(locale)} {t.bytes})</small></dd></div>
-            <div><dt>Modified</dt><dd>{new Date(selected.lastModified).toLocaleDateString(locale)}</dd></div>
+            <div><dt>{t.name}</dt><dd title={active.name}>{active.name}</dd></div>
+            <div><dt>{t.type}</dt><dd>{active.mimeType || "—"}</dd></div>
+            <div><dt>{t.size}</dt><dd>{formatBytes(active.sizeBytes, locale)} <small>({active.sizeBytes.toLocaleString(locale)} {t.bytes})</small></dd></div>
+            <div><dt>{t.modified}</dt><dd>{new Date(active.lastModified).toLocaleDateString(locale)}</dd></div>
           </dl>
-          {validation && <p className={validation.valid ? "qam-media-valid" : "qam-media-invalid"} role="status">
-            <span aria-hidden="true">{validation.valid ? "✓" : "!"}</span>
-            {validation.valid ? t.valid : t.invalid + " " + t.reasons[validation.reason]}
-          </p>}
+          <p className={active.valid ? "qam-media-valid" : "qam-media-invalid"} role="status">
+            <span aria-hidden="true">{active.valid ? "✓" : "!"}</span>
+            {active.valid ? t.valid : t.invalid + ": " + rejectionReason(active.reason, t)}
+          </p>
           <div className="qam-media-fields">
-            <label>{t.titleField}<input value={assetTitle} maxLength={120} onChange={(event) => setAssetTitle(event.target.value)} placeholder={t.titleField} /></label>
+            <label>{t.titleField}<input value={active.title} maxLength={120} onChange={(event) => updateActive({ title: event.target.value })} /></label>
             <small>{t.titleHint}</small>
-            <label>{t.alt}<textarea value={altText} maxLength={300} rows={3} onChange={(event) => setAltText(event.target.value)} placeholder={t.alt} /></label>
+            <label>{t.alt}<textarea value={active.altText} maxLength={300} rows={3} onChange={(event) => updateActive({ altText: event.target.value })} /></label>
             <small>{t.altHint}</small>
-            {valid && !altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
+            {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
           <button type="button" className="qam-media-upload" disabled>{t.upload}</button>
           <p className="qam-media-blocked">{t.blocked}</p>
-          <button type="button" className="qam-media-reset" onClick={clearSelection}>{t.reset}</button>
-        </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.noFile}</p><small>{t.localOnly}</small></div>}
+          <button type="button" className="qam-media-reset" onClick={() => removeOne(active.id)}>{t.reset}</button>
+        </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small></div>}
       </aside>
     </section>
     <footer className="qam-media-footer"><span>QAMARIYA · MEDIA WORKSPACE</span><p>{t.localOnly}</p></footer>

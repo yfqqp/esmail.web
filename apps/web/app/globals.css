@@ -879,3 +879,40 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 [dir=rtl] .qam-media-header>div>p,[dir=rtl] .qam-media-section-heading>div>span{letter-spacing:0}
 @media(max-width:850px){.qam-media-workspace{grid-template-columns:1fr}.qam-media-inspector{position:static}.qam-media-image-stage{min-height:220px}}
 @media(max-width:560px){.qam-media-header{align-items:flex-start;flex-direction:column}.qam-media-local-badge{align-self:flex-start}.qam-media-preview{align-items:flex-start;flex-direction:column;gap:.3rem}.qam-media-drop{min-height:195px;padding:1.2rem}.qam-media-preview-card,.qam-media-inspector{padding:.9rem}.qam-media-footer{flex-direction:column;gap:.35rem}}
+
+
+/* Multi-file media library queue, filters and inspector. */
+.qam-media-multi{grid-template-columns:minmax(0,1.6fr) minmax(290px,.78fr)}
+.qam-media-queue{min-width:0;padding:1.2rem;border:1px solid rgb(14 17 23 / 13%);background:rgb(255 255 255 / 35%)}
+.qam-media-queue-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.qam-media-queue-head>div>span{color:var(--qam-ruby);font-size:.65rem;font-weight:700;letter-spacing:.14em}
+.qam-media-queue-head h2{margin:.35rem 0;color:var(--qam-cobalt);font:600 1.25rem var(--font-display)}
+.qam-media-queue-head small{color:rgb(14 17 23 / 58%);font-size:.67rem}
+.qam-media-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.55rem;margin:1.1rem 0}
+.qam-media-search input,.qam-media-toolbar select{width:100%;min-height:42px;padding:.55rem .65rem;border:1px solid rgb(14 17 23 / 18%);border-radius:0;background:#fff;color:var(--qam-ink);font:400 .7rem var(--font-body)}
+.qam-media-search input:focus,.qam-media-toolbar select:focus{outline:2px solid var(--qam-cobalt);outline-offset:2px}
+.qam-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.qam-media-tile{position:relative;min-width:0;border:1px solid rgb(14 17 23 / 13%);background:#fff}
+.qam-media-tile.is-active{border-color:var(--qam-cobalt);box-shadow:inset 0 0 0 1px var(--qam-cobalt)}
+.qam-media-tile-select{width:100%;min-width:0;display:grid;grid-template-columns:68px minmax(0,1fr);gap:.65rem;align-items:center;padding:.55rem 2rem .55rem .55rem;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer}
+[dir=rtl] .qam-media-tile-select{padding:.55rem .55rem .55rem 2rem}
+.qam-media-tile-select:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:-3px}
+.qam-media-tile-image{width:68px;height:68px;display:grid;place-items:center;overflow:hidden;background:rgb(14 17 23 / 5%);color:rgb(0 45 98 / 45%);font-size:1.4rem}
+.qam-media-tile-image img{width:100%;height:100%;object-fit:cover}
+.qam-media-tile-copy{min-width:0;display:grid;gap:.35rem}
+.qam-media-tile-copy strong{overflow:hidden;color:var(--qam-cobalt);font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
+.qam-media-tile-copy small{color:rgb(14 17 23 / 55%);font-size:.62rem}
+.qam-media-tile-status{grid-column:2;font-size:.58rem}
+.qam-media-tile-status.is-valid{color:var(--qam-emerald)}
+.qam-media-tile-status.is-invalid{color:var(--qam-ruby)}
+.qam-media-tile-remove{position:absolute;inset-block-start:.35rem;inset-inline-end:.35rem;width:24px;height:24px;border:1px solid rgb(176 0 32 / 22%);background:#fff;color:var(--qam-ruby);font-size:1rem;line-height:1;cursor:pointer}
+.qam-media-tile-remove:hover{background:rgb(176 0 32 / 7%)}
+.qam-media-no-results{grid-column:1/-1;padding:2rem .5rem;color:rgb(14 17 23 / 55%);font-size:.75rem;text-align:center}
+.qam-media-limit-message{padding:.6rem .75rem;background:rgb(255 191 0 / 12%);color:#704900;font-size:.68rem}
+.qam-media-upload:disabled{opacity:.68}
+.qam-media-multi .qam-media-inspector{position:sticky;top:1rem}
+.qam-media-multi .qam-media-file-facts>div{grid-template-columns:minmax(65px,.65fr) minmax(0,1.35fr)}
+.qam-media-multi .qam-media-image-stage{min-height:230px}
+.qam-media-multi .qam-media-footer{margin-top:1.5rem}
+@media(max-width:850px){.qam-media-multi{grid-template-columns:1fr}.qam-media-multi .qam-media-inspector{position:static}}
+@media(max-width:620px){.qam-media-toolbar{grid-template-columns:1fr 1fr}.qam-media-search{grid-column:1/-1}.qam-media-grid{grid-template-columns:1fr}.qam-media-queue{padding:.85rem}.qam-media-queue-head{align-items:flex-start}}
