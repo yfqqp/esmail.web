@@ -92,7 +92,7 @@ export function VisualPageRenderer({ document, locale }: { document: VisualPageD
     .qam-editor-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:.75rem 1.2rem;border-radius:999px;background:var(--qam-cobalt,#002D62);color:white;font:500 .9rem var(--font-body,Arial,sans-serif);text-decoration:none}
     .qam-editor-spacer{min-height:2rem}
     @media(max-width:640px){.qam-editor-grid{grid-template-columns:1fr}}
-    ${rules.join("\\n")}
+    ${rules.join("\n")}
   `;
   return <div className="qam-visual-page" lang={locale} dir={direction}>
     <style>{css}</style>
