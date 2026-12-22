@@ -41,5 +41,13 @@ assert.match(language, /min-width:\s*44px/, "language controls should be at leas
 assert.match(language, /min-height:\s*44px/, "language controls should be at least 44px tall");
 const nav = allRules(".qam-nav a");
 assert.match(nav, /min-height:\s*44px/, "navigation links should have at least 44px height");
+const aiAction = allRules(".qam-ai-footer button");
+assert.match(aiAction, /min-height:\s*44px/, "AI control actions should meet the 44px touch target");
+const aiSelect = allRules(".qam-ai-route-grid select");
+assert.match(aiSelect, /min-height:\s*44px/, "AI routing controls should meet the 44px touch target");
+const mediaPicker = allRules(".qam-media-picker");
+assert.match(mediaPicker, /min-height:\s*44px/, "media file picker should meet the 44px touch target");
+const mediaAction = allRules(".qam-media-upload");
+assert.match(mediaAction, /min-height:\s*44px/, "media upload action should meet the 44px touch target");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
