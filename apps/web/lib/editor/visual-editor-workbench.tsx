@@ -1,0 +1,172 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { ChangeEvent } from "react";
+import type { EditorNode, EditorOperation, VisualPageDocument } from "./page-document";
+import {
+  applyEditorOperation,
+  createEditorHistory,
+  commitEditorHistory,
+  undoEditorHistory,
+  redoEditorHistory
+} from "./page-document.mjs";
+import { VisualPageRenderer } from "./visual-page-renderer";
+
+type Locale = "ar" | "en" | "ru";
+type Breakpoint = "base" | "tablet" | "mobile";
+
+const labels: Record<Locale, Record<string, string>> = {
+  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم." },
+  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server." },
+  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер." }
+};
+
+const initialDocument: VisualPageDocument = {
+  id: "qam-home-page",
+  slug: "home",
+  status: "draft",
+  version: 1,
+  nodes: [{
+    id: "hero-section",
+    type: "section",
+    props: { tone: "light", padding: "large" },
+    children: [
+      { id: "hero-container", type: "container", props: { width: "wide", gap: "large" }, children: [
+        { id: "hero-heading", type: "heading", props: { level: 1, align: "start" }, content: { ar: "أفكار تتحوّل إلى أعمال لها معنى.", en: "Ideas shaped into meaningful work.", ru: "Идеи, превращённые в значимые проекты." } },
+        { id: "hero-copy", type: "paragraph", props: { align: "start" }, content: { ar: "مساحة تجمع الهندسة والإبداع والتجارب الرقمية المفيدة.", en: "A space for engineering, creativity and useful digital experiences.", ru: "Пространство инженерии, творчества и полезных цифровых решений." } },
+        { id: "hero-cta", type: "button", props: { href: "/en/projects", label: "Explore projects", variant: "primary" } }
+      ]}
+    ]
+  }]
+};
+
+function findNode(nodes: EditorNode[], id: string): EditorNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const nested = findNode(node.children ?? [], id);
+    if (nested) return nested;
+  }
+  return undefined;
+}
+
+function makeNode(type: EditorNode["type"], id: string): EditorNode {
+  const base: Record<EditorNode["type"], EditorNode> = {
+    section: { id, type, props: { tone: "light", padding: "large" }, children: [] },
+    container: { id, type, props: { width: "wide", gap: "medium" }, children: [] },
+    grid: { id, type, props: { columns: 2, gap: "medium" }, children: [] },
+    stack: { id, type, props: { align: "start", gap: "medium" }, children: [] },
+    heading: { id, type, props: { level: 2, align: "start" }, content: { ar: "عنوان جديد", en: "New heading", ru: "Новый заголовок" } },
+    paragraph: { id, type, props: { align: "start" }, content: { ar: "اكتب النص هنا", en: "Write your text here", ru: "Введите текст здесь" } },
+    image: { id, type, props: { src: "/assets/profile.webp", alt: "Founder portrait", fit: "cover" } },
+    button: { id, type, props: { href: "/en/about", label: "Learn more", variant: "primary" } },
+    spacer: { id, type, props: { size: "medium" } },
+    divider: { id, type, props: { tone: "subtle" } }
+  };
+  return base[type];
+}
+
+export function VisualEditorWorkbench() {
+  const [locale, setLocale] = useState<Locale>("ar");
+  const [breakpoint, setBreakpoint] = useState<Breakpoint>("base");
+  const [history, setHistory] = useState(() => createEditorHistory(initialDocument));
+  const [selectedId, setSelectedId] = useState("hero-heading");
+  const [notice, setNotice] = useState("");
+  const document = history.present;
+  const t = labels[locale];
+  const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);
+
+  function commit(operation: EditorOperation) {
+    try {
+      setHistory((current) => commitEditorHistory(current, operation, "local-editor-session"));
+      setNotice("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The edit could not be applied.");
+    }
+  }
+
+  function updateText(value: string) {
+    if (!selected) return;
+    if (selected.type === "button") {
+      commit({ type: "set-props", nodeId: selected.id, props: { label: value } });
+    } else {
+      commit({ type: "set-content", nodeId: selected.id, locale, value });
+    }
+  }
+
+  function updateProperty(event: ChangeEvent<HTMLInputElement>) {
+    if (!selected) return;
+    const key = event.currentTarget.name;
+    const value = event.currentTarget.value;
+    if (key === "level") commit({ type: "set-props", nodeId: selected.id, props: { level: Number(value) } });
+    else commit({ type: "set-props", nodeId: selected.id, props: { [key]: value } });
+  }
+
+  function addComponent(type: EditorNode["type"]) {
+    const id = `node-${document.version + 1}-${Math.random().toString(36).slice(2, 8)}`;
+    const node = makeNode(type, id);
+    const parent = selected && ["section", "container", "grid", "stack"].includes(selected.type) ? selected.id : document.nodes[0]?.id;
+    commit({ type: "add", node, parentId: parent });
+    setSelectedId(id);
+  }
+
+  const selectedText = selected?.type === "button"
+    ? String(selected.props.label ?? "")
+    : selected?.content?.[locale] ?? selected?.content?.en ?? selected?.content?.ar ?? "";
+
+  return <main className="qam-editor" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+    <header className="qam-editor-topbar">
+      <div><strong>{t.title}</strong><span>QAMARIYA / STUDIO</span></div>
+      <div className="qam-editor-toolbar">
+        <label>{t.locale}<select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+        <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
+        <button type="button" onClick={() => setHistory((current) => redoEditorHistory(current, "local-editor-session"))} disabled={!history.future.length}>{t.redo}</button>
+      </div>
+    </header>
+    <div className="qam-editor-notice">{t.draftNotice} <span>{t.status} · v{document.version}</span></div>
+    <div className="qam-editor-layout">
+      <aside className="qam-editor-sidebar">
+        <div className="qam-editor-panel-title"><strong>{t.pages}</strong><span>/home</span></div>
+        <div className="qam-editor-tree">
+          {document.nodes.map((node) => <TreeNode key={node.id} node={node} selectedId={selectedId} onSelect={setSelectedId} />)}
+        </div>
+        <div className="qam-editor-add">
+          <strong>{t.add}</strong>
+          <div className="qam-editor-add-grid">
+            {(["heading", "paragraph", "image", "button", "spacer", "divider"] as const).map((type) => <button key={type} type="button" onClick={() => addComponent(type)}>+ {t[type]}</button>)}
+          </div>
+        </div>
+      </aside>
+      <section className="qam-editor-stage" aria-label={t.preview}>
+        <div className="qam-editor-stagebar">
+          <div><span className="qam-editor-live-dot" />{t.preview}</div>
+          <div className="qam-editor-breakpoints">
+            {(["base", "tablet", "mobile"] as const).map((item) => <button key={item} type="button" aria-pressed={breakpoint === item} onClick={() => setBreakpoint(item)}>{t[item]}</button>)}
+          </div>
+        </div>
+        <div className={`qam-editor-preview qam-preview-${breakpoint}`}>
+          <VisualPageRenderer document={document} locale={locale} />
+        </div>
+      </section>
+      <aside className="qam-editor-inspector">
+        <div className="qam-editor-panel-title"><strong>{t.properties}</strong><span>{selected?.type ?? "—"}</span></div>
+        {selected ? <div className="qam-editor-fields">
+          {(selected.type === "heading" || selected.type === "paragraph" || selected.type === "button") && <label>{t.content}<textarea value={selectedText} onChange={(event) => updateText(event.target.value)} rows={4} /></label>}
+          {selected.type === "heading" && <label>Heading level<select name="level" value={String(selected.props.level ?? 2)} onChange={updateProperty}><option value="1">H1</option><option value="2">H2</option><option value="3">H3</option><option value="4">H4</option></select></label>}
+          {selected.type === "button" && <label>URL<input name="href" value={String(selected.props.href ?? "")} onChange={updateProperty} /></label>}
+          {selected.type === "image" && <><label>Image URL<input name="src" value={String(selected.props.src ?? "")} onChange={updateProperty} /></label><label>Alt text<input name="alt" value={String(selected.props.alt ?? "")} onChange={updateProperty} /></label></>}
+          <label>Text alignment<select value={selected.props.align === "center" ? "center" : selected.props.align === "end" ? "end" : "start"} onChange={(event) => commit({ type: "set-props", nodeId: selected.id, props: { align: event.target.value } })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>
+          <label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label>
+          <button className="qam-editor-danger" type="button" disabled={document.nodes.length === 1 && document.nodes[0]?.id === selected.id} onClick={() => { commit({ type: "remove", nodeId: selected.id }); setSelectedId(document.nodes[0]?.id ?? ""); }}>{t.remove}</button>
+        </div> : <p className="qam-editor-empty">{t.empty}</p>}
+        {notice && <p className="qam-editor-error" role="alert">{notice}</p>}
+      </aside>
+    </div>
+  </main>;
+}
+
+function TreeNode({ node, selectedId, onSelect }: { node: EditorNode; selectedId: string; onSelect: (id: string) => void }) {
+  return <div className="qam-editor-tree-node">
+    <button type="button" className={selectedId === node.id ? "is-selected" : ""} onClick={() => onSelect(node.id)}><span aria-hidden="true">◇</span>{node.type}<small>{node.id}</small></button>
+    {node.children?.map((child) => <div className="qam-editor-tree-child" key={child.id}><TreeNode node={child} selectedId={selectedId} onSelect={onSelect} /></div>)}
+  </div>;
+}
