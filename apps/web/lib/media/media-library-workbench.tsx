@@ -229,7 +229,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
               <label className="qam-media-select"><input type="checkbox" checked={selectedIds.includes(asset.id)} onChange={(event) => toggleSelected(asset.id, event.target.checked)} aria-label={t.select + " " + asset.name} /><span>{t.select}</span></label>
               <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
                 <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
-                <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small>{formatBytes(asset.sizeBytes, locale)}</small></span>
+                <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small className="qam-media-tile-filename" title={asset.name}>{asset.name}</small><small className="qam-media-tile-size">{formatBytes(asset.sizeBytes, locale)}</small></span>
                 <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
               </button>
               <button type="button" className="qam-media-tile-remove" onClick={() => removeOne(asset.id)} aria-label={t.remove + " " + asset.name}>×</button>

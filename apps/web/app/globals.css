@@ -901,7 +901,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-media-tile-image img{width:100%;height:100%;object-fit:cover}
 .qam-media-tile-copy{min-width:0;display:grid;gap:.35rem}
 .qam-media-tile-copy strong{overflow:hidden;color:var(--qam-cobalt);font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
-.qam-media-tile-copy small{color:rgb(14 17 23 / 55%);font-size:.62rem}
+.qam-media-tile-copy small{color:rgb(14 17 23 / 55%);font-size:.62rem}.qam-media-tile-copy .qam-media-tile-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}.qam-media-tile-copy .qam-media-tile-size{font-variant-numeric:tabular-nums}
 .qam-media-tile-status{grid-column:2;font-size:.58rem}
 .qam-media-tile-status.is-valid{color:var(--qam-emerald)}
 .qam-media-tile-status.is-invalid{color:var(--qam-ruby)}
