@@ -71,7 +71,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="qam-about-hero">
         <div className="qam-about-image">
           <div className="qam-about-ring" aria-hidden="true" />
-          <img src="https://yfqqp.github.io/esmail.web/assets/profile.webp" alt={locale === "ar" ? "صورة إسماعيل المخلافي" : "Portrait of Esmail Almekhlafi"} />
+          <img src="/assets/profile.webp" alt={locale === "ar" ? "صورة إسماعيل المخلافي" : "Portrait of Esmail Almekhlafi"} />
           <span>{t.role}</span>
         </div>
         <article className="qam-about-copy">
