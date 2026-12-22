@@ -34,6 +34,7 @@ export function createCloudinaryUploadAuthorization({
   cloudName,
   apiKey,
   apiSecret,
+  uploadPreset,
   folder = DEFAULT_FOLDER,
   nowSeconds = Math.floor(Date.now() / 1000)
 }) {
@@ -41,6 +42,8 @@ export function createCloudinaryUploadAuthorization({
   if (!/^[a-z0-9][a-z0-9_-]+$/i.test(cloudName)) throw new TypeError("Cloudinary cloud name is invalid.");
   requiredString(apiKey, "Cloudinary API key", 4, 128);
   requiredString(apiSecret, "Cloudinary API secret", 20, MAX_SECRET_LENGTH);
+  requiredString(uploadPreset, "Cloudinary upload preset", 1, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(uploadPreset)) throw new TypeError("Cloudinary upload preset is invalid.");
   if (!Number.isSafeInteger(nowSeconds) || nowSeconds <= 0) throw new TypeError("A valid server timestamp is required.");
 
   const timestamp = nowSeconds;
@@ -49,6 +52,7 @@ export function createCloudinaryUploadAuthorization({
     folder: safeFolder(folder),
     overwrite: "false",
     public_id: publicId,
+    upload_preset: uploadPreset,
     allowed_formats: "jpg,jpeg,png,webp,avif",
     timestamp: String(timestamp)
   });
@@ -59,6 +63,7 @@ export function createCloudinaryUploadAuthorization({
     timestamp,
     folder: parameters.folder,
     publicId,
+    uploadPreset: parameters.upload_preset,
     allowedFormats: parameters.allowed_formats,
     overwrite: false,
     signature: signUploadParameters(parameters, apiSecret),
