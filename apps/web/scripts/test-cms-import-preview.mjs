@@ -33,10 +33,17 @@ test("apply imports only selected ready records and rechecks conflicts against l
  const preview=prepareCmsContentImport([doc("one","one"),doc("two","two")]);
  assert.deepEqual(applyCmsContentImport(preview,[],[1]).map(item=>item.id),["two"]);
  assert.throws(()=>applyCmsContentImport(preview,[doc("one","other")]),/stale/);
- assert.throws(()=>applyCmsContentImport(preview,[],[99]),/valid, conflict-free/);\n assert.throws(()=>applyCmsContentImport(preview,[],[-1]),/valid, conflict-free/);\n assert.throws(()=>applyCmsContentImport(preview,[],[0.5]),/valid, conflict-free/);
+ assert.throws(()=>applyCmsContentImport(preview,[],[99]),/valid, conflict-free/);
+ assert.throws(()=>applyCmsContentImport(preview,[],[-1]),/valid, conflict-free/);
+ assert.throws(()=>applyCmsContentImport(preview,[],[0.5]),/valid, conflict-free/);
  assert.throws(()=>applyCmsContentImport(preview,[],[]),/Select at least one/);
 });
-test("rejects content with no supported locale translation",()=>{\n const preview=prepareCmsContentImport([{...doc("empty-locale","empty-locale"),translations:{}}]);\n assert.equal(preview.counts.invalid,1);\n assert.ok(preview.rows[0].issues.some(issue=>issue.code==="missing_translation"));\n});\ntest("rejects dangerous and unknown schema fields instead of silently importing them",()=>{
+test("rejects content with no supported locale translation",()=>{
+ const preview=prepareCmsContentImport([{...doc("empty-locale","empty-locale"),translations:{}}]);
+ assert.equal(preview.counts.invalid,1);
+ assert.ok(preview.rows[0].issues.some(issue=>issue.code==="missing_translation"));
+});
+test("rejects dangerous and unknown schema fields instead of silently importing them",()=>{
  const preview=prepareCmsContentImport([{...doc("bad","bad"),admin:true},doc("good","good")]);
  assert.equal(preview.counts.ready,1);
  assert.ok(preview.rows[0].issues.some(issue=>issue.code==="unknown_field"));
