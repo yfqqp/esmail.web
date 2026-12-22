@@ -108,6 +108,13 @@ try {
   const mediaPreview = await fetch(new URL("/en/media-preview", origin));
   assert.equal(mediaPreview.status, 404, "the local media library preview must not be exposed in production");
 
+  for (const [locale, heading] of [["ar", "يبدو أن هذه الصفحة سلكت طريقاً آخر."], ["en", "This page seems to have taken another path."], ["ru", "Кажется, эта страница пошла другим путём."]]) {
+    const response = await fetch(new URL("/" + locale + "/projects/not-a-real-project", origin));
+    const html = await response.text();
+    assert.equal(response.status, 404, "unknown localized project should return HTTP 404 for " + locale);
+    assert.ok(html.includes(heading), "localized not-found page should render its " + locale + " translation");
+  }
+
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
