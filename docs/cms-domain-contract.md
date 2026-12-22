@@ -48,3 +48,16 @@ Run `npm run test:cms --workspace @qamariya/web` for content-schema and role-pol
 - Draft updates accept only `slug`, `translations`, `coverImage` and `tags`. IDs, type, status, version, timestamps, actor and publication metadata are server-owned and rejected if supplied.
 - The service performs early optimistic-version checks; the future database adapter must still perform compare-and-swap on `expectedVersion` inside the same transaction that writes content and audit.
 - This remains an application/domain contract. There is no database adapter, authenticated admin API, or live persistence in this phase.
+
+
+## Editorial review lifecycle
+
+The application service enforces an explicit editorial gate:
+
+1. Authors create and edit content in `draft`.
+2. A principal with `content:review` submits a draft. All three locale translations must pass validation before the status changes to `review`.
+3. A reviewer with `content:publish` and AAL2 can publish only content already in `review`; publishing a draft directly is rejected.
+4. An author with `content:write` may withdraw an item from review back to `draft`.
+5. Restoring archived content requires the archive capability at AAL2 and returns it to `draft`, never directly to published.
+
+Each transition uses the same atomic `updateWithAudit` repository contract and optimistic expected-version check. The repository adapter must enforce compare-and-swap and write the audit event in the same database transaction. A service-level pre-read is not sufficient to prevent concurrent writes.
