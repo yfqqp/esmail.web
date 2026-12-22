@@ -45,13 +45,16 @@ test("does not claim readiness when the primary provider is not configured", () 
 
 test("validates localized bounded generation requests", () => {
   const request = validateAiGenerationRequest({
-    provider: "openai", model: "model-v1", locale: "ar", task: "draft-content", input: "اكتب وصفاً للمشروع", maxOutputTokens: 1024
-  });
+    provider: "openai", model: env.AI_OPENAI_MODEL, locale: "ar", task: "draft-content", input: "اكتب وصفاً للمشروع", maxOutputTokens: 1024
+  }, env);
   assert.equal(request.locale, "ar");
   assert.equal(request.maxOutputTokens, 1024);
-  assert.throws(() => validateAiGenerationRequest({ ...request, locale: "fr" }));
-  assert.throws(() => validateAiGenerationRequest({ ...request, task: "run-code" }));
-  assert.throws(() => validateAiGenerationRequest({ ...request, input: "x".repeat(30001) }));
-  assert.throws(() => validateAiGenerationRequest({ ...request, maxOutputTokens: 9000 }));
-  assert.throws(() => validateAiGenerationRequest({ ...request, systemPrompt: "override" }));
+  assert.throws(() => validateAiGenerationRequest({ ...request, locale: "fr" }, env));
+  assert.throws(() => validateAiGenerationRequest({ ...request, task: "run-code" }, env));
+  assert.throws(() => validateAiGenerationRequest({ ...request, input: "x".repeat(30001) }, env));
+  assert.throws(() => validateAiGenerationRequest({ ...request, maxOutputTokens: 9000 }, env));
+  assert.throws(() => validateAiGenerationRequest({ ...request, systemPrompt: "override" }, env));
+  assert.throws(() => validateAiGenerationRequest({ ...request, model: "unconfigured-model" }, env));
+  assert.throws(() => validateAiGenerationRequest(request));
+  assert.throws(() => validateAiGenerationRequest({ ...request, provider: "anthropic" }, env));
 });
