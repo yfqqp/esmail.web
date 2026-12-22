@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  CMS_LOCAL_WORKSPACE_KEY,
+  parseCmsWorkspaceBackup,
+  readCmsLocalWorkspace,
+  serializeCmsWorkspaceBackup,
+  writeCmsLocalWorkspace
+} from "../lib/cms/cms-local-workspace.mjs";
+
+const date = "2026-12-23T12:00:00.000Z";
+const doc = (id, slug = id) => ({
+  id, type: "page", slug, status: "draft", version: 1,
+  translations: {
+    ar: { title: "عنوان", summary: "ملخص", body: "محتوى" },
+    en: { title: "Title", summary: "Summary", body: "Body" }
+  },
+  tags: ["cms"], updatedAt: date, updatedBy: "editor"
+});
+const workspace = (overrides = {}) => ({
+  documents: [doc("page-one"), doc("page-two")],
+  selectedId: "page-one",
+  events: ["page-one · saved"],
+  versionHistory: { "page-one": [doc("page-one")] },
+  ...overrides
+});
+function storage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, value); }
+  };
+}
+
+test("round-trips an offline CMS workspace with selection, activity and history", () => {
+  const state = workspace();
+  const json = serializeCmsWorkspaceBackup(state, date);
+  const restored = parseCmsWorkspaceBackup(json);
+  assert.equal(restored.savedAt, date);
+  assert.deepEqual(restored.workspace, state);
+  assert.notEqual(restored.workspace.documents, state.documents);
+});
+
+test("persists and restores through a storage adapter", () => {
+  const adapter = storage();
+  const result = writeCmsLocalWorkspace(adapter, workspace(), CMS_LOCAL_WORKSPACE_KEY, date);
+  const restored = readCmsLocalWorkspace(adapter);
+  assert.equal(result.bytes, adapter.values.get(CMS_LOCAL_WORKSPACE_KEY).length);
+  assert.deepEqual(restored.workspace, workspace());
+});
+
+test("missing workspace is a clean null result", () => {
+  assert.equal(readCmsLocalWorkspace(storage()), null);
+});
+
+test("rejects malformed, unsupported and oversized backup envelopes", () => {
+  assert.throws(() => parseCmsWorkspaceBackup("{"), /valid JSON/);
+  assert.throws(() => parseCmsWorkspaceBackup(JSON.stringify({ schemaVersion: 99, savedAt: date, workspace: workspace() })), /unsupported/);
+  assert.throws(() => parseCmsWorkspaceBackup("x".repeat(5_000_001)), /exceeds 5 MB/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace(), "bad-date"), /timestamp/);
+});
+
+test("rejects invalid documents, duplicate IDs and duplicate slugs", () => {
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ documents: [{ ...doc("bad"), slug: "../bad" }] })), /failed validation/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ documents: [doc("same"), doc("same", "other")] })), /identifiers must be unique/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ documents: [doc("one", "same"), doc("two", "same")] })), /slugs must be unique/);
+});
+
+test("rejects selection pointers, activity and history outside their bounds", () => {
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ selectedId: "missing" })), /Selected CMS document/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ events: Array.from({ length: 51 }, () => "event") })), /activity/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ versionHistory: { "page-one": [doc("other")] } })), /mismatched snapshot/);
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ versionHistory: { "page-one": Array.from({ length: 11 }, () => doc("page-one")) } })), /10 local history/);
+});
+
+test("published content must satisfy the CMS publication schema", () => {
+  const published = { ...doc("live"), status: "published", publishedAt: date, publishedBy: "owner", translations: { ar: doc("a").translations.ar } };
+  assert.throws(() => serializeCmsWorkspaceBackup(workspace({ documents: [published], selectedId: "live", versionHistory: {} })), /failed validation/);
+});
+
+test("storage failures propagate without returning a false success", () => {
+  const adapter = { getItem() { return null; }, setItem() { throw new Error("quota exceeded"); } };
+  assert.throws(() => writeCmsLocalWorkspace(adapter, workspace()), /quota exceeded/);
+});

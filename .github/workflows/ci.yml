@@ -65,6 +65,8 @@ jobs:
         run: npm run test:cms-service --workspace @qamariya/web
       - name: Test CMS editorial workbench filtering and workflow rules
         run: npm run test:cms-workbench --workspace @qamariya/web
+      - name: Test recoverable CMS local workspace and backups
+        run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
       - name: Test recoverable local editor drafts

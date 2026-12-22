@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import {
   createCmsPreviewDraft, duplicateCmsPreviewDocument, filterCmsDocuments, getCmsTranslationCompleteness,
@@ -8,6 +8,7 @@ import {
   rejectCmsPreviewReview, archiveCmsPreviewDocument, restoreCmsPreviewVersion
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
+import { parseCmsWorkspaceBackup, readCmsLocalWorkspace, serializeCmsWorkspaceBackup, writeCmsLocalWorkspace } from "./cms-local-workspace.mjs";
 
 type Locale = CmsLocale;
 type StatusFilter = CmsStatus | "all";
@@ -16,6 +17,7 @@ type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescript
 
 const copy = {
   ar: {
+    saveWorkspace: "حفظ مساحة العمل", exportWorkspace: "تصدير نسخة", importWorkspace: "استيراد نسخة", resetWorkspace: "إعادة بيانات العرض", workspaceSaved: "تم حفظ مساحة العمل على هذا الجهاز.", workspaceRestored: "تمت استعادة مساحة العمل المحلية.", workspaceImported: "تم استيراد النسخة الاحتياطية والتحقق منها.", workspaceSaving: "جارٍ حفظ مساحة العمل…", workspaceSaveError: "تعذر حفظ مساحة العمل المحلية.", resetConfirm: "سيتم استبدال مساحة العمل المحلية ببيانات العرض. هل تريد المتابعة؟",
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
     incomplete: "ترجمات ناقصة", total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
     search: "ابحث بالعنوان أو النص أو الوسوم…", all: "الكل", type: "النوع", status: "الحالة", language: "اللغة",
@@ -31,6 +33,7 @@ const copy = {
     unsaved: "تعديلات غير محفوظة", discard: "تراجع عن التعديلات", livePreview: "معاينة مباشرة", searchPreview: "معاينة نتيجة البحث", chars: "حرف", emptyTitle: "عنوان المحتوى سيظهر هنا", emptySummary: "أضف ملخصاً ليظهر في المعاينة.",
   },
   en: {
+    saveWorkspace: "Save workspace", exportWorkspace: "Export backup", importWorkspace: "Import backup", resetWorkspace: "Reset sample data", workspaceSaved: "Workspace saved on this device.", workspaceRestored: "Local workspace restored.", workspaceImported: "Backup imported and validated.", workspaceSaving: "Saving workspace…", workspaceSaveError: "Local workspace could not be saved.", resetConfirm: "Replace the local workspace with sample data?",
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
     incomplete: "Incomplete translations", total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
     search: "Search titles, copy or tags…", all: "All", type: "Type", status: "Status", language: "Language",
@@ -46,6 +49,7 @@ const copy = {
     unsaved: "Unsaved changes", discard: "Discard edits", livePreview: "Live preview", searchPreview: "Search result preview", chars: "characters", emptyTitle: "Your content title appears here", emptySummary: "Add a summary to preview it here.",
   },
   ru: {
+    saveWorkspace: "Сохранить рабочее пространство", exportWorkspace: "Экспорт резервной копии", importWorkspace: "Импорт резервной копии", resetWorkspace: "Сбросить демонстрационные данные", workspaceSaved: "Рабочее пространство сохранено на устройстве.", workspaceRestored: "Локальное рабочее пространство восстановлено.", workspaceImported: "Резервная копия импортирована и проверена.", workspaceSaving: "Сохранение…", workspaceSaveError: "Не удалось сохранить локальное рабочее пространство.", resetConfirm: "Заменить локальное рабочее пространство демонстрационными данными?",
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
     incomplete: "Неполные переводы", total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
     search: "Поиск по заголовкам, тексту и тегам…", all: "Все", type: "Тип", status: "Статус", language: "Язык",
@@ -81,6 +85,9 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [events, setEvents] = useState<string[]>([]);
   const [versionHistory, setVersionHistory] = useState<Record<string, CmsContentDocument[]>>({});
   const [formValues, setFormValues] = useState<Partial<Record<TranslationField, string>>>({});
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [workspaceStatus, setWorkspaceStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const summary = useMemo(() => summarizeCmsDocuments(documents), [documents]);
   const result = useMemo(() => filterCmsDocuments(documents, { query, status, type, locale: localeFilter, page, pageSize: 6 }), [documents, query, status, type, localeFilter, page]);
@@ -94,6 +101,109 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const previewSeoTitle = formValues.seoTitle ?? translation?.seoTitle ?? previewTitle;
   const previewSeoDescription = formValues.seoDescription ?? translation?.seoDescription ?? previewSummary;
   const fieldLimits: Record<TranslationField, number> = { title: 90, summary: 180, body: 20_000, seoTitle: 60, seoDescription: 160 };
+
+  useEffect(() => {
+    try {
+      const restored = readCmsLocalWorkspace(window.localStorage);
+      if (restored) {
+        setDocuments(restored.workspace.documents);
+        setSelectedId(restored.workspace.selectedId ?? restored.workspace.documents[0]?.id ?? "");
+        setEvents(restored.workspace.events);
+        setVersionHistory(restored.workspace.versionHistory);
+        setNotice(copy[locale].workspaceRestored);
+        setWorkspaceStatus("saved");
+      }
+      setWorkspaceReady(true);
+    } catch (error) {
+      // Preserve an unreadable workspace instead of overwriting it with demo content.
+      setNotice(error instanceof Error ? error.message : copy[locale].workspaceSaveError);
+      setWorkspaceStatus("error");
+    }
+  // Restore once for the current locale-specific preview route.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceReady) return;
+    setWorkspaceStatus("saving");
+    const timeout = window.setTimeout(() => {
+      try {
+        writeCmsLocalWorkspace(window.localStorage, { documents, selectedId: selected ? selectedId : null, events, versionHistory });
+        setWorkspaceStatus("saved");
+      } catch {
+        setWorkspaceStatus("error");
+      }
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [workspaceReady, documents, selectedId, selected, events, versionHistory]);
+
+  function saveWorkspaceNow() {
+    try {
+      writeCmsLocalWorkspace(window.localStorage, { documents, selectedId: selected ? selectedId : null, events, versionHistory });
+      setWorkspaceStatus("saved");
+      setNotice(t.workspaceSaved);
+    } catch (error) {
+      setWorkspaceStatus("error");
+      setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
+    }
+  }
+
+  function exportWorkspace() {
+    try {
+      const payload = serializeCmsWorkspaceBackup({ documents, selectedId: selected ? selectedId : null, events, versionHistory });
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = "qamariya-cms-workspace.json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice(t.workspaceSaved);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
+    }
+  }
+
+  async function importWorkspaceFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 5_000_000) throw new RangeError(t.workspaceSaveError);
+      const restored = parseCmsWorkspaceBackup(await file.text());
+      if (!window.confirm(t.resetConfirm)) return;
+      setDocuments(restored.workspace.documents);
+      setSelectedId(restored.workspace.selectedId ?? restored.workspace.documents[0]?.id ?? "");
+      setEvents(restored.workspace.events);
+      setVersionHistory(restored.workspace.versionHistory);
+      setFormValues({});
+      setPage(1);
+      setNotice(t.workspaceImported);
+      setWorkspaceReady(true);
+      setWorkspaceStatus("saving");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
+      setWorkspaceStatus("error");
+    }
+  }
+
+  function resetWorkspace() {
+    if (!window.confirm(t.resetConfirm)) return;
+    const seed = structuredClone(cmsPreviewDocuments);
+    setDocuments(seed);
+    setSelectedId(seed[0]?.id ?? "");
+    setEvents([]);
+    setVersionHistory({});
+    setFormValues({});
+    setQuery("");
+    setStatus("all");
+    setType("all");
+    setLocaleFilter("all");
+    setPage(1);
+    setWorkspaceReady(true);
+    setWorkspaceStatus("saving");
+    setNotice(t.workspaceRestored);
+  }
 
   function updateDocument(next: CmsContentDocument, event: string) {
     const previous = documents.find((document) => document.id === next.id);
@@ -216,8 +326,16 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   return <main className="qam-cms" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-cms-header">
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <button type="button" className="qam-cms-primary" onClick={createDraft}>＋ {t.create}</button>
+      <div className="qam-cms-header-actions">
+        <button type="button" className="qam-cms-secondary" onClick={saveWorkspaceNow}>{t.saveWorkspace}</button>
+        <button type="button" className="qam-cms-secondary" onClick={exportWorkspace}>{t.exportWorkspace}</button>
+        <button type="button" className="qam-cms-secondary" onClick={() => importInputRef.current?.click()}>{t.importWorkspace}</button>
+        <button type="button" className="qam-cms-secondary" onClick={resetWorkspace}>{t.resetWorkspace}</button>
+        <button type="button" className="qam-cms-primary" onClick={createDraft}>＋ {t.create}</button>
+        <input ref={importInputRef} className="qam-cms-file-input" type="file" accept="application/json,.json" aria-label={t.importWorkspace} onChange={importWorkspaceFile} />
+      </div>
     </header>
+    <p className={"qam-cms-workspace-status is-" + workspaceStatus} role="status" aria-live="polite">{workspaceStatus === "saving" ? t.workspaceSaving : workspaceStatus === "saved" ? t.workspaceSaved : workspaceStatus === "error" ? t.workspaceSaveError : ""}</p>
     <div className="qam-cms-preview-warning" role="note"><strong>PREVIEW</strong><span>{t.preview}</span></div>
     <section className="qam-cms-stats" aria-label={t.title}>
       {([{ key: "total", value: summary.total }, { key: "draft", value: summary.draft }, { key: "review", value: summary.review }, { key: "published", value: summary.published }, { key: "archived", value: summary.archived }, { key: "incomplete", value: summary.incompleteTranslations }] as const).map((item) =>

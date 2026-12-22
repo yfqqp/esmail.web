@@ -1016,3 +1016,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-editor-save-status.is-saved{color:var(--qam-emerald)}
 .qam-editor-save-status.is-error{color:var(--qam-ruby)}
 @media(max-width:720px){.qam-editor-save-status{flex-basis:100%}.qam-editor-save{min-height:44px}}
+
+/* CMS offline workspace controls */
+.qam-cms-header-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:flex-end}
+.qam-cms-header-actions button{min-height:40px;padding:.55rem .8rem;font-size:.68rem}
+.qam-cms-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.qam-cms-workspace-status{margin:-.6rem 0 1rem;color:var(--qam-muted,#626b78);font-size:.72rem;min-height:1rem}
+.qam-cms-workspace-status.is-saved{color:var(--qam-emerald)}
+.qam-cms-workspace-status.is-error{color:var(--qam-ruby)}
+@media(max-width:760px){.qam-cms-header{align-items:flex-start;flex-direction:column}.qam-cms-header-actions{justify-content:flex-start;width:100%}.qam-cms-header-actions button{flex:1 1 calc(50% - .5rem);min-height:44px}}
