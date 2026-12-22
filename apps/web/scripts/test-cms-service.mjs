@@ -17,28 +17,34 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", authenticated = t
   let document = existing;
   const audit = [];
   const calls = [];
+  const versions = existing ? [structuredClone(existing)] : [];
   const repository = {
     async list() { return { items: [], nextCursor: null, total: 0 }; },
     async getById() { return document; },
     async getPublishedBySlug() { return null; },
+    async listVersions(id, limit = 20) { return versions.filter((item) => item.resourceId === id).sort((a, b) => b.version - a.version).slice(0, limit); },
+    async getVersion(id, version) { return versions.find((item) => item.resourceId === id && item.version === version) ?? null; },
     async create() { throw new Error("mutations must use createWithAudit"); },
     async createWithAudit(input, context, event) {
       calls.push({ input, context, event, operation: "create" });
       document = { ...input, version: 1, updatedAt: new Date().toISOString(), updatedBy: context.actorId };
+      versions.push({ id: "version-" + document.version, resourceId: document.id, version: document.version, snapshot: structuredClone(document), createdAt: document.updatedAt, createdBy: context.actorId });
       audit.push({ ...event, id: "audit-" + audit.length, occurredAt: new Date().toISOString() });
       return document;
     },
     async update() { throw new Error("mutations must use updateWithAudit"); },
     async updateWithAudit(id, patch, context, event) {
       calls.push({ id, patch, context, event });
+      if (!versions.some((item) => item.resourceId === id && item.version === document.version)) versions.push({ id: "version-" + document.version, resourceId: id, version: document.version, snapshot: structuredClone(document), createdAt: document.updatedAt, createdBy: document.updatedBy });
       document = { ...document, ...patch, version: document.version + 1, updatedAt: new Date().toISOString(), updatedBy: context.actorId };
+      versions.push({ id: "version-" + document.version, resourceId: id, version: document.version, snapshot: structuredClone(document), createdAt: document.updatedAt, createdBy: context.actorId });
       audit.push({ ...event, id: "audit-" + audit.length, occurredAt: new Date().toISOString() });
       return document;
     },
     async getAuditTrail(id, limit) { return audit.filter((event) => event.resourceId === id).slice(0, limit); }
   };
   const authorizer = { async resolvePrincipal() { return { id: "actor-1", roles, authenticated, assuranceLevel }; } };
-  return { service: new CmsContentService(repository, authorizer), repository, calls, audit, getDocument: () => document };
+  return { service: new CmsContentService(repository, authorizer), repository, calls, audit, versions, getDocument: () => document };
 }
 
 test("saving a draft persists the new version and audit event through one repository operation", async () => {
@@ -194,4 +200,30 @@ test("archived content can be restored only by an AAL2 archive-capable principal
   assert.equal(h.calls[0].event.action, "restored");
   const low = harness({ roles: ["editor"], assuranceLevel: "aal1", existing: { ...fixture(), status: "archived" } });
   await assert.rejects(() => low.service.restoreArchived("project-smart-tank", 3, "req-00000021"), CmsPermissionError);
+});
+
+test("lists immutable content versions newest first under read permission", async () => {
+  const h = harness();
+  await h.service.saveDraft("project-smart-tank", { slug: "smart-tank-v2" }, 3, "req-00000022");
+  const versions = await h.service.listVersions("project-smart-tank", 10);
+  assert.deepEqual(versions.map((item) => item.version), [4, 3]);
+  await assert.rejects(() => h.service.listVersions("project-smart-tank", 51), CmsRequestError);
+});
+
+test("restores a historical version as a new draft version and records its source", async () => {
+  const h = harness();
+  await h.service.saveDraft("project-smart-tank", { slug: "smart-tank-v2" }, 3, "req-00000023");
+  const restored = await h.service.restoreVersion("project-smart-tank", 3, 4, "req-00000024");
+  assert.equal(restored.slug, "smart-tank");
+  assert.equal(restored.status, "draft");
+  assert.equal(restored.version, 5);
+  assert.equal(h.calls[1].event.metadata.restoredFromVersion, 3);
+  assert.equal(h.calls[1].context.expectedVersion, 4);
+});
+
+test("rejects missing historical versions and stale restore requests without writes", async () => {
+  const h = harness();
+  await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 99, 3, "req-00000025"), CmsNotFoundError);
+  await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 3, 2, "req-00000026"), CmsConflictError);
+  assert.equal(h.calls.length, 0);
 });
