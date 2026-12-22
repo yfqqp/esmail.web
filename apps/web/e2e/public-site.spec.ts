@@ -6,7 +6,7 @@ const locales = [
   { code: "ru", direction: "ltr" }
 ] as const;
 
-const routes = ["", "/about", "/projects", "/experience", "/contact", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot"];
+const routes = ["", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot"];
 
 test.describe("localized public routes", () => {
   for (const locale of locales) {
@@ -188,4 +188,26 @@ test("contact composer creates a prefilled email draft without submitting data t
   expect(href).toContain("Test%20Visitor");
   expect(href).toContain("visitor%40example.com");
   await expect(page.getByText(/Nothing is submitted to or stored/)).toBeVisible();
+});
+\n
+test("privacy and terms pages are complete and localized", async ({ page }) => {
+  const cases = [
+    { locale: "ar", privacy: "سياسة الخصوصية", terms: "شروط الاستخدام", direction: "rtl" },
+    { locale: "en", privacy: "Privacy policy", terms: "Terms of use", direction: "ltr" },
+    { locale: "ru", privacy: "Политика конфиденциальности", terms: "Условия использования", direction: "ltr" }
+  ];
+  for (const item of cases) {
+    for (const [document, heading] of [["privacy", item.privacy], ["terms", item.terms]] as const) {
+      const response = await page.goto(`/${item.locale}/legal/${document}`);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", item.locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", item.direction);
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(page.locator(".qam-legal-sections > section").first()).toBeVisible();
+      expect(await page.locator(".qam-legal-sections > section").count()).toBeGreaterThanOrEqual(7);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`/${item.locale}/legal/${document}$`));
+      await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveAttribute("href", new RegExp(`/ar/legal/${document}$`));
+      await expect(page.getByRole("link", { name: item.locale === "ar" ? "شروط الاستخدام" : item.locale === "ru" ? "Условия" : "Terms of use" })).toHaveAttribute("href", `/${item.locale}/legal/terms`);
+    }
+  }
 });
