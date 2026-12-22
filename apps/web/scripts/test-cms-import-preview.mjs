@@ -41,3 +41,18 @@ test("rejects dangerous and unknown schema fields instead of silently importing 
  assert.equal(preview.counts.ready,1);
  assert.ok(preview.rows[0].issues.some(issue=>issue.code==="unknown_field"));
 });
+
+test("exports a portable versioned content package without server-owned metadata",()=>{
+ const source=doc("portable","portable-slug");
+ const payload=JSON.parse(serializeCmsContentExport([source]));
+ assert.equal(payload.schemaVersion,1);assert.equal(payload.documents.length,1);
+ assert.equal(payload.documents[0].id,"portable");assert.equal(payload.documents[0].publishedAt,undefined);
+ const preview=prepareCmsContentImport(JSON.stringify(payload));
+ assert.equal(preview.counts.ready,1);
+ assert.equal(applyCmsContentImport(preview,[])[0].status,"draft");
+});
+test("refuses empty, oversized and invalid content exports",()=>{
+ assert.throws(()=>serializeCmsContentExport([]),/between 1 and 50/);
+ assert.throws(()=>serializeCmsContentExport(Array.from({length:51},(_,i)=>doc("id-"+i,"slug-"+i))),/between 1 and 50/);
+ assert.throws(()=>serializeCmsContentExport([{...doc("bad","bad"),translations:{}}]),/invalid CMS content/);
+});

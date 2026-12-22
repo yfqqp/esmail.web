@@ -55,3 +55,14 @@ export function applyCmsContentImport(preview, existingDocuments, selectedIndexe
   if (!additions.length) throw new RangeError("Select at least one valid record to import.");
   return additions;
 }
+
+export function serializeCmsContentExport(documents) {
+  if (!Array.isArray(documents) || !documents.length || documents.length > MAX_RECORDS) throw new RangeError("CMS content export must contain between 1 and 50 records.");
+  const exported = documents.map(document => {
+    const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...content } = document;
+    const issues = validateContentDocument({ ...content, status: "draft", version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "export-validation" });
+    if (issues.length) throw new TypeError("Cannot export invalid CMS content: " + issues[0].path);
+    return content;
+  });
+  return JSON.stringify({ schemaVersion: 1, documents: exported }, null, 2);
+}
