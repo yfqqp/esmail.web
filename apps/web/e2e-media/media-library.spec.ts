@@ -227,7 +227,8 @@ test("media library can rename a folder and move its assets back to Unsorted", a
   await page.getByRole("button", { name: "Rename" }).click();
   await expect(page.getByLabel("All folders")).toHaveValue("Launch");
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
-  await expect(page.locator(".qam-media-tile")).toContainText("Launch");
+  await expect(page.locator(".qam-media-tile").nth(0)).toContainText("Launch");
+  await expect(page.locator(".qam-media-tile").nth(1)).toContainText("Launch");
   await page.getByRole("button", { name: "Delete folder and move its images to Unsorted" }).click();
   await expect(page.getByLabel("All folders")).toHaveValue("all");
   await expect(page.locator(".qam-media-tile")).toHaveCount(3);
