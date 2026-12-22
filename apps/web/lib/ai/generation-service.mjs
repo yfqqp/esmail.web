@@ -23,6 +23,16 @@ export class AiAuditError extends Error {
   }
 }
 
+export class AiTaskPolicyError extends Error {
+  code = "AI_TASK_POLICY_UNAVAILABLE";
+  constructor() { super("The AI task policy is unavailable or invalid; generation was blocked."); this.name = "AiTaskPolicyError"; }
+}
+
+export class AiTaskDisabledError extends Error {
+  code = "AI_TASK_DISABLED";
+  constructor() { super("This AI task is disabled by the active server policy."); this.name = "AiTaskDisabledError"; }
+}
+
 export class AiRequestError extends Error {
   code = "AI_INVALID_REQUEST";
   constructor(message) {
@@ -64,17 +74,19 @@ function withTimeout(adapter, request, timeoutMs) {
 }
 
 export class AiGenerationService {
-  constructor({ env = process.env, authorizer, adapters, rateLimiter, audit, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  constructor({ env = process.env, authorizer, adapters, rateLimiter, audit, taskPolicy, timeoutMs = DEFAULT_TIMEOUT_MS }) {
     if (!authorizer || typeof authorizer.resolvePrincipal !== "function") throw new TypeError("An authenticated AI authorizer is required.");
     if (!adapters || typeof adapters !== "object") throw new TypeError("Provider adapters are required.");
     if (!rateLimiter || typeof rateLimiter.consume !== "function") throw new TypeError("An AI rate limiter is required.");
     if (!audit || typeof audit.record !== "function") throw new TypeError("An AI audit writer is required.");
+    if (!taskPolicy || typeof taskPolicy.resolvePolicy !== "function") throw new TypeError("A server-side AI task policy reader is required.");
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120_000) throw new RangeError("AI timeout must be between 1 and 120 seconds.");
     this.env = env;
     this.authorizer = authorizer;
     this.adapters = adapters;
     this.rateLimiter = rateLimiter;
     this.audit = audit;
+    this.taskPolicy = taskPolicy;
     this.timeoutMs = timeoutMs;
   }
 
@@ -84,12 +96,25 @@ export class AiGenerationService {
     if (!principal || !hasCmsCapability(principal, "ai:manage")) {
       throw new AiRequestError("AI generation requires an authorized owner/admin principal at AAL2.");
     }
+    let taskPolicy;
+    try {
+      taskPolicy = await this.taskPolicy.resolvePolicy({ actorId: principal.id, task: input.task });
+    } catch {
+      throw new AiTaskPolicyError();
+    }
+    if (!taskPolicy || typeof taskPolicy.enabled !== "boolean" || !Number.isInteger(taskPolicy.maxOutputTokens) || taskPolicy.maxOutputTokens < 64 || taskPolicy.maxOutputTokens > 8192) {
+      throw new AiTaskPolicyError();
+    }
+    if (!taskPolicy.enabled) throw new AiTaskDisabledError();
+
     const route = resolveAiRoutingPolicy(this.env);
     const registry = getAiProviderRegistry(this.env);
     const primary = registry.find((provider) => provider.id === route.primary);
     if (!primary || !primary.configured) throw new AiRequestError("The primary AI provider is not configured.");
+    const requestedOutputLimit = input.maxOutputTokens ?? taskPolicy.maxOutputTokens;
     const request = validateAiGenerationRequest({
       ...input,
+      maxOutputTokens: Math.min(requestedOutputLimit, taskPolicy.maxOutputTokens),
       provider: primary.id,
       model: primary.model
     }, this.env);
