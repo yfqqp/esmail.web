@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CloudinaryMediaUploadService, MediaUploadAuditError, MediaUploadDeniedError, MediaUploadRequestError } from "../lib/media/cloudinary-upload-service.mjs";
+import { CloudinaryMediaUploadService, MediaUploadIntentError, MediaUploadDeniedError, MediaUploadRequestError } from "../lib/media/cloudinary-upload-service.mjs";
 
 const env = { CLOUDINARY_CLOUD_NAME: "qamariya", CLOUDINARY_API_KEY: "1234567890", CLOUDINARY_API_SECRET: "secret-" + "x".repeat(40), CLOUDINARY_UPLOAD_PRESET: "qamariya_images" };
 function harness({ roles = ["editor"], authenticated = true, intentError = false, envOverride = {} } = {}) {
@@ -54,7 +54,7 @@ test("rejects non-image MIME types, malformed payloads and files larger than 12 
 
 test("fails closed when the atomic intent and audit transaction is unavailable", async () => {
   const h = harness({ intentError: true });
-  await assert.rejects(() => h.service.authorizeUpload({ mimeType: "image/jpeg", sizeBytes: 1024 }), MediaUploadAuditError);
+  await assert.rejects(() => h.service.authorizeUpload({ mimeType: "image/jpeg", sizeBytes: 1024 }), MediaUploadIntentError);
   assert.equal(h.events.length, 2);
 });
 

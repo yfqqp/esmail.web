@@ -61,6 +61,7 @@ test("rejects tampered URLs, formats, oversized files and unsafe dimensions", as
     { ...response, secure_url: "http://res.cloudinary.com/qamariya/image/upload/asset.webp" },
     { ...response, secure_url: "https://evil.example/qamariya/image/upload/asset.webp" },
     { ...response, secure_url: "https://res.cloudinary.com/other/image/upload/asset.webp" },
+    { ...response, secure_url: "https://res.cloudinary.com/qamariya/image/upload/v1797960000/qamariya/media/forged.webp" },
     { ...response, format: "svg" }, { ...response, bytes: 12 * 1024 * 1024 + 1 },
     { ...response, width: 12001 }, { ...response, width: 12000, height: 12000 },
     { ...response, resource_type: "raw" }, { ...response, public_id: "another-id" }
@@ -74,7 +75,7 @@ test("rejects tampered URLs, formats, oversized files and unsafe dimensions", as
 
 test("fails closed when audit or the atomic repository commit is unavailable", async () => {
   const audit = harness({ auditFails: true });
-  await assert.rejects(() => audit.service.verifyUploadedAsset({ publicId, response }), /not attached/);
+  await assert.rejects(() => audit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /not attached/);
   assert.equal(audit.calls.some((call) => call[0] === "commit"), false);
   const commit = harness({ commitFails: true });
   await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response }), /could not be committed/);

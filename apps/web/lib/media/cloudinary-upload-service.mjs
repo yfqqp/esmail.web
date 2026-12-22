@@ -80,7 +80,7 @@ export class CloudinaryMediaUploadService {
         throw new Error("Upload intent was not durably created.");
       }
     } catch {
-      throw new MediaUploadAuditError();
+      throw new MediaUploadIntentError();
     }
     return authorization;
   }

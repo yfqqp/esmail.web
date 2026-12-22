@@ -28,13 +28,15 @@ export function verifyCloudinaryUploadResponseSignature(response, apiSecret, alg
 function validPublicId(value) {
   return typeof value === "string" && /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
 }
-function safeCloudinaryUrl(value, cloudName) {
+function safeCloudinaryUrl(value, cloudName, publicId, version, format) {
   if (typeof value !== "string" || value.length > 2048) return false;
   try {
     const url = new URL(value);
     return url.protocol === "https:" && url.hostname === "res.cloudinary.com" &&
       url.username === "" && url.password === "" && url.search === "" && url.hash === "" &&
-      url.pathname.startsWith("/" + cloudName + "/image/upload/");
+      url.pathname.startsWith("/" + cloudName + "/image/upload/") &&
+      url.pathname.includes("/v" + version + "/") &&
+      url.pathname.endsWith("/" + publicId.split("/").at(-1) + "." + format);
   } catch { return false; }
 }
 
@@ -53,15 +55,15 @@ export class CloudinaryMediaVerificationService {
     }
     const intent = await this.uploadIntents.findByPublicId(publicId);
     if (!intent || intent.publicId !== publicId || !intent.id || !intent.actorId ||
-        (actorId && actorId !== intent.actorId) || !["authorized", "verified"].includes(intent.status)) {
+        (!actorId || actorId !== intent.actorId) || !["authorized", "verified"].includes(intent.status)) {
       throw new MediaUploadVerificationError("No matching authorized upload intent exists.");
-    }
-    if (!Number.isSafeInteger(intent.expiresAt) || intent.expiresAt <= this.nowSeconds()) {
-      throw new MediaUploadVerificationError("The upload authorization has expired.");
     }
     if (intent.status === "verified") {
       if (!intent.asset) throw new MediaUploadVerificationError("The verified upload record is incomplete.");
       return intent.asset;
+    }
+    if (!Number.isSafeInteger(intent.expiresAt) || intent.expiresAt <= this.nowSeconds()) {
+      throw new MediaUploadVerificationError("The upload authorization has expired.");
     }
 
     const cloudName = this.env.CLOUDINARY_CLOUD_NAME;
@@ -84,7 +86,8 @@ export class CloudinaryMediaVerificationService {
         !Number.isSafeInteger(response.width) || !Number.isSafeInteger(response.height) ||
         response.width < 1 || response.height < 1 || response.width > MAX_IMAGE_DIMENSION ||
         response.height > MAX_IMAGE_DIMENSION || response.width * response.height > MAX_IMAGE_PIXELS ||
-        !safeCloudinaryUrl(response.secure_url, cloudName)) {
+        !Number.isSafeInteger(response.version) || response.version < 1 ||
+        !safeCloudinaryUrl(response.secure_url, cloudName, publicId, response.version, response.format)) {
       throw new MediaUploadVerificationError("The Cloudinary asset metadata does not match the authorized image policy.");
     }
 
