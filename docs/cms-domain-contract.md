@@ -22,7 +22,7 @@ Supported locales are Arabic (`ar`), English (`en`), and Russian (`ru`). Each tr
 
 The application service resolves an authenticated principal for every operation. Roles are capability-based: owner/admin can manage and publish; editors can write and submit for review; translators can update localized content; viewers are read-only. Publishing, archiving, and audit-log access require AAL2 assurance. The role policy is a domain guard, not a replacement for server-side identity verification, database RLS, or least-privilege service credentials.
 
-All content writes pass through `CmsContentService`. It validates content before mutation, supplies actor/request/version context to the repository, and appends an audit event after successful persistence. The repository adapter must enforce expected-version concurrency atomically.
+All content writes pass through `CmsContentService`. It validates content before mutation, supplies actor/request/version context to the repository, and uses `updateWithAudit` so a persistence adapter can commit the content mutation and its audit event in one database transaction. A service-level version check provides an early conflict response; the adapter must still enforce expected-version concurrency atomically to close races between concurrent requests. Audit reads are restricted to AAL2 principals and bounded to 100 events per request.
 
 ## Persistence adapter boundary
 
@@ -37,4 +37,4 @@ All content writes pass through `CmsContentService`. It validates content before
 
 ## Verification
 
-Run `npm run test:cms --workspace @qamariya/web` to execute domain tests. The tests cover valid localized drafts, unsafe slugs/assets, publication completeness, actor requirements, and translation rules.
+Run `npm run test:cms --workspace @qamariya/web` for content-schema and role-policy tests, and `npm run test:cms-service --workspace @qamariya/web` for service-level authorization, optimistic concurrency, publication/archive transitions, audit coupling, and request validation. The repository adapter is not implemented yet; atomicity is a required adapter contract, not a claim about a live database.
