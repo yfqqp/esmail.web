@@ -1,89 +1,107 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-const copy = {
+const content = {
   en: {
-    eyebrow: "A personal platform, thoughtfully built",
-    title: "Knowledge, work and ideas — brought together.",
-    description: "QAMARIYA is being developed as a multilingual home for projects, learning, achievements and the work behind them.",
-    status: "Development preview",
-    note: "The existing public portfolio remains unchanged while this new platform is built and verified.",
-    nav: ["About", "Projects", "Journal"],
-    language: "Language"
+    eyebrow: "FOUNDER & DEVELOPER",
+    title: "Ideas shaped into meaningful work.",
+    intro: "I'm Esmail Almekhlafi — an engineering-minded creator interested in robotics, artificial intelligence and building useful digital experiences.",
+    primary: "Explore my work",
+    secondary: "Meet the founder",
+    nav: [["About", "/en/about"], ["Projects", "/en#projects"], ["Journal", "/en#journal"]],
+    label: "QAMARIYA / PERSONAL PLATFORM",
+    foot: "A place for curiosity, craft and continuous progress."
   },
   ar: {
-    eyebrow: "منصة شخصية تُبنى بعناية",
-    title: "المعرفة والعمل والأفكار في مكان واحد.",
-    description: "قمرية منصة متعددة اللغات تجمع المشاريع والتعلّم والإنجازات والعمل الذي يقف خلفها.",
-    status: "معاينة التطوير",
-    note: "سيبقى الموقع العام الحالي كما هو حتى يكتمل بناء المنصة الجديدة واختبارها.",
-    nav: ["عنّي", "المشاريع", "المدوّنة"],
-    language: "اللغة"
+    eyebrow: "المؤسس والمطوّر",
+    title: "أفكار تتحوّل إلى أعمال لها معنى.",
+    intro: "أنا إسماعيل المخلافي، مهتم بالهندسة والروبوتات والذكاء الاصطناعي، وبناء تجارب رقمية مفيدة تجمع بين الفكرة والتنفيذ.",
+    primary: "اكتشف أعمالي",
+    secondary: "تعرّف على المؤسس",
+    nav: [["عنّي", "/ar/about"], ["المشاريع", "/ar#projects"], ["المدوّنة", "/ar#journal"]],
+    label: "قمرية / منصة شخصية",
+    foot: "مساحة للفضول والإبداع والتطوّر المستمر."
   },
   ru: {
-    eyebrow: "Личная платформа, созданная с вниманием",
-    title: "Знания, работа и идеи — в одном месте.",
-    description: "QAMARIYA создаётся как многоязычная платформа для проектов, обучения, достижений и работы над ними.",
-    status: "Предварительная версия",
-    note: "Текущий публичный сайт останется без изменений, пока новая платформа разрабатывается и проходит проверку.",
-    nav: ["Обо мне", "Проекты", "Журнал"],
-    language: "Язык"
+    eyebrow: "ОСНОВАТЕЛЬ И РАЗРАБОТЧИК",
+    title: "Идеи, превращённые в значимые проекты.",
+    intro: "Я Исмаил Аль-Мехляфи. Меня интересуют инженерия, робототехника, искусственный интеллект и создание полезных цифровых продуктов.",
+    primary: "Мои проекты",
+    secondary: "Об основателе",
+    nav: [["Обо мне", "/ru/about"], ["Проекты", "/ru#projects"], ["Журнал", "/ru#journal"]],
+    label: "QAMARIYA / ЛИЧНАЯ ПЛАТФОРМА",
+    foot: "Пространство любознательности, мастерства и постоянного развития."
   }
 } as const;
 
-type Locale = keyof typeof copy;
+type Locale = keyof typeof content;
 
-export default async function HomePage({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale: rawLocale } = await params;
-  if (!(rawLocale in copy)) notFound();
-  const locale = rawLocale as Locale;
-  const t = copy[locale];
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: raw } = await params;
+  if (!(raw in content)) notFound();
+  const locale = raw as Locale;
+  const t = content[locale];
+  const rtl = locale === "ar";
 
   return (
-    <main className="page-shell">
-      <header className="site-header">
-        <Link className="wordmark" href={`/${locale}`} aria-label="QAMARIYA home">
-          <span className="wordmark-mark" aria-hidden="true">ق</span>
-          <span>QAMARIYA</span>
+    <main className="qam-page">
+      <header className="qam-header">
+        <Link className="qam-brand" href={`/${locale}`} aria-label="QAMARIYA home">
+          <img src="https://yfqqp.github.io/esmail.web/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
+          <span><strong>QAMARIYA</strong><small>{rtl ? "إسماعيل المخلافي" : "ESMAIL ALMEKHLAFI"}</small></span>
         </Link>
-        <nav className="main-nav" aria-label="Primary navigation">
-          {t.nav.map((item) => <span key={item}>{item}</span>)}
+        <nav className="qam-nav" aria-label="Main navigation">
+          {t.nav.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
-        <div className="language-switch" aria-label={t.language}>
+        <div className="qam-languages" aria-label="Choose language">
           <Link aria-current={locale === "ar" ? "page" : undefined} href="/ar">ع</Link>
           <Link aria-current={locale === "en" ? "page" : undefined} href="/en">EN</Link>
           <Link aria-current={locale === "ru" ? "page" : undefined} href="/ru">РУ</Link>
         </div>
       </header>
 
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" />{t.eyebrow}</p>
+      <section className="qam-hero" aria-labelledby="hero-title">
+        <div className="qam-hero-copy">
+          <p className="qam-eyebrow"><span />{t.eyebrow}</p>
+          <p className="qam-kicker">{t.label}</p>
           <h1 id="hero-title">{t.title}</h1>
-          <p className="hero-description">{t.description}</p>
-          <div className="hero-meta">
-            <span className="status-pill">{t.status}</span>
-            <span className="hero-note">{t.note}</span>
+          <p className="qam-intro">{t.intro}</p>
+          <div className="qam-actions">
+            <Link className="qam-button qam-button-primary" href={`/${locale}#projects`}>{t.primary}<span aria-hidden="true">↗</span></Link>
+            <Link className="qam-button qam-button-quiet" href={`/${locale}/about`}>{t.secondary}</Link>
           </div>
+          <p className="qam-footnote">{t.foot}</p>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="arch arch-outer" />
-          <div className="arch arch-inner" />
-          <div className="glass-pane pane-one" />
-          <div className="glass-pane pane-two" />
-          <div className="glass-pane pane-three" />
-          <div className="glass-pane pane-four" />
-          <div className="arch-base" />
+
+        <div className="qam-portrait-stage">
+          <div className="qam-portrait-arch" aria-hidden="true">
+            <span className="qam-glass qam-glass-blue" />
+            <span className="qam-glass qam-glass-red" />
+            <span className="qam-glass qam-glass-gold" />
+            <span className="qam-glass qam-glass-green" />
+          </div>
+          <span className="qam-portrait-word qam-word-top" aria-hidden="true">ESMAIL</span>
+          <span className="qam-portrait-word qam-word-bottom" aria-hidden="true">ALMEKHLAFI</span>
+          <div className="qam-portrait">
+            <img
+              src="https://yfqqp.github.io/esmail.web/assets/profile.webp"
+              alt={rtl ? "صورة إسماعيل المخلافي، مؤسس ومطوّر قمرية" : "Esmail Almekhlafi, founder and developer of QAMARIYA"}
+              fetchPriority="high"
+            />
+          </div>
+          <span className="qam-portrait-caption">{rtl ? "المؤسس • المطوّر" : "FOUNDER • DEVELOPER"}</span>
         </div>
       </section>
 
-      <footer className="site-footer">
+      <section className="qam-teaser" id="projects">
+        <span className="qam-teaser-mark" aria-hidden="true">✳</span>
+        <p>{locale === "ar" ? "من التجارب الهندسية إلى المنتجات الرقمية — هذه بداية مساحة تجمع الرحلة وما ينتج عنها." : locale === "ru" ? "От инженерных экспериментов до цифровых продуктов — пространство, объединяющее путь и его результаты." : "From engineering experiments to digital products — a space bringing the journey and its outcomes together."}</p>
+        <Link href={`/${locale}/about`}>{locale === "ar" ? "اكتشف القصة" : locale === "ru" ? "Узнать историю" : "Discover the story"} ↗</Link>
+      </section>
+
+      <footer className="qam-footer">
         <span>© {new Date().getFullYear()} QAMARIYA</span>
-        <span>Designed with intention.</span>
+        <span>El Messiri · Rubik · {locale.toUpperCase()}</span>
       </footer>
     </main>
   );
