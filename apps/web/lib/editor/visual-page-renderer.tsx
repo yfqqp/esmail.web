@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { EditorNode, VisualPageDocument } from "./page-document";
 import { validatePageDocument } from "./page-document.mjs";
 
