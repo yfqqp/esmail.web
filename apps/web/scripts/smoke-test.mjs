@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const require = createRequire(resolve(process.cwd(), "package.json"));
+const nextCli = require.resolve("next/dist/bin/next");
 
 const port = Number(process.env.SMOKE_PORT ?? 4173);
 const origin = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
+const server = spawn(process.execPath, [nextCli, "start", "-p", String(port)], {
   cwd: process.cwd(),
   env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port) },
   stdio: ["ignore", "pipe", "pipe"]
