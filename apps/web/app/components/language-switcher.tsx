@@ -8,6 +8,12 @@ const locales = [
   { code: "ru", label: "РУ", name: "Русский" }
 ] as const;
 
+const groupLabels: Record<string, string> = {
+  ar: "اختيار اللغة",
+  en: "Choose language",
+  ru: "Выбор языка"
+};
+
 export default function LanguageSwitcher({ locale }: { locale: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -20,7 +26,7 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
   }
 
   return (
-    <div className="qam-languages" role="group" aria-label="Choose language">
+    <div className="qam-languages" role="group" aria-label={groupLabels[locale] ?? groupLabels.en}>
       {locales.map((item) => (
         <button
           key={item.code}
