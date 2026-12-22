@@ -74,5 +74,5 @@ test("media queue enforces the 24-file session limit", async ({ page }) => {
   }));
   await page.locator("#qam-media-files").setInputFiles(files);
   await expect(page.locator(".qam-media-tile")).toHaveCount(24);
-  await expect(page.getByRole("status")).toContainText("You can add up to 24 images per session");
+  await expect(page.locator(".qam-media-limit-message")).toContainText("You can add up to 24 images per session");
 });
