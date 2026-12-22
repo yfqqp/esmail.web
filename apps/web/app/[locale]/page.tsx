@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LanguageSwitcher from "../components/language-switcher";
 
 const content = {
   en: {
@@ -8,7 +9,7 @@ const content = {
     intro: "I'm Esmail Almekhlafi — an engineering-minded creator interested in robotics, artificial intelligence and building useful digital experiences.",
     primary: "Explore my work",
     secondary: "Meet the founder",
-    nav: [["About", "/en/about"], ["Projects", "/en#projects"], ["Journal", "/en#journal"]],
+    nav: [["About", "/en/about"], ["Projects", "/en#projects"]],
     label: "QAMARIYA / PERSONAL PLATFORM",
     foot: "A place for curiosity, craft and continuous progress."
   },
@@ -18,7 +19,7 @@ const content = {
     intro: "أنا إسماعيل المخلافي، مهتم بالهندسة والروبوتات والذكاء الاصطناعي، وبناء تجارب رقمية مفيدة تجمع بين الفكرة والتنفيذ.",
     primary: "اكتشف أعمالي",
     secondary: "تعرّف على المؤسس",
-    nav: [["عنّي", "/ar/about"], ["المشاريع", "/ar#projects"], ["المدوّنة", "/ar#journal"]],
+    nav: [["عنّي", "/ar/about"], ["المشاريع", "/ar#projects"]],
     label: "قمرية / منصة شخصية",
     foot: "مساحة للفضول والإبداع والتطوّر المستمر."
   },
@@ -28,7 +29,7 @@ const content = {
     intro: "Я Исмаил Аль-Мехляфи. Меня интересуют инженерия, робототехника, искусственный интеллект и создание полезных цифровых продуктов.",
     primary: "Мои проекты",
     secondary: "Об основателе",
-    nav: [["Обо мне", "/ru/about"], ["Проекты", "/ru#projects"], ["Журнал", "/ru#journal"]],
+    nav: [["Обо мне", "/ru/about"], ["Проекты", "/ru#projects"]],
     label: "QAMARIYA / ЛИЧНАЯ ПЛАТФОРМА",
     foot: "Пространство любознательности, мастерства и постоянного развития."
   }
@@ -53,11 +54,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <nav className="qam-nav" aria-label="Main navigation">
           {t.nav.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
-        <div className="qam-languages" aria-label="Choose language">
-          <Link aria-current={locale === "ar" ? "page" : undefined} href="/ar">ع</Link>
-          <Link aria-current={locale === "en" ? "page" : undefined} href="/en">EN</Link>
-          <Link aria-current={locale === "ru" ? "page" : undefined} href="/ru">РУ</Link>
-        </div>
+        <LanguageSwitcher locale={locale} />
       </header>
 
       <section className="qam-hero" aria-labelledby="hero-title">
