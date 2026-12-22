@@ -39,22 +39,25 @@ function safeCloudinaryUrl(value, cloudName) {
 }
 
 export class CloudinaryMediaVerificationService {
-  constructor({ env = process.env, uploadIntents, audit, assetRepository }) {
+  constructor({ env = process.env, uploadIntents, audit, assetRepository, nowSeconds = () => Math.floor(Date.now() / 1000) }) {
     requiredAdapter(uploadIntents, "findByPublicId", "upload-intent repository");
     requiredAdapter(audit, "record", "media audit writer");
     requiredAdapter(assetRepository, "completeVerifiedUpload", "verified media repository");
     this.env = env; this.uploadIntents = uploadIntents;
-    this.audit = audit; this.assetRepository = assetRepository;
+    this.audit = audit; this.assetRepository = assetRepository; this.nowSeconds = nowSeconds;
   }
 
-  async verifyUploadedAsset({ publicId, response }) {
+  async verifyUploadedAsset({ publicId, response, actorId }) {
     if (!validPublicId(publicId) || !response || typeof response !== "object" || Array.isArray(response)) {
       throw new MediaUploadVerificationError("The upload response is malformed.");
     }
     const intent = await this.uploadIntents.findByPublicId(publicId);
     if (!intent || intent.publicId !== publicId || !intent.id || !intent.actorId ||
-        !["authorized", "verified"].includes(intent.status)) {
+        (actorId && actorId !== intent.actorId) || !["authorized", "verified"].includes(intent.status)) {
       throw new MediaUploadVerificationError("No matching authorized upload intent exists.");
+    }
+    if (!Number.isSafeInteger(intent.expiresAt) || intent.expiresAt <= this.nowSeconds()) {
+      throw new MediaUploadVerificationError("The upload authorization has expired.");
     }
     if (intent.status === "verified") {
       if (!intent.asset) throw new MediaUploadVerificationError("The verified upload record is incomplete.");

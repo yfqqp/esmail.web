@@ -18,12 +18,12 @@ function safeFolder(value) {
   return value.replace(/^\/+|\/+$/g, "");
 }
 
-function signUploadParameters(parameters, apiSecret) {
+function signUploadParameters(parameters, apiSecret, algorithm) {
   const serialized = Object.keys(parameters)
     .sort()
     .map((key) => key + "=" + parameters[key])
     .join("&");
-  return createHash("sha1").update(serialized + apiSecret, "utf8").digest("hex");
+  return createHash(algorithm).update(serialized + apiSecret, "utf8").digest("hex");
 }
 
 /**
@@ -36,6 +36,7 @@ export function createCloudinaryUploadAuthorization({
   apiSecret,
   uploadPreset,
   folder = DEFAULT_FOLDER,
+  signatureAlgorithm = "sha1",
   nowSeconds = Math.floor(Date.now() / 1000)
 }) {
   requiredString(cloudName, "Cloudinary cloud name", 2, 64);
@@ -44,6 +45,7 @@ export function createCloudinaryUploadAuthorization({
   requiredString(apiSecret, "Cloudinary API secret", 20, MAX_SECRET_LENGTH);
   requiredString(uploadPreset, "Cloudinary upload preset", 1, 128);
   if (!/^[a-zA-Z0-9_-]+$/.test(uploadPreset)) throw new TypeError("Cloudinary upload preset is invalid.");
+  if (!["sha1", "sha256"].includes(signatureAlgorithm)) throw new TypeError("Cloudinary signature algorithm must be SHA-1 or SHA-256.");
   if (!Number.isSafeInteger(nowSeconds) || nowSeconds <= 0) throw new TypeError("A valid server timestamp is required.");
 
   const timestamp = nowSeconds;
@@ -66,7 +68,8 @@ export function createCloudinaryUploadAuthorization({
     uploadPreset: parameters.upload_preset,
     allowedFormats: parameters.allowed_formats,
     overwrite: false,
-    signature: signUploadParameters(parameters, apiSecret),
+    signature: signUploadParameters(parameters, apiSecret, signatureAlgorithm),
+    signatureAlgorithm,
     uploadUrl: "https://api.cloudinary.com/v1_1/" + cloudName + "/image/upload"
   });
 }
@@ -75,6 +78,6 @@ export const cloudinaryUploadPolicy = Object.freeze({
   folder: DEFAULT_FOLDER,
   resourceType: "image",
   overwrite: false,
-  signatureAlgorithm: "sha1",
+  signatureAlgorithms: Object.freeze(["sha1", "sha256"]),
   signatureTtlSeconds: 3600
 });

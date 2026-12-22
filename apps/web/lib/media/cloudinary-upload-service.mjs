@@ -44,7 +44,8 @@ export class CloudinaryMediaUploadService {
         apiKey: this.env.CLOUDINARY_API_KEY,
         apiSecret: this.env.CLOUDINARY_API_SECRET,
         uploadPreset: this.env.CLOUDINARY_UPLOAD_PRESET,
-        folder: this.env.CLOUDINARY_UPLOAD_FOLDER || "qamariya/media"
+        folder: this.env.CLOUDINARY_UPLOAD_FOLDER || "qamariya/media",
+        signatureAlgorithm: this.env.CLOUDINARY_SIGNATURE_ALGORITHM || "sha1"
       });
     } catch {
       throw new MediaUploadRequestError("Cloudinary server credentials are not configured.");

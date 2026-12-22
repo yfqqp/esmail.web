@@ -17,7 +17,7 @@ response.signature = createHash("sha1")
 function harness({ intent = {}, auditFails = false, commitFails = false } = {}) {
   const calls = [];
   const savedIntent = { id: "intent-1", actorId: "editor-1", publicId, status: "authorized",
-    mimeType: "image/webp", sizeBytes: 1200, folder: "qamariya/media", ...intent };
+    mimeType: "image/webp", sizeBytes: 1200, folder: "qamariya/media", expiresAt: Math.floor(Date.now() / 1000) + 3600, ...intent };
   const service = new CloudinaryMediaVerificationService({
     env,
     uploadIntents: { async findByPublicId(id) { calls.push(["intent", id]); return id === publicId ? savedIntent : null; } },
@@ -29,7 +29,7 @@ function harness({ intent = {}, auditFails = false, commitFails = false } = {}) 
 
 test("verifies Cloudinary signature and exact authorized metadata before committing an asset", async () => {
   const h = harness();
-  const asset = await h.service.verifyUploadedAsset({ publicId, response });
+  const asset = await h.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" });
   assert.equal(asset.publicId, publicId);
   assert.equal(asset.mimeType, "image/webp");
   assert.equal(asset.sizeBytes, 1200);
@@ -43,16 +43,16 @@ test("verifies Cloudinary signature and exact authorized metadata before committ
 test("rejects unknown, mismatched and revoked upload intents", async () => {
   for (const intent of [{ status: "revoked" }, { publicId: "asset-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }, { actorId: "" }]) {
     const h = harness({ intent });
-    await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response }), MediaUploadVerificationError);
+    await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), MediaUploadVerificationError);
   }
   const h = harness();
-  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId: "asset-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", response }), MediaUploadVerificationError);
+  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId: "asset-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", response, actorId: "editor-1" }), MediaUploadVerificationError);
 });
 
 test("rejects invalid provider signatures without audit or attachment", async () => {
   const h = harness();
   const tampered = { ...response, signature: "0".repeat(40) };
-  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: tampered }), /signature is invalid/);
+  await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: tampered, actorId: "editor-1" }), /signature is invalid/);
   assert.deepEqual(h.calls.map((call) => call[0]), ["intent"]);
 });
 
@@ -67,7 +67,7 @@ test("rejects tampered URLs, formats, oversized files and unsafe dimensions", as
   ];
   for (const bad of badResponses) {
     const h = harness();
-    await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: bad }), MediaUploadVerificationError);
+    await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: bad, actorId: "editor-1" }), MediaUploadVerificationError);
     assert.equal(h.calls.some((call) => call[0] === "commit"), false);
   }
 });
@@ -78,6 +78,13 @@ test("fails closed when audit or the atomic repository commit is unavailable", a
   assert.equal(audit.calls.some((call) => call[0] === "commit"), false);
   const commit = harness({ commitFails: true });
   await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response }), /could not be committed/);
+});
+
+test("rejects expired or cross-user upload intents", async () => {
+  const expired = harness({ intent: { expiresAt: 1 } });
+  await assert.rejects(() => expired.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /expired/);
+  const wrongActor = harness();
+  await assert.rejects(() => wrongActor.service.verifyUploadedAsset({ publicId, response, actorId: "another-editor" }), /No matching authorized upload intent/);
 });
 
 test("returns a previously verified asset idempotently without repeating side effects", async () => {
