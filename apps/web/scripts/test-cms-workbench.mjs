@@ -88,7 +88,9 @@ test("restores archived content as a new draft version and clears publication me
 test("prevents direct edits to archived content until it is restored", () => {
   const archived = { ...docs[0], status: "archived" };
   assert.throws(() => updateCmsPreviewTranslation(archived, "en", { title: "No" }, "editor-1"), /restored before editing/);
+  assert.throws(() => updateCmsPreviewTranslation(docs[1], "en", { title: "No" }, "editor-1"), /returned to draft before editing/);
   assert.throws(() => restoreCmsPreviewArchived(docs[0], "editor-1"), /Only archived/);
+  assert.throws(() => restoreCmsPreviewArchived(archived, "x".repeat(129)), /editor identity/);
 });
 
 test("returns review content to draft without publishing and increments the version", () => {
