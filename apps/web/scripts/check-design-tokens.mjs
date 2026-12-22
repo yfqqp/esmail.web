@@ -49,5 +49,9 @@ const mediaPicker = allRules(".qam-media-picker");
 assert.match(mediaPicker, /min-height:\s*44px/, "media file picker should meet the 44px touch target");
 const mediaAction = allRules(".qam-media-upload,.qam-media-reset");
 assert.match(mediaAction, /min-height:\s*44px/, "media upload action should meet the 44px touch target");
+const cmsPagination = allRules(".qam-cms .qam-cms-pagination button");
+assert.match(cmsPagination, /min-height:\s*44px/, "CMS pagination controls should meet the 44px touch target");
+const editorActions = allRules(".qam-editor .qam-editor-toolbar button");
+assert.match(editorActions, /min-height:\s*44px/, "visual editor toolbar controls should meet the 44px touch target");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
