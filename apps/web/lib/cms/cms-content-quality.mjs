@@ -72,8 +72,8 @@ export function serializeCmsContentQualityQueueCsv(queue) {
  const columns=["documentId","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
  const cell=value=>{
   const raw=Array.isArray(value)?value.join("; "):String(value??"");
-  const safe=/^[\\s]*[=+\\-@]/.test(raw)?"'"+raw:raw;
+  const safe=/^\s*[=+\-@]/.test(raw)?"'"+raw:raw;
   return '"'+safe.replace(/"/g,'""')+'"';
  };
- return "\\uFEFF"+[columns.map(cell).join(","),...queue.map(item=>columns.map(key=>cell(item[key])).join(","))].join("\\r\\n")+"\\r\\n";
+ return "\uFEFF"+[columns.map(cell).join(","),...queue.map(item=>columns.map(key=>cell(item[key])).join(","))].join("\r\n")+"\r\n";
 }
