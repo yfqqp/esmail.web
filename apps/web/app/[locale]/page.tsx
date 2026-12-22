@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../components/site-header";
@@ -71,10 +72,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <span className="qam-portrait-word qam-word-top" aria-hidden="true">ESMAIL</span>
           <span className="qam-portrait-word qam-word-bottom" aria-hidden="true">ALMEKHLAFI</span>
           <div className="qam-portrait">
-            <img
+            <Image
               src="/assets/profile.webp"
               alt={rtl ? "صورة إسماعيل المخلافي، مؤسس ومطوّر قمرية" : "Esmail Almekhlafi, founder and developer of QAMARIYA"}
-              fetchPriority="high"
+              width={1000}
+              height={1250}
+              sizes="(max-width: 900px) 90vw, 48vw"
+              priority
             />
           </div>
           <span className="qam-portrait-caption">{rtl ? "المؤسس • المطوّر" : "FOUNDER • DEVELOPER"}</span>
