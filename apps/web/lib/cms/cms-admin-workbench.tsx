@@ -225,11 +225,27 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   function applyContentImport() {
     if (!contentImportPreview) return;
     try {
-      const additions = applyCmsContentImport(contentImportPreview, documents, contentImportSelection);
-      setDocuments(current => [...current, ...additions.map(item => ({ ...item, version: 1, updatedAt: new Date().toISOString(), updatedBy: "local-import" })) as CmsContentDocument[]]);
-      setVersionHistory(current => ({ ...current, ...Object.fromEntries(additions.map(item => [item.id, []])) }));
-      setEvents(current => [...additions.map(item => "Imported draft: " + item.slug), ...current].slice(0, 50));
-      setSelectedId(additions[0].id); setPage(1); setContentImportPreview(null); setContentImportSelection([]); setFormValues({}); setNotice(t.importDone);
+      const importedAt = new Date().toISOString();
+      const importedDocuments = additions.map(item => ({ ...item, version: 1, updatedAt: importedAt, updatedBy: "local-import" })) as CmsContentDocument[];
+      const nextDocuments = [...documents, ...importedDocuments];
+      const nextVersionHistory = { ...versionHistory, ...Object.fromEntries(additions.map(item => [item.id, []])) };
+      const nextEvents = [...additions.map(item => "Imported draft: " + item.slug), ...events].slice(0, 50);
+      const nextSelectedId = additions[0].id;
+
+      // Persist the complete import before exposing success or changing the visible workspace.
+      // This avoids a reload losing the import during the normal autosave debounce window.
+      writeCmsLocalWorkspace(window.localStorage, {
+        documents: nextDocuments,
+        selectedId: nextSelectedId,
+        events: nextEvents,
+        versionHistory: nextVersionHistory
+      });
+      setDocuments(nextDocuments);
+      setVersionHistory(nextVersionHistory);
+      setEvents(nextEvents);
+      setSelectedId(nextSelectedId);
+      setWorkspaceStatus("saved");
+      setPage(1); setContentImportPreview(null); setContentImportSelection([]); setFormValues({}); setNotice(t.importDone);
     } catch (error) { setNotice(error instanceof Error ? error.message : t.importInvalid); }
   }
 
