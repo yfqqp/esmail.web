@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl = "https://yfqqp.github.io/esmail.web";
+import { siteUrl } from "../lib/site";
 const locales = ["ar", "en", "ru"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
