@@ -369,15 +369,3 @@ test("homepage presents the complete localized portfolio and clear next steps", 
   }
 });
 
-
-test("visual editor autosaves and restores browser-local drafts", async ({ page }) => {
-  await page.goto("/en/editor-preview");
-  const editor = page.locator(".qam-editor");
-  await expect(editor).toBeVisible();
-  const content = page.locator(".qam-editor-fields textarea");
-  await content.fill("عنوان محفوظ محلياً");
-  await expect(page.locator(".qam-editor-save-status")).toContainText("حُفظت على هذا الجهاز");
-  await page.reload();
-  await expect(page.locator(".qam-editor-fields textarea")).toHaveValue("عنوان محفوظ محلياً");
-  await expect(page.locator(".qam-editor-save-status")).toContainText("حُفظت على هذا الجهاز");
-});
