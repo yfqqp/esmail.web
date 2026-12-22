@@ -22,7 +22,7 @@ test("round-trips valid page documents through bounded JSON export and import", 
 test("rejects malformed, oversized and structurally invalid page imports", () => {
   assert.throws(() => parsePageDocument("{"), /valid JSON/);
   assert.throws(() => parsePageDocument(""), /non-empty JSON/);
-  assert.throws(() => parsePageDocument(" ".repeat(1_000_001)), /1 MB limit/);
+  assert.throws(() => parsePageDocument(" ".repeat(1_000_001)), /no larger than 1 MB/);
   assert.throws(() => parsePageDocument(JSON.stringify({ ...page, nodes: [] })), (error) => error.code === "EDITOR_IMPORT_INVALID");
   assert.throws(() => serializePageDocument({ ...page, status: "published", nodes: [] }), /invalid page document/);
 });
