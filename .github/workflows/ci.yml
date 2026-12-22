@@ -49,6 +49,8 @@ jobs:
         run: npm run test:cms --workspace @qamariya/web
       - name: Test CMS application service and audit contract
         run: npm run test:cms-service --workspace @qamariya/web
+      - name: Test CMS editorial workbench filtering and workflow rules
+        run: npm run test:cms-workbench --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
       - run: npm run typecheck
