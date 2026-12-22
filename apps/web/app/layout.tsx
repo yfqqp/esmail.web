@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-
-const siteUrl = "https://yfqqp.github.io/esmail.web";
+import { siteUrl } from "../lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
