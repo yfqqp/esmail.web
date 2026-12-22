@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CmsContentService, CmsConflictError, CmsPermissionError, CmsRequestError, CmsValidationError } from "../lib/cms/content-service.ts";
-import { CmsNotFoundError } from "../lib/cms/content-service.ts";
+import { CmsContentService, CmsRequestError, CmsValidationError, CmsNotFoundError } from "../lib/cms/content-service.ts";
+import { CmsConflictError, CmsPermissionError } from "../lib/cms/repository-errors.mjs";
 
 const translations = {
   ar: { title: "الخزان الذكي", summary: "نظام مراقبة المياه", body: "تفاصيل المشروع." },
