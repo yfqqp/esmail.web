@@ -25,10 +25,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "https://yfqqp.github.io/esmail.web/favicon/favicon.svg", type: "image/svg+xml" },
-      { url: "https://yfqqp.github.io/esmail.web/favicon/favicon-32x32.png", sizes: "32x32" }
+      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon/favicon-32x32.png", sizes: "32x32" }
     ],
-    apple: "https://yfqqp.github.io/esmail.web/favicon/apple-touch-icon.png"
+    apple: "/favicon/apple-touch-icon.png"
   },
   openGraph: {
     type: "website",
@@ -37,13 +37,13 @@ export const metadata: Metadata = {
     description: "Engineering, robotics, artificial intelligence and creative work.",
     siteName: "QAMARIYA",
     locale: "en_US",
-    images: [{ url: "https://yfqqp.github.io/esmail.web/assets/brand/og-image.png", width: 1200, height: 630, alt: "QAMARIYA — Esmail Almekhlafi" }]
+    images: [{ url: "/assets/brand/og-image.png", width: 1200, height: 630, alt: "QAMARIYA — Esmail Almekhlafi" }]
   },
   twitter: {
     card: "summary_large_image",
     title: "QAMARIYA — Esmail Almekhlafi",
     description: "Engineering, robotics, artificial intelligence and creative work.",
-    images: ["https://yfqqp.github.io/esmail.web/assets/brand/og-image.png"]
+    images: ["/assets/brand/og-image.png"]
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
 };
