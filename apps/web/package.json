@@ -39,7 +39,8 @@
     "test:media-workspace": "node --test scripts/test-media-library-workspace.mjs",
     "test:cms-memory": "node --test scripts/test-cms-in-memory-repository.mjs",
     "test:cms-integration": "node --experimental-strip-types --test scripts/test-cms-in-memory-integration.mjs",
-    "test:cms-import": "node --test scripts/test-cms-import-preview.mjs"
+    "test:cms-import": "node --test scripts/test-cms-import-preview.mjs",
+    "test:cms-http": "node --test scripts/test-cms-http-handler.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
