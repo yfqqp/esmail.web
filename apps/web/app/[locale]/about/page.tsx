@@ -37,6 +37,28 @@ const about = {
 
 type Locale = keyof typeof about;
 
+export async function generateMetadata({
+  params
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const titles: Record<string, string> = {
+    ar: "عن إسماعيل المخلافي",
+    en: "About Esmail Almekhlafi",
+    ru: "Об Исмаиле Аль-Мехляфи"
+  };
+  const descriptions: Record<string, string> = {
+    ar: "تعرّف على إسماعيل المخلافي، مؤسس ومطوّر قمرية، واهتماماته في الهندسة والروبوتات والذكاء الاصطناعي.",
+    en: "Meet Esmail Almekhlafi, founder and developer of QAMARIYA, and explore his interests in engineering, robotics and AI.",
+    ru: "Познакомьтесь с Исмаилом Аль-Мехляфи, основателем и разработчиком QAMARIYA."
+  };
+  return {
+    title: titles[locale] ?? titles.en,
+    description: descriptions[locale] ?? descriptions.en
+  };
+}
+
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
   if (!(raw in about)) notFound();
