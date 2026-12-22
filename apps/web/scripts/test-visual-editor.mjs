@@ -82,7 +82,7 @@ test("rejects moving a container into itself or a descendant", () => {
 
 test("rejects backslash-normalized external paths and credential-bearing image URLs", () => {
   for (const src of ["/\\evil.example/image.webp", "https://user:pass@example.com/image.webp", "https:\\evil.example/image.webp"]) {
-    assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "unsafe-" + Math.random().toString(36).slice(2, 8), type: "image", props: { src, alt: "Unsafe URL" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+    assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "unsafe-image", type: "image", props: { src, alt: "Unsafe URL" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
   }
   assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "unsafe-link", type: "button", props: { href: "/\\evil.example", label: "Open", variant: "primary" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
 });
