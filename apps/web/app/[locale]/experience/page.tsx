@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import LegalFooterLinks from "../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 import { siteUrl } from "../../../lib/site";
 
@@ -110,6 +111,6 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       <Link className="qam-button qam-button-quiet" href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link>
     </div>
     <aside className="qam-portfolio-note"><span>i</span><p>{t.experience.note}</p></aside>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
   </main>;
 }
