@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AiControlCenter } from "../../../lib/ai/ai-control-center";
-import { getAiProviderStatus, resolveAiRoutingPolicy } from "../../../lib/ai/provider-registry";
+import { getAiProviderStatus, resolveAiRoutingPolicy } from "../../../lib/ai/provider-registry.mjs";
 
 export const dynamic = "force-dynamic";
 
