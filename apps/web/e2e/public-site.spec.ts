@@ -127,3 +127,22 @@ test("unknown project slugs return a not-found page", async ({ page }) => {
   const response = await page.goto("/en/projects/not-a-real-project");
   expect(response?.status()).toBe(404);
 });
+
+
+test("experience page presents all twelve original achievement documents", async ({ page }) => {
+  for (const locale of ["ar", "en", "ru"]) {
+    await page.goto("/" + locale + "/experience");
+    const cards = page.locator(".qam-certificate-card");
+    await expect(cards).toHaveCount(12);
+    await expect(page.getByRole("heading", { name: locale === "ar" ? "شهادات ووثائق الإنجاز" : locale === "ru" ? "Сертификаты и награды" : "Certificates & recognition" })).toBeVisible();
+    await expect(cards.first().locator("img")).toHaveAttribute("loading", "lazy");
+    await expect(cards.first()).toHaveAttribute("href", "/assets/achievements/cert1.webp");
+    await expect(cards.last()).toHaveAttribute("href", "/assets/achievements/cert12.webp");
+    const image = cards.first().locator("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+    const [opened] = await Promise.all([page.waitForEvent("popup"), cards.first().click()]);
+    await expect(opened).toHaveURL(/\/assets\/achievements\/cert1\.webp$/);
+    await opened.close();
+  }
+});
