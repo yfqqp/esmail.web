@@ -1,7 +1,9 @@
 import type { CmsContentService } from "./content-service";
 export interface CmsHttpRequestAdapters {
   service: Pick<CmsContentService, "list" | "listVersions" | "getAuditTrail" | "createDraft" | "importDrafts" | "saveDraft">;
-  /** Must verify an authenticated session plus same-origin/CSRF policy. Return true only when verified. */
+  /** Establishes a request-scoped principal before the handler invokes verification and service methods. */
+  withPrincipal?(request: Request, callback: () => Promise<Response>): Promise<Response>;
+  /** Must return true only inside the verified request scope. */
   verifyRequest(request: Request): boolean | Promise<boolean>;
   /** Must apply a bounded per-principal request limit. Return true only when allowed. */
   rateLimit(request: Request): boolean | Promise<boolean>;
