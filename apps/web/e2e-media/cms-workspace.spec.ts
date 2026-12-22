@@ -16,6 +16,12 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.getByRole("button", { name: "Warnings only" }).click();
   await expect(page.getByRole("button", { name: "Warnings only" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "All", exact: true }).click();
+  const showMore = page.getByRole("button", { name: /Show more/ });
+  if (await showMore.count()) {
+    const before = await page.locator(".qam-cms-quality-queue-item").count();
+    await showMore.click();
+    await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(before + 12);
+  }
   const qualityCsvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   expect((await qualityCsvDownload).suggestedFilename()).toBe("qamariya-editorial-quality-queue.csv");
