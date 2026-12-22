@@ -31,6 +31,8 @@ jobs:
           node -e 'const a=require("/tmp/qamariya-npm-audit.json"); const issues=Object.entries(a.vulnerabilities ?? {}); for (const [name, issue] of issues) console.log(JSON.stringify({name, severity:issue.severity, direct:issue.isDirect, range:issue.range, fixAvailable:issue.fixAvailable})); if (issues.length) process.exit(1); console.log("npm audit passed: no known vulnerabilities")'
       - name: Check design contrast and touch targets
         run: npm run design-check --workspace @qamariya/web
+      - name: Test CMS domain rules
+        run: npm run test:cms --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
