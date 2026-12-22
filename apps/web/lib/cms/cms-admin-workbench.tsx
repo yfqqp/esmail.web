@@ -193,7 +193,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           </div>
           <div className="qam-cms-action-row">
             {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
-              <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "archived"}>{t.save}</button>
+              <button type="button" className="qam-cms-secondary" onClick={saveTranslation}>{t.save}</button>
               <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3 || Object.keys(formValues).length > 0} onClick={submitForReview}>{t.submit}</button>
             </>}
           </div>
