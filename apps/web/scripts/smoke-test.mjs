@@ -54,6 +54,17 @@ try {
     assert.equal(response.status, 200, `${asset} should be served`);
   }
 
+  for (let index = 1; index <= 12; index += 1) {
+    const asset = `/assets/achievements/cert${index}.webp`;
+    const response = await fetch(new URL(asset, origin));
+    assert.equal(response.status, 200, `${asset} should be served`);
+    assert.match(response.headers.get("content-type") ?? "", /image\/webp/i, `${asset} should be served as WebP`);
+  }
+
+  const experienceResponse = await fetch(new URL("/en/experience", origin));
+  const experienceHtml = await experienceResponse.text();
+  assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 12, "experience page should render all twelve achievement documents");
+
   const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
   const sitemapXml = await sitemapResponse.text();
