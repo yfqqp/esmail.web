@@ -39,7 +39,7 @@ try {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
-      assert.match(html, new RegExp(`lang="${locale}"\\s+dir="${direction}"`), `${path} should expose the correct language and direction`);
+      assert.match(html, new RegExp(`<html[^>]*lang="${locale}"[^>]*dir="${direction}"`, "i"), `${path} should expose language and direction on the document root`);
       assert.match(html, /hrefLang="ar"/i, `${path} should expose Arabic alternate metadata`);
       assert.match(html, /hrefLang="en"/i, `${path} should expose English alternate metadata`);
       assert.match(html, /hrefLang="ru"/i, `${path} should expose Russian alternate metadata`);
