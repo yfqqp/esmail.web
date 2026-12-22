@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./../globals.css";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { siteUrl } from "../../lib/site";
+import { siteUrl } from "../../lib/site";\nimport { getStructuredData, serializeStructuredData } from "../../lib/structured-data";
 
 const locales = ["ar", "en", "ru"] as const;
 
@@ -103,7 +103,13 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeStructuredData(getStructuredData(locale as Locale)) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
