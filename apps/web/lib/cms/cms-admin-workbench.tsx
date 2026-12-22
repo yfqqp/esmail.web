@@ -5,7 +5,7 @@ import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from ".
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
   submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation, restoreCmsPreviewArchived,
-  rejectCmsPreviewReview, archiveCmsPreviewDocument
+  rejectCmsPreviewReview, archiveCmsPreviewDocument, restoreCmsPreviewVersion
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
 
@@ -27,7 +27,7 @@ const copy = {
     previous: "السابق", next: "التالي", page: "صفحة", of: "من", empty: "لا توجد نتائج مطابقة.",
     typeNames: { page: "صفحة", project: "مشروع", experience: "خبرة", achievement: "إنجاز", article: "مقال" },
     statusNames: { draft: "مسودة", review: "مراجعة", published: "منشور", archived: "مؤرشف" },
-    event: "النشاط الأخير", noEvents: "لا توجد تغييرات في هذه الجلسة.", fields: "حقول الترجمة", tags: "الوسوم"
+    event: "النشاط الأخير", noEvents: "لا توجد تغييرات في هذه الجلسة.", fields: "حقول الترجمة", tags: "الوسوم", history: "سجل الإصدارات", noHistory: "لا توجد إصدارات سابقة في هذه الجلسة.", restoreVersion: "استعادة هذا الإصدار"
   },
   en: {
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
@@ -41,7 +41,7 @@ const copy = {
     previous: "Previous", next: "Next", page: "Page", of: "of", empty: "No matching content.",
     typeNames: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article" },
     statusNames: { draft: "Draft", review: "Review", published: "Published", archived: "Archived" },
-    event: "Recent activity", noEvents: "No changes in this session.", fields: "Translation fields", tags: "Tags"
+    event: "Recent activity", noEvents: "No changes in this session.", fields: "Translation fields", tags: "Tags", history: "Version history", noHistory: "No previous versions in this session.", restoreVersion: "Restore this version"
   },
   ru: {
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
@@ -55,7 +55,7 @@ const copy = {
     previous: "Назад", next: "Далее", page: "Страница", of: "из", empty: "Ничего не найдено.",
     typeNames: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" },
     statusNames: { draft: "Черновик", review: "Проверка", published: "Опубликовано", archived: "Архив" },
-    event: "Последние действия", noEvents: "Изменений в этой сессии нет.", fields: "Поля перевода", tags: "Теги"
+    event: "Последние действия", noEvents: "Изменений в этой сессии нет.", fields: "Поля перевода", tags: "Теги", history: "История версий", noHistory: "В этой сессии нет предыдущих версий.", restoreVersion: "Восстановить эту версию"
   }
 } as const;
 
@@ -76,6 +76,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
   const [events, setEvents] = useState<string[]>([]);
+  const [versionHistory, setVersionHistory] = useState<Record<string, CmsContentDocument[]>>({});
   const [formValues, setFormValues] = useState<Partial<Record<TranslationField, string>>>({});
 
   const summary = useMemo(() => summarizeCmsDocuments(documents), [documents]);
@@ -85,7 +86,11 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const translation = selected?.translations[activeLocale];
 
   function updateDocument(next: CmsContentDocument, event: string) {
-    setDocuments((current) => current.map((document) => document.id === next.id ? next : document));
+    setDocuments((current) => {
+      const previous = current.find((document) => document.id === next.id);
+      if (previous) setVersionHistory((history) => ({ ...history, [next.id]: [structuredClone(previous), ...(history[next.id] ?? [])].slice(0, 10) }));
+      return current.map((document) => document.id === next.id ? next : document);
+    });
     setNotice(event);
     setEvents((current) => [next.id + " · " + event, ...current].slice(0, 8));
   }
@@ -168,6 +173,17 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  function restoreHistoricalVersion(snapshot: CmsContentDocument) {
+    if (!selected) return;
+    try {
+      const updated = restoreCmsPreviewVersion(selected, snapshot, "preview-owner");
+      updateDocument(updated, t.restoreVersion + " · v" + snapshot.version);
+      setFormValues({});
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.restoreVersion);
+    }
+  }
+
   return <main className="qam-cms" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-cms-header">
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
@@ -225,6 +241,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           <p className="qam-cms-locked-note">{t.publishLocked}</p>
           {notice && <p className="qam-cms-notice" role="status">{notice}</p>}
           <div className="qam-cms-activity"><h3>{t.event}</h3>{events.length ? <ul>{events.map((event, index) => <li key={index}>{event}</li>)}</ul> : <p>{t.noEvents}</p>}</div>
+          <div className="qam-cms-activity qam-cms-history"><h3>{t.history}</h3>{(versionHistory[selected.id] ?? []).length ? <ol>{(versionHistory[selected.id] ?? []).map((snapshot) => <li key={snapshot.version}><span>v{snapshot.version} · {new Date(snapshot.updatedAt).toLocaleString(locale)}</span><button type="button" className="qam-cms-secondary" disabled={selected.status === "review"} onClick={() => restoreHistoricalVersion(snapshot)}>{t.restoreVersion}</button></li>)}</ol> : <p>{t.noHistory}</p>}</div>
         </> : <p className="qam-cms-empty">{t.noSelection}</p>}
       </section>
     </div>
