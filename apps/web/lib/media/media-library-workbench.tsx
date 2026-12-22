@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
-import { createMediaDraft, filterMediaDrafts, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft } from "./media-library-model.mjs";
+import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft } from "./media-library-model.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
+type MediaFilter = "all" | "valid" | "invalid";
+type MediaSort = "newest" | "oldest" | "name" | "largest";
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
@@ -25,7 +27,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل"
+    queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -45,7 +47,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified"
+    queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -65,7 +67,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён"
+    queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений"
   }
 } as const;
 
@@ -75,7 +77,7 @@ function formatBytes(bytes: number, locale: Locale) {
   }).format(bytes / (1024 * 1024));
 }
 
-function rejectionReason(reason: string, t: typeof messages[Locale]) {
+function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale]) {
   if (reason === "unsupported_type") return t.unsupported;
   if (reason === "invalid_size") return t.sizeError;
   return t.fileError;
@@ -85,12 +87,13 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const t = messages[locale];
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
+  const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
   const [assets, setAssets] = useState<MediaDraft[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [sort, setSort] = useState("newest");
+  const [filter, setFilter] = useState<MediaFilter>("all");
+  const [sort, setSort] = useState<MediaSort>("newest");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
 
@@ -101,12 +104,19 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const visibleAssets = filterMediaDrafts(assets, { query, filter, sort });
-  const totalBytes = assets.reduce((sum, asset) => sum + asset.sizeBytes, 0);
+  const summary = getMediaLibrarySummary(assets);
+  const totalBytes = summary.totalBytes;
+
+  function replaceAssets(next: MediaDraft[]) {
+    assetsRef.current = next;
+    setAssets(next);
+  }
 
   function addFiles(fileList: FileList | File[]) {
     const incoming = Array.from(fileList);
     setLimitMessage("");
-    const room = Math.max(0, MEDIA_LIBRARY_MAX_ITEMS - assets.length);
+    const currentAssets = assetsRef.current;
+    const room = Math.max(0, MEDIA_LIBRARY_MAX_ITEMS - currentAssets.length);
     const accepted = incoming.slice(0, room).map((file) => {
       const id = "media-" + (++nextId.current);
       const draft = createMediaDraft(file, id);
@@ -116,7 +126,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     });
     if (incoming.length > room) setLimitMessage(t.maxItems);
     if (!activeId && accepted.length) setActiveId(accepted[0].id);
-    if (accepted.length) setAssets([...assets, ...accepted]);
+    if (accepted.length) replaceAssets([...currentAssets, ...accepted]);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -126,8 +136,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
       URL.revokeObjectURL(target.previewUrl);
       objectUrls.current.delete(target.previewUrl);
     }
-    const next = removeMediaDraft(assets, id);
-    setAssets(next);
+    const next = removeMediaDraft(assetsRef.current, id);
+    replaceAssets(next);
     if (activeId === id) setActiveId(next[0]?.id ?? null);
   }
 
@@ -138,7 +148,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
         objectUrls.current.delete(asset.previewUrl);
       }
     });
-    setAssets([]);
+    replaceAssets([]);
     setActiveId(null);
     setQuery("");
     setFilter("all");
@@ -148,7 +158,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
 
   function updateActive(patch: { title?: string; altText?: string }) {
     if (!active) return;
-    setAssets((current) => updateMediaDraft(current, active.id, patch));
+    replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
   }
 
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
@@ -175,7 +185,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
 
         <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
           <div className="qam-media-queue-head">
-            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{assets.length} {t.count} · {t.total}: {formatBytes(totalBytes, locale)}</small></div>
+            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {t.total}: {formatBytes(totalBytes, locale)}</small></div>
             {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
           <div className="qam-media-toolbar">
@@ -196,7 +206,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
                 <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
               </button>
               <button type="button" className="qam-media-tile-remove" onClick={() => removeOne(asset.id)} aria-label={t.remove + " " + asset.name}>×</button>
-            </article>) : <p className="qam-media-no-results">{assets.length ? t.noFile : t.noFile}</p>}
+            </article>) : <p className="qam-media-no-results">{assets.length ? t.noResults : t.noFile}</p>}
           </div>
         </section>
 
@@ -206,8 +216,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           </div>
           {active?.previewUrl && !active.previewFailed ? <div className="qam-media-image-stage">
             <img src={active.previewUrl} alt={active.altText || active.name}
-              onLoad={(event) => setAssets((current) => updateMediaDraft(current, active.id, { dimensions: { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight } }))}
-              onError={() => setAssets((current) => updateMediaDraft(current, active.id, { previewFailed: true }))} />
+              onLoad={(event) => replaceAssets(updateMediaDraft(assetsRef.current, active.id, { dimensions: { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight } }))}
+              onError={() => replaceAssets(updateMediaDraft(assetsRef.current, active.id, { previewFailed: true }))} />
           </div> : <div className="qam-media-empty-preview"><span aria-hidden="true">▧</span><p>{active ? t.notImage : t.chooseOne}</p></div>}
           {active?.dimensions && <p className="qam-media-dimensions">{t.dimensions}: {active.dimensions.width} × {active.dimensions.height} px</p>}
         </section>
@@ -224,7 +234,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           </dl>
           <p className={active.valid ? "qam-media-valid" : "qam-media-invalid"} role="status">
             <span aria-hidden="true">{active.valid ? "✓" : "!"}</span>
-            {active.valid ? t.valid : t.invalid + ": " + rejectionReason(active.reason, t)}
+            {active.valid ? t.valid : t.invalid + ": " + rejectionReason(active.reason ?? "invalid_request", t)}
           </p>
           <div className="qam-media-fields">
             <label>{t.titleField}<input value={active.title} maxLength={120} onChange={(event) => updateActive({ title: event.target.value })} /></label>

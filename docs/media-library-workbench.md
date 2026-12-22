@@ -1,4 +1,4 @@
-# Media library workbench
+# Media library and Cloudinary ingestion
 
 ## Local multi-file workflow
 
@@ -8,18 +8,33 @@ The development-only route `/[locale]/media-preview` renders the media workbench
 - Each file receives an independent draft, preview URL, validation result, title, alternative text and decoded image dimensions.
 - Search across filename, internal title and alternative text; filter policy-compliant or rejected files; sort by newest, oldest, name or file size.
 - Inspect one file at a time, edit its title and alternative text, and remove one file or clear the complete queue.
+- Queue summary displays accepted/rejected counts and total local bytes.
 - Object URLs are revoked when individual files are removed, the queue is cleared, or the workbench unmounts.
-- Queue totals distinguish valid and invalid files in the model; browser-only drafts are not persisted.
-- The upload control remains disabled. No file bytes or metadata are sent to Cloudinary.
+- Browser-only drafts are not persisted. The upload control remains disabled. No file bytes or metadata are sent to Cloudinary.
 
-The browser MIME/size check is a usability aid only. Server-side validation, authenticated authorization, rate limiting, durable audit storage, Cloudinary preset restrictions and post-upload asset verification remain mandatory before uploads can be enabled.
+Browser MIME/size checks are a usability aid only and are not proof of actual file contents.
 
-## Upload service boundary
+## Upload authorization boundary
 
-`CloudinaryMediaUploadService` is the server-side application boundary for issuing direct-to-Cloudinary image upload signatures. It requires an authenticated principal with `media:upload`, consumes a rate-limit allowance, accepts only JPEG/PNG/WebP/AVIF up to 12 MB, fixes the upload folder and resource type, disables overwrite, and writes a metadata-only audit event before releasing the signature. It never returns the API secret. A production route must inject real authentication, rate-limit and durable audit adapters; the service deliberately has no in-memory or permissive fallback.
+`CloudinaryMediaUploadService` issues direct-to-Cloudinary image upload signatures only after authentication, `media:upload` capability checks, rate limiting, metadata policy validation and a metadata-only audit event. It fixes the upload folder and resource type, disables overwrite and never returns the API secret. A production route must inject real authentication, rate-limit and durable audit adapters; no permissive or in-memory fallback exists.
 
-The signing helper creates an authorization payload only; it does not perform an upload or make Cloudinary network requests. Configure the Cloudinary preset to enforce the same 12 MB maximum and allowed formats. The application must verify uploaded asset metadata server-side before attaching an asset to a CMS document.
+## Provider response verification
+
+`CloudinaryMediaVerificationService` runs after a direct upload and before an asset can be attached to CMS content.
+
+- Requires a matching authorized upload intent, actor and exact generated public ID.
+- Delegates Cloudinary response-signature verification to a server-only provider verifier; a false, missing or throwing verifier fails closed.
+- Checks resource type, allowed format, actual byte count, expected MIME type, dimensions, pixel budget and canonical HTTPS Cloudinary delivery host/path.
+- Writes a verification audit event before asking the repository to atomically mark the intent verified and register the asset.
+- Uses the public ID as an idempotency key. A previously verified intent returns its existing asset without repeating side effects.
+- Does not expose Cloudinary credentials or trust a client-supplied delivery URL.
+
+The repository adapter must implement `completeVerifiedUpload` as one database transaction covering intent state, asset record and durable audit evidence. The upload-intent repository must persist the authorization intent before the upload signature is returned. The provider verifier must validate Cloudinary's signed upload response using the server-side API secret. These adapters and a production HTTP route are not implemented or connected in this branch yet.
+
+## Mandatory Cloudinary configuration
+
+Configure the upload preset to enforce the same 12 MB maximum, approved image formats and target folder. Do not rely on browser checks or signed parameters alone for content inspection. Verify actual provider metadata before attaching an asset to a CMS document. Never expose `CLOUDINARY_API_SECRET` to a browser bundle.
 
 ## Public delivery
 
-The public media URL builder generates HTTPS URLs with automatic format/quality negotiation, bounded responsive widths and validated public IDs. Never expose `CLOUDINARY_API_SECRET` to a browser bundle. Delete, rename and asset-management operations remain outside this phase. No Cloudinary account settings or existing assets are changed by this code.
+The public media URL builder generates HTTPS URLs with automatic format/quality negotiation, bounded responsive widths and validated public IDs. Delete, rename and asset-management operations remain outside this phase. No Cloudinary account settings or existing assets are changed by this code.

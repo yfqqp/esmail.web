@@ -29,7 +29,8 @@
     "test:media-policy": "node --test scripts/test-media-upload-policy.mjs",
     "test:ai-policy": "node --test scripts/test-ai-task-policy.mjs",
     "test:media-library": "node --test scripts/test-media-library-model.mjs",
-    "test:media-e2e": "playwright test --config playwright.media.config.ts"
+    "test:media-e2e": "playwright test --config playwright.media.config.ts",
+    "test:media-verification": "node --test scripts/test-media-upload-verification.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

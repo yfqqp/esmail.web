@@ -41,6 +41,8 @@ jobs:
         run: npm run test:media-service --workspace @qamariya/web
       - name: Test shared media upload policy
         run: npm run test:media-policy --workspace @qamariya/web
+      - name: Test verified Cloudinary asset ingestion boundary
+        run: npm run test:media-verification --workspace @qamariya/web
       - name: Test media library queue and metadata model
         run: npm run test:media-library --workspace @qamariya/web
       - name: Test AI provider registry and routing policy
