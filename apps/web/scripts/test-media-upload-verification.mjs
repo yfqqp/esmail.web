@@ -56,6 +56,21 @@ test("rejects invalid provider signatures without audit or attachment", async ()
   assert.deepEqual(h.calls.map((call) => call[0]), ["intent"]);
 });
 
+test("accepts Cloudinary legacy-folder public IDs only when the exact expected folder path is present", async () => {
+  const h = harness();
+  const legacyPublicId = "qamariya/media/" + publicId;
+  const legacyResponse = {
+    ...response,
+    public_id: legacyPublicId,
+    secure_url: "https://res.cloudinary.com/qamariya/image/upload/v" + response.version + "/" + legacyPublicId + ".webp"
+  };
+  legacyResponse.signature = createHash("sha1")
+    .update("public_id=" + legacyPublicId + "&version=" + legacyResponse.version + env.CLOUDINARY_API_SECRET)
+    .digest("hex");
+  const asset = await h.service.verifyUploadedAsset({ publicId, response: legacyResponse, actorId: "editor-1" });
+  assert.equal(asset.publicId, legacyPublicId);
+});
+
 test("rejects tampered URLs, formats, oversized files and unsafe dimensions", async () => {
   const badResponses = [
     { ...response, secure_url: "http://res.cloudinary.com/qamariya/image/upload/asset.webp" },

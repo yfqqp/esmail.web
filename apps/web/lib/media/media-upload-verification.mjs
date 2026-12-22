@@ -36,7 +36,7 @@ function safeCloudinaryUrl(value, cloudName, publicId, version, format) {
       url.username === "" && url.password === "" && url.search === "" && url.hash === "" &&
       url.pathname.startsWith("/" + cloudName + "/image/upload/") &&
       url.pathname.includes("/v" + version + "/") &&
-      url.pathname.endsWith("/" + publicId.split("/").at(-1) + "." + format);
+      url.pathname.endsWith("/" + publicId + "." + format);
   } catch { return false; }
 }
 
@@ -79,7 +79,7 @@ export class CloudinaryMediaVerificationService {
     const mimeType = FORMAT_MIME_TYPES[response.format];
     if (!Object.values(FORMAT_MIME_TYPES).includes(intent.mimeType) ||
         !Number.isSafeInteger(intent.sizeBytes) || intent.sizeBytes < 1 || intent.sizeBytes > 12 * 1024 * 1024 ||
-        response.public_id !== publicId || response.resource_type !== "image" ||
+        (response.public_id !== publicId && response.public_id !== (intent.folder || "qamariya/media") + "/" + publicId) || response.resource_type !== "image" ||
         !mimeType || mimeType !== intent.mimeType ||
         !Number.isSafeInteger(response.bytes) || response.bytes < 1 || response.bytes > 12 * 1024 * 1024 ||
         (Number.isSafeInteger(intent.sizeBytes) && intent.sizeBytes > 0 && response.bytes !== intent.sizeBytes) ||
@@ -92,7 +92,7 @@ export class CloudinaryMediaVerificationService {
     }
 
     const asset = Object.freeze({
-      publicId, secureUrl: response.secure_url, resourceType: "image", format: response.format, mimeType,
+      publicId: response.public_id, secureUrl: response.secure_url, resourceType: "image", format: response.format, mimeType,
       sizeBytes: response.bytes, width: response.width, height: response.height,
       version: Number.isSafeInteger(response.version) ? response.version : null,
       folder: intent.folder || "qamariya/media", uploadedBy: intent.actorId, verifiedAt: new Date().toISOString()
