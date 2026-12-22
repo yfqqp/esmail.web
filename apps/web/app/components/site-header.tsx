@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -52,7 +53,7 @@ export default function SiteHeader({
     <header className="qam-header">
       <Link className="qam-skip-link" href="#main-content">{labels.skip}</Link>
       <Link className="qam-brand" href={`/${locale}`} aria-label={homeLabel}>
-        <img src="/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
+        <Image src="/assets/brand/emblem-rosette.png" alt="" width={38} height={38} />
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
       <button
