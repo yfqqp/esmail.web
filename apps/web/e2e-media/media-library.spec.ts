@@ -64,3 +64,15 @@ test("media workspace rejects oversized images and caps each local queue at 24 f
   await expect(page.locator(".qam-media-tile-status.is-invalid")).toHaveCount(1);
   await expect(page.getByText("File size is outside the allowed limit")).toBeVisible();
 });
+
+test("media queue enforces the 24-file session limit", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  const files = Array.from({ length: 25 }, (_, index) => ({
+    name: "batch-" + String(index + 1).padStart(2, "0") + ".png",
+    mimeType: "image/png",
+    buffer: onePixelPng
+  }));
+  await page.locator("#qam-media-files").setInputFiles(files);
+  await expect(page.locator(".qam-media-tile")).toHaveCount(24);
+  await expect(page.getByRole("status")).toContainText("You can add up to 24 images per session");
+});

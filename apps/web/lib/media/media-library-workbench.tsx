@@ -200,7 +200,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           {limitMessage && <p className="qam-media-limit-message" role="status">{limitMessage}</p>}
           <div className="qam-media-grid" aria-live="polite">
             {visibleAssets.length ? visibleAssets.map((asset) => <article key={asset.id} className={"qam-media-tile" + (activeId === asset.id ? " is-active" : "")}>
-              <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-pressed={activeId === asset.id}>
+              <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
                 <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
                 <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small>{formatBytes(asset.sizeBytes, locale)}</small></span>
                 <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
