@@ -12,5 +12,5 @@ export function getMediaLibrarySummary(items: MediaDraft[]): { count: number; va
 
 export function createMediaMetadataManifest(items: MediaDraft[], exportedAt?: string): {
   schemaVersion: 1; exportedAt: string; count: number;
-  assets: Array<Pick<MediaDraft, "id" | "name" | "title" | "altText" | "mimeType" | "sizeBytes" | "lastModified" | "valid" | "reason" | "dimensions"> & { fileName: string; needsAltText: boolean }>;
+  assets: Array<Pick<MediaDraft, "id" | "name" | "title" | "altText" | "mimeType" | "sizeBytes" | "lastModified" | "valid" | "reason" | "dimensions" | "folder" | "tags"> & { fileName: string; needsAltText: boolean }>;
 };
