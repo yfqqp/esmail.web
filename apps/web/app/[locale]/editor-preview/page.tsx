@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { VisualEditorWorkbench } from "../../lib/editor/visual-editor-workbench";
+import { VisualEditorWorkbench } from "../../../lib/editor/visual-editor-workbench";
 
 export const dynamic = "force-dynamic";
 
