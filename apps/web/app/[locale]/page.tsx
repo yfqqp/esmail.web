@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LanguageSwitcher from "../components/language-switcher";
+import SiteHeader from "../components/site-header";
 
 const content = {
   en: {
@@ -46,16 +46,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <main className="qam-page">
-      <header className="qam-header">
-        <Link className="qam-brand" href={`/${locale}`} aria-label="QAMARIYA home">
-          <img src="https://yfqqp.github.io/esmail.web/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
-          <span><strong>QAMARIYA</strong><small>{rtl ? "إسماعيل المخلافي" : "ESMAIL ALMEKHLAFI"}</small></span>
-        </Link>
-        <nav className="qam-nav" aria-label="Main navigation">
-          {t.nav.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-        </nav>
-        <LanguageSwitcher locale={locale} />
-      </header>
+      <SiteHeader locale={locale} nav={t.nav} />
 
       <section className="qam-hero" aria-labelledby="hero-title">
         <div className="qam-hero-copy">
