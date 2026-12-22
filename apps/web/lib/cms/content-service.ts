@@ -64,7 +64,8 @@ function auditDraft(
   resourceId: string,
   previousVersion: number,
   nextVersion: number,
-  requestId: string
+  requestId: string,
+  metadata?: CmsAuditDraft["metadata"]
 ): CmsAuditDraft {
   return {
     actorId,
@@ -73,7 +74,8 @@ function auditDraft(
     resourceId,
     previousVersion,
     nextVersion,
-    requestId
+    requestId,
+    ...(metadata ? { metadata } : {})
   };
 }
 
@@ -101,6 +103,64 @@ export class CmsContentService {
   async list(input: Parameters<CmsRepository["list"]>[0]) {
     await this.require("content:read");
     return this.repository.list(input);
+  }
+
+  async listVersions(resourceId: string, limit = 20) {
+    await this.require("content:read");
+    if (typeof resourceId !== "string" || !resourceId.trim() || resourceId.length > 128) {
+      throw new CmsRequestError("A valid content identifier is required.");
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw new CmsRequestError("Version page size must be between 1 and 50.");
+    }
+    return this.repository.listVersions(resourceId, limit);
+  }
+
+  async restoreVersion(
+    id: string,
+    sourceVersion: number,
+    expectedVersion: number,
+    requestId: string
+  ): Promise<CmsContentDocument> {
+    const principal = await this.require("content:write");
+    validateMutationInput(id, expectedVersion, requestId);
+    if (!Number.isSafeInteger(sourceVersion) || sourceVersion < 1) {
+      throw new CmsRequestError("A valid source version is required.");
+    }
+    const current = await this.repository.getById(id);
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
+    const historical = await this.repository.getVersion(id, sourceVersion);
+    if (!historical || historical.resourceId !== id || historical.snapshot.id !== id) {
+      throw new CmsNotFoundError();
+    }
+    const candidate: CmsContentDocument = {
+      ...historical.snapshot,
+      status: "draft",
+      version: current.version + 1,
+      publishedAt: undefined,
+      publishedBy: undefined,
+      updatedAt: new Date().toISOString(),
+      updatedBy: principal.id
+    };
+    const issues = validateContentDocument(candidate);
+    if (issues.length) throw new CmsValidationError(issues);
+    return this.repository.updateWithAudit(
+      id,
+      {
+        slug: candidate.slug,
+        translations: candidate.translations,
+        coverImage: candidate.coverImage,
+        tags: candidate.tags,
+        status: "draft",
+        publishedAt: undefined,
+        publishedBy: undefined
+      },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId, {
+        restoredFromVersion: sourceVersion
+      })
+    );
   }
 
   async getAuditTrail(resourceId: string, limit = 50) {
