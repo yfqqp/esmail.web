@@ -30,6 +30,15 @@ export interface CmsAuditEvent {
 
 export type CmsAuditDraft = Omit<CmsAuditEvent, "id" | "occurredAt">;
 
+export interface CmsContentVersion {
+  id: string;
+  resourceId: string;
+  version: number;
+  snapshot: CmsContentDocument;
+  createdAt: string;
+  createdBy: string;
+}
+
 export interface CmsWriteContext {
   actorId: string;
   requestId: string;
@@ -54,6 +63,8 @@ export interface CmsRepository {
     audit: CmsAuditDraft
   ): Promise<CmsContentDocument>;
   getAuditTrail(resourceId: string, limit?: number): Promise<CmsAuditEvent[]>;
+  listVersions(resourceId: string, limit?: number): Promise<CmsContentVersion[]>;
+  getVersion(resourceId: string, version: number): Promise<CmsContentVersion | null>;
 }
 
 export { CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
