@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCmsRequestSecurity } from "../lib/cms/cms-request-security.mjs";
+import { createCmsHttpHandler } from "../lib/cms/cms-http-handler.mjs";
 
 const principal = Object.freeze({ id: "editor-1", roles: ["editor"], authenticated: true, assuranceLevel: "aal1" });
 const request = (method = "GET", headers = {}) => new Request("https://cms.example.test/api/cms", { method, headers });
@@ -98,4 +99,36 @@ test("does not leak request identity across concurrent requests", async () => {
   ));
   assert.equal(a, "actor-a");
   assert.equal(b, "actor-b");
+});
+
+test("binds the HTTP boundary and service authorizer to the same verified request principal", async () => {
+  const security = createCmsRequestSecurity({
+    allowedOrigins: ["https://cms.example.test"],
+    resolveSession: async () => principal,
+    verifyCsrf: async () => true,
+    consumeRateLimit: async ({ principal: actor }) => actor.id === "editor-1"
+  });
+  let observedPrincipal = null;
+  const handler = createCmsHttpHandler({
+    service: {
+      async list() {
+        observedPrincipal = await security.authorizer.resolvePrincipal();
+        return { items: [], total: 0, nextCursor: null };
+      },
+      async createDraft() {}, async importDrafts() {}, async saveDraft() {}
+    },
+    withPrincipal: security.withPrincipal,
+    verifyRequest: security.verifyRequest,
+    rateLimit: security.rateLimit
+  });
+  const response = await handler(new Request("https://cms.example.test/api/cms", {
+    headers: { origin: "https://cms.example.test" }
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(observedPrincipal.id, "editor-1");
+  assert.equal(await security.authorizer.resolvePrincipal(), null);
+  const denied = await handler(new Request("https://cms.example.test/api/cms", {
+    headers: { origin: "https://attacker.example" }
+  }));
+  assert.equal(denied.status, 403);
 });
