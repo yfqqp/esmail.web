@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import LegalFooterLinks from "../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 
 const projectSlugs = ["smart-tank", "smart-farm", "doctor-assistant-robot"] as const;
@@ -51,6 +52,6 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
       </article>)}
     </section>
     <aside className="qam-portfolio-note"><span>✳</span><div><h2>{t.projects.noteTitle}</h2><p>{t.projects.note}</p></div></aside>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></footer>
   </main>;
 }
