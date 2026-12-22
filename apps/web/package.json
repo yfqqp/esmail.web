@@ -16,7 +16,8 @@
     "test:e2e": "playwright test --config playwright.config.ts",
     "test:editor": "node --test scripts/test-visual-editor.mjs",
     "test:site": "node --test scripts/test-site-url.mjs",
-    "test:media": "node --test scripts/test-cloudinary-media.mjs"
+    "test:media": "node --test scripts/test-cloudinary-media.mjs",
+    "test:cms-service": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test scripts/test-cms-service.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
