@@ -66,3 +66,10 @@ Each transition uses the same atomic `updateWithAudit` repository contract and o
 ## Immutable version history and restore
 
 The repository exposes bounded version listing and exact-version lookup. Restoring a historical snapshot never rewinds the live version counter: it validates the snapshot, creates a new draft at `current.version + 1`, clears publication metadata, and records the source version in the audit event. The persistence adapter must atomically preserve the pre-update snapshot, write the new document, append the audit event, and enforce the expected version in one transaction. Version rows are immutable; the service does not offer update or delete operations for them.
+
+
+## Editorial workbench preview
+
+The development-only `/[locale]/cms-preview` route provides a complete interaction prototype for the editorial workflow: localized content inventory, search across translations, type/status/language filters, pagination, translation completeness, draft creation, translation editing, and submission-to-review validation. Its seeded records and activity feed live only in browser memory. The UI explicitly marks itself as preview data, has no server persistence, and does not expose a publish control. Production smoke tests assert that the route returns 404.
+
+The workbench's pure model is independently tested for filtering, pagination, status summaries, immutable localized edits, published-to-draft transitions, field allowlists, content limits, and the all-locale review gate. It is not an authentication surface or a replacement for `CmsContentService`; the production UI must call authenticated server routes and the transactional repository adapter.
