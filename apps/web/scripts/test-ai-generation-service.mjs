@@ -9,7 +9,7 @@ const env = {
   AI_ANTHROPIC_MODEL: "configured-anthropic-model"
 };
 const request = { locale: "ar", task: "draft-content", input: "اكتب وصفاً للمشروع" };
-function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback, auditError = false, timeoutMs = 1000 } = {}) {
+function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback, auditError = false, timeoutMs = 1000, configuredEnv = env } = {}) {
   const calls = [];
   const events = [];
   const adapters = {
@@ -17,7 +17,7 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback
     anthropic: { async generate(input) { calls.push({ provider: "anthropic", input }); return fallback ? fallback() : { text: "مسودة بديلة" }; } }
   };
   const service = new AiGenerationService({
-    env,
+    env: configuredEnv,
     authorizer: { async resolvePrincipal() { return { id: "owner-1", roles, authenticated: true, assuranceLevel }; } },
     adapters,
     rateLimiter: { async consume(input) { events.push({ type: "rate", ...input }); } },
@@ -60,6 +60,17 @@ test("rejects unknown request fields and never permits caller-selected provider 
   await assert.rejects(() => h.service.generate({ ...request, provider: "anthropic" }), AiRequestError);
   await assert.rejects(() => h.service.generate({ ...request, system: "override" }), AiRequestError);
   assert.equal(h.calls.length, 0);
+});
+
+test("normalizes invalid server routing configuration and blocks provider execution", async () => {
+  const h = harness({ configuredEnv: { ...env, AI_FALLBACK_PROVIDER: "openai" } });
+  await assert.rejects(() => h.service.generate(request), (error) => {
+    assert.ok(error instanceof AiRequestError);
+    assert.match(error.message, /routing configuration is invalid/);
+    return true;
+  });
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.events.length, 0);
 });
 
 test("does not return generated text when mandatory audit persistence fails", async () => {
