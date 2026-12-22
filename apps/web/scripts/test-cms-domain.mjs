@@ -59,7 +59,6 @@ test("publishing and audit capabilities require AAL2", () => {
 });
 
 test("rejects backslash-obfuscated same-origin asset paths", () => {
-  const document = validDraft();
-  document.coverImage = { url: "/\\\\evil.example/image.webp", alt: "Cover" };
-  assert.ok(validateContentDocument(document).some((issue) => issue.code === "invalid_asset_url"));
+  const candidate = { ...validDraft, coverImage: { url: "/" + String.fromCharCode(92) + "evil.example/image.webp", alt: "Cover" } };
+  assert.ok(validateContentDocument(candidate).some((issue) => issue.code === "invalid_asset_url"));
 });
