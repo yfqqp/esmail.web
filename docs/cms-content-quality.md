@@ -29,3 +29,8 @@ The editorial triage queue includes aggregate counters for all items needing att
 
 
 The editorial queue can also be exported as a UTF-8 CSV file for spreadsheet review. The serializer quotes every field, escapes embedded quotes, and neutralizes formula-leading text values to reduce spreadsheet formula-injection risk. The export includes all queued records, not only the currently filtered rows.
+
+
+## Editorial queue progressive disclosure
+
+The preview dashboard initially renders up to 12 priority items to keep the workspace compact. When more items match the current search and filter, a localized **Show more** control reveals the next batch of up to 12. Changing the query or filter resets the visible batch. CSV export remains independent of the visible subset and includes the complete queue. This remains a local preview feature and does not change server persistence or publication behavior.
