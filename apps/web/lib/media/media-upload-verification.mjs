@@ -18,7 +18,7 @@ export function verifyCloudinaryUploadResponseSignature(response, apiSecret, alg
   if (!response || typeof response !== "object" || typeof response.public_id !== "string" || !response.public_id ||
       !Number.isSafeInteger(Number(response.version)) || Number(response.version) < 1 ||
       typeof response.signature !== "string" || !["sha1", "sha256"].includes(algorithm) ||
-      typeof apiSecret !== "string" || apiSecret.length < 20) return false;
+      typeof apiSecret !== "string" || apiSecret.length < 1) return false;
   const expected = createHash(algorithm).update("public_id=" + response.public_id + "&version=" + String(Number(response.version)) + apiSecret, "utf8").digest();
   const length = algorithm === "sha1" ? 40 : 64;
   if (!new RegExp("^[a-f0-9]{" + length + "}$").test(response.signature)) return false;
