@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 
+const projectSlugs = ["smart-tank", "smart-farm", "doctor-assistant-robot"] as const;
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!Object.hasOwn(portfolio, locale)) return {};
@@ -31,12 +33,13 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
     </section>
     <section className="qam-projects-list" aria-labelledby="projects-heading">
       <div className="qam-section-heading"><span>Q / 01—03</span><h2 id="projects-heading">{t.projects.featured}</h2></div>
-      {t.projects.items.map((project) => <article className="qam-project-card" key={project.number}>
+      {t.projects.items.map((project, index) => <article className="qam-project-card" key={project.number}>
         <div className="qam-project-index">{project.number}</div>
         <div className="qam-project-main">
           <p className="qam-project-category">{project.category}</p>
-          <h2>{project.name}</h2>
+          <h2><Link href={"/" + locale + "/projects/" + projectSlugs[index]}>{project.name} ↗</Link></h2>
           <p className="qam-project-summary">{project.summary}</p>
+          <Link className="qam-project-open" href={"/" + locale + "/projects/" + projectSlugs[index]}>{locale === "ar" ? "اقرأ دراسة المشروع" : locale === "ru" ? "Открыть описание проекта" : "Read project case study"} ↗</Link>
           <div className="qam-project-details">
             <div><h3>{locale === "ar" ? "التحدي" : locale === "ru" ? "Задача" : "Challenge"}</h3><p>{project.challenge}</p></div>
             <div><h3>{locale === "ar" ? "النهج" : locale === "ru" ? "Подход" : "Approach"}</h3><p>{project.approach}</p></div>
