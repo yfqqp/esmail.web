@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LanguageSwitcher from "../../components/language-switcher";
 
 const about = {
   en: {
@@ -49,9 +50,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <img src="https://yfqqp.github.io/esmail.web/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
           <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
         </Link>
-        <div className="qam-languages" aria-label="Choose language">
-          <Link href="/ar" aria-label="Arabic">ع</Link><Link href="/en" aria-label="English">EN</Link><Link href="/ru" aria-label="Russian">РУ</Link>
-        </div>
+        <LanguageSwitcher locale={locale} />
       </header>
       <section className="qam-about-hero">
         <div className="qam-about-image">
