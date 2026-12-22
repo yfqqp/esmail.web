@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+const onePixelPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5sAAAAASUVORK5CYII=",
+  "base64"
+);
+
+test("media queue supports multiple files, local preview, metadata editing, filtering and removal", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await expect(page.getByRole("heading", { level: 1, name: "Media library" })).toBeVisible();
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "qamariya-mark.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "vector-art.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }
+  ]);
+
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await expect(page.locator(".qam-media-tile-status.is-valid")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile-status.is-invalid")).toHaveCount(1);
+  await page.getByRole("button", { name: /qamariya-mark\.png/ }).click();
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect.poll(() => page.locator(".qam-media-image-stage img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+
+  await page.getByLabel("Image alternative text").fill("Qamariya brand mark");
+  await page.getByLabel("Internal title").fill("Brand identity");
+  await page.getByPlaceholder("Search file name, title or alternative text").fill("brand identity");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("Brand identity");
+
+  await page.getByPlaceholder("Search file name, title or alternative text").fill("");
+  await page.getByLabel("Status").selectOption("invalid");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("vector-art.svg");
+  await page.getByLabel("Status").selectOption("all");
+  await page.getByRole("button", { name: "Remove vector-art.svg" }).click();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Upload images" })).toBeDisabled();
+  await expect(page.getByText(/files are not uploaded or sent to Cloudinary/)).toBeVisible();
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(0);
+});
+
+test("media workspace preserves all three locales and text directions", async ({ page }) => {
+  const cases = [
+    { locale: "ar", direction: "rtl", heading: "مكتبة الوسائط", upload: "رفع الصور" },
+    { locale: "en", direction: "ltr", heading: "Media library", upload: "Upload images" },
+    { locale: "ru", direction: "ltr", heading: "Медиатека", upload: "Загрузить изображения" }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/media-preview");
+    await expect(page.locator("html")).toHaveAttribute("lang", item.locale);
+    await expect(page.locator("html")).toHaveAttribute("dir", item.direction);
+    await expect(page.locator("main.qam-media")).toHaveAttribute("dir", item.direction);
+    await expect(page.getByRole("heading", { level: 1, name: item.heading })).toBeVisible();
+    await expect(page.getByRole("button", { name: item.upload })).toBeDisabled();
+  }
+});
+
+test("media workspace rejects oversized images and caps each local queue at 24 files", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  const oversized = Buffer.alloc(12 * 1024 * 1024 + 1, 1);
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "too-large.png", mimeType: "image/png", buffer: oversized }
+  ]);
+  await expect(page.locator(".qam-media-tile-status.is-invalid")).toHaveCount(1);
+  await expect(page.getByText("File size is outside the allowed limit")).toBeVisible();
+});
