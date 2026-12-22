@@ -35,6 +35,8 @@ jobs:
         run: npm run test:site --workspace @qamariya/web
       - name: Test Cloudinary media URL builder
         run: npm run test:media --workspace @qamariya/web
+      - name: Test Cloudinary server-side upload signing
+        run: npm run test:media-signing --workspace @qamariya/web
       - name: Test AI provider registry and routing policy
         run: npm run test:ai --workspace @qamariya/web
       - name: Test CMS domain rules
