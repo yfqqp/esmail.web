@@ -52,7 +52,7 @@ test("rejects unknown translation fields, unsafe value types and oversized text"
   assert.throws(() => updateCmsPreviewTranslation(docs[0], "fr", { title: "X" }, "editor-1"), /Unsupported/);
 });
 test("requires complete translations before review and returns missing locales", () => {
-  assert.throws(() => submitCmsPreviewForReview(docs[1], "editor-1"), (error) => error.code === "CMS_TRANSLATIONS_INCOMPLETE" && error.missingLocales.join(",") === "ru");
+  assert.throws(() => submitCmsPreviewForReview({ ...docs[1], status: "draft" }, "editor-1"), (error) => error.code === "CMS_TRANSLATIONS_INCOMPLETE" && error.missingLocales.join(",") === "ru");
 });
 test("submits a complete draft for review without publishing it", () => {
   const source = { ...docs[2], translations: { ar: translation("ملاحظات"), en: translation("Notes"), ru: translation("Заметки") } };
