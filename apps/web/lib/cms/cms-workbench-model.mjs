@@ -145,3 +145,29 @@ export function archiveCmsPreviewDocument(document, actor, now = new Date().toIS
     updatedBy: actor
   };
 }
+
+export function restoreCmsPreviewVersion(document, snapshot, actor, now = new Date().toISOString()) {
+  if (!document || !snapshot || typeof snapshot !== "object" || snapshot.id !== document.id) {
+    throw new TypeError("A matching historical snapshot is required.");
+  }
+  if (!Number.isSafeInteger(document.version) || document.version < 1 || !Number.isSafeInteger(snapshot.version) || snapshot.version < 1) {
+    throw new TypeError("Both current and historical versions must be valid.");
+  }
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) {
+    throw new TypeError("An editor identity is required.");
+  }
+  return {
+    ...document,
+    type: snapshot.type,
+    slug: snapshot.slug,
+    translations: structuredClone(snapshot.translations),
+    ...(snapshot.coverImage === undefined ? { coverImage: undefined } : { coverImage: structuredClone(snapshot.coverImage) }),
+    tags: structuredClone(snapshot.tags ?? []),
+    status: "draft",
+    publishedAt: undefined,
+    publishedBy: undefined,
+    version: document.version + 1,
+    updatedAt: now,
+    updatedBy: actor
+  };
+}
