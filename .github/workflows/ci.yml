@@ -80,3 +80,5 @@ jobs:
           retention-days: 7
       - name: Smoke test production routes and assets
         run: npm run smoke --workspace @qamariya/web
+      - name: Test local media library interactions
+        run: npm run test:media-e2e --workspace @qamariya/web
