@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEditorOperation, validatePageDocument } from "../lib/editor/page-document.mjs";
+import { applyEditorOperation, commitEditorHistory, createEditorHistory, redoEditorHistory, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
 
 const page = {
   id: "home-page", slug: "home", status: "draft", version: 3,
@@ -47,4 +47,23 @@ test("supports adding, reordering and removing nested blocks", () => {
   assert.equal(moved.nodes[0].children[0].id, "hero-cta");
   const removed = applyEditorOperation(moved, { type: "remove", nodeId: "hero-cta" }, "editor-1");
   assert.equal(removed.nodes[0].children.some((node) => node.id === "hero-cta"), false);
+});
+
+test("supports undo and redo without reusing stale document versions", () => {
+  const initial = createEditorHistory(page, 2);
+  const changed = commitEditorHistory(initial, { type: "set-content", nodeId: "hero-title", locale: "en", value: "New title" }, "editor-1");
+  const undone = undoEditorHistory(changed, "editor-1");
+  assert.equal(undone.present.nodes[0].children[0].content.en, "Welcome");
+  assert.equal(undone.present.version, changed.present.version + 1);
+  const redone = redoEditorHistory(undone, "editor-1");
+  assert.equal(redone.present.nodes[0].children[0].content.en, "New title");
+  assert.equal(redone.present.version, undone.present.version + 1);
+});
+test("clears redo history after a new edit and enforces a bounded history", () => {
+  let history = createEditorHistory(page, 2);
+  history = commitEditorHistory(history, { type: "set-content", nodeId: "hero-title", locale: "en", value: "One" }, "editor-1");
+  history = undoEditorHistory(history, "editor-1");
+  history = commitEditorHistory(history, { type: "set-content", nodeId: "hero-title", locale: "en", value: "Two" }, "editor-1");
+  assert.equal(history.future.length, 0);
+  assert.throws(() => createEditorHistory(page, 500), /between 1 and 200/);
 });
