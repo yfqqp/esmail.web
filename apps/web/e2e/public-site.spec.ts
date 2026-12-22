@@ -6,7 +6,7 @@ const locales = [
   { code: "ru", direction: "ltr" }
 ] as const;
 
-const routes = ["", "/about", "/projects", "/experience", "/contact"];
+const routes = ["", "/about", "/projects", "/experience", "/contact", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot"];
 
 test.describe("localized public routes", () => {
   for (const locale of locales) {
@@ -106,4 +106,24 @@ test("sends baseline browser security headers", async ({ request }) => {
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["permissions-policy"]).toContain("camera=()");
+});
+
+test("project cards open complete localized case studies and return to the index", async ({ page }) => {
+  for (const locale of ["ar", "en", "ru"]) {
+    await page.goto("/" + locale + "/projects");
+    const firstProject = page.locator(".qam-project-card").first().locator("h2 a");
+    await firstProject.click();
+    await expect(page).toHaveURL(new RegExp("/" + locale + "/projects/smart-tank$"));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
+    await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("smart-tank"));
+    await page.getByRole("link", { name: new RegExp(locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects") }).click();
+    await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
+  }
+});
+
+test("unknown project slugs return a not-found page", async ({ page }) => {
+  const response = await page.goto("/en/projects/not-a-real-project");
+  expect(response?.status()).toBe(404);
 });
