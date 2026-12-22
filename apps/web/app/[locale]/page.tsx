@@ -45,7 +45,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const rtl = locale === "ar";
 
   return (
-    <main id="main-content" className="qam-page">
+    <main id="main-content" tabIndex={-1} className="qam-page">
       <SiteHeader locale={locale} nav={t.nav} />
 
       <section className="qam-hero" aria-labelledby="hero-title">
