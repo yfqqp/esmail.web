@@ -1,14 +1,10 @@
 import { validateContentDocument, validatePublishTransition } from "./content-schema.mjs";
 import type { CmsContentDocument } from "./content-schema";
-import { CmsPermissionError, type CmsAuditEvent, type CmsRepository, type CmsWriteContext } from "./repository";
-import { hasCmsCapability, type CmsCapability, type CmsPrincipal } from "./permissions";
+import { CmsConflictError, CmsPermissionError, type CmsAuditDraft, type CmsRepository, type CmsWriteContext } from "./repository";
+import { hasCmsCapability, type CmsCapability, type CmsPrincipal } from "./permissions.mjs";
 
 export interface CmsAuthorizer {
   resolvePrincipal(): Promise<CmsPrincipal | null>;
-}
-
-export interface CmsAuditWriter {
-  append(event: Omit<CmsAuditEvent, "id" | "occurredAt">): Promise<void>;
 }
 
 export class CmsValidationError extends Error {
@@ -19,12 +15,61 @@ export class CmsValidationError extends Error {
   }
 }
 
+export class CmsRequestError extends Error {
+  readonly code = "CMS_INVALID_REQUEST";
+  constructor(message: string) {
+    super(message);
+    this.name = "CmsRequestError";
+  }
+}
+
+export class CmsNotFoundError extends Error {
+  readonly code = "CMS_NOT_FOUND";
+  constructor() {
+    super("Content not found.");
+    this.name = "CmsNotFoundError";
+  }
+}
+
+function validateMutationInput(id: string, expectedVersion: number, requestId: string): void {
+  if (typeof id !== "string" || !id.trim() || id.length > 128) {
+    throw new CmsRequestError("A valid content identifier is required.");
+  }
+  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    throw new CmsRequestError("Expected content version must be a positive safe integer.");
+  }
+  if (typeof requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(requestId)) {
+    throw new CmsRequestError("A valid request ID (8–128 safe characters) is required.");
+  }
+}
+
+function auditDraft(
+  actorId: string,
+  action: CmsAuditDraft["action"],
+  resourceId: string,
+  previousVersion: number,
+  nextVersion: number,
+  requestId: string
+): CmsAuditDraft {
+  return {
+    actorId,
+    action,
+    resourceType: "content",
+    resourceId,
+    previousVersion,
+    nextVersion,
+    requestId
+  };
+}
+
 export class CmsContentService {
-  constructor(
-    private readonly repository: CmsRepository,
-    private readonly authorizer: CmsAuthorizer,
-    private readonly audit: CmsAuditWriter
-  ) {}
+  private readonly repository: CmsRepository;
+  private readonly authorizer: CmsAuthorizer;
+
+  constructor(repository: CmsRepository, authorizer: CmsAuthorizer) {
+    this.repository = repository;
+    this.authorizer = authorizer;
+  }
 
   private async require(capability: CmsCapability): Promise<CmsPrincipal> {
     const principal = await this.authorizer.resolvePrincipal();
@@ -32,9 +77,26 @@ export class CmsContentService {
     return principal;
   }
 
+  private assertExpectedVersion(expectedVersion: number, actualVersion: number): void {
+    if (expectedVersion !== actualVersion) {
+      throw new CmsConflictError(expectedVersion, actualVersion);
+    }
+  }
+
   async list(input: Parameters<CmsRepository["list"]>[0]) {
     await this.require("content:read");
     return this.repository.list(input);
+  }
+
+  async getAuditTrail(resourceId: string, limit = 50) {
+    await this.require("audit:read");
+    if (typeof resourceId !== "string" || !resourceId.trim() || resourceId.length > 128) {
+      throw new CmsRequestError("A valid content identifier is required.");
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new CmsRequestError("Audit page size must be between 1 and 100.");
+    }
+    return this.repository.getAuditTrail(resourceId, limit);
   }
 
   async saveDraft(
@@ -44,8 +106,10 @@ export class CmsContentService {
     requestId: string
   ): Promise<CmsContentDocument> {
     const principal = await this.require("content:write");
+    validateMutationInput(id, expectedVersion, requestId);
     const current = await this.repository.getById(id);
-    if (!current) throw new Error("Content not found.");
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
 
     const candidate: CmsContentDocument = {
       ...current,
@@ -53,8 +117,10 @@ export class CmsContentService {
       translations: patch.translations ?? current.translations,
       coverImage: patch.coverImage ?? current.coverImage,
       tags: patch.tags ?? current.tags,
-      status: current.status === "published" ? "draft" : (patch.status ?? "draft"),
-      version: expectedVersion,
+      status: "draft",
+      version: current.version + 1,
+      publishedAt: undefined,
+      publishedBy: undefined,
       updatedAt: new Date().toISOString(),
       updatedBy: principal.id
     };
@@ -62,41 +128,44 @@ export class CmsContentService {
     if (issues.length) throw new CmsValidationError(issues);
 
     const context: CmsWriteContext = { actorId: principal.id, requestId, expectedVersion };
-    const saved = await this.repository.update(id, { ...patch, status: "draft" }, context);
-    await this.audit.append({
-      actorId: principal.id, action: "updated", resourceType: "content", resourceId: id,
-      previousVersion: expectedVersion, nextVersion: saved.version, requestId
-    });
-    return saved;
+    return this.repository.updateWithAudit(
+      id,
+      { ...patch, status: "draft", publishedAt: undefined, publishedBy: undefined },
+      context,
+      auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId)
+    );
   }
 
   async publish(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
     const principal = await this.require("content:publish");
+    validateMutationInput(id, expectedVersion, requestId);
     const current = await this.repository.getById(id);
-    if (!current) throw new Error("Content not found.");
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
     const issues = validatePublishTransition(current, principal.id);
     if (issues.length) throw new CmsValidationError(issues);
 
     const now = new Date().toISOString();
-    const saved = await this.repository.update(id, {
-      status: "published", publishedAt: now, publishedBy: principal.id
-    }, { actorId: principal.id, requestId, expectedVersion });
-    await this.audit.append({
-      actorId: principal.id, action: "published", resourceType: "content", resourceId: id,
-      previousVersion: expectedVersion, nextVersion: saved.version, requestId
-    });
-    return saved;
+    return this.repository.updateWithAudit(
+      id,
+      { status: "published", publishedAt: now, publishedBy: principal.id },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "published", id, current.version, current.version + 1, requestId)
+    );
   }
 
   async archive(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
     const principal = await this.require("content:archive");
-    const saved = await this.repository.update(id, { status: "archived" }, {
-      actorId: principal.id, requestId, expectedVersion
-    });
-    await this.audit.append({
-      actorId: principal.id, action: "archived", resourceType: "content", resourceId: id,
-      previousVersion: expectedVersion, nextVersion: saved.version, requestId
-    });
-    return saved;
+    validateMutationInput(id, expectedVersion, requestId);
+    const current = await this.repository.getById(id);
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
+
+    return this.repository.updateWithAudit(
+      id,
+      { status: "archived" },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "archived", id, current.version, current.version + 1, requestId)
+    );
   }
 }
