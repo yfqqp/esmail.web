@@ -26,7 +26,8 @@
     "test:cms-workbench": "node --test scripts/test-cms-workbench.mjs",
     "test:media-service": "node --test scripts/test-cloudinary-upload-service.mjs",
     "test:ai-control": "node --test scripts/test-ai-control-center.mjs",
-    "test:media-policy": "node --test scripts/test-media-upload-policy.mjs"
+    "test:media-policy": "node --test scripts/test-media-upload-policy.mjs",
+    "test:ai-policy": "node --test scripts/test-ai-task-policy.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
