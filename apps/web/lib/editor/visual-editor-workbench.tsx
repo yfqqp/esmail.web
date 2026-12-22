@@ -109,11 +109,12 @@ export function VisualEditorWorkbench() {
         setNotice(labels[locale].restored);
         setSaveStatus("saved");
       }
+      setDraftReady(true);
     } catch (error) {
+      // Preserve an unreadable recovery draft instead of overwriting it with starter content.
+      // The owner can still explicitly choose Save draft after reviewing the warning.
       setNotice(error instanceof Error ? error.message : labels[locale].saveError);
       setSaveStatus("error");
-    } finally {
-      setDraftReady(true);
     }
   // The key is stable for this editor route; restoration runs once on mount.
   // eslint-disable-next-line react-hooks/exhaustive-deps
