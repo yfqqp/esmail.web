@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import type { EditorNode, VisualPageDocument } from "./page-document";
+import type { EditorNode, VisualPageDocument } from "./page-document.mjs";
 import { validatePageDocument } from "./page-document.mjs";
 
 type Locale = "ar" | "en" | "ru";
