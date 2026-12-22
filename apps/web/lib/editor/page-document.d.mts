@@ -26,6 +26,8 @@ export type EditorOperation =
   | { type: "set-styles"; nodeId: string; breakpoint: EditorBreakpoint; styles: Record<string, string> };
 export interface EditorValidationIssue { path: string; code: string; message: string; }
 export function validatePageDocument(document: unknown): EditorValidationIssue[];
+export function serializePageDocument(document: VisualPageDocument): string;
+export function parsePageDocument(serialized: string): VisualPageDocument;
 export function applyEditorOperation(document: VisualPageDocument, operation: EditorOperation, actor: string): VisualPageDocument;
 export interface EditorHistory {
   past: VisualPageDocument[];
