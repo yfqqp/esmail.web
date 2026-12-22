@@ -69,3 +69,13 @@ test("clears redo history after a new edit and enforces a bounded history", () =
   assert.equal(history.future.length, 0);
   assert.throws(() => createEditorHistory(page, 500), /between 1 and 200/);
 });
+
+test("rejects unsafe links, missing image alternatives and excessive document size", () => {
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "bad-link", type: "button", props: { href: "javascript:alert(1)", label: "Open", variant: "primary" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: { id: "no-alt", type: "image", props: { src: "/assets/profile.webp", alt: "" } } }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
+  const oversized = { ...page, nodes: Array.from({ length: 251 }, (_, index) => ({ id: "block-" + index, type: "divider", props: {} })) };
+  assert.ok(validatePageDocument(oversized).some((issue) => issue.code === "max_nodes"));
+});
+test("rejects moving a container into itself or a descendant", () => {
+  assert.throws(() => applyEditorOperation(page, { type: "move", nodeId: "hero-section", parentId: "hero-section" }, "editor-1"), /inside itself or its descendants/);
+});
