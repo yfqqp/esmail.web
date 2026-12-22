@@ -21,3 +21,8 @@ Run `npm run test:cms-quality --workspace @qamariya/web` for the model tests. Th
 ## Editorial triage queue
 
 The local preview builds a cross-document quality queue. Archived records are excluded; all other records with blockers or warnings are ordered by blocker count, warning count, lowest average locale completion, newest update, then stable document ID. The list displays the active interface locale's title, workflow status, blocker/warning counts and average completion. Its action opens the selected record in the local editor. This is a review aid only: it does not change workflow status or authorize publication.
+
+
+## Editorial quality dashboard
+
+The editorial triage queue includes aggregate counters for all items needing attention, items with blockers, warning-only items and average completion. It reports incomplete document counts per locale (AR/EN/RU), supports a text search over title, slug and ID, and offers All / Blockers / Warnings-only filters. The summary is derived from the full queue; filters affect only the visible rows. The dashboard remains read-only and local to the preview workspace.

@@ -31,3 +31,27 @@ test("triage queue is locale-aware, immutable and deterministic",()=>{
 test("triage queue rejects invalid inputs and locales",()=>{
  assert.throws(()=>buildCmsContentQualityQueue(null),/array/);assert.throws(()=>buildCmsContentQualityQueue([],"fr"),/locale/);
 });
+
+import {filterCmsContentQualityQueue,summarizeCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
+test("queue filters support blocker, warning-only and localized text search",()=>{
+ const items=[
+  {documentId:"a",title:"الصفحة الرئيسية",slug:"home",blockerCount:2,warningCount:1,averageScore:60,missingLocales:["ar","ru"]},
+  {documentId:"b",title:"About Qamariya",slug:"about",blockerCount:0,warningCount:2,averageScore:90,missingLocales:["en"]},
+  {documentId:"c",title:"Проекты",slug:"projects",blockerCount:1,warningCount:0,averageScore:80,missingLocales:["ru"]}
+ ];
+ assert.deepEqual(filterCmsContentQualityQueue(items,{filter:"blocked"}).map(x=>x.documentId),["a","c"]);
+ assert.deepEqual(filterCmsContentQualityQueue(items,{filter:"warnings"}).map(x=>x.documentId),["b"]);
+ assert.deepEqual(filterCmsContentQualityQueue(items,{query:"Qamariya"}).map(x=>x.documentId),["b"]);
+ assert.deepEqual(filterCmsContentQualityQueue(items,{query:"الصفحة"}).map(x=>x.documentId),["a"]);
+ assert.equal(items.length,3);
+});
+test("queue summary aggregates blocker, warning-only, score and locale gaps",()=>{
+ const summary=summarizeCmsContentQualityQueue([
+  {blockerCount:2,warningCount:1,averageScore:50,missingLocales:["ar","ru"]},
+  {blockerCount:0,warningCount:3,averageScore:90,missingLocales:["en"]},
+  {blockerCount:1,warningCount:0,averageScore:70,missingLocales:["ru"]}
+ ]);
+ assert.deepEqual(summary,{total:3,blocked:2,warningsOnly:1,averageScore:70,missingByLocale:{ar:1,en:1,ru:2}});
+ assert.throws(()=>summarizeCmsContentQualityQueue(null),/array/);
+ assert.throws(()=>filterCmsContentQualityQueue([],{filter:"published"}),/filter/);
+});

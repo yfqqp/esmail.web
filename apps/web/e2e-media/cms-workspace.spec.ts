@@ -8,6 +8,14 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await expect(page.locator(".qam-cms-quality-queue")).toContainText("Editorial priorities");
   await expect(page.locator(".qam-cms-quality-queue-item").first()).toBeVisible();
   await expect(page.locator(".qam-cms-quality-queue-item").first().locator("button")).toContainText("Open editor");
+  await expect(page.locator(".qam-cms-quality-queue-summary")).toContainText("Need attention");
+  const queueTitle = await page.locator(".qam-cms-quality-queue-item").first().locator("strong").innerText();
+  await page.getByPlaceholder("Search editorial queue…").fill(queueTitle);
+  await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(1);
+  await page.getByPlaceholder("Search editorial queue…").fill("");
+  await page.getByRole("button", { name: "Warnings only" }).click();
+  await expect(page.getByRole("button", { name: "Warnings only" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("AR");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("EN");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");

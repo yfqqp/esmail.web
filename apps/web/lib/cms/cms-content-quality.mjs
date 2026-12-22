@@ -36,3 +36,31 @@ export function buildCmsContentQualityQueue(documents, locale = "en") {
  }).filter(item=>item.blockerCount>0||item.warningCount>0)
  .sort((a,b)=>b.blockerCount-a.blockerCount||b.warningCount-a.warningCount||a.averageScore-b.averageScore||b.updatedAt.localeCompare(a.updatedAt)||a.documentId.localeCompare(b.documentId));
 }
+
+
+/** Filter editorial triage results without mutating the source queue. */
+export function filterCmsContentQualityQueue(queue, { filter = "all", query = "" } = {}) {
+ if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
+ if (!["all","blocked","warnings"].includes(filter)) throw new TypeError("Unsupported CMS quality queue filter.");
+ if (typeof query !== "string") throw new TypeError("CMS quality queue search must be text.");
+ const needle=query.trim().toLocaleLowerCase();
+ return queue.filter(item => {
+  if (filter==="blocked" && item.blockerCount===0) return false;
+  if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
+  if (!needle) return true;
+  return [item.title,item.slug,item.documentId].some(value=>String(value??"").toLocaleLowerCase().includes(needle));
+ });
+}
+
+/** Aggregate the triage queue into stable dashboard counters. */
+export function summarizeCmsContentQualityQueue(queue) {
+ if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
+ const summary={total:queue.length,blocked:0,warningsOnly:0,averageScore:0,missingByLocale:{ar:0,en:0,ru:0}};
+ for (const item of queue) {
+  if (item.blockerCount>0) summary.blocked+=1;
+  else if (item.warningCount>0) summary.warningsOnly+=1;
+  for (const locale of item.missingLocales??[]) if (Object.hasOwn(summary.missingByLocale,locale)) summary.missingByLocale[locale]+=1;
+ }
+ summary.averageScore=queue.length?Math.round(queue.reduce((sum,item)=>sum+item.averageScore,0)/queue.length):0;
+ return Object.freeze({...summary,missingByLocale:Object.freeze(summary.missingByLocale)});
+}
