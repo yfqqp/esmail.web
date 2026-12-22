@@ -55,6 +55,12 @@ export interface CmsRepository {
     context: CmsWriteContext,
     audit: CmsAuditDraft
   ): Promise<CmsContentDocument>;
+  /** Implement in one transaction; enforce unique IDs/slugs and idempotent request IDs. */
+  createManyWithAudit(
+    documents: Array<Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">>,
+    context: CmsWriteContext,
+    audits: CmsAuditDraft[]
+  ): Promise<CmsContentDocument[]>;
   update(id: string, patch: Partial<Pick<CmsContentDocument, "slug" | "translations" | "coverImage" | "tags" | "status" | "publishedAt" | "publishedBy">>, context: CmsWriteContext): Promise<CmsContentDocument>;
   updateWithAudit(
     id: string,
