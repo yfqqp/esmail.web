@@ -54,3 +54,8 @@ The development preview now autosaves a versioned, metadata-only queue snapshot 
 ## Editorial organization: folders and tags
 
 Each local media draft has an editable folder (default: **Unsorted**) and up to 12 unique tags (32 characters each). Folder selection narrows the visible queue; free-text search also matches folder names and tags. Folder and tag metadata are included in autosave, portable backups and metadata manifests. Older schema-version-1 backups without these fields remain compatible and restore into **Unsorted** with no tags. These are local organizational labels only; they do not create Cloudinary folders or change provider assets.
+
+
+## Bulk metadata editing
+
+When one or more queue items are selected, the workbench exposes batch metadata controls. A folder value replaces the selected assets' folder; comma-separated tags are added to each selected asset without duplicating existing tags. Existing tags are preserved, tag values are normalized, and the 12-tag per-asset limit remains enforced. Leaving both fields empty performs no change. Batch metadata is stored with the same browser-local workspace snapshot and portable backup as individual metadata. This is a local editorial convenience only; it does not upload files or persist to a server.
