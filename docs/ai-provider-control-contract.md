@@ -24,3 +24,8 @@ The current generation boundary accepts only four tasks: draft content, translat
 ## Security and phase boundary
 
 This is configuration, validation and routing policy only. It does not make vendor API calls, store provider keys, encrypt keys, create an AI gateway database role, or send CMS content to external vendors. Actual gateway execution, key encryption/rotation, usage metering, consent and audit trails remain Phase 10 work and require server-only credentials and approved data-handling rules. AI management is restricted to owner/admin principals at AAL2 through the shared capability policy.
+
+
+## Task prompt construction
+
+`apps/web/lib/ai/task-prompts.mjs` builds separate system and user messages for the supported writing, translation, summarization and SEO tasks in Arabic, English and Russian. Source text stays in the user-message data boundary and is explicitly treated as untrusted content; it is never interpolated into the system policy. The builder does not call either provider. A future authenticated server action must validate the request with `provider-registry.mjs`, construct these messages server-side, enforce quotas and audit usage, then call the selected provider without exposing API keys to the browser.
