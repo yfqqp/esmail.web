@@ -43,6 +43,9 @@ try {
       assert.match(html, /hrefLang="ar"/i, `${path} should expose Arabic alternate metadata`);
       assert.match(html, /hrefLang="en"/i, `${path} should expose English alternate metadata`);
       assert.match(html, /hrefLang="ru"/i, `${path} should expose Russian alternate metadata`);
+      assert.match(html, /href="#main-content"/i, `apps/web/scripts/smoke-test.mjs should expose a skip-navigation link`);
+      assert.match(html, /<main[^>]*id="main-content"/i, `apps/web/scripts/smoke-test.mjs should expose the main landmark target`);
+      assert.match(html, /aria-controls="qam-primary-navigation"/i, `apps/web/scripts/smoke-test.mjs should expose the mobile navigation relationship`);
     }
   }
 
