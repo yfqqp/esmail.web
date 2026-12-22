@@ -16,3 +16,24 @@ test("bulk retries are idempotent",async()=>{const r=make(),items=[draft("projec
 test("filters and paginates deterministically without exposing mutable internal state",async()=>{const r=make();await r.createWithAudit(draft("project-one","one"),ctx(),event("project-one"));await r.createWithAudit(draft("project-two","two"),ctx("request-0002"),event("project-two","request-0002"));const first=await r.list({search:"SMART",locale:"en",limit:1});assert.equal(first.total,2);assert.ok(first.nextCursor);first.items[0].translations.en.title="tampered";const second=await r.list({limit:1,cursor:first.nextCursor});assert.equal(second.items.length,1);assert.equal((await r.list({search:"tampered"})).total,0);});
 test("published lookup requires published status and requested locale",async()=>{const r=make();await r.createWithAudit(draft(),ctx(),event("project-one"));assert.equal(await r.getPublishedBySlug("project","one","en"),null);await r.updateWithAudit("project-one",{status:"published",publishedAt:"2026-12-23T12:00:00.000Z",publishedBy:"publisher"},ctx("request-0002",1),event("project-one","request-0002",1,2));assert.equal((await r.getPublishedBySlug("project","one","ru")).status,"published");assert.equal(await r.getPublishedBySlug("project","one","fr"),null);});
 test("bounds pagination, audit and version reads",async()=>{const r=make();await assert.rejects(()=>r.list({limit:101}));await assert.rejects(()=>r.list({cursor:"1.5"}));await assert.rejects(()=>r.getAuditTrail("project-one",101));await assert.rejects(()=>r.listVersions("project-one",51));});
+
+test("concurrent writes from the same expected version allow only one winner",async()=>{
+ const r=make(); await r.createWithAudit(draft(),ctx(),event("project-one"));
+ const writes=await Promise.allSettled([
+  r.updateWithAudit("project-one",{slug:"winner-a"},ctx("request-race01",1),event("project-one","request-race01",1,2)),
+  r.updateWithAudit("project-one",{slug:"winner-b"},ctx("request-race02",1),event("project-one","request-race02",1,2))
+ ]);
+ assert.equal(writes.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(writes.filter(x=>x.status==="rejected").length,1);
+ assert.equal((await r.getById("project-one")).version,2);
+ assert.equal((await r.listVersions("project-one")).length,2);
+ assert.equal((await r.getAuditTrail("project-one")).length,2);
+});
+test("failed bulk transaction leaves every document, version and audit event untouched",async()=>{
+ const r=make({beforeCommit:({operation})=>{if(operation==="createManyWithAudit")throw new Error("bulk transaction aborted");}});
+ const items=[draft("project-one","one"),draft("project-two","two")];
+ await assert.rejects(()=>r.createManyWithAudit(items,ctx(),items.map(x=>event(x.id))));
+ assert.equal((await r.list({limit:10})).total,0);
+ assert.equal((await r.getAuditTrail("project-one")).length,0);
+ assert.equal((await r.listVersions("project-two")).length,0);
+});
