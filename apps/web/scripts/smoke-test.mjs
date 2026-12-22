@@ -67,7 +67,7 @@ try {
   if (process.env.VERCEL_ENV === "production") {
     assert.match(robotsText, /Sitemap:/, "production robots.txt should reference the sitemap");
   } else {
-    assert.match(robotsText, /Disallow:\\s*\\//, "non-production robots.txt should block crawling");
+    assert.match(robotsText, /Disallow:\s*\//, "non-production robots.txt should block crawling");
   }
 
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
