@@ -41,3 +41,8 @@ The OpenAI adapter uses the Responses API rather than the retired Assistants API
 ## AI control center preview
 
 The development-only `/[locale]/ai-control-preview` route renders the sanitized provider status from server environment variables. It never serializes API keys to the browser. The UI can draft and validate primary/fallback routing and per-task output limits locally, but does not persist settings or send model requests. Persistent configuration, owner/admin AAL2 authorization, audit storage and runtime service wiring remain prerequisites for production activation.
+
+
+### Server-enforced task policy
+
+`AiGenerationService` now requires a server-side `taskPolicy.resolvePolicy` dependency. Every request is blocked if the policy store is missing, unavailable or malformed, and tasks disabled by policy are rejected before rate limiting or provider calls. The service caps caller-supplied output tokens at the task's configured maximum. The AI Control Center preview edits only a local draft; production policy persistence and authenticated owner/admin controls still need to be wired to this contract.
