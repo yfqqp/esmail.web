@@ -113,6 +113,34 @@ export function createCmsPreviewDraft(id, actor, now = new Date().toISOString())
   };
 }
 
+export function duplicateCmsPreviewDocument(document, id, actor, now = new Date().toISOString()) {
+  if (!record(document) || !CMS_PREVIEW_TYPES.includes(document.type) || typeof document.slug !== "string") {
+    throw new TypeError("A valid source content record is required.");
+  }
+  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(id)) {
+    throw new TypeError("A valid duplicate identifier is required.");
+  }
+  if (typeof actor !== "string" || !actor.trim() || actor.length > 128) {
+    throw new TypeError("An editor identity is required.");
+  }
+  const slugBase = document.slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "content";
+  const suffix = id.replace(/[^a-z0-9-]/g, "-").slice(-8);
+  return {
+    ...document,
+    id,
+    slug: slugBase + "-copy-" + suffix,
+    status: "draft",
+    version: 1,
+    translations: copy(document.translations ?? {}),
+    ...(document.coverImage === undefined ? { coverImage: undefined } : { coverImage: copy(document.coverImage) }),
+    tags: copy(document.tags ?? []),
+    publishedAt: undefined,
+    publishedBy: undefined,
+    updatedAt: now,
+    updatedBy: actor
+  };
+}
+
 export function restoreCmsPreviewArchived(document, actor, now = new Date().toISOString()) {
   if (document.status !== "archived") throw new Error("Only archived content can be restored.");
   if (typeof actor !== "string" || !actor.trim() || actor.length > 128) throw new TypeError("An editor identity is required.");
