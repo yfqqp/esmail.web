@@ -13,7 +13,8 @@ export function evaluateCmsContentQuality(document){
   if(asText(translation.title).length>60)issues.push(issue("title_too_long","title","warning",locale));
   if(asText(translation.summary).length>0&&asText(translation.summary).length<35)issues.push(issue("summary_too_short","summary","warning",locale));
   if(asText(translation.body).length>0&&asText(translation.body).length<80)issues.push(issue("body_too_short","body","warning",locale));
-  const score=Math.round((5-issues.length)/5*100);
+  const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
+  const score=Math.round(completed/5*100);
   return Object.freeze({locale,score:Math.max(0,score),ready:!issues.some(item=>item.severity==="blocker"),issues:Object.freeze(issues)});
  });
  const globalIssues=[];
