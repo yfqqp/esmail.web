@@ -50,6 +50,23 @@ try {
     }
   }
 
+
+  for (const [locale, projectHeading, approachHeading, contactHeading] of [
+    ["ar", "خمس أفكار نكتشفها بالتجربة والبناء.", "يبدأ الأمر بالفضول، ثم نرسم طريقاً واضحاً.", "هل لديك فكرة تستحق التجربة؟"],
+    ["en", "Five ideas, explored through making.", "Curiosity first. Then a clear path forward.", "Have an idea worth exploring?"],
+    ["ru", "Пять идей, проверенных на практике.", "Сначала любопытство, затем ясный план.", "Есть идея, которую стоит исследовать?"]
+  ]) {
+    const response = await fetch(new URL("/" + locale, origin));
+    const html = await response.text();
+    assert.equal(response.status, 200, "localized homepage should load for " + locale);
+    assert.ok(html.includes(projectHeading), "homepage project section should be localized for " + locale);
+    assert.ok(html.includes(approachHeading), "homepage approach section should be localized for " + locale);
+    assert.ok(html.includes(contactHeading), "homepage contact section should be localized for " + locale);
+    assert.equal((html.match(/class="qam-home-project-card"/g) ?? []).length, 5, "homepage should render five project cards");
+    assert.equal((html.match(/class="qam-home-approach-card"/g) ?? []).length, 3, "homepage should render three approach steps");
+    assert.equal((html.match(/class="qam-home-focus-list"/g) ?? []).length, 1, "homepage should render focus areas");
+  }
+
   for (const asset of ["/assets/profile.webp", "/assets/brand/emblem-rosette.png", "/favicon/favicon.svg"]) {
     const response = await fetch(new URL(asset, origin));
     assert.equal(response.status, 200, `${asset} should be served`);
@@ -165,7 +182,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 36 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 36 localized routes, five-project homepage, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }

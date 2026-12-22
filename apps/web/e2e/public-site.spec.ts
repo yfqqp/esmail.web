@@ -266,3 +266,25 @@ test("all five project case studies are available in Arabic, English and Russian
     }
   }
 });
+
+
+test("homepage presents the complete localized portfolio and clear next steps", async ({ page }) => {
+  const cases = [
+    { locale: "ar", title: "خمس أفكار نكتشفها بالتجربة والبناء.", approach: "يبدأ الأمر بالفضول، ثم نرسم طريقاً واضحاً.", contact: "هل لديك فكرة تستحق التجربة؟" },
+    { locale: "en", title: "Five ideas, explored through making.", approach: "Curiosity first. Then a clear path forward.", contact: "Have an idea worth exploring?" },
+    { locale: "ru", title: "Пять идей, проверенных на практике.", approach: "Сначала любопытство, затем ясный план.", contact: "Есть идея, которую стоит исследовать?" }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale);
+    await expect(page.locator(".qam-home-project-card")).toHaveCount(5);
+    await expect(page.locator(".qam-home-approach-card")).toHaveCount(3);
+    await expect(page.locator(".qam-home-focus-list li")).toHaveCount(4);
+    await expect(page.getByRole("heading", { level: 2, name: item.title })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: item.approach })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: item.contact })).toBeVisible();
+    await expect(page.locator(".qam-home-project-card a[href^='/" + item.locale + "/projects/']")).toHaveCount(10);
+    await expect(page.getByRole("link", { name: /Explore all projects|استكشف جميع المشاريع|Все проекты/ })).toHaveAttribute("href", "/" + item.locale + "/projects");
+    await expect(page.getByRole("link", { name: /Start a conversation|ابدأ محادثة|Связаться/ })).toHaveAttribute("href", "/" + item.locale + "/contact");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + item.locale + "$"));
+  }
+});
