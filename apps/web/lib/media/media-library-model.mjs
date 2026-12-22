@@ -1,0 +1,74 @@
+import { MEDIA_UPLOAD_MAX_BYTES, validateMediaUploadMetadata } from "./media-upload-policy.mjs";
+
+export const MEDIA_LIBRARY_MAX_ITEMS = 24;
+const EDITABLE_FIELDS = new Set(["title", "altText", "dimensions", "previewFailed"]);
+
+export function createMediaDraft(file, id, previewUrl = null) {
+  if (!file || typeof file !== "object" || typeof file.name !== "string" || typeof id !== "string" || !id.trim()) {
+    throw new TypeError("A file and stable non-empty draft ID are required.");
+  }
+  const validation = validateMediaUploadMetadata({ mimeType: file.type, sizeBytes: file.size });
+  return Object.freeze({
+    id,
+    name: file.name,
+    mimeType: typeof file.type === "string" ? file.type : "",
+    sizeBytes: Number.isSafeInteger(file.size) && file.size >= 0 ? file.size : 0,
+    lastModified: Number.isFinite(file.lastModified) ? file.lastModified : 0,
+    title: file.name.replace(/\.[^.]+$/, "").slice(0, 120),
+    altText: "",
+    valid: validation.valid,
+    reason: validation.valid ? null : validation.reason,
+    previewUrl: validation.valid && typeof previewUrl === "string" ? previewUrl : null,
+    dimensions: null,
+    previewFailed: false
+  });
+}
+
+export function updateMediaDraft(items, id, patch) {
+  if (!Array.isArray(items) || typeof id !== "string" || !patch || typeof patch !== "object" || Array.isArray(patch)) {
+    throw new TypeError("A media draft list, ID and patch are required.");
+  }
+  const keys = Object.keys(patch);
+  if (keys.some((key) => !EDITABLE_FIELDS.has(key))) throw new TypeError("The media draft patch contains a protected field.");
+  if ("title" in patch && (typeof patch.title !== "string" || patch.title.length > 120)) throw new TypeError("Media title must be a string up to 120 characters.");
+  if ("altText" in patch && (typeof patch.altText !== "string" || patch.altText.length > 300)) throw new TypeError("Alternative text must be a string up to 300 characters.");
+  if ("previewFailed" in patch && typeof patch.previewFailed !== "boolean") throw new TypeError("Preview failure state must be boolean.");
+  if ("dimensions" in patch && patch.dimensions !== null && (!patch.dimensions || !Number.isSafeInteger(patch.dimensions.width) || !Number.isSafeInteger(patch.dimensions.height) || patch.dimensions.width < 1 || patch.dimensions.height < 1)) {
+    throw new TypeError("Image dimensions must be positive safe integers.");
+  }
+  return items.map((item) => item.id === id ? Object.freeze({ ...item, ...patch }) : item);
+}
+
+export function removeMediaDraft(items, id) {
+  if (!Array.isArray(items)) throw new TypeError("Media drafts must be an array.");
+  return items.filter((item) => item.id !== id);
+}
+
+export function filterMediaDrafts(items, options = {}) {
+  if (!Array.isArray(items)) throw new TypeError("Media drafts must be an array.");
+  const { query = "", filter = "all", sort = "newest" } = options;
+  const normalizedQuery = String(query).trim().toLocaleLowerCase();
+  const filtered = items.filter((item) => {
+    const matchesQuery = !normalizedQuery || [item.name, item.title, item.altText].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
+    const matchesFilter = filter === "all" || (filter === "valid" ? item.valid : filter === "invalid" ? !item.valid : false);
+    return matchesQuery && matchesFilter;
+  });
+  return filtered.sort((a, b) => {
+    if (sort === "oldest") return a.lastModified - b.lastModified || a.id.localeCompare(b.id);
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "largest") return b.sizeBytes - a.sizeBytes || a.name.localeCompare(b.name);
+    return b.lastModified - a.lastModified || b.id.localeCompare(a.id);
+  });
+}
+
+export function getMediaLibrarySummary(items) {
+  if (!Array.isArray(items)) throw new TypeError("Media drafts must be an array.");
+  return Object.freeze({
+    count: items.length,
+    validCount: items.filter((item) => item.valid).length,
+    invalidCount: items.filter((item) => !item.valid).length,
+    totalBytes: items.reduce((total, item) => total + item.sizeBytes, 0),
+    maxItems: MEDIA_LIBRARY_MAX_ITEMS,
+    maxBytesPerFile: MEDIA_UPLOAD_MAX_BYTES
+  });
+}

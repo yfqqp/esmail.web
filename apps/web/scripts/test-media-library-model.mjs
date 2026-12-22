@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, removeMediaDraft, updateMediaDraft } from "../lib/media/media-library-model.mjs";
+
+const files = [
+  createMediaDraft({ name: "zeta.webp", type: "image/webp", size: 4000, lastModified: 300 }, "z"),
+  createMediaDraft({ name: "alpha.png", type: "image/png", size: 1200, lastModified: 100 }, "a"),
+  createMediaDraft({ name: "notes.svg", type: "image/svg+xml", size: 300, lastModified: 200 }, "s")
+];
+
+test("creates local drafts with safe validation and editable metadata defaults", () => {
+  assert.equal(files[0].valid, true);
+  assert.equal(files[0].previewUrl, null);
+  assert.equal(files[0].title, "zeta");
+  assert.equal(files[0].altText, "");
+  assert.equal(files[2].valid, false);
+  assert.equal(files[2].reason, "unsupported_type");
+  assert.throws(() => createMediaDraft(null, "x"), TypeError);
+  assert.throws(() => createMediaDraft({ name: "x" }, " "), TypeError);
+});
+
+test("updates only editable fields and rejects protected metadata mutation", () => {
+  const changed = updateMediaDraft(files, "a", { title: "Logo", altText: "Qamariya mark" });
+  assert.equal(changed[1].title, "Logo");
+  assert.equal(changed[1].altText, "Qamariya mark");
+  assert.equal(files[1].title, "alpha");
+  assert.throws(() => updateMediaDraft(files, "a", { valid: true }), /protected field/);
+  assert.throws(() => updateMediaDraft(files, "a", { title: "x".repeat(121) }), /120 characters/);
+  assert.throws(() => updateMediaDraft(files, "a", { altText: "x".repeat(301) }), /300 characters/);
+  assert.throws(() => updateMediaDraft(files, "a", { dimensions: { width: 0, height: 20 } }), /positive safe integers/);
+});
+
+test("filters by file name, title, alt text and validation status", () => {
+  const edited = updateMediaDraft(files, "z", { altText: "Founder portrait" });
+  assert.deepEqual(filterMediaDrafts(edited, { query: "founder" }).map((item) => item.id), ["z"]);
+  assert.deepEqual(filterMediaDrafts(edited, { query: "alpha", filter: "valid" }).map((item) => item.id), ["a"]);
+  assert.deepEqual(filterMediaDrafts(edited, { filter: "invalid" }).map((item) => item.id), ["s"]);
+  assert.deepEqual(filterMediaDrafts(edited, { query: "missing" }), []);
+  assert.deepEqual(filterMediaDrafts(edited, { filter: "unknown" }), []);
+});
+
+test("sorts by newest, oldest, name and file size without mutating the source array", () => {
+  assert.deepEqual(filterMediaDrafts(files).map((item) => item.id), ["z", "s", "a"]);
+  assert.deepEqual(filterMediaDrafts(files, { sort: "oldest" }).map((item) => item.id), ["a", "s", "z"]);
+  assert.deepEqual(filterMediaDrafts(files, { sort: "name" }).map((item) => item.id), ["a", "s", "z"]);
+  assert.deepEqual(filterMediaDrafts(files, { sort: "largest" }).map((item) => item.id), ["z", "a", "s"]);
+  assert.deepEqual(files.map((item) => item.id), ["z", "a", "s"]);
+});
+
+test("removes one draft and reports queue totals accurately", () => {
+  const remaining = removeMediaDraft(files, "s");
+  assert.deepEqual(remaining.map((item) => item.id), ["z", "a"]);
+  assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
+});
