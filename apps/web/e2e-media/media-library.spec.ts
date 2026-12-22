@@ -16,7 +16,7 @@ test("media queue supports multiple files, local preview, metadata editing, filt
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await expect(page.locator(".qam-media-tile-status.is-valid")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile-status.is-invalid")).toHaveCount(1);
-  await page.getByRole("button", { name: /qamariya-mark\.png/ }).click();
+  await page.getByRole("button", { name: /^qamariya-mark\.png:/ }).click();
   await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
   await expect.poll(() => page.locator(".qam-media-image-stage img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 
