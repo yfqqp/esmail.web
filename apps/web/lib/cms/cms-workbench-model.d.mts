@@ -55,6 +55,7 @@ export function updateCmsPreviewTranslation(
 ): CmsContentDocument;
 export function submitCmsPreviewForReview(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
 export function restoreCmsPreviewArchived(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
+export function duplicateCmsPreviewDocument(document: CmsContentDocument, id: string, actor: string, now?: string): CmsContentDocument;
 export function rejectCmsPreviewReview(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
 export function archiveCmsPreviewDocument(document: CmsContentDocument, actor: string, now?: string): CmsContentDocument;
 export function createCmsPreviewDraft(id: string, actor: string, now?: string): Omit<CmsContentDocument, "updatedAt" | "updatedBy"> & { updatedAt: string; updatedBy: string };
