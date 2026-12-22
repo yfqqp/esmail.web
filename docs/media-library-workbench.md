@@ -49,6 +49,3 @@ The queue summary reports the percentage of policy-valid images with non-empty a
 ## Recoverable local metadata workspace
 
 The development preview now autosaves a versioned, metadata-only queue snapshot in browser local storage and offers JSON backup export/import. Restored records are revalidated against the current MIME/size policy, duplicate IDs and malformed fields are rejected before replacing the current queue, and stale object URLs are never restored. The browser does **not** persist image bytes: after reload/import, restored records retain filename, editorial title, alt text and dimensions but need the original file selected again to preview or upload. Storage is browser/device-local, not server persistence or cross-device sync. The local snapshot is capped at 128 KiB and 24 records. Corrupt stored data is not silently overwritten during initial recovery.
-
-
-The media preview E2E suite also verifies a real JSON import round-trip into the UI and confirms that malformed local storage is preserved for manual recovery instead of being overwritten by an empty workspace.

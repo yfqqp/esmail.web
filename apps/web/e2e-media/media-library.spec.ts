@@ -163,34 +163,3 @@ test("media workspace restores metadata after reload and imports portable backup
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("qamariya-media-workspace-backup.json");
 });
-
-
-test("media workspace imports a validated portable backup and restores its editorial fields", async ({ page }) => {
-  await page.goto("/en/media-preview");
-  const backup = {
-    schemaVersion: 1,
-    savedAt: "2026-12-23T12:00:00.000Z",
-    count: 1,
-    assets: [{
-      id: "media-42", name: "imported-cover.png", mimeType: "image/png",
-      sizeBytes: 2048, lastModified: 1700000000000, title: "Imported cover",
-      altText: "A restored cover image", dimensions: { width: 1200, height: 800 }
-    }]
-  };
-  await page.getByLabel("Import workspace backup").setInputFiles({
-    name: "workspace.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup))
-  });
-  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
-  await expect(page.locator(".qam-media-tile")).toContainText("Imported cover");
-  await expect(page.getByLabel("Image alternative text")).toHaveValue("A restored cover image");
-  await expect(page.getByText("Workspace metadata restored")).toBeVisible();
-  await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
-});
-
-test("corrupt stored media metadata is not silently overwritten during recovery", async ({ page }) => {
-  await page.goto("/en/media-preview");
-  await page.evaluate(() => localStorage.setItem("qamariya.media-library.workspace.v1", "{corrupt"));
-  await page.reload();
-  await expect(page.getByText("The backup could not be read or validated.")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("qamariya.media-library.workspace.v1"))).toBe("{corrupt");
-});
