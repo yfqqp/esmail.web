@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 import { validateContentDocument, validatePublishTransition } from "../lib/cms/content-schema.mjs";
-import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 
 const validDraft = {
   id: "project-smart-tank",
