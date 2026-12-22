@@ -73,7 +73,21 @@ export function VisualEditorWorkbench() {
   const [notice, setNotice] = useState("");
   const document = history.present;
   const t = labels[locale];
-  const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);\n\n  useEffect(() => {\n    function onKeyDown(event: KeyboardEvent) {\n      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;\n      const target = event.target as HTMLElement | null;\n      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;\n      if (event.key.toLowerCase() === "z") {\n        event.preventDefault();\n        setHistory((current) => event.shiftKey ? redoEditorHistory(current, "local-editor-session") : undoEditorHistory(current, "local-editor-session"));\n      }\n    }\n    window.addEventListener("keydown", onKeyDown);\n    return () => window.removeEventListener("keydown", onKeyDown);\n  }, []);
+  const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (["INPUT", "TEXTAREA", "SELECT"] as string[]).includes(target.tagName)) return;
+      if (event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        setHistory((current) => event.shiftKey ? redoEditorHistory(current, "local-editor-session") : undoEditorHistory(current, "local-editor-session"));
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function commit(operation: EditorOperation) {
     try {
@@ -104,7 +118,7 @@ export function VisualEditorWorkbench() {
   function addComponent(type: EditorNode["type"]) {
     const id = `node-${document.version + 1}-${Math.random().toString(36).slice(2, 8)}`;
     const node = makeNode(type, id);
-    const parent = selected && ["section", "container", "grid", "stack"].includes(selected.type) ? selected.id : document.nodes[0]?.id;
+    const parent = selected && (["section", "container", "grid", "stack"] as string[]).includes(selected.type) ? selected.id : document.nodes[0]?.id;
     commit({ type: "add", node, parentId: parent });
     setSelectedId(id);
   }
@@ -154,8 +168,8 @@ export function VisualEditorWorkbench() {
           {selected.type === "heading" && <label>Heading level<select name="level" value={String(selected.props.level ?? 2)} onChange={updateProperty}><option value="1">H1</option><option value="2">H2</option><option value="3">H3</option><option value="4">H4</option></select></label>}
           {selected.type === "button" && <label>URL<input name="href" value={String(selected.props.href ?? "")} onChange={updateProperty} /></label>}
           {selected.type === "image" && <><label>Image URL<input name="src" value={String(selected.props.src ?? "")} onChange={updateProperty} /></label><label>Alt text<input name="alt" value={String(selected.props.alt ?? "")} onChange={updateProperty} /></label></>}
-          {["heading", "paragraph", "container", "stack"].includes(selected.type) && <label>Text alignment<select value={String(selected.props.align ?? "start")} onChange={(event) => commit({ type: "set-props", nodeId: selected.id, props: { align: event.target.value } })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>}
-          {["heading", "paragraph", "container", "grid", "stack", "section"].includes(selected.type) && <><label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label><label>Background color<input type="text" value={selected.styles?.[breakpoint]?.backgroundColor ?? ""} placeholder="#F7F4EC" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { backgroundColor: event.target.value } })} /></label><label>Padding<input type="text" value={selected.styles?.[breakpoint]?.padding ?? ""} placeholder="24px" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { padding: event.target.value } })} /></label></>}
+          {(["heading", "paragraph", "container", "stack"] as string[]).includes(selected.type) && <label>Text alignment<select value={String(selected.props.align ?? "start")} onChange={(event) => commit({ type: "set-props", nodeId: selected.id, props: { align: event.target.value } })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>}
+          {(["heading", "paragraph", "container", "grid", "stack", "section"] as string[]).includes(selected.type) && <><label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label><label>Background color<input type="text" value={selected.styles?.[breakpoint]?.backgroundColor ?? ""} placeholder="#F7F4EC" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { backgroundColor: event.target.value } })} /></label><label>Padding<input type="text" value={selected.styles?.[breakpoint]?.padding ?? ""} placeholder="24px" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { padding: event.target.value } })} /></label></>}
           <button className="qam-editor-danger" type="button" disabled={document.nodes.length === 1 && document.nodes[0]?.id === selected.id} onClick={() => { commit({ type: "remove", nodeId: selected.id }); setSelectedId(document.nodes[0]?.id ?? ""); }}>{t.remove}</button>
         </div> : <p className="qam-editor-empty">{t.empty}</p>}
         {notice && <p className="qam-editor-error" role="alert">{notice}</p>}
