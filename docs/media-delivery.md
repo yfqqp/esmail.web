@@ -23,3 +23,6 @@ Set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` to the public cloud identifier when wiri
 
 
 Upload authorization signs the `allowed_formats` restriction (`jpg,jpeg,png,webp,avif`) in addition to the fixed folder, generated public ID, timestamp and overwrite=false. The upload service validates the declared MIME type and size before signing; the Cloudinary signature independently constrains accepted file formats. A production integration must also verify the uploaded asset response server-side before attaching it to content.
+
+
+The local media preview at `/[locale]/media-preview` shares the same MIME and size policy as the server upload service. It only inspects the selected file's metadata in the browser; it does not transmit file bytes. The upload action remains disabled until production authentication, durable rate limiting, audit persistence and a server route are connected.
