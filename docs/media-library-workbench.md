@@ -49,3 +49,8 @@ The queue summary reports the percentage of policy-valid images with non-empty a
 ## Recoverable local metadata workspace
 
 The development preview now autosaves a versioned, metadata-only queue snapshot in browser local storage and offers JSON backup export/import. Restored records are revalidated against the current MIME/size policy, duplicate IDs and malformed fields are rejected before replacing the current queue, and stale object URLs are never restored. The browser does **not** persist image bytes: after reload/import, restored records retain filename, editorial title, alt text and dimensions but need the original file selected again to preview or upload. Storage is browser/device-local, not server persistence or cross-device sync. The local snapshot is capped at 128 KiB and 24 records. Corrupt stored data is not silently overwritten during initial recovery.
+
+
+## Editorial organization: folders and tags
+
+Each local media draft has an editable folder (default: **Unsorted**) and up to 12 unique tags (32 characters each). Folder selection narrows the visible queue; free-text search also matches folder names and tags. Folder and tag metadata are included in autosave, portable backups and metadata manifests. Older schema-version-1 backups without these fields remain compatible and restore into **Unsorted** with no tags. These are local organizational labels only; they do not create Cloudinary folders or change provider assets.
