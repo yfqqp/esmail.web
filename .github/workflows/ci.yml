@@ -75,6 +75,8 @@ jobs:
         run: npm run test:cms-import --workspace @qamariya/web
       - name: Test CMS HTTP boundary and security contract
         run: npm run test:cms-http --workspace @qamariya/web
+      - name: Test request-scoped CMS session, origin, CSRF and rate-limit adapter
+        run: npm run test:cms-security --workspace @qamariya/web
       - name: Test recoverable CMS local workspace and backups
         run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test CMS version comparison model
