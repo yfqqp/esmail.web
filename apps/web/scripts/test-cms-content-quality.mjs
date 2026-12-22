@@ -55,3 +55,17 @@ test("queue summary aggregates blocker, warning-only, score and locale gaps",()=
  assert.throws(()=>summarizeCmsContentQualityQueue(null),/array/);
  assert.throws(()=>filterCmsContentQualityQueue([],{filter:"published"}),/filter/);
 });
+
+import {serializeCmsContentQualityQueueCsv} from "../lib/cms/cms-content-quality.mjs";
+test("CSV export quotes fields, escapes quotes and neutralizes spreadsheet formulas",()=>{
+ const csv=serializeCmsContentQualityQueueCsv([{documentId:"1",slug:"=HYPERLINK(1)",title:'Title, "quoted"',status:"draft",blockerCount:2,warningCount:1,averageScore:70,missingLocales:["ar","ru"],issueCodes:["missing_title"],updatedAt:"2026-12-23"}]);
+ assert.ok(csv.startsWith("\\uFEFF"));
+ assert.match(csv,/'=HYPERLINK\(1\)/);
+ assert.match(csv,/"Title, ""quoted"""/);
+ assert.match(csv,/"ar; ru"/);
+ assert.match(csv,/"2"/);
+});
+test("CSV export handles an empty queue and rejects invalid input",()=>{
+ assert.match(serializeCmsContentQualityQueueCsv([]),/documentId/);
+ assert.throws(()=>serializeCmsContentQualityQueueCsv(null),/array/);
+});

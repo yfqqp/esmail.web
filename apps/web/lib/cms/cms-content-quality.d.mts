@@ -10,3 +10,5 @@ export type CmsContentQualityQueueFilter = "all" | "blocked" | "warnings";
 export interface CmsContentQualityQueueSummary { total: number; blocked: number; warningsOnly: number; averageScore: number; missingByLocale: Readonly<Record<"ar" | "en" | "ru", number>> }
 export function filterCmsContentQualityQueue(queue: readonly CmsContentQualityQueueItem[], options?: { filter?: CmsContentQualityQueueFilter; query?: string }): CmsContentQualityQueueItem[];
 export function summarizeCmsContentQualityQueue(queue: readonly CmsContentQualityQueueItem[]): CmsContentQualityQueueSummary;
+
+export function serializeCmsContentQualityQueueCsv(queue: readonly CmsContentQualityQueueItem[]): string;

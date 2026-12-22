@@ -64,3 +64,16 @@ export function summarizeCmsContentQualityQueue(queue) {
  summary.averageScore=queue.length?Math.round(queue.reduce((sum,item)=>sum+item.averageScore,0)/queue.length):0;
  return Object.freeze({...summary,missingByLocale:Object.freeze(summary.missingByLocale)});
 }
+
+
+/** Serialize the editorial queue as spreadsheet-safe UTF-8 CSV. */
+export function serializeCmsContentQualityQueueCsv(queue) {
+ if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
+ const columns=["documentId","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
+ const cell=value=>{
+  const raw=Array.isArray(value)?value.join("; "):String(value??"");
+  const safe=/^[\\s]*[=+\\-@]/.test(raw)?"'"+raw:raw;
+  return '"'+safe.replace(/"/g,'""')+'"';
+ };
+ return "\\uFEFF"+[columns.map(cell).join(","),...queue.map(item=>columns.map(key=>cell(item[key])).join(","))].join("\\r\\n")+"\\r\\n";
+}

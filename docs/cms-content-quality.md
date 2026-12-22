@@ -26,3 +26,6 @@ The local preview builds a cross-document quality queue. Archived records are ex
 ## Editorial quality dashboard
 
 The editorial triage queue includes aggregate counters for all items needing attention, items with blockers, warning-only items and average completion. It reports incomplete document counts per locale (AR/EN/RU), supports a text search over title, slug and ID, and offers All / Blockers / Warnings-only filters. The summary is derived from the full queue; filters affect only the visible rows. The dashboard remains read-only and local to the preview workspace.
+
+
+The editorial queue can also be exported as a UTF-8 CSV file for spreadsheet review. The serializer quotes every field, escapes embedded quotes, and neutralizes formula-leading text values to reduce spreadsheet formula-injection risk. The export includes all queued records, not only the currently filtered rows.

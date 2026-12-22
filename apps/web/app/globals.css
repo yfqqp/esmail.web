@@ -1100,3 +1100,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-quality-queue-count{margin:0;color:var(--qam-muted);font-size:.62rem}
 .qam-cms-quality-queue-main small{color:var(--qam-muted);font-size:.6rem}
 @media(max-width:600px){.qam-cms-quality-queue-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-quality-queue-controls{align-items:stretch}.qam-cms-quality-queue-controls>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.qam-cms-quality-queue-controls button{padding:.4rem .3rem}}
+
+.qam-cms-quality-queue-export{min-height:40px;padding:.45rem .7rem;border:1px solid var(--qam-emerald);background:transparent;color:var(--qam-emerald);font:650 .65rem var(--font-body);cursor:pointer}
+.qam-cms-quality-queue-export:hover{background:rgb(9 121 105 / 7%)}
+.qam-cms-quality-queue-export:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:2px}
