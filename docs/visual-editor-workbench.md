@@ -10,7 +10,7 @@ The client-side workbench provides a local, non-persistent editing sandbox aroun
 - Basic component properties (heading level, button destination, image source/alt text, alignment, responsive text color/background and padding).
 - Base, tablet and mobile preview modes.
 - Undo/redo using the bounded editor history, including Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z outside form fields.
-- Live preview through the shared `VisualPageRenderer`.
+- Live preview through the shared `VisualPageRenderer`, with click-to-select component targeting from the rendered page.\n- Complete component-specific controls for section/container sizing, grid columns, stack spacing, image fit/ratio, button variants and spacer size.\n- Expanded responsive style controls for text/background colors, font size, maximum width, radius, padding, margin, gap and text alignment at each breakpoint.\n- A safer root-level insertion fallback when the selected component cannot contain children.
 
 ## Safety and deliberate limitations
 - The workbench does not expose a publish action and does not claim changes are saved remotely.

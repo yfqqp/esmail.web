@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { EditorNode, VisualPageDocument } from "./page-document.mjs";
 import { validatePageDocument } from "./page-document.mjs";
 
@@ -32,18 +32,20 @@ function styleClass(node: EditorNode, index: number, rules: string[]): string {
   return className;
 }
 
-function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: { value: number }): ReactNode {
+function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: { value: number }, selectedId: string | null, onSelect?: (id: string) => void): ReactNode {
   const index = counter.value++;
   const className = styleClass(node, index, rules);
-  const children = (node.children ?? []).map((child) => renderNode(child, locale, rules, counter));
+  const children = (node.children ?? []).map((child) => renderNode(child, locale, rules, counter, selectedId, onSelect));
+  const selectNode = (event: MouseEvent<HTMLElement>) => { event.preventDefault(); event.stopPropagation(); onSelect?.(node.id); };
+  const selectedAttribute = selectedId === node.id ? { "data-editor-selected": "true" } : {};
   const copy = localizedText(node, locale);
   const props = node.props;
 
   switch (node.type) {
     case "section":
-      return <section key={node.id} className={className} data-editor-node={node.id}>{children}</section>;
+      return <section key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{children}</section>;
     case "container":
-      return <div key={node.id} className={`qam-editor-container ${className}`} data-editor-node={node.id}>{children}</div>;
+      return <div key={node.id} className={`qam-editor-container ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{children}</div>;
     case "grid":
       return <div key={node.id} className={`qam-editor-grid ${className}`} data-editor-node={node.id}>{children}</div>;
     case "stack":
@@ -51,38 +53,38 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
     case "heading": {
       const level = Number(props.level);
       const Tag = ([1, 2, 3, 4].includes(level) ? `h${level}` : "h2") as "h1" | "h2" | "h3" | "h4";
-      return <Tag key={node.id} className={className} data-editor-node={node.id}>{copy}</Tag>;
+      return <Tag key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{copy}</Tag>;
     }
     case "paragraph":
-      return <p key={node.id} className={className} data-editor-node={node.id}>{copy}</p>;
+      return <p key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{copy}</p>;
     case "image":
-      return <figure key={node.id} className={`qam-editor-image ${className}`} data-editor-node={node.id}>
+      return <figure key={node.id} className={`qam-editor-image ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>
         <Image src={String(props.src)} alt={String(props.alt)} width={1200} height={800} unoptimized style={{ width: "100%", height: "auto", objectFit: props.fit === "contain" ? "contain" : "cover" }} />
       </figure>;
     case "button": {
       const href = String(props.href);
       const external = /^https?:\/\//i.test(href);
-      return <div key={node.id} className={className} data-editor-node={node.id}>
-        <a className="qam-editor-button" href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{String(props.label)}</a>
+      return <div key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>
+        <a className="qam-editor-button" href={href} onClick={(event) => { event.preventDefault(); selectNode(event); }} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{String(props.label)}</a>
       </div>;
     }
     case "spacer":
-      return <div key={node.id} className={`qam-editor-spacer ${className}`} aria-hidden="true" />;
+      return <div key={node.id} className={`qam-editor-spacer ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} aria-hidden="true" />;
     case "divider":
-      return <hr key={node.id} className={className} data-editor-node={node.id} />;
+      return <hr key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} />;
     default:
       return null;
   }
 }
 
-export function VisualPageRenderer({ document, locale }: { document: VisualPageDocument; locale: Locale }) {
+export function VisualPageRenderer({ document, locale, selectedId = null, onSelect }: { document: VisualPageDocument; locale: Locale; selectedId?: string | null; onSelect?: (id: string) => void }) {
   const issues = validatePageDocument(document);
   if (issues.length) {
     throw new Error(`Refusing to render an invalid visual page document: ${issues.map((issue) => issue.code).join(", ")}`);
   }
   const rules: string[] = [];
   const counter = { value: 0 };
-  const nodes = document.nodes.map((node) => renderNode(node, locale, rules, counter));
+  const nodes = document.nodes.map((node) => renderNode(node, locale, rules, counter, selectedId, onSelect));
   const direction = locale === "ar" ? "rtl" : "ltr";
   const css = `
     .qam-editor-container{width:min(100% - 2.5rem,1200px);margin-inline:auto}
@@ -91,6 +93,8 @@ export function VisualPageRenderer({ document, locale }: { document: VisualPageD
     .qam-editor-image{margin:0;overflow:hidden}
     .qam-editor-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:.75rem 1.2rem;border-radius:999px;background:var(--qam-cobalt,#002D62);color:white;font:500 .9rem var(--font-body,Arial,sans-serif);text-decoration:none}
     .qam-editor-spacer{min-height:2rem}
+    .qam-visual-page [data-editor-selected="true"]{outline:2px solid #b00020;outline-offset:3px;cursor:pointer}
+    .qam-visual-page [data-editor-node]{cursor:pointer}
     @media(max-width:640px){.qam-editor-grid{grid-template-columns:1fr}}
     ${rules.join("\n")}
   `;
