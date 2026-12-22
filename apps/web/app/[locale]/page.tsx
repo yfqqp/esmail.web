@@ -72,7 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <span className="qam-portrait-word qam-word-bottom" aria-hidden="true">ALMEKHLAFI</span>
           <div className="qam-portrait">
             <img
-              src="https://yfqqp.github.io/esmail.web/assets/profile.webp"
+              src="/assets/profile.webp"
               alt={rtl ? "صورة إسماعيل المخلافي، مؤسس ومطوّر قمرية" : "Esmail Almekhlafi, founder and developer of QAMARIYA"}
               fetchPriority="high"
             />
