@@ -80,7 +80,7 @@ test("public pages do not overflow at supported responsive review widths", async
 
 test("localized pages expose canonical URLs and all language alternates", async ({ page }) => {
   for (const locale of locales) {
-    for (const route of ["/", "/about", "/projects", "/experience", "/contact"]) {
+    for (const route of ["/", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms"]) {
       await page.goto("/" + locale.code + route);
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
       const canonicalPath = new URL(canonicalHref ?? "", page.url()).pathname;
