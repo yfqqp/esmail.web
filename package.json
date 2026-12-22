@@ -1,0 +1,17 @@
+{
+  "name": "qamariya-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace @qamariya/web",
+    "build": "npm run build --workspace @qamariya/web",
+    "start": "npm run start --workspace @qamariya/web",
+    "typecheck": "npm run typecheck --workspace @qamariya/web",
+    "lint": "npm run lint --workspace @qamariya/web"
+  },
+  "engines": {
+    "node": ">=22.11.0",
+    "npm": ">=10.9.0"
+  }
+}
