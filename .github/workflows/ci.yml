@@ -71,6 +71,8 @@ jobs:
         run: npm run test:cms-integration --workspace @qamariya/web
       - name: Test CMS editorial workbench filtering and workflow rules
         run: npm run test:cms-workbench --workspace @qamariya/web
+      - name: Test CMS content import preflight and conflict handling
+        run: npm run test:cms-import --workspace @qamariya/web
       - name: Test recoverable CMS local workspace and backups
         run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test CMS version comparison model

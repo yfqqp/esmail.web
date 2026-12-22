@@ -1,0 +1,57 @@
+import { validateContentDocument } from "./content-schema.mjs";
+const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_RECORDS = 50;
+const clean = (value) => typeof value === "string" ? value.normalize("NFC").trim() : "";
+const key = (doc) => doc.type + ":" + clean(doc.slug).toLocaleLowerCase("en");
+function safeDraft(raw) {
+  const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...document } = raw;
+  return { ...document, status: "draft", publishedAt: undefined, publishedBy: undefined };
+}
+function identityIssue(document, existing, accepted) {
+  if (existing.some(item => item.id === document.id) || accepted.some(item => item.id === document.id)) return "duplicate_id";
+  if (existing.some(item => key(item) === key(document)) || accepted.some(item => key(item) === key(document))) return "duplicate_slug";
+  return null;
+}
+export function prepareCmsContentImport(input, existingDocuments = []) {
+  let parsed = input;
+  if (typeof input === "string") {
+    if (new TextEncoder().encode(input).byteLength > MAX_BYTES) throw new RangeError("CMS content import cannot exceed 2 MB.");
+    try { parsed = JSON.parse(input); } catch { throw new TypeError("CMS content import must contain valid JSON."); }
+  } else if (input === null || typeof input !== "object") throw new TypeError("CMS content import must be a JSON array or versioned object.");
+  const records = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && parsed.schemaVersion === 1 && Array.isArray(parsed.documents) ? parsed.documents : null;
+  if (!records) throw new TypeError("Expected an array or an object with schemaVersion 1 and a documents array.");
+  if (!records.length || records.length > MAX_RECORDS) throw new RangeError("CMS content import must contain between 1 and 50 records.");
+  const rows = [], accepted = [];
+  records.forEach((raw, index) => {
+    const issues = [];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      rows.push({ index, document: null, issues: [{ path: "", code: "invalid_record", message: "Record must be an object." }], conflict: null, ready: false });
+      return;
+    }
+    const candidate = safeDraft(raw);
+    const validation = validateContentDocument({ ...candidate, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" });
+    issues.push(...validation);
+    const conflict = identityIssue(candidate, existingDocuments, accepted);
+    if (conflict) issues.push({ path: conflict === "duplicate_id" ? "id" : "slug", code: conflict, message: conflict === "duplicate_id" ? "An item with this ID already exists." : "An item with this content type and slug already exists." });
+    const ready = issues.length === 0;
+    if (ready) accepted.push(candidate);
+    rows.push({ index, document: candidate, issues, conflict, ready });
+  });
+  return { schemaVersion: 1, rows, counts: { total: rows.length, ready: rows.filter(row => row.ready).length, invalid: rows.filter(row => !row.ready && !row.conflict).length, conflicts: rows.filter(row => Boolean(row.conflict)).length } };
+}
+export function applyCmsContentImport(preview, existingDocuments, selectedIndexes = null) {
+  if (!preview || preview.schemaVersion !== 1 || !Array.isArray(preview.rows)) throw new TypeError("A valid CMS import preview is required.");
+  const selected = selectedIndexes === null ? new Set(preview.rows.filter(row => row.ready).map(row => row.index)) : new Set(selectedIndexes);
+  const additions = [], seenIds = new Set(existingDocuments.map(item => item.id)), seenSlugs = new Set(existingDocuments.map(key));
+  for (const row of preview.rows) {
+    if (!selected.has(row.index)) continue;
+    if (!row.ready || !row.document) throw new TypeError("Only valid, conflict-free records can be imported.");
+    const doc = safeDraft(row.document), slug = key(doc);
+    if (seenIds.has(doc.id) || seenSlugs.has(slug)) throw new Error("The import preview is stale; an ID or slug now exists. Review the file again.");
+    const issues = validateContentDocument({ ...doc, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" });
+    if (issues.length) throw new TypeError("A selected import record is no longer valid.");
+    seenIds.add(doc.id); seenSlugs.add(slug); additions.push(doc);
+  }
+  if (!additions.length) throw new RangeError("Select at least one valid record to import.");
+  return additions;
+}
