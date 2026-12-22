@@ -82,3 +82,19 @@ The repository has a development branch and a pre-change backup branch. Vercel, 
 - `CLOUDINARY_UPLOAD_PRESET` (required; configure it in Cloudinary with a 12 MB maximum and the approved image formats)
 
 The upload service accepts JPEG, PNG, WebP and AVIF images up to 12 MB, fixes the upload folder and disables overwrite. API credentials are read only in server-side code.
+
+
+## AI task policy
+
+The server-side generation service must receive a task policy reader. The environment-backed implementation reads `AI_TASK_POLICY_JSON` as a JSON object containing exactly four task entries: `draft-content`, `translate`, `summarize`, and `seo-metadata`. Each entry contains only `enabled` (boolean) and `maxOutputTokens` (integer from 64 to 8192). Missing, malformed, oversized, incomplete, or extended configuration fails closed; no task is silently enabled by a default. Keep this value in server-only Vercel environment configuration and never expose it through `NEXT_PUBLIC_*`.
+
+Example shape (set as one-line JSON in the server environment):
+
+```json
+{
+  "draft-content": { "enabled": true, "maxOutputTokens": 2048 },
+  "translate": { "enabled": true, "maxOutputTokens": 2048 },
+  "summarize": { "enabled": true, "maxOutputTokens": 1024 },
+  "seo-metadata": { "enabled": true, "maxOutputTokens": 512 }
+}
+```
