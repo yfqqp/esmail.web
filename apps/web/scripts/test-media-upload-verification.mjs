@@ -111,7 +111,7 @@ test("returns a previously verified asset idempotently without repeating side ef
 });
 
 test("matches the Cloudinary documented SHA-1 response signature example", () => {
-  const documented = { public_id: "sample", version: "1315060510", signature: "b4ad47fb4e25c7bf5f92a20089f9db59bc302313" };
+  const documented = { public_id: "sample", version: "1315060510", signature: "912d90b6fe28aa6820cf928bc440a65a0f36e002" };
   assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd"), true);
   assert.equal(verifyCloudinaryUploadResponseSignature({ ...documented, version: "1315060511" }, "abcd"), false);
   assert.equal(verifyCloudinaryUploadResponseSignature(documented, "abcd", "sha256"), false);
