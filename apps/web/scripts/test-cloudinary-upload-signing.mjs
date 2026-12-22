@@ -7,6 +7,7 @@ const credentials = {
   cloudName: "qamariya",
   apiKey: "1234567890",
   apiSecret: "secret-" + "x".repeat(40),
+  uploadPreset: "qamariya_images",
   nowSeconds: 1797960000
 };
 
@@ -15,6 +16,7 @@ function expectedSignature(payload) {
     folder: payload.folder,
     overwrite: "false",
     public_id: payload.publicId,
+    upload_preset: payload.uploadPreset,
     allowed_formats: "jpg,jpeg,png,webp,avif",
     timestamp: String(payload.timestamp)
   };
@@ -31,6 +33,7 @@ test("creates a signed image-upload authorization without returning the API secr
   assert.match(authorization.publicId, /^asset-[0-9a-f-]{36}$/);
   assert.equal(authorization.overwrite, false);
   assert.equal(authorization.allowedFormats, "jpg,jpeg,png,webp,avif");
+  assert.equal(authorization.uploadPreset, credentials.uploadPreset);
   assert.equal(authorization.signature, expectedSignature(authorization));
   assert.equal(authorization.uploadUrl, "https://api.cloudinary.com/v1_1/qamariya/image/upload");
   assert.equal(JSON.stringify(authorization).includes(credentials.apiSecret), false);
@@ -46,6 +49,7 @@ test("rejects malformed credentials, timestamps and unsafe folders", () => {
   assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, apiSecret: "short" }));
   assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, cloudName: "evil.example" }));
   assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, apiKey: "" }));
+  assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, uploadPreset: "bad/preset" }));
   assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, nowSeconds: 1.5 }));
   for (const folder of ["../private", "qamariya//media", "qamariya/../private", "folder?x=1", "/absolute"]) {
     assert.throws(() => createCloudinaryUploadAuthorization({ ...credentials, folder }));
