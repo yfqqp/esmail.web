@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../components/site-header";
+import LegalFooterLinks from "../components/legal-footer-links";
 
 const content = {
   en: {
@@ -93,6 +94,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <footer className="qam-footer">
         <span>© {new Date().getFullYear()} QAMARIYA</span>
+        <LegalFooterLinks locale={locale} />
         <span>El Messiri · Rubik · {locale.toUpperCase()}</span>
       </footer>
     </main>
