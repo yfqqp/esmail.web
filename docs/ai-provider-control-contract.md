@@ -46,3 +46,8 @@ The development-only `/[locale]/ai-control-preview` route renders the sanitized 
 ### Server-enforced task policy
 
 `AiGenerationService` now requires a server-side `taskPolicy.resolvePolicy` dependency. Every request is blocked if the policy store is missing, unavailable or malformed, and tasks disabled by policy are rejected before rate limiting or provider calls. The service caps caller-supplied output tokens at the task's configured maximum. The AI Control Center preview edits only a local draft; production policy persistence and authenticated owner/admin controls still need to be wired to this contract.
+
+
+### Provider adapter request bounds
+
+HTTP adapters validate model identifiers, prompt lengths, output-token budgets (64–8192), and optional abort signals before making a network request. Successful provider text is trimmed and capped at 100,000 characters. Provider response bodies and credentials are never copied into public error messages. The generation service remains responsible for authorization, rate limiting, task policy, timeout enforcement, and audit-before-return.
