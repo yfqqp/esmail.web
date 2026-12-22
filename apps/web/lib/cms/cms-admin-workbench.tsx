@@ -211,7 +211,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
             {locales.map((value) => <button key={value} type="button" aria-pressed={activeLocale === value} onClick={() => { setActiveLocale(value); setFormValues({}); }}>{value.toUpperCase()}</button>)}
           </div>
           <div className="qam-cms-fields">
-            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={formValues[field] ?? translation?.body ?? ""} disabled={selected.status === "archived"} onChange={(event) => editField(field, event.target.value)} /> : <input value={formValues[field] ?? translation?.[field] ?? ""} disabled={selected.status === "archived"} onChange={(event) => editField(field, event.target.value)} />}</label>)}
+            {fieldNames.map((field) => <label key={field}><span>{t[field === "title" ? "titleField" : field]}</span>{field === "body" ? <textarea rows={7} value={formValues[field] ?? translation?.body ?? ""} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} /> : <input value={formValues[field] ?? translation?.[field] ?? ""} disabled={selected.status === "archived" || selected.status === "review"} onChange={(event) => editField(field, event.target.value)} />}</label>)}
           </div>
           <div className="qam-cms-action-row">
             {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
