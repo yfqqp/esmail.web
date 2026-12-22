@@ -74,3 +74,29 @@ test("does not create adapters for missing keys and rejects empty provider outpu
   const empty = createHttpAiProviderAdapters({ env, fetchImpl: async () => response({ output_text: "" }) });
   await assert.rejects(() => empty.openai.generate({ model: "m", system: "s", user: "u", maxOutputTokens: 64, signal: new AbortController().signal }), AiProviderHttpError);
 });
+
+test("validates provider model, prompt sizes, token budget and abort signal before network calls", async () => {
+  let calls = 0;
+  const adapters = createHttpAiProviderAdapters({ env, fetchImpl: async () => { calls += 1; return response({ output_text: "ok" }); } });
+  const base = { model: "model-a", system: "policy", user: "source", maxOutputTokens: 512, signal: new AbortController().signal };
+  for (const invalid of [
+    { ...base, model: "model with spaces" },
+    { ...base, model: "x".repeat(129) },
+    { ...base, system: "" },
+    { ...base, system: "x".repeat(30_001) },
+    { ...base, user: "x".repeat(60_001) },
+    { ...base, maxOutputTokens: 63 },
+    { ...base, maxOutputTokens: 8193 },
+    { ...base, signal: "not-an-abort-signal" }
+  ]) {
+    await assert.rejects(() => adapters.openai.generate(invalid), TypeError);
+  }
+  assert.equal(calls, 0);
+});
+
+test("rejects oversized and whitespace-only provider output", async () => {
+  const whitespace = createHttpAiProviderAdapters({ env, fetchImpl: async () => response({ output_text: "   " }) });
+  await assert.rejects(() => whitespace.openai.generate({ model: "m", system: "s", user: "u", maxOutputTokens: 64 }), AiProviderHttpError);
+  const oversized = createHttpAiProviderAdapters({ env, fetchImpl: async () => response({ output_text: "x".repeat(100_001) }) });
+  await assert.rejects(() => oversized.openai.generate({ model: "m", system: "s", user: "u", maxOutputTokens: 64 }), AiProviderHttpError);
+});
