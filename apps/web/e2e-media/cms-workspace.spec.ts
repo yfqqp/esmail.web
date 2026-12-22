@@ -19,8 +19,10 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   const showMore = page.getByRole("button", { name: /Show more/ });
   if (await showMore.count()) {
     const before = await page.locator(".qam-cms-quality-queue-item").count();
+    const nextBatch = Number((await showMore.innerText()).split("·").at(-1)?.trim());
+    expect(nextBatch).toBeGreaterThan(0);
     await showMore.click();
-    await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(before + 12);
+    await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(before + nextBatch);
   }
   const qualityCsvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
