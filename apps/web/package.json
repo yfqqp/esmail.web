@@ -22,7 +22,8 @@
     "test:media-signing": "node --test scripts/test-cloudinary-upload-signing.mjs",
     "test:ai-prompts": "node --test scripts/test-ai-task-prompts.mjs",
     "test:ai-service": "node --test scripts/test-ai-generation-service.mjs",
-    "test:ai-adapters": "node --test scripts/test-ai-http-adapters.mjs"
+    "test:ai-adapters": "node --test scripts/test-ai-http-adapters.mjs",
+    "test:cms-workbench": "node --test scripts/test-cms-workbench.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
