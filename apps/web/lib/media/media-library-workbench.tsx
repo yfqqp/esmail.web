@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
-import { createMediaDraft, filterMediaDrafts, removeMediaDraft, updateMediaDraft } from "./media-library-model.mjs";
+import { createMediaDraft, filterMediaDrafts, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft } from "./media-library-model.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
@@ -25,7 +25,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    queue: "قائمة الصور", status: "الحالة", modified: "آخر تعديل"
+    queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل"
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -45,7 +45,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    queue: "Image queue", status: "Status", modified: "Last modified"
+    queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified"
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -65,7 +65,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    queue: "Список изображений", status: "Статус", modified: "Изменён"
+    queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён"
   }
 } as const;
 
@@ -106,19 +106,17 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   function addFiles(fileList: FileList | File[]) {
     const incoming = Array.from(fileList);
     setLimitMessage("");
-    setAssets((current) => {
-      const room = Math.max(0, 24 - current.length);
-      const accepted = incoming.slice(0, room).map((file) => {
-        const id = "media-" + (++nextId.current);
-        const validation = createMediaDraft(file, id, null);
-        const previewUrl = validation.valid ? URL.createObjectURL(file) : null;
-        if (previewUrl) objectUrls.current.add(previewUrl);
-        return createMediaDraft(file, id, previewUrl);
-      });
-      if (incoming.length > room) setLimitMessage(t.maxItems);
-      if (!activeId && accepted.length) setActiveId(accepted[0].id);
-      return [...current, ...accepted];
+    const room = Math.max(0, MEDIA_LIBRARY_MAX_ITEMS - assets.length);
+    const accepted = incoming.slice(0, room).map((file) => {
+      const id = "media-" + (++nextId.current);
+      const draft = createMediaDraft(file, id);
+      const previewUrl = draft.valid ? URL.createObjectURL(file) : null;
+      if (previewUrl) objectUrls.current.add(previewUrl);
+      return previewUrl ? createMediaDraft(file, id, previewUrl) : draft;
     });
+    if (incoming.length > room) setLimitMessage(t.maxItems);
+    if (!activeId && accepted.length) setActiveId(accepted[0].id);
+    if (accepted.length) setAssets([...assets, ...accepted]);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -166,13 +164,13 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
           onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}>
           <span className="qam-media-symbol" aria-hidden="true">▧</span>
-          <h2>{dragging ? t.drop : t.drop}</h2>
+          <h2>{t.drop}</h2>
           <p>{t.accepted}: JPG · PNG · WebP · AVIF</p>
           <label className="qam-media-picker" htmlFor="qam-media-files">{t.choose}</label>
           <input ref={inputRef} id="qam-media-files" className="qam-media-file-input" type="file" multiple
             accept={MEDIA_UPLOAD_MIME_TYPES.join(",")} aria-label={t.fileInput}
             onChange={(event) => { if (event.target.files) addFiles(event.target.files); }} />
-          <small>{t.limit}: {formatBytes(MEDIA_UPLOAD_MAX_BYTES, locale)} · 24 files / session</small>
+          <small>{t.limit}: {formatBytes(MEDIA_UPLOAD_MAX_BYTES, locale)} · {MEDIA_LIBRARY_MAX_ITEMS} files / session</small>
         </div>
 
         <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
