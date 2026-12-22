@@ -33,7 +33,8 @@
     "test:media-verification": "node --test scripts/test-media-upload-verification.mjs",
     "test:projects": "node --test scripts/test-project-search.mjs",
     "test:editor-drafts": "node --test scripts/test-local-draft-store.mjs",
-    "test:cms-workspace": "node --test scripts/test-cms-local-workspace.mjs"
+    "test:cms-workspace": "node --test scripts/test-cms-local-workspace.mjs",
+    "test:cms-diff": "node --test scripts/test-cms-version-diff.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
