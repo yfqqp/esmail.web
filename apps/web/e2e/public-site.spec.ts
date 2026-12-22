@@ -261,7 +261,7 @@ test("all five project case studies are available in Arabic, English and Russian
       await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
       await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale + "/projects/" + project.slug + "$"));
-      await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects" }).click();
+      await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects", exact: true }).last().click();
       await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
     }
   }
