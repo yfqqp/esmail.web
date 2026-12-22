@@ -139,3 +139,13 @@ test("rejects invalid create payloads and request IDs before repository writes",
   await assert.rejects(() => h.service.createDraft({ id: "project-ok", type: "project", slug: "ok", status: "draft", translations }, "short"), CmsRequestError);
   assert.equal(h.calls.length, 0);
 });
+
+test("rejects server-owned and unknown fields in draft patches", async () => {
+  const h = harness();
+  await assert.rejects(
+    () => h.service.saveDraft("project-smart-tank", { id: "attacker-controlled", status: "published" }, 3, "req-00000012"),
+    CmsRequestError
+  );
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.getDocument().id, "project-smart-tank");
+});
