@@ -62,6 +62,7 @@ export function filterCmsDocuments(documents, options = {}) {
 export function updateCmsPreviewTranslation(document, locale, patch, actor, now = new Date().toISOString()) {
   if (!CMS_PREVIEW_LOCALES.includes(locale)) throw new TypeError("Unsupported content locale.");
   if (document.status === "archived") throw new Error("Archived content must be restored before editing.");
+  if (document.status === "review") throw new Error("Content in review must be returned to draft before editing.");
   if (!record(patch) || Object.keys(patch).length === 0 || Object.keys(patch).some((key) => !EDITABLE_FIELDS.has(key))) {
     throw new TypeError("Only translation fields may be edited.");
   }
