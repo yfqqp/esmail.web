@@ -189,7 +189,8 @@ test("contact composer creates a prefilled email draft without submitting data t
   expect(href).toContain("visitor%40example.com");
   await expect(page.getByText(/Nothing is submitted to or stored/)).toBeVisible();
 });
-\n
+
+
 test("privacy and terms pages are complete and localized", async ({ page }) => {
   const cases = [
     { locale: "ar", privacy: "سياسة الخصوصية", terms: "شروط الاستخدام", direction: "rtl" },
