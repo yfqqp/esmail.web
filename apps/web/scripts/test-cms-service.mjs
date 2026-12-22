@@ -149,3 +149,48 @@ test("rejects server-owned and unknown fields in draft patches", async () => {
   assert.equal(h.calls.length, 0);
   assert.equal(h.getDocument().id, "project-smart-tank");
 });
+
+test("review workflow requires complete localized content and records submission atomically", async () => {
+  const h = harness();
+  const reviewed = await h.service.submitForReview("project-smart-tank", 3, "req-00000013");
+  assert.equal(reviewed.status, "review");
+  assert.equal(h.calls[0].patch.status, "review");
+  assert.equal(h.calls[0].event.action, "submitted_for_review");
+  assert.equal(h.calls[0].event.nextVersion, 4);
+});
+
+test("incomplete translations cannot enter review and reviewers need the review capability", async () => {
+  const incomplete = harness({ existing: { ...fixture(), translations: { en: translations.en } } });
+  await assert.rejects(() => incomplete.service.submitForReview("project-smart-tank", 3, "req-00000014"), CmsValidationError);
+  const translator = harness({ roles: ["translator"] });
+  await assert.rejects(() => translator.service.submitForReview("project-smart-tank", 3, "req-00000015"), CmsPermissionError);
+  assert.equal(incomplete.calls.length, 0);
+  assert.equal(translator.calls.length, 0);
+});
+
+test("publishing is blocked until content has passed through review", async () => {
+  const h = harness();
+  await assert.rejects(() => h.service.publish("project-smart-tank", 3, "req-00000016"), CmsRequestError);
+  assert.equal(h.calls.length, 0);
+  await h.service.submitForReview("project-smart-tank", 3, "req-00000017");
+  const published = await h.service.publish("project-smart-tank", 4, "req-00000018");
+  assert.equal(published.status, "published");
+  assert.equal(h.calls[1].event.action, "published");
+  assert.equal(h.calls[1].context.expectedVersion, 4);
+});
+
+test("review can be withdrawn to draft with a versioned audit event", async () => {
+  const h = harness({ existing: { ...fixture(), status: "review" } });
+  const draft = await h.service.withdrawFromReview("project-smart-tank", 3, "req-00000019");
+  assert.equal(draft.status, "draft");
+  assert.equal(h.calls[0].event.action, "updated");
+});
+
+test("archived content can be restored only by an AAL2 archive-capable principal", async () => {
+  const h = harness({ existing: { ...fixture(), status: "archived" } });
+  const restored = await h.service.restoreArchived("project-smart-tank", 3, "req-00000020");
+  assert.equal(restored.status, "draft");
+  assert.equal(h.calls[0].event.action, "restored");
+  const low = harness({ roles: ["editor"], assuranceLevel: "aal1", existing: { ...fixture(), status: "archived" } });
+  await assert.rejects(() => low.service.restoreArchived("project-smart-tank", 3, "req-00000021"), CmsPermissionError);
+});
