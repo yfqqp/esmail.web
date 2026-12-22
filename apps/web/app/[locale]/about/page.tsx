@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import { siteUrl } from "../../../lib/site";
 
 const about = {
   en: {
@@ -43,19 +44,37 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const titles: Record<string, string> = {
+  if (!Object.hasOwn(about, locale)) return {};
+
+  const titles: Record<Locale, string> = {
     ar: "عن إسماعيل المخلافي",
     en: "About Esmail Almekhlafi",
     ru: "Об Исмаиле Аль-Мехляфи"
   };
-  const descriptions: Record<string, string> = {
+  const descriptions: Record<Locale, string> = {
     ar: "تعرّف على إسماعيل المخلافي، مؤسس ومطوّر قمرية، واهتماماته في الهندسة والروبوتات والذكاء الاصطناعي.",
     en: "Meet Esmail Almekhlafi, founder and developer of QAMARIYA, and explore his interests in engineering, robotics and AI.",
     ru: "Познакомьтесь с Исмаилом Аль-Мехляфи, основателем и разработчиком QAMARIYA."
   };
+
   return {
-    title: titles[locale] ?? titles.en,
-    description: descriptions[locale] ?? descriptions.en
+    title: titles[locale as Locale],
+    description: descriptions[locale as Locale],
+    alternates: {
+      canonical: `/${locale}/about`,
+      languages: {
+        ar: "/ar/about",
+        en: "/en/about",
+        ru: "/ru/about",
+        "x-default": "/en/about"
+      }
+    },
+    openGraph: {
+      title: titles[locale as Locale],
+      description: descriptions[locale as Locale],
+      url: `${siteUrl}/${locale}/about`,
+      locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US"
+    }
   };
 }
 
