@@ -120,7 +120,6 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   function editField(field: TranslationField, value: string) {
     setFormValues((current) => ({ ...current, [field]: value }));
     setNotice("");
-    setFormValues({});
   }
 
   function restoreArchived() {
@@ -192,7 +191,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
           <div className="qam-cms-action-row">
             {selected.status === "archived" ? <button type="button" className="qam-cms-secondary" onClick={restoreArchived}>{t.restore}</button> : <>
               <button type="button" className="qam-cms-secondary" onClick={saveTranslation} disabled={selected.status === "archived"}>{t.save}</button>
-              <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3} onClick={submitForReview}>{t.submit}</button>
+              <button type="button" className="qam-cms-primary" disabled={selected.status !== "draft" || completeness?.complete !== 3 || Object.keys(formValues).length > 0} onClick={submitForReview}>{t.submit}</button>
             </>}
           </div>
           <p className="qam-cms-locked-note">{t.publishLocked}</p>
