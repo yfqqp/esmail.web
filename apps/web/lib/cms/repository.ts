@@ -39,7 +39,7 @@ export interface CmsRepository {
   getById(id: string): Promise<CmsContentDocument | null>;
   getPublishedBySlug(type: CmsContentDocument["type"], slug: string, locale: CmsLocale): Promise<CmsContentDocument | null>;
   create(document: Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">, context: CmsWriteContext): Promise<CmsContentDocument>;
-  update(id: string, patch: Partial<Pick<CmsContentDocument, "slug" | "translations" | "coverImage" | "tags" | "status">>, context: CmsWriteContext): Promise<CmsContentDocument>;
+  update(id: string, patch: Partial<Pick<CmsContentDocument, "slug" | "translations" | "coverImage" | "tags" | "status" | "publishedAt" | "publishedBy">>, context: CmsWriteContext): Promise<CmsContentDocument>;
   getAuditTrail(resourceId: string, limit?: number): Promise<CmsAuditEvent[]>;
 }
 
