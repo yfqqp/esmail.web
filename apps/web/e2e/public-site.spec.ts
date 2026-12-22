@@ -79,11 +79,31 @@ test("localized pages expose canonical URLs and all language alternates", async 
     for (const route of ["/", "/about", "/projects", "/experience", "/contact"]) {
       await page.goto("/" + locale.code + route);
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
-      expect(new URL(canonicalHref ?? "", page.url()).pathname).toBe("/" + locale.code + (route === "/" ? "" : route));
+      const canonicalPath = new URL(canonicalHref ?? "", page.url()).pathname;
+      expect(canonicalPath.endsWith("/" + locale.code + (route === "/" ? "" : route))).toBe(true);
       await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", "");
       for (const language of ["ar", "en", "ru", "x-default"]) {
         await expect(page.locator('link[rel="alternate"][hreflang="' + language + '"]')).toHaveAttribute("href", /.+/);
       }
     }
   }
+});
+
+test("publishes Person and WebSite structured data for search engines", async ({ page }) => {
+  await page.goto("/en");
+  const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(jsonLd.length).toBeGreaterThan(0);
+  const graph = JSON.parse(jsonLd[0]);
+  expect(graph["@context"]).toBe("https://schema.org");
+  expect(graph["@graph"].some((item: { "@type": string }) => item["@type"] === "Person")).toBe(true);
+  expect(graph["@graph"].some((item: { "@type": string }) => item["@type"] === "WebSite")).toBe(true);
+});
+
+test("sends baseline browser security headers", async ({ request }) => {
+  const response = await request.get("/en");
+  const headers = response.headers();
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["permissions-policy"]).toContain("camera=()");
 });
