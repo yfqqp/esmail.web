@@ -138,6 +138,14 @@ test("experience page presents all twelve original achievement documents", async
     await expect(cards.first().locator("img")).toHaveAttribute("loading", "lazy");
     await expect(cards.first()).toHaveAttribute("href", "/assets/achievements/cert1.webp");
     await expect(cards.last()).toHaveAttribute("href", "/assets/achievements/cert12.webp");
+    const courses = page.locator(".qam-course-grid .qam-certificate-card");
+    await expect(courses).toHaveCount(7);
+    await expect(page.getByRole("heading", { name: locale === "ar" ? "الدورات والتعلّم المستمر" : locale === "ru" ? "Курсы и непрерывное обучение" : "Courses & continuous learning" })).toBeVisible();
+    await expect(courses.first()).toHaveAttribute("href", "/assets/courses/course1.webp");
+    await expect(courses.last()).toHaveAttribute("href", "/assets/courses/course7.webp");
+    const courseImage = courses.first().locator("img");
+    await courseImage.scrollIntoViewIfNeeded();
+    await expect.poll(() => courseImage.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
     const image = cards.first().locator("img");
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
