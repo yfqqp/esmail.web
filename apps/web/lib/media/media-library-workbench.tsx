@@ -86,8 +86,7 @@ function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale
 
 export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const t = messages[locale];
-  const inputRef = useRef<HTMLInputElement>(null);
-  const backupInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);\n  const backupInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
@@ -98,41 +97,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [sort, setSort] = useState<MediaSort>("newest");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [storageReady, setStorageReady] = useState(false);
-  const [storageWritable, setStorageWritable] = useState(false);
-  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(MEDIA_WORKSPACE_STORAGE_KEY);
-      if (stored) {
-        const restored = parseMediaWorkspaceBackup(stored);
-        assetsRef.current = restored;
-        setAssets(restored);
-        setActiveId(restored[0]?.id ?? null);
-        const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
-        nextId.current = Math.max(0, ...numericIds);
-        setWorkspaceStatus("restored");
-      }
-      setStorageWritable(true);
-    } catch {
-      setWorkspaceStatus("error");
-    } finally {
-      setStorageReady(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!storageReady || !storageWritable) return;
-    try {
-      const snapshot = createMediaWorkspaceSnapshot(assets);
-      window.localStorage.setItem(MEDIA_WORKSPACE_STORAGE_KEY, JSON.stringify(snapshot));
-      setWorkspaceStatus("saved");
-    } catch {
-      setWorkspaceStatus("error");
-    }
-  }, [assets, storageReady, storageWritable]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [storageReady, setStorageReady] = useState(false);\n  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -263,7 +228,6 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
       setQuery("");
       setFilter("all");
       setSort("newest");
-      setStorageWritable(true);
       setWorkspaceStatus("restored");
       const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
       nextId.current = Math.max(nextId.current, ...numericIds);
