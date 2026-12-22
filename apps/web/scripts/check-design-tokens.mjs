@@ -47,7 +47,7 @@ const aiSelect = allRules(".qam-ai-route-grid select");
 assert.match(aiSelect, /min-height:\s*44px/, "AI routing controls should meet the 44px touch target");
 const mediaPicker = allRules(".qam-media-picker");
 assert.match(mediaPicker, /min-height:\s*44px/, "media file picker should meet the 44px touch target");
-const mediaAction = allRules(".qam-media-upload");
+const mediaAction = allRules(".qam-media-upload,.qam-media-reset");
 assert.match(mediaAction, /min-height:\s*44px/, "media upload action should meet the 44px touch target");
 
 console.log("QAMARIYA design checks passed: text contrast and 44px touch targets.");
