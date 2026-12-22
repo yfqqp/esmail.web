@@ -125,3 +125,22 @@ test("media queue exports a metadata manifest for the selected images", async ({
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("qamariya-media-metadata.json");
 });
+
+
+test("media queue filters missing alternative text independently and reports coverage", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "described.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "needs-alt.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "rejected.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }
+  ]);
+  await page.getByRole("button", { name: /^described\.png:/ }).click();
+  await page.getByLabel("Image alternative text").fill("A described image");
+  await expect(page.getByRole("progressbar", { name: "Alt text coverage" })).toHaveAttribute("aria-valuenow", "50");
+  await page.getByLabel("Status").selectOption("missing-alt");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("needs-alt.png");
+  await page.getByLabel("Status").selectOption("invalid");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("rejected.svg");
+});

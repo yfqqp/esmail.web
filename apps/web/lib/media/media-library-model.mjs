@@ -50,7 +50,7 @@ export function filterMediaDrafts(items, options = {}) {
   const normalizedQuery = String(query).trim().toLocaleLowerCase();
   const filtered = items.filter((item) => {
     const matchesQuery = !normalizedQuery || [item.name, item.title, item.altText].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
-    const matchesFilter = filter === "all" || (filter === "valid" ? item.valid : filter === "invalid" ? !item.valid : false);
+    const matchesFilter = filter === "all" || (filter === "valid" ? item.valid : filter === "invalid" ? !item.valid : filter === "missing-alt" ? item.valid && !String(item.altText || "").trim() : false);
     return matchesQuery && matchesFilter;
   });
   return filtered.sort((a, b) => {
@@ -67,6 +67,8 @@ export function getMediaLibrarySummary(items) {
     count: items.length,
     validCount: items.filter((item) => item.valid).length,
     invalidCount: items.filter((item) => !item.valid).length,
+    missingAltCount: items.filter((item) => item.valid && !String(item.altText || "").trim()).length,
+    altTextCoverage: items.filter((item) => item.valid).length === 0 ? 100 : Math.round((items.filter((item) => item.valid && String(item.altText || "").trim()).length / items.filter((item) => item.valid).length) * 100),
     totalBytes: items.reduce((total, item) => total + item.sizeBytes, 0),
     maxItems: MEDIA_LIBRARY_MAX_ITEMS,
     maxBytesPerFile: MEDIA_UPLOAD_MAX_BYTES

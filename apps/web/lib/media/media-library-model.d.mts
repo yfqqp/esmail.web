@@ -7,8 +7,8 @@ export const MEDIA_LIBRARY_MAX_ITEMS: 24;
 export function createMediaDraft(file: { name: string; type: string; size: number; lastModified: number }, id: string, previewUrl?: string | null): MediaDraft;
 export function updateMediaDraft(items: MediaDraft[], id: string, patch: Partial<Pick<MediaDraft, "title" | "altText" | "dimensions" | "previewFailed">>): MediaDraft[];
 export function removeMediaDraft(items: MediaDraft[], id: string): MediaDraft[];
-export function filterMediaDrafts(items: MediaDraft[], options?: { query?: string; filter?: "all" | "valid" | "invalid"; sort?: "newest" | "oldest" | "name" | "largest" }): MediaDraft[];
-export function getMediaLibrarySummary(items: MediaDraft[]): { count: number; validCount: number; invalidCount: number; totalBytes: number; maxItems: number; maxBytesPerFile: number };
+export function filterMediaDrafts(items: MediaDraft[], options?: { query?: string; filter?: "all" | "valid" | "invalid" | "missing-alt"; sort?: "newest" | "oldest" | "name" | "largest" }): MediaDraft[];
+export function getMediaLibrarySummary(items: MediaDraft[]): { count: number; validCount: number; invalidCount: number; missingAltCount: number; altTextCoverage: number; totalBytes: number; maxItems: number; maxBytesPerFile: number };
 
 export function createMediaMetadataManifest(items: MediaDraft[], exportedAt?: string): {
   schemaVersion: 1; exportedAt: string; count: number;

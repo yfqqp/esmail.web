@@ -6,7 +6,7 @@ import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBR
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
-type MediaFilter = "all" | "valid" | "invalid";
+type MediaFilter = "all" | "valid" | "invalid" | "missing-alt";
 type MediaSort = "newest" | "oldest" | "name" | "largest";
 const messages = {
   ar: {
@@ -22,7 +22,7 @@ const messages = {
     notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
     localOnly: "التغييرات مؤقتة في هذه الصفحة ولا تُحفظ بعد مغادرتها.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
-    all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
+    all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "مرفوضة حسب السياسة", missingAltOnly: "تفتقد النص البديل", coverage: "اكتمال النص البديل", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
@@ -42,7 +42,7 @@ const messages = {
     notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
     localOnly: "Changes are temporary and will not be saved after leaving this page.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
-    all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
+    all: "All images", validOnly: "Policy compliant", invalidOnly: "Rejected by policy", missingAltOnly: "Missing alternative text", coverage: "Alt text coverage", newest: "Newest first",
     oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
@@ -62,7 +62,7 @@ const messages = {
     notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
     localOnly: "Изменения временные и не сохранятся после выхода со страницы.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
-    all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
+    all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Отклонено политикой", missingAltOnly: "Нет альтернативного текста", coverage: "Заполнение alt-текста", newest: "Сначала новые",
     oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
@@ -107,7 +107,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const visibleAssets = filterMediaDrafts(assets, { query, filter, sort });
   const summary = getMediaLibrarySummary(assets);
   const totalBytes = summary.totalBytes;
-  const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
+  const missingAltCount = summary.missingAltCount;
+  const altTextCoverage = summary.altTextCoverage;
 
   function replaceAssets(next: MediaDraft[]) {
     assetsRef.current = next;
@@ -233,7 +234,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
 
         <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
           <div className="qam-media-queue-head">
-            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small></div>
+            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" role="group" aria-label={t.coverage}><span>{t.coverage}: {altTextCoverage}%</span><div role="progressbar" aria-label={t.coverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={altTextCoverage}><span style={{ width: altTextCoverage + "%" }} /></div></div></div>
             {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button> }
             {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
             {selectedIds.length > 0 && <button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button>}
@@ -242,7 +243,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           <div className="qam-media-toolbar">
             <label className="qam-media-search"><span className="sr-only">Search</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
             <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
-              <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option>
+              <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option><option value="missing-alt">{t.missingAltOnly}</option>
             </select>
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>

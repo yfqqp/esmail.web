@@ -933,3 +933,9 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-media-export:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
 .qam-media-queue-head>div>small{display:block;line-height:1.8}
 @media(max-width:620px){.qam-media-export{width:100%}}
+
+
+.qam-media-alt-coverage{display:grid;grid-template-columns:1fr;gap:5px;margin-top:8px;max-width:250px;font-size:.68rem;color:var(--qam-muted)}
+.qam-media-alt-coverage>div{height:6px;overflow:hidden;border-radius:99px;background:rgb(14 17 23 / 10%)}
+.qam-media-alt-coverage>div>span{display:block;height:100%;border-radius:inherit;background:var(--qam-emerald);transition:width .2s ease}
+@media(prefers-reduced-motion:reduce){.qam-media-alt-coverage>div>span{transition:none}}
