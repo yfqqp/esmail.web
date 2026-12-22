@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
   isTranslationComplete, submitCmsPreviewForReview, summarizeCmsDocuments,
-  updateCmsPreviewTranslation, restoreCmsPreviewArchived, rejectCmsPreviewReview, archiveCmsPreviewDocument
+  updateCmsPreviewTranslation, restoreCmsPreviewArchived, rejectCmsPreviewReview, archiveCmsPreviewDocument, restoreCmsPreviewVersion
 } from "../lib/cms/cms-workbench-model.mjs";
 
 const translation = (title) => ({ title, summary: "A useful summary", body: "A sufficiently detailed body." });
@@ -113,4 +113,21 @@ test("archives content as a new version and clears publication metadata", () => 
 test("rejects archiving an archived record and missing actor", () => {
   assert.throws(() => archiveCmsPreviewDocument(docs[0], ""), /editor identity/);
   assert.throws(() => archiveCmsPreviewDocument({ ...docs[0], status: "archived" }, "owner-1"), /already archived/);
+});
+
+test("restores a historical CMS snapshot as a new draft version without overwriting history", () => {
+  const current = { ...docs[0], version: 8, translations: { ...docs[0].translations, en: translation("Current title") }, status: "published", publishedAt: "2026-12-22T10:00:00Z", publishedBy: "owner" };
+  const historical = { ...docs[0], version: 3 };
+  const restored = restoreCmsPreviewVersion(current, historical, "owner-1", "2026-12-22T14:00:00Z");
+  assert.equal(restored.version, 9);
+  assert.equal(restored.status, "draft");
+  assert.equal(restored.translations.en.title, "Home");
+  assert.equal(restored.publishedAt, undefined);
+  assert.equal(restored.publishedBy, undefined);
+  assert.equal(current.translations.en.title, "Current title");
+  assert.equal(historical.version, 3);
+});
+test("historical restore rejects mismatched records and invalid actors", () => {
+  assert.throws(() => restoreCmsPreviewVersion(docs[0], { ...docs[1], version: 1 }, "owner-1"), /matching historical snapshot/);
+  assert.throws(() => restoreCmsPreviewVersion(docs[0], docs[0], ""), /editor identity/);
 });
