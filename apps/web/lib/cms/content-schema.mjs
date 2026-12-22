@@ -15,7 +15,13 @@ const isSafeUrl = (value) => {
   if (value.startsWith("//")) return false;
 
   if (value.startsWith("/")) {
-    return !value.startsWith("/\\") && !value.startsWith("/%2f") && !value.startsWith("/%2F");
+    if (value.startsWith("//") || /%(?:2f|5c)/i.test(value)) return false;
+    try {
+      const decoded = decodeURIComponent(value);
+      return !decoded.split("/").some((segment) => segment === "." || segment === ".." || segment.includes("\\\\"));
+    } catch {
+      return false;
+    }
   }
 
   try {
