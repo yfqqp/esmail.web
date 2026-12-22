@@ -9,3 +9,8 @@ export function updateMediaDraft(items: MediaDraft[], id: string, patch: Partial
 export function removeMediaDraft(items: MediaDraft[], id: string): MediaDraft[];
 export function filterMediaDrafts(items: MediaDraft[], options?: { query?: string; filter?: "all" | "valid" | "invalid"; sort?: "newest" | "oldest" | "name" | "largest" }): MediaDraft[];
 export function getMediaLibrarySummary(items: MediaDraft[]): { count: number; validCount: number; invalidCount: number; totalBytes: number; maxItems: number; maxBytesPerFile: number };
+
+export function createMediaMetadataManifest(items: MediaDraft[], exportedAt?: string): {
+  schemaVersion: 1; exportedAt: string; count: number;
+  assets: Array<Pick<MediaDraft, "id" | "name" | "title" | "altText" | "mimeType" | "sizeBytes" | "lastModified" | "valid" | "reason" | "dimensions"> & { fileName: string; needsAltText: boolean }>;
+};

@@ -72,3 +72,31 @@ export function getMediaLibrarySummary(items) {
     maxBytesPerFile: MEDIA_UPLOAD_MAX_BYTES
   });
 }
+
+
+/** Build a portable metadata manifest without browser URLs, file bytes or secrets. */
+export function createMediaMetadataManifest(items, exportedAt = new Date().toISOString()) {
+  if (!Array.isArray(items)) throw new TypeError("Media drafts must be an array.");
+  if (typeof exportedAt !== "string" || !Number.isFinite(Date.parse(exportedAt))) throw new TypeError("A valid export timestamp is required.");
+  return Object.freeze({
+    schemaVersion: 1,
+    exportedAt,
+    count: items.length,
+    assets: items.map((item) => {
+      if (!item || typeof item.id !== "string" || typeof item.name !== "string") throw new TypeError("Every media draft must have an ID and filename.");
+      return Object.freeze({
+        id: item.id,
+        fileName: item.name,
+        title: item.title,
+        altText: item.altText,
+        mimeType: item.mimeType,
+        sizeBytes: item.sizeBytes,
+        lastModified: item.lastModified,
+        valid: item.valid,
+        reason: item.reason,
+        dimensions: item.dimensions ? { width: item.dimensions.width, height: item.dimensions.height } : null,
+        needsAltText: item.valid && !String(item.altText || "").trim()
+      });
+    })
+  });
+}

@@ -111,3 +111,17 @@ test("media queue supports accessible multi-selection and bulk removal", async (
   await expect(page.locator(".qam-media-tile")).toContainText("third.png");
   await expect(page.getByRole("button", { name: /Remove selected/ })).toHaveCount(0);
 });
+
+
+test("media queue exports a metadata manifest for the selected images", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "hero.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "logo.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await page.getByLabel("Select hero.png").check();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export selected (1)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("qamariya-media-metadata.json");
+});

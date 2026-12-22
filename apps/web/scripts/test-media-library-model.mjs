@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, removeMediaDraft, updateMediaDraft } from "../lib/media/media-library-model.mjs";
+import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest } from "../lib/media/media-library-model.mjs";
 
 const files = [
   createMediaDraft({ name: "zeta.webp", type: "image/webp", size: 4000, lastModified: 300 }, "z"),
@@ -51,4 +51,22 @@ test("removes one draft and reports queue totals accurately", () => {
   const remaining = removeMediaDraft(files, "s");
   assert.deepEqual(remaining.map((item) => item.id), ["z", "a"]);
   assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
+});
+
+
+test("exports a portable metadata manifest without transient preview URLs or file bytes", () => {
+  const edited = updateMediaDraft(files, "z", { title: "Hero image", altText: "A welcoming entrance", dimensions: { width: 1200, height: 800 } });
+  const manifest = createMediaMetadataManifest(edited, "2026-12-23T00:00:00.000Z");
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.count, 3);
+  assert.equal(manifest.exportedAt, "2026-12-23T00:00:00.000Z");
+  assert.equal(manifest.assets[0].fileName, "zeta.webp");
+  assert.equal(manifest.assets[0].title, "Hero image");
+  assert.deepEqual(manifest.assets[0].dimensions, { width: 1200, height: 800 });
+  assert.equal(manifest.assets[0].needsAltText, false);
+  assert.equal(manifest.assets[1].needsAltText, true);
+  assert.equal("previewUrl" in manifest.assets[0], false);
+  assert.equal("file" in manifest.assets[0], false);
+  assert.throws(() => createMediaMetadataManifest(null), /must be an array/);
+  assert.throws(() => createMediaMetadataManifest(files, "not-a-date"), /timestamp/);
 });
