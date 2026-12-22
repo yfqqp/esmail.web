@@ -6,7 +6,15 @@ const MAX_TEXT = 5000;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value, max = MAX_TEXT) => typeof value === "string" && value.length <= max;
 const hasUnsafeUrlCharacters = (value) => /[\\\u0000-\u0020\u007f]/.test(value) || value.trim() !== value;
-const isSafeLocalPath = (value) => value.startsWith("/") && !value.startsWith("//") && !hasUnsafeUrlCharacters(value);
+const isSafeLocalPath = (value) => {
+  if (!value.startsWith("/") || value.startsWith("//") || hasUnsafeUrlCharacters(value) || /%(?:2f|5c)/i.test(value)) return false;
+  try {
+    const decoded = decodeURIComponent(value);
+    return !decoded.split("/").some((segment) => segment === "." || segment === "..");
+  } catch {
+    return false;
+  }
+};
 const isSafeWebUrl = (value) => {
   if (hasUnsafeUrlCharacters(value)) return false;
   try {
@@ -21,7 +29,23 @@ const isSafeHref = (value) => typeof value === "string" && (
   isSafeWebUrl(value) ||
   (!hasUnsafeUrlCharacters(value) && /^mailto:[^\s]+$/i.test(value))
 );
-const isSafeImageSrc = (value) => typeof value === "string" && (isSafeLocalPath(value) || isSafeWebUrl(value));
+const isSafeImageSrc = (value) => {
+  if (typeof value !== "string") return false;
+  if (isSafeLocalPath(value)) return true;
+  if (!isSafeWebUrl(value)) return false;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || url.port || url.search || url.hash) return false;
+    const segments = url.pathname.split("/").filter(Boolean);
+    return segments.length >= 5 &&
+      /^[a-z0-9][a-z0-9_-]{1,63}$/i.test(segments[0]) &&
+      segments[1] === "image" &&
+      segments[2] === "upload" &&
+      segments.slice(3).every((segment) => segment !== "." && segment !== "..");
+  } catch {
+    return false;
+  }
+};
 const isId = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(value);
 
 const PROP_RULES = {
