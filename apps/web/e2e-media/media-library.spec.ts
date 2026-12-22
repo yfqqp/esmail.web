@@ -76,3 +76,20 @@ test("media queue enforces the 24-file session limit", async ({ page }) => {
   await expect(page.locator(".qam-media-tile")).toHaveCount(24);
   await expect(page.locator(".qam-media-limit-message")).toContainText("You can add up to 24 images per session");
 });
+
+
+test("media queue supports accessible multi-selection and bulk removal", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "first.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "second.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "third.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await expect(page.locator(".qam-media-tile")).toHaveCount(3);
+  await page.getByLabel("Select first.png").check();
+  await page.getByLabel("Select second.png").check();
+  await page.getByRole("button", { name: "Remove selected (2)" }).click();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("third.png");
+  await expect(page.getByRole("button", { name: /Remove selected/ })).toHaveCount(0);
+});
