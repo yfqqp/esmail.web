@@ -47,7 +47,11 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
     case "container":
       return <div key={node.id} className={`qam-editor-container ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ maxWidth: props.width === "narrow" ? "760px" : props.width === "full" ? "none" : "1200px", gap: props.gap === "small" ? ".5rem" : props.gap === "large" ? "2rem" : "1rem" }}>{children}</div>;
     case "grid":
-      return <div key={node.id} className={`qam-editor-grid ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, Number(props.columns) || 2))}, minmax(0, 1fr))`, gap: props.gap === "small" ? ".6rem" : props.gap === "large" ? "2rem" : "1.5rem" }}>{children}</div>;
+      const columns = Math.max(1, Math.min(4, Number(props.columns) || 2));
+      const gridGap = props.gap === "small" ? ".6rem" : props.gap === "large" ? "2rem" : "1.5rem";
+      rules.push(`.${className}{grid-template-columns:repeat(${columns},minmax(0,1fr));gap:${gridGap}}`);
+      rules.push(`@media(max-width:640px){.${className}{grid-template-columns:1fr}}`);
+      return <div key={node.id} className={`qam-editor-grid ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>{children}</div>;
     case "stack":
       return <div key={node.id} className={`qam-editor-stack ${className}`} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode} style={{ gap: props.gap === "small" ? ".5rem" : props.gap === "large" ? "2rem" : "1rem", alignItems: props.align === "center" ? "center" : props.align === "end" ? "flex-end" : "flex-start" }}>{children}</div>;
     case "heading": {
