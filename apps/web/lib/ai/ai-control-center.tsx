@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { AiProviderStatus } from "./provider-registry";
+import type { AiProviderStatus } from "./provider-registry.mjs";
 import { createAiControlDraft, validateAiControlDraft } from "./control-center-model.mjs";
 import type { AiControlDraft, AiControlSnapshot } from "./control-center-model.mjs";
 
