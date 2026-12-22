@@ -104,7 +104,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
   const completeness = selected ? getCmsTranslationCompleteness(selected) : null;
   const versionDiff = selected && compareSnapshot ? compareCmsVersions(selected, compareSnapshot) : [];
   const qualityDocument = selected && Object.keys(formValues).length > 0 ? { ...selected, translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...formValues } } } : selected;
-  const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument) : null;
+  const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Record<string, unknown> & { id: string; translations?: Record<string, Record<string, unknown>> }) : null;
   const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
   const translation = selected?.translations[activeLocale];
   const hasUnsavedChanges = Object.keys(formValues).length > 0;
