@@ -21,7 +21,13 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", authenticated = t
     async list() { return { items: [], nextCursor: null, total: 0 }; },
     async getById() { return document; },
     async getPublishedBySlug() { return null; },
-    async create() { throw new Error("not used"); },
+    async create() { throw new Error("mutations must use createWithAudit"); },
+    async createWithAudit(input, context, event) {
+      calls.push({ input, context, event, operation: "create" });
+      document = { ...input, version: 1, updatedAt: new Date().toISOString(), updatedBy: context.actorId };
+      audit.push({ ...event, id: "audit-" + audit.length, occurredAt: new Date().toISOString() });
+      return document;
+    },
     async update() { throw new Error("mutations must use updateWithAudit"); },
     async updateWithAudit(id, patch, context, event) {
       calls.push({ id, patch, context, event });
@@ -102,4 +108,34 @@ test("does not allow a draft save to retain published status or publisher metada
   assert.equal(saved.status, "draft");
   assert.equal(saved.publishedAt, undefined);
   assert.equal(saved.publishedBy, undefined);
+});
+
+test("creates a validated draft and persists its creation audit event atomically", async () => {
+  const h = harness({ existing: null });
+  const input = {
+    id: "project-new-robot",
+    type: "project",
+    slug: "new-robot",
+    status: "published",
+    translations,
+    tags: ["robotics"]
+  };
+  const created = await h.service.createDraft(input, "req-00000010");
+  assert.equal(created.status, "draft");
+  assert.equal(created.version, 1);
+  assert.equal(created.updatedBy, "actor-1");
+  assert.equal(created.publishedAt, undefined);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].operation, "create");
+  assert.equal(h.calls[0].event.action, "created");
+  assert.equal(h.calls[0].event.previousVersion, 0);
+  assert.equal(h.calls[0].event.nextVersion, 1);
+  assert.equal(h.calls[0].context.expectedVersion, null);
+});
+
+test("rejects invalid create payloads and request IDs before repository writes", async () => {
+  const h = harness({ existing: null });
+  await assert.rejects(() => h.service.createDraft({ id: "bad", type: "unknown", slug: "../bad", status: "draft", translations }, "req-00000011"), CmsValidationError);
+  await assert.rejects(() => h.service.createDraft({ id: "project-ok", type: "project", slug: "ok", status: "draft", translations }, "short"), CmsRequestError);
+  assert.equal(h.calls.length, 0);
 });
