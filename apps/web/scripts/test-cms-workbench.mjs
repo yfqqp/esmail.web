@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
+  isTranslationComplete, submitCmsPreviewForReview, summarizeCmsDocuments,
+  updateCmsPreviewTranslation
+} from "../lib/cms/cms-workbench-model.mjs";
+
+const translation = (title) => ({ title, summary: "A useful summary", body: "A sufficiently detailed body." });
+const docs = [
+  { id: "page-home", type: "page", slug: "home", status: "published", version: 3, translations: { ar: translation("الرئيسية"), en: translation("Home"), ru: translation("Главная") }, tags: ["main"], updatedAt: "2026-12-20T10:00:00Z" },
+  { id: "project-robot", type: "project", slug: "robot", status: "review", version: 2, translations: { ar: translation("روبوت"), en: translation("Robot") }, tags: ["robotics"], updatedAt: "2026-12-21T10:00:00Z" },
+  { id: "article-ai", type: "article", slug: "ai-notes", status: "draft", version: 1, translations: { en: translation("AI notes") }, tags: ["ai"], updatedAt: "2026-12-22T10:00:00Z" }
+];
+
+test("summarizes content lifecycle and translation gaps", () => {
+  assert.deepEqual(summarizeCmsDocuments(docs), { total: 3, draft: 1, review: 1, published: 1, archived: 0, incompleteTranslations: 2 });
+});
+test("detects complete localized entries only when title, summary and body are non-empty", () => {
+  assert.equal(isTranslationComplete(translation("Title")), true);
+  assert.equal(isTranslationComplete({ title: "Title", summary: " ", body: "Body" }), false);
+});
+test("reports translation completeness in supported locale order", () => {
+  assert.deepEqual(getCmsTranslationCompleteness(docs[0]), { complete: 3, total: 3, locales: ["ar", "en", "ru"] });
+});
+test("filters by query across localized fields, tags, status, type and locale", () => {
+  assert.equal(filterCmsDocuments(docs, { query: "روبوت" }).items[0].id, "project-robot");
+  assert.equal(filterCmsDocuments(docs, { status: "draft" }).items[0].id, "article-ai");
+  assert.equal(filterCmsDocuments(docs, { type: "project", locale: "ar" }).total, 1);
+  assert.equal(filterCmsDocuments(docs, { locale: "ru" }).total, 1);
+});
+test("paginates deterministically and clamps out-of-range pages", () => {
+  const first = filterCmsDocuments(docs, { pageSize: 1, page: 1 });
+  const last = filterCmsDocuments(docs, { pageSize: 1, page: 99 });
+  assert.equal(first.items[0].id, "article-ai");
+  assert.equal(last.page, 3);
+  assert.equal(last.items[0].id, "page-home");
+  assert.equal(last.hasNext, false);
+});
+test("updates a translation immutably and returns published content to draft", () => {
+  const next = updateCmsPreviewTranslation(docs[0], "en", { title: "Updated home" }, "editor-1", "2026-12-22T12:00:00Z");
+  assert.equal(next.status, "draft");
+  assert.equal(next.version, 4);
+  assert.equal(next.publishedAt, undefined);
+  assert.equal(next.translations.en.title, "Updated home");
+  assert.equal(docs[0].translations.en.title, "Home");
+});
+test("rejects unknown translation fields, unsafe value types and oversized text", () => {
+  assert.throws(() => updateCmsPreviewTranslation(docs[0], "en", { status: "published" }, "editor-1"), /Only translation fields/);
+  assert.throws(() => updateCmsPreviewTranslation(docs[0], "en", { title: 12 }, "editor-1"), /allowed size/);
+  assert.throws(() => updateCmsPreviewTranslation(docs[0], "en", { body: "x".repeat(20_001) }, "editor-1"), /allowed size/);
+  assert.throws(() => updateCmsPreviewTranslation(docs[0], "fr", { title: "X" }, "editor-1"), /Unsupported/);
+});
+test("requires complete translations before review and returns missing locales", () => {
+  assert.throws(() => submitCmsPreviewForReview(docs[1], "editor-1"), (error) => error.code === "CMS_TRANSLATIONS_INCOMPLETE" && error.missingLocales.join(",") === "ru");
+});
+test("submits a complete draft for review without publishing it", () => {
+  const source = { ...docs[2], translations: { ar: translation("ملاحظات"), en: translation("Notes"), ru: translation("Заметки") } };
+  const next = submitCmsPreviewForReview(source, "editor-1", "2026-12-22T12:00:00Z");
+  assert.equal(next.status, "review");
+  assert.equal(next.version, 2);
+  assert.equal(next.publishedAt, undefined);
+});
+test("prevents submitting non-draft content and invalid actors", () => {
+  assert.throws(() => submitCmsPreviewForReview(docs[0], "editor-1"), /Only draft/);
+  assert.throws(() => submitCmsPreviewForReview(docs[2], ""), /editor identity/);
+});
+test("creates a minimal incomplete draft without inventing translated content", () => {
+  const draft = createCmsPreviewDraft("new-page-123", "editor-1", "2026-12-22T12:00:00Z");
+  assert.equal(draft.status, "draft");
+  assert.equal(draft.version, 1);
+  assert.deepEqual(draft.translations, {});
+  assert.throws(() => createCmsPreviewDraft("../unsafe", "editor-1"), /identifier/);
+});
