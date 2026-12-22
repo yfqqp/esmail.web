@@ -51,10 +51,29 @@ try {
     assert.equal(response.status, 200, `${asset} should be served`);
   }
 
+  const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
+  assert.equal(sitemapResponse.status, 200, "sitemap should be served");
+  const sitemapXml = await sitemapResponse.text();
+  for (const locale of ["ar", "en", "ru"]) {
+    assert.ok(sitemapXml.includes(`<loc>${process.env.NEXT_PUBLIC_SITE_URL ?? "https://yfqqp.github.io/esmail.web"}/${locale}</loc>`), `sitemap should include /${locale}`);
+    assert.ok(sitemapXml.includes(`hreflang="${locale}"`), `sitemap should include ${locale} alternate links`);
+  }
+  assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
+  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 6, "sitemap should include six localized routes");
+
+  const robotsResponse = await fetch(new URL("/robots.txt", origin));
+  assert.equal(robotsResponse.status, 200, "robots.txt should be served");
+  const robotsText = await robotsResponse.text();
+  if (process.env.VERCEL_ENV === "production") {
+    assert.match(robotsText, /Sitemap:/, "production robots.txt should reference the sitemap");
+  } else {
+    assert.match(robotsText, /Disallow:\\s*\\//, "non-production robots.txt should block crawling");
+  }
+
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 6 localized pages, 3 asset URLs and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 6 localized pages, sitemap, robots, 3 asset URLs and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
