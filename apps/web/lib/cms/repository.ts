@@ -28,6 +28,8 @@ export interface CmsAuditEvent {
   metadata?: Readonly<Record<string, string | number | boolean>>;
 }
 
+export type CmsAuditDraft = Omit<CmsAuditEvent, "id" | "occurredAt">;
+
 export interface CmsWriteContext {
   actorId: string;
   requestId: string;
@@ -40,6 +42,12 @@ export interface CmsRepository {
   getPublishedBySlug(type: CmsContentDocument["type"], slug: string, locale: CmsLocale): Promise<CmsContentDocument | null>;
   create(document: Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">, context: CmsWriteContext): Promise<CmsContentDocument>;
   update(id: string, patch: Partial<Pick<CmsContentDocument, "slug" | "translations" | "coverImage" | "tags" | "status" | "publishedAt" | "publishedBy">>, context: CmsWriteContext): Promise<CmsContentDocument>;
+  updateWithAudit(
+    id: string,
+    patch: Partial<Pick<CmsContentDocument, "slug" | "translations" | "coverImage" | "tags" | "status" | "publishedAt" | "publishedBy">>,
+    context: CmsWriteContext,
+    audit: CmsAuditDraft
+  ): Promise<CmsContentDocument>;
   getAuditTrail(resourceId: string, limit?: number): Promise<CmsAuditEvent[]>;
 }
 
