@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
   isTranslationComplete, submitCmsPreviewForReview, summarizeCmsDocuments,
-  updateCmsPreviewTranslation
+  updateCmsPreviewTranslation, restoreCmsPreviewArchived
 } from "../lib/cms/cms-workbench-model.mjs";
 
 const translation = (title) => ({ title, summary: "A useful summary", body: "A sufficiently detailed body." });
@@ -71,4 +71,19 @@ test("creates a minimal incomplete draft without inventing translated content", 
   assert.equal(draft.version, 1);
   assert.deepEqual(draft.translations, {});
   assert.throws(() => createCmsPreviewDraft("../unsafe", "editor-1"), /identifier/);
+});
+
+test("restores archived content as a new draft version and clears publication metadata", () => {
+  const archived = { ...docs[0], status: "archived", publishedAt: "2026-01-01T00:00:00Z", publishedBy: "owner" };
+  const restored = restoreCmsPreviewArchived(archived, "editor-1", "2026-12-22T12:00:00Z");
+  assert.equal(restored.status, "draft");
+  assert.equal(restored.version, archived.version + 1);
+  assert.equal(restored.publishedAt, undefined);
+  assert.equal(restored.publishedBy, undefined);
+  assert.equal(archived.status, "archived");
+});
+test("prevents direct edits to archived content until it is restored", () => {
+  const archived = { ...docs[0], status: "archived" };
+  assert.throws(() => updateCmsPreviewTranslation(archived, "en", { title: "No" }, "editor-1"), /restored before editing/);
+  assert.throws(() => restoreCmsPreviewArchived(docs[0], "editor-1"), /Only archived/);
 });
