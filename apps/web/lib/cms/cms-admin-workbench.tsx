@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import {
   createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
-  submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation, restoreCmsPreviewArchived
+  submitCmsPreviewForReview, summarizeCmsDocuments, updateCmsPreviewTranslation, restoreCmsPreviewArchived,
+  rejectCmsPreviewReview, archiveCmsPreviewDocument
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
 
