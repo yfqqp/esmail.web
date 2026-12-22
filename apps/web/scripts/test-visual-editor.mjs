@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEditorOperation, commitEditorHistory, createEditorHistory, redoEditorHistory, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
+import { applyEditorOperation, commitEditorHistory, createEditorHistory, parsePageDocument, redoEditorHistory, serializePageDocument, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
 
 const page = {
   id: "home-page", slug: "home", status: "draft", version: 3,
@@ -11,6 +11,21 @@ const page = {
     ]}
   ]
 };
+
+test("round-trips valid page documents through bounded JSON export and import", () => {
+  const serialized = serializePageDocument(page);
+  const restored = parsePageDocument(serialized);
+  assert.deepEqual(restored, page);
+  assert.notEqual(restored, page);
+  assert.notEqual(restored.nodes, page.nodes);
+});
+test("rejects malformed, oversized and structurally invalid page imports", () => {
+  assert.throws(() => parsePageDocument("{"), /valid JSON/);
+  assert.throws(() => parsePageDocument(""), /non-empty JSON/);
+  assert.throws(() => parsePageDocument(" ".repeat(1_000_001)), /1 MB limit/);
+  assert.throws(() => parsePageDocument(JSON.stringify({ ...page, nodes: [] })), (error) => error.code === "EDITOR_IMPORT_INVALID");
+  assert.throws(() => serializePageDocument({ ...page, status: "published", nodes: [] }), /invalid page document/);
+});
 
 test("accepts a localized responsive page tree", () => assert.deepEqual(validatePageDocument(page), []));
 test("edits localized content immutably and increments version", () => {
