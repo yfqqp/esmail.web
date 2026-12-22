@@ -1025,3 +1025,18 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-workspace-status.is-saved{color:var(--qam-emerald)}
 .qam-cms-workspace-status.is-error{color:var(--qam-ruby)}
 @media(max-width:760px){.qam-cms-header{align-items:flex-start;flex-direction:column}.qam-cms-header-actions{justify-content:flex-start;width:100%}.qam-cms-header-actions button{flex:1 1 calc(50% - .5rem);min-height:44px}}
+
+/* CMS version comparison */
+.qam-cms-history-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.qam-cms-version-diff{margin-top:1.2rem;padding:1rem;border:1px solid rgb(0 45 98 / 22%);background:rgb(255 255 255 / 55%)}
+.qam-cms-version-diff-heading,.qam-cms-version-diff-meta{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.qam-cms-version-diff-heading h3{margin:0;color:var(--qam-cobalt);font:600 1rem var(--font-display)}
+.qam-cms-version-diff-meta{justify-content:flex-start;flex-wrap:wrap;margin:.8rem 0;color:var(--qam-muted);font-size:.68rem}
+.qam-cms-version-diff ol{display:grid;gap:.65rem;margin:0;padding:0;list-style:none}
+.qam-cms-version-diff li{min-width:0;padding:.75rem;border-inline-start:3px solid var(--qam-cobalt);background:rgb(0 45 98 / 4%)}
+.qam-cms-version-diff li.is-added{border-color:var(--qam-emerald)}.qam-cms-version-diff li.is-removed{border-color:var(--qam-ruby)}
+.qam-cms-version-diff li>strong{color:var(--qam-cobalt);font-size:.75rem}.qam-cms-version-diff li>span{margin-inline-start:.55rem;color:var(--qam-muted);font-size:.62rem}
+.qam-cms-version-diff li>div{display:grid;gap:.4rem;margin-top:.5rem;font-size:.7rem;line-height:1.7;overflow-wrap:anywhere}
+.qam-cms-version-diff del{padding:.35rem;background:rgb(176 0 32 / 7%);color:#8e001a;text-decoration:line-through}
+.qam-cms-version-diff ins{padding:.35rem;background:rgb(9 121 105 / 8%);color:#075d51;text-decoration:none}
+@media(max-width:560px){.qam-cms-history-actions{display:grid;grid-template-columns:1fr}.qam-cms-version-diff{padding:.75rem}.qam-cms-version-diff-heading{align-items:flex-start}}
