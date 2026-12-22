@@ -40,7 +40,8 @@
     "test:cms-memory": "node --test scripts/test-cms-in-memory-repository.mjs",
     "test:cms-integration": "node --experimental-strip-types --test scripts/test-cms-in-memory-integration.mjs",
     "test:cms-import": "node --test scripts/test-cms-import-preview.mjs",
-    "test:cms-http": "node --test scripts/test-cms-http-handler.mjs"
+    "test:cms-http": "node --test scripts/test-cms-http-handler.mjs",
+    "test:cms-security": "node --test scripts/test-cms-request-security.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
