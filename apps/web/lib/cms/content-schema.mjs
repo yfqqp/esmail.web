@@ -69,6 +69,8 @@ export function validateLocalizedContent(value, { requireAllLocales = false } = 
     }
   }
 
+  const supportedLocales = Object.keys(value).filter((locale) => LOCALES.includes(locale));
+  if (supportedLocales.length === 0) add(errors, "", "missing_translation", "At least one supported locale translation is required.");
   for (const locale of Object.keys(value)) {
     if (!LOCALES.includes(locale)) add(errors, locale, "unsupported_locale", "Only ar, en and ru are supported.");
   }

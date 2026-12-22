@@ -41,7 +41,12 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
 }
 export function applyCmsContentImport(preview, existingDocuments, selectedIndexes = null) {
   if (!preview || preview.schemaVersion !== 1 || !Array.isArray(preview.rows)) throw new TypeError("A valid CMS import preview is required.");
+  if (selectedIndexes !== null && !Array.isArray(selectedIndexes)) throw new TypeError("Selected import indexes must be an array.");
   const selected = selectedIndexes === null ? new Set(preview.rows.filter(row => row.ready).map(row => row.index)) : new Set(selectedIndexes);
+  const availableIndexes = new Set(preview.rows.map(row => row.index));
+  for (const index of selected) {
+    if (!Number.isInteger(index) || !availableIndexes.has(index)) throw new TypeError("Only valid, conflict-free records can be imported.");
+  }
   const additions = [], seenIds = new Set(existingDocuments.map(item => item.id)), seenSlugs = new Set(existingDocuments.map(key));
   for (const row of preview.rows) {
     if (!selected.has(row.index)) continue;
