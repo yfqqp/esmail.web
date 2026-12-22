@@ -16,7 +16,8 @@ function harness(overrides = {}) {
   const handler = createCmsHttpHandler({
     service,
     verifyRequest: overrides.verifyRequest ?? (async () => true),
-    rateLimit: overrides.rateLimit ?? (async () => true)
+    rateLimit: overrides.rateLimit ?? (async () => true),
+    withPrincipal: overrides.withPrincipal ?? (async (_request, callback) => callback())
   });
   return { handler, calls };
 }
@@ -27,7 +28,8 @@ const request = (path, method = "GET", body, headers = {}) => new Request("https
 
 test("requires explicit request verification and rate-limit adapters", () => {
   assert.throws(() => createCmsHttpHandler({ service: {}, verifyRequest: () => true }), /adapters are required/);
-  assert.throws(() => createCmsHttpHandler({ service: {}, rateLimit: () => true }), /adapters are required/);
+  assert.throws(() => createCmsHttpHandler({ service: {}, rateLimit: () => true, verifyRequest: () => true }), /adapters are required/);
+  assert.throws(() => createCmsHttpHandler({ service: {}, rateLimit: () => true, verifyRequest: () => true, withPrincipal: null }), /adapters are required/);
 });
 
 test("lists content with validated filters and bounded pagination", async () => {
