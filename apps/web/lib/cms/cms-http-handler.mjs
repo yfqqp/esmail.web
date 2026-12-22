@@ -62,16 +62,16 @@ function queryInteger(value, fallback, min, max, name) {
 }
 
 /**
- * Create a fail-closed CMS HTTP boundary. verifyRequest must enforce the
- * application's session, origin and CSRF policy; rateLimit must enforce
- * per-principal limits. No persistence or authentication implementation is
- * silently selected by this module.
+ * Create a fail-closed CMS HTTP boundary. withPrincipal must establish an
+ * isolated request-scoped identity; verifyRequest must validate that scope;
+ * rateLimit must enforce per-principal limits. No auth or persistence adapter
+ * is silently selected by this module.
  */
 export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPrincipal }) {
   if (!service || typeof service.list !== "function" || typeof service.createDraft !== "function" ||
       typeof service.importDrafts !== "function" || typeof service.saveDraft !== "function" ||
       typeof verifyRequest !== "function" || typeof rateLimit !== "function" ||
-      (withPrincipal !== undefined && typeof withPrincipal !== "function")) {
+      typeof withPrincipal !== "function") {
     throw new TypeError("CMS service, request verification and rate-limit adapters are required.");
   }
 
@@ -141,6 +141,6 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       return errorResponse(error, requestId);
     }
     };
-    return typeof withPrincipal === "function" ? withPrincipal(request, execute) : execute();
+    return withPrincipal(request, execute);
   };
 }
