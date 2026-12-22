@@ -20,3 +20,6 @@ Set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` to the public cloud identifier when wiri
 ## Authorized upload service
 
 `CloudinaryMediaUploadService` is the server-side application boundary for issuing direct-to-Cloudinary image upload signatures. It requires an authenticated owner, admin or editor with `media:upload`, consumes a rate-limit allowance, accepts only JPEG/PNG/WebP/AVIF up to 12 MB, fixes the upload folder and resource type, disables overwrite, and writes a metadata-only audit event before releasing the signature. It never returns the API secret. A production route must inject the real authentication, rate-limit and durable audit adapters; the service deliberately has no in-memory or permissive fallback. No upload is executed by the GitHub test suite.
+
+
+Upload authorization signs the `allowed_formats` restriction (`jpg,jpeg,png,webp,avif`) in addition to the fixed folder, generated public ID, timestamp and overwrite=false. The upload service validates the declared MIME type and size before signing; the Cloudinary signature independently constrains accepted file formats. A production integration must also verify the uploaded asset response server-side before attaching it to content.
