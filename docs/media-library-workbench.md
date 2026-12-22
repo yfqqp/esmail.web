@@ -9,6 +9,7 @@ The development-only route `/[locale]/media-preview` renders the media workbench
 - Search across filename, internal title and alternative text; filter policy-compliant or rejected files; sort by newest, oldest, name or file size.
 - Inspect one file at a time, edit its title and alternative text, and remove one file or clear the complete queue.
 - Queue summary displays accepted/rejected counts and total local bytes.
+- Select individual queue items with accessible checkboxes and remove several selected drafts in one action; object URLs are revoked for every removed file and the active inspector moves to a remaining item when necessary.
 - Object URLs are revoked when individual files are removed, the queue is cleared, or the workbench unmounts.
 - Browser-only drafts are not persisted. The upload control remains disabled. No file bytes or metadata are sent to Cloudinary.
 
