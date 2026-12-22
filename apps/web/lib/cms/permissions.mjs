@@ -1,12 +1,12 @@
 const ROLE_CAPABILITIES = Object.freeze({
-  owner: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read"],
-  admin: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read"],
+  owner: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage"],
+  admin: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage"],
   editor: ["content:read", "content:write", "content:review"],
   translator: ["content:read", "content:write"],
   viewer: ["content:read"]
 });
 
-const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "audit:read"]);
+const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "audit:read", "ai:manage"]);
 
 export function hasCmsCapability(principal, capability) {
   if (!principal || principal.authenticated !== true || typeof principal.id !== "string" || !principal.id.trim()) return false;
