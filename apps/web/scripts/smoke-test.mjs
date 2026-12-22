@@ -79,6 +79,8 @@ try {
   assert.equal(cmsPreview.status, 404, "the local CMS workbench preview must not be exposed in production");
   const aiPreview = await fetch(new URL("/en/ai-control-preview", origin));
   assert.equal(aiPreview.status, 404, "the local AI control center preview must not be exposed in production");
+  const mediaPreview = await fetch(new URL("/en/media-preview", origin));
+  assert.equal(mediaPreview.status, 404, "the local media library preview must not be exposed in production");
 
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
