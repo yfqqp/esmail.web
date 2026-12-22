@@ -279,7 +279,7 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
             <div className="qam-cms-search-preview">
               <h4>{t.searchPreview}</h4>
               <strong>{previewSeoTitle || t.emptyTitle}</strong>
-              <span>qamariya.com/{selected.slug}</span>
+              <span>example.com/{selected.slug}</span>
               <p>{previewSeoDescription || t.emptySummary}</p>
               <small>{previewSeoTitle.length}/60 · {previewSeoDescription.length}/160</small>
             </div>
