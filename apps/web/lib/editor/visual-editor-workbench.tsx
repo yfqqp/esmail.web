@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
-import type { EditorNode, EditorOperation, VisualPageDocument } from "./page-document";
+import type { EditorNode, EditorOperation, VisualPageDocument } from "./page-document.mjs";
 import {
   applyEditorOperation,
   createEditorHistory,
@@ -47,6 +47,25 @@ function findNode(nodes: EditorNode[], id: string): EditorNode | undefined {
     if (nested) return nested;
   }
   return undefined;
+}
+
+function findLocation(nodes: EditorNode[], id: string, parentId?: string): { parentId?: string; index: number } | undefined {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index];
+    if (node.id === id) return { parentId, index };
+    const nested = findLocation(node.children ?? [], id, node.id);
+    if (nested) return nested;
+  }
+  return undefined;
+}
+
+function reidentifyTree(node: EditorNode, prefix: string, counter: { value: number }): EditorNode {
+  const nextId = `${prefix}-${counter.value++}`;
+  return {
+    ...structuredClone(node),
+    id: nextId,
+    ...(node.children ? { children: node.children.map((child) => reidentifyTree(child, prefix, counter)) } : {})
+  };
 }
 
 function makeNode(type: EditorNode["type"], id: string): EditorNode {
@@ -107,12 +126,31 @@ export function VisualEditorWorkbench() {
     }
   }
 
-  function updateProperty(event: ChangeEvent<HTMLInputElement>) {
+  function updateProperty(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     if (!selected) return;
     const key = event.currentTarget.name;
     const value = event.currentTarget.value;
     if (key === "level") commit({ type: "set-props", nodeId: selected.id, props: { level: Number(value) } });
     else commit({ type: "set-props", nodeId: selected.id, props: { [key]: value } });
+  }
+
+  function moveSelected(offset: -1 | 1) {
+    if (!selected) return;
+    const location = findLocation(document.nodes, selected.id);
+    if (!location) return;
+    const siblings = location.parentId ? findNode(document.nodes, location.parentId)?.children ?? [] : document.nodes;
+    const nextIndex = location.index + offset;
+    if (nextIndex < 0 || nextIndex >= siblings.length) return;
+    commit({ type: "move", nodeId: selected.id, parentId: location.parentId, index: nextIndex });
+  }
+
+  function duplicateSelected() {
+    if (!selected) return;
+    const location = findLocation(document.nodes, selected.id);
+    if (!location) return;
+    const clone = reidentifyTree(selected, `copy-${document.version + 1}`, { value: 0 });
+    commit({ type: "add", node: clone, parentId: location.parentId, index: location.index + 1 });
+    setSelectedId(clone.id);
   }
 
   function addComponent(type: EditorNode["type"]) {
@@ -170,6 +208,11 @@ export function VisualEditorWorkbench() {
           {selected.type === "image" && <><label>Image URL<input name="src" value={String(selected.props.src ?? "")} onChange={updateProperty} /></label><label>Alt text<input name="alt" value={String(selected.props.alt ?? "")} onChange={updateProperty} /></label></>}
           {(["heading", "paragraph", "container", "stack"] as string[]).includes(selected.type) && <label>Text alignment<select value={String(selected.props.align ?? "start")} onChange={(event) => commit({ type: "set-props", nodeId: selected.id, props: { align: event.target.value } })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>}
           {(["heading", "paragraph", "container", "grid", "stack", "section"] as string[]).includes(selected.type) && <><label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label><label>Background color<input type="text" value={selected.styles?.[breakpoint]?.backgroundColor ?? ""} placeholder="#F7F4EC" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { backgroundColor: event.target.value } })} /></label><label>Padding<input type="text" value={selected.styles?.[breakpoint]?.padding ?? ""} placeholder="24px" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { padding: event.target.value } })} /></label></>}
+          <div className="qam-editor-node-actions">
+            <button type="button" onClick={() => moveSelected(-1)}>Move up</button>
+            <button type="button" onClick={() => moveSelected(1)}>Move down</button>
+            <button type="button" onClick={duplicateSelected}>Duplicate</button>
+          </div>
           <button className="qam-editor-danger" type="button" disabled={document.nodes.length === 1 && document.nodes[0]?.id === selected.id} onClick={() => { commit({ type: "remove", nodeId: selected.id }); setSelectedId(document.nodes[0]?.id ?? ""); }}>{t.remove}</button>
         </div> : <p className="qam-editor-empty">{t.empty}</p>}
         {notice && <p className="qam-editor-error" role="alert">{notice}</p>}
