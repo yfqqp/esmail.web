@@ -44,3 +44,8 @@ The public media URL builder generates HTTPS URLs with automatic format/quality 
 ## Alt-text quality review
 
 The queue summary reports the percentage of policy-valid images with non-empty alternative text. The dedicated **Missing alt text** filter isolates only valid images that still need a description; rejected files remain in the separate invalid filter. The coverage percentage is based on valid images only, and is 100% when there are no valid images in the queue. This is a local editorial aid, not a publication gate or proof that the description is meaningful.
+
+
+## Recoverable local metadata workspace
+
+The development preview now autosaves a versioned, metadata-only queue snapshot in browser local storage and offers JSON backup export/import. Restored records are revalidated against the current MIME/size policy, duplicate IDs and malformed fields are rejected before replacing the current queue, and stale object URLs are never restored. The browser does **not** persist image bytes: after reload/import, restored records retain filename, editorial title, alt text and dimensions but need the original file selected again to preview or upload. Storage is browser/device-local, not server persistence or cross-device sync. The local snapshot is capped at 128 KiB and 24 records. Corrupt stored data is not silently overwritten during initial recovery.

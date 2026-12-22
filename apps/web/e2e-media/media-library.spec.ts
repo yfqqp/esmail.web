@@ -143,3 +143,23 @@ test("media queue reports alt-text coverage and isolates valid images missing al
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile")).toContainText("rejected.svg");
 });
+
+
+test("media workspace restores metadata after reload and imports portable backups", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "saved-hero.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await page.getByLabel("Image alternative text").fill("A saved hero image");
+  await page.getByLabel("Internal title").fill("Saved hero");
+  await expect(page.getByText("Saved automatically")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("Saved hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("A saved hero image");
+  await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export workspace backup" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("qamariya-media-workspace-backup.json");
+});

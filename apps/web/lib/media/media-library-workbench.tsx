@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
 import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest } from "./media-library-model.mjs";
+import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY } from "./media-library-workspace.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
@@ -27,7 +28,7 @@ const messages = {
     total: "إجمالي الحجم", clearAll: "إزالة الكل", remove: "إزالة", chooseOne: "اختر صورة لعرض تفاصيلها",
     invalidReason: "سبب الرفض", unsupported: "صيغة غير مدعومة", sizeError: "الحجم خارج الحد المسموح",
     fileError: "بيانات الملف غير صحيحة", maxItems: "يمكن إضافة 24 صورة كحد أقصى في الجلسة الواحدة",
-    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل"
+    select: "تحديد", selectVisible: "تحديد الظاهر", deselectVisible: "إلغاء تحديد الظاهر", removeSelected: "إزالة المحدد", queue: "قائمة الصور", status: "الحالة", sort: "ترتيب الصور", modified: "آخر تعديل", validCount: "مقبولة", invalidCount: "تحتاج مراجعة", noResults: "لا توجد نتائج مطابقة", exportAll: "تصدير بيانات الصور", exportSelected: "تصدير المحدد", missingAlt: "صور بلا نص بديل", missingAltOnly: "بلا نص بديل", altCoverage: "تغطية النص البديل", saved: "تم الحفظ تلقائياً", restored: "تم استرجاع بيانات مساحة العمل", backup: "تصدير نسخة احتياطية", importBackup: "استيراد نسخة احتياطية", backupHelp: "تُحفظ البيانات الوصفية محلياً فقط؛ ملفات الصور نفسها لا تُحفظ.", backupError: "تعذّر قراءة النسخة الاحتياطية أو التحقق منها."
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
@@ -47,7 +48,7 @@ const messages = {
     total: "Total size", clearAll: "Remove all", remove: "Remove", chooseOne: "Choose an image to inspect its details",
     invalidReason: "Rejection reason", unsupported: "Unsupported format", sizeError: "File size is outside the allowed limit",
     fileError: "Invalid file metadata", maxItems: "You can add up to 24 images per session",
-    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage"
+    select: "Select", selectVisible: "Select visible", deselectVisible: "Deselect visible", removeSelected: "Remove selected", queue: "Image queue", status: "Status", sort: "Sort images", modified: "Last modified", validCount: "accepted", invalidCount: "need review", noResults: "No matching images", exportAll: "Export image metadata", exportSelected: "Export selected", missingAlt: "images missing alt text", missingAltOnly: "Missing alt text", altCoverage: "Alt-text coverage", saved: "Saved automatically", restored: "Workspace metadata restored", backup: "Export workspace backup", importBackup: "Import workspace backup", backupHelp: "Metadata is stored locally only; original image files are not saved.", backupError: "The backup could not be read or validated."
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
@@ -67,7 +68,7 @@ const messages = {
     total: "Общий размер", clearAll: "Удалить все", remove: "Удалить", chooseOne: "Выберите изображение для просмотра сведений",
     invalidReason: "Причина отклонения", unsupported: "Формат не поддерживается", sizeError: "Размер файла превышает допустимый предел",
     fileError: "Некорректные данные файла", maxItems: "За один сеанс можно добавить не более 24 изображений",
-    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста"
+    select: "Выбрать", selectVisible: "Выбрать видимые", deselectVisible: "Снять выделение с видимых", removeSelected: "Удалить выбранное", queue: "Список изображений", status: "Статус", sort: "Сортировка изображений", modified: "Изменён", validCount: "принято", invalidCount: "нужна проверка", noResults: "Нет подходящих изображений", exportAll: "Экспорт метаданных", exportSelected: "Экспорт выбранного", missingAlt: "изображений без alt-текста", missingAltOnly: "Без alt-текста", altCoverage: "Заполнение alt-текста", saved: "Сохранено автоматически", restored: "Метаданные восстановлены", backup: "Экспорт резервной копии", importBackup: "Импорт резервной копии", backupHelp: "Локально сохраняются только метаданные; исходные файлы изображений не сохраняются.", backupError: "Не удалось прочитать или проверить резервную копию."
   }
 } as const;
 
@@ -85,7 +86,7 @@ function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale
 
 export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const t = messages[locale];
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);\n  const backupInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
@@ -96,7 +97,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   const [sort, setSort] = useState<MediaSort>("newest");
   const [dragging, setDragging] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [storageReady, setStorageReady] = useState(false);\n  const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "error" | "">("");
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -204,6 +205,39 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
     URL.revokeObjectURL(url);
   }
 
+  function exportWorkspaceBackup() {
+    const snapshot = createMediaWorkspaceSnapshot(assets);
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "qamariya-media-workspace-backup.json";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importWorkspaceBackup(file: File | undefined) {
+    if (!file) return;
+    try {
+      const restored = parseMediaWorkspaceBackup(await file.text());
+      objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.current.clear();
+      replaceAssets(restored);
+      setActiveId(restored[0]?.id ?? null);
+      setSelectedIds([]);
+      setQuery("");
+      setFilter("all");
+      setSort("newest");
+      setWorkspaceStatus("restored");
+      const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
+      nextId.current = Math.max(nextId.current, ...numericIds);
+    } catch {
+      setWorkspaceStatus("error");
+    } finally {
+      if (backupInputRef.current) backupInputRef.current.value = "";
+    }
+  }
+
   function updateActive(patch: { title?: string; altText?: string }) {
     if (!active) return;
     replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
@@ -212,9 +246,14 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+      <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+        <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
+        <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
+        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => void importWorkspaceBackup(event.target.files?.[0])} />
+      </div>
     </header>
     <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
+    <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceStatus === "restored" ? t.restored : workspaceStatus === "saved" ? t.saved : t.backupHelp}</p>
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
         <div className={"qam-media-drop" + (dragging ? " is-dragging" : "")}

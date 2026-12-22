@@ -72,3 +72,17 @@ test("exports a portable metadata manifest without transient preview URLs or fil
   assert.throws(() => createMediaMetadataManifest(null), /must be an array/);
   assert.throws(() => createMediaMetadataManifest(files, "not-a-date"), /timestamp/);
 });
+
+
+test("workspace snapshots preserve metadata while excluding previews and file bytes", async () => {
+  const { createMediaWorkspaceSnapshot, restoreMediaWorkspaceSnapshot, parseMediaWorkspaceBackup } = await import("../lib/media/media-library-workspace.mjs");
+  const source = updateMediaDraft([createMediaDraft({ name: "hero.png", type: "image/png", size: 1200, lastModified: 10 }, "hero", "blob:secret")], "hero", { title: "Hero", altText: "Entrance", dimensions: { width: 800, height: 600 } });
+  const snapshot = createMediaWorkspaceSnapshot(source, "2026-12-23T12:00:00.000Z");
+  assert.equal(snapshot.assets[0].altText, "Entrance");
+  assert.equal("previewUrl" in snapshot.assets[0], false);
+  const restored = restoreMediaWorkspaceSnapshot(snapshot);
+  assert.equal(restored[0].previewUrl, null);
+  assert.equal(restored[0].valid, true);
+  assert.deepEqual(parseMediaWorkspaceBackup(JSON.stringify(snapshot)).map((item) => item.id), ["hero"]);
+  assert.throws(() => restoreMediaWorkspaceSnapshot({ schemaVersion: 2 }), /format is invalid/);
+});

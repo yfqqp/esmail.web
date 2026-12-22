@@ -1109,3 +1109,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-quality-queue-more{justify-self:start;min-height:44px;padding:.55rem .85rem;border:1px solid var(--qam-cobalt);background:transparent;color:var(--qam-cobalt);font:600 .7rem var(--font-body);cursor:pointer}
 .qam-cms-quality-queue-more:hover{background:rgb(0 45 98 / 7%)}
 .qam-cms-quality-queue-more:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+
+/* Recoverable local media metadata workspace */
+.qam-media-header-tools{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex-wrap:wrap}
+.qam-media-backup-button{min-height:40px;padding:.5rem .75rem;border:1px solid var(--qam-cobalt);background:transparent;color:var(--qam-cobalt);font:600 .68rem var(--font-body);cursor:pointer}
+.qam-media-backup-button:hover{background:rgb(0 45 98 / 7%)}
+.qam-media-backup-button:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-media-workspace-status{margin:-.25rem 0 1rem;color:var(--qam-emerald);font-size:.68rem;min-height:1rem}
+.qam-media-workspace-status.is-error{color:var(--qam-ruby)}
+@media(max-width:720px){.qam-media-header-tools{justify-content:flex-start;width:100%}.qam-media-backup-button{flex:1 1 calc(50% - .5rem);min-height:44px}}
