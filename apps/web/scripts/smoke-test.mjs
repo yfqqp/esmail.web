@@ -35,7 +35,7 @@ try {
   await waitForServer();
 
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
-    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`]) {
+    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`]) {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
@@ -77,7 +77,25 @@ try {
   assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");
   assert.ok(experienceHtml.includes("qam-course-grid"), "experience page should render a separate course gallery");
 
-  const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
+
+  for (const [locale, headings] of [
+    ["ar", ["سياسة الخصوصية", "شروط الاستخدام"]],
+    ["en", ["Privacy policy", "Terms of use"]],
+    ["ru", ["Политика конфиденциальности", "Условия использования"]]
+  ]) {
+    for (const [index, document] of ["privacy", "terms"].entries()) {
+      const response = await fetch(new URL(`/${locale}/legal/${document}`, origin));
+      const html = await response.text();
+      assert.equal(response.status, 200, `localized ${document} page should load for ${locale}`);
+      assert.ok(html.includes('class="qam-legal-document"'), "legal document layout should render");
+      assert.ok(html.includes(headings[index]), `${document} title should be translated for ${locale}`);
+      assert.ok(html.includes('href="/' + locale + '/legal/privacy"'), "privacy navigation should be present");
+      assert.ok(html.includes('href="/' + locale + '/legal/terms"'), "terms navigation should be present");
+      assert.ok(html.includes("esmailll.safwan@gmail.com"), "legal contact address should be available");
+      assert.ok((html.match(/class="qam-legal-sections"/g) ?? []).length === 1, "legal sections should render");
+    }
+  }
+\n  const sitemapResponse = await fetch(new URL("/sitemap.xml", origin));
   assert.equal(sitemapResponse.status, 200, "sitemap should be served");
   const sitemapXml = await sitemapResponse.text();
   for (const locale of ["ar", "en", "ru"]) {
@@ -85,7 +103,7 @@ try {
     assert.ok(sitemapXml.includes(`hreflang="${locale}"`), `sitemap should include ${locale} alternate links`);
   }
   assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
-  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 24, "sitemap should include all twenty-four localized routes");
+  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 30, "sitemap should include all thirty localized routes");
   for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot"]) {
     for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/projects/${slug}`), `sitemap should include ${locale} ${slug}`);
   }
