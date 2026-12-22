@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  createCmsPreviewDraft, filterCmsDocuments, getCmsTranslationCompleteness,
+  createCmsPreviewDraft, duplicateCmsPreviewDocument, filterCmsDocuments, getCmsTranslationCompleteness,
   isTranslationComplete, submitCmsPreviewForReview, summarizeCmsDocuments,
   updateCmsPreviewTranslation, restoreCmsPreviewArchived, rejectCmsPreviewReview, archiveCmsPreviewDocument, restoreCmsPreviewVersion
 } from "../lib/cms/cms-workbench-model.mjs";
@@ -74,6 +74,28 @@ test("creates a minimal incomplete draft without inventing translated content", 
   assert.notEqual(createCmsPreviewDraft("preview-second-456", "editor-1").slug, draft.slug);
   assert.throws(() => createCmsPreviewDraft("../unsafe", "editor-1"), /identifier/);
   assert.throws(() => createCmsPreviewDraft("new-page-123", "x".repeat(129)), /editor identity/);
+});
+
+test("duplicates localized content into a clean draft with independent nested data", () => {
+  const source = { ...docs[0], coverImage: { url: "https://res.cloudinary.com/demo/image/upload/sample.webp", alt: { ar: "صورة", en: "Image", ru: "Изображение" } }, publishedAt: "2026-01-01T00:00:00Z", publishedBy: "owner" };
+  const duplicate = duplicateCmsPreviewDocument(source, "copy-home-123", "editor-1", "2026-12-22T15:00:00Z");
+  assert.equal(duplicate.id, "copy-home-123");
+  assert.equal(duplicate.slug, "home-copy-home-123");
+  assert.equal(duplicate.status, "draft");
+  assert.equal(duplicate.version, 1);
+  assert.equal(duplicate.translations.en.title, "Home");
+  assert.notEqual(duplicate.translations, source.translations);
+  assert.notEqual(duplicate.coverImage, source.coverImage);
+  assert.deepEqual(duplicate.tags, source.tags);
+  assert.equal(duplicate.publishedAt, undefined);
+  assert.equal(duplicate.publishedBy, undefined);
+  duplicate.translations.en.title = "Changed copy";
+  assert.equal(source.translations.en.title, "Home");
+});
+test("rejects unsafe duplicate identifiers, missing actors and invalid source records", () => {
+  assert.throws(() => duplicateCmsPreviewDocument(docs[0], "../unsafe", "editor-1"), /duplicate identifier/);
+  assert.throws(() => duplicateCmsPreviewDocument(docs[0], "copy-home-123", ""), /editor identity/);
+  assert.throws(() => duplicateCmsPreviewDocument({ ...docs[0], type: "unknown" }, "copy-home-123", "editor-1"), /source content/);
 });
 
 test("restores archived content as a new draft version and clears publication metadata", () => {
