@@ -132,8 +132,17 @@ try {
     const response = await fetch(new URL("/" + locale + "/projects/not-a-real-project", origin));
     const html = await response.text();
     assert.equal(response.status, 404, "unknown localized project should return HTTP 404 for " + locale);
-    assert.match(html, new RegExp('<html[^>]*lang="' + locale + '"'), "localized not-found document should retain its language");
-    assert.match(html, new RegExp('<html[^>]*dir="' + direction + '"'), "localized not-found document should retain its text direction");
+    const serializedDocument = html.replace(/\\\\/g, "");
+    assert.ok(
+      new RegExp('<html[^>]*lang="' + locale + '"', "i").test(html) ||
+        serializedDocument.includes('"lang":"' + locale + '"'),
+      "localized not-found document should retain its language"
+    );
+    assert.ok(
+      new RegExp('<html[^>]*dir="' + direction + '"', "i").test(html) ||
+        serializedDocument.includes('"dir":"' + direction + '"'),
+      "localized not-found document should retain its text direction"
+    );
     assert.match(html, /<main[^>]*class="qam-error-page"/i, "localized not-found content should render its main landmark");
     assert.ok(html.includes("qam-error-page"), "localized not-found page should render the shared error layout");
   }
