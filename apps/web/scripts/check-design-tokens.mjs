@@ -28,7 +28,7 @@ for (const name of ["qam-ink", "qam-cobalt", "qam-ruby", "qam-emerald"]) {
 
 function allRules(selector) {
   const escaped = selector.replaceAll(".", "\\.");
-  const matches = [...css.matchAll(new RegExp("(?:^|\\n)" + escaped + "\\s*\\{([^}]*)\\}", "g"))];
+  const matches = [...css.matchAll(new RegExp("(?:^|})\\s*" + escaped + "\\s*\\{([^}]*)\\}", "g"))];
   assert.ok(matches.length, "Missing CSS rule for " + selector);
   return matches.map((match) => match[1]).join("\n");
 }
