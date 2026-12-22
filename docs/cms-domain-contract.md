@@ -78,3 +78,8 @@ The workbench's pure model is independently tested for filtering, pagination, st
 ## Atomic bulk import contract
 
 The CMS service accepts portable JSON import batches of 1–50 records and at most 2 MB. It validates every record before any repository write, rejects duplicate IDs and duplicate slugs within a content type, strips publication state, and creates every imported record as a new draft owned by the authenticated actor. A single request ID is attached to each generated audit event. The repository must implement `createManyWithAudit` as one database transaction: all records, initial version snapshots, and audit events commit together or none do. Storage must additionally enforce global ID/slug uniqueness and request idempotency; application-level preflight checks are not a substitute for database constraints. This contract does not claim that a persistent adapter or import API route is deployed.
+
+
+### URL validation hardening
+
+Same-origin asset paths reject protocol-relative paths, encoded forward/back slashes, malformed percent escapes, and decoded dot segments. Absolute asset URLs must use HTTP(S) without embedded credentials. This is URL-shape validation only; an authenticated media service must still verify that an uploaded asset belongs to the configured Cloudinary account before CMS attachment.
