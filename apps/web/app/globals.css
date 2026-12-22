@@ -939,3 +939,22 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-media-alt-coverage>div{height:6px;overflow:hidden;border-radius:99px;background:rgb(14 17 23 / 10%)}
 .qam-media-alt-coverage>div>span{display:block;height:100%;border-radius:inherit;background:var(--qam-emerald);transition:width .2s ease}
 @media(prefers-reduced-motion:reduce){.qam-media-alt-coverage>div>span{transition:none}}
+
+/* Accessible certificate lightbox */
+.qam-certificate-card{width:100%;border:1px solid var(--qam-line,#d9d4c9);font:inherit;text-align:start;cursor:pointer}
+.qam-certificate-card>span{display:block}
+.qam-certificate-viewer{width:min(1100px,calc(100vw - 2rem));max-width:none;max-height:calc(100dvh - 2rem);padding:0;border:1px solid rgb(247 244 236 / 30%);background:#101820;color:#f7f4ec;box-shadow:0 24px 90px rgb(0 0 0 / 42%)}
+.qam-certificate-viewer::backdrop{background:rgb(5 10 16 / 82%);backdrop-filter:blur(5px)}
+.qam-certificate-viewer-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 2rem);min-height:min(520px,calc(100dvh - 2rem))}
+.qam-certificate-viewer-header,.qam-certificate-viewer-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem}
+.qam-certificate-viewer-header{border-bottom:1px solid rgb(255 255 255 / 13%)}
+.qam-certificate-viewer-header h2{margin:0;font:600 1rem var(--font-display)}
+.qam-certificate-viewer-header p{margin:.25rem 0 0;color:rgb(247 244 236 / 60%);font-size:.72rem;font-variant-numeric:tabular-nums}
+.qam-certificate-viewer-close,.qam-certificate-viewer-controls button{width:44px;height:44px;border:1px solid rgb(247 244 236 / 30%);background:rgb(255 255 255 / 7%);color:#fff;font:inherit;font-size:1.35rem;cursor:pointer}
+.qam-certificate-viewer-stage{min-height:0;display:grid;place-items:center;padding:1rem;background:#0a1016}
+.qam-certificate-viewer-stage img{display:block;max-width:100%;max-height:calc(100dvh - 190px);width:auto;height:auto;object-fit:contain}
+.qam-certificate-viewer-controls{border-top:1px solid rgb(255 255 255 / 13%)}
+.qam-certificate-viewer-controls span{font-size:.75rem;font-variant-numeric:tabular-nums}
+.qam-certificate-viewer button:focus-visible{outline:3px solid #ffbf00;outline-offset:3px}
+@media(max-width:600px){.qam-certificate-viewer{width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem)}.qam-certificate-viewer-shell{max-height:calc(100dvh - 1rem);min-height:min(420px,calc(100dvh - 1rem))}.qam-certificate-viewer-stage{padding:.45rem}.qam-certificate-viewer-stage img{max-height:calc(100dvh - 170px)}.qam-certificate-viewer-header,.qam-certificate-viewer-controls{padding:.6rem}}
+@media(prefers-reduced-motion:reduce){.qam-certificate-card{transition:none}}
