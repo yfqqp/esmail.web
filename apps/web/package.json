@@ -19,7 +19,8 @@
     "test:media": "node --test scripts/test-cloudinary-media.mjs",
     "test:cms-service": "node --experimental-strip-types --test scripts/test-cms-service.mjs",
     "test:ai": "node --test scripts/test-ai-provider-registry.mjs",
-    "test:media-signing": "node --test scripts/test-cloudinary-upload-signing.mjs"
+    "test:media-signing": "node --test scripts/test-cloudinary-upload-signing.mjs",
+    "test:ai-prompts": "node --test scripts/test-ai-task-prompts.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
