@@ -18,6 +18,10 @@ test.describe("localized public routes", () => {
         await expect(page.locator("html")).toHaveAttribute("dir", locale.direction);
         await expect(page.getByRole("main")).toBeVisible();
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        if (!route.startsWith("/legal/")) {
+          const legalLabel = locale.code === "ar" ? "روابط قانونية" : locale.code === "ru" ? "Правовая информация" : "Legal information";
+          await expect(page.getByRole("navigation", { name: legalLabel }).getByRole("link")).toHaveCount(2);
+        }
       });
     }
   }
