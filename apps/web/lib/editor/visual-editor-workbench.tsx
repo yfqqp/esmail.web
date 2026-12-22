@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { EditorNode, EditorOperation, VisualPageDocument } from "./page-document";
 import {
@@ -16,9 +16,9 @@ type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
 
 const labels: Record<Locale, Record<string, string>> = {
-  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم." },
-  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server." },
-  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер." }
+  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "هذه جلسة تحرير تجريبية. التغييرات محفوظة في ذاكرة الصفحة فقط ولا تُرسل إلى الخادم." },
+  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "This is an editor sandbox. Changes stay in page memory and are not sent to a server." },
+  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Это тестовая среда редактора. Изменения остаются в памяти страницы и не отправляются на сервер." }
 };
 
 const initialDocument: VisualPageDocument = {
@@ -73,7 +73,7 @@ export function VisualEditorWorkbench() {
   const [notice, setNotice] = useState("");
   const document = history.present;
   const t = labels[locale];
-  const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);
+  const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);\n\n  useEffect(() => {\n    function onKeyDown(event: KeyboardEvent) {\n      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;\n      const target = event.target as HTMLElement | null;\n      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;\n      if (event.key.toLowerCase() === "z") {\n        event.preventDefault();\n        setHistory((current) => event.shiftKey ? redoEditorHistory(current, "local-editor-session") : undoEditorHistory(current, "local-editor-session"));\n      }\n    }\n    window.addEventListener("keydown", onKeyDown);\n    return () => window.removeEventListener("keydown", onKeyDown);\n  }, []);
 
   function commit(operation: EditorOperation) {
     try {
@@ -132,7 +132,7 @@ export function VisualEditorWorkbench() {
         <div className="qam-editor-add">
           <strong>{t.add}</strong>
           <div className="qam-editor-add-grid">
-            {(["heading", "paragraph", "image", "button", "spacer", "divider"] as const).map((type) => <button key={type} type="button" onClick={() => addComponent(type)}>+ {t[type]}</button>)}
+            {(["section", "container", "grid", "stack", "heading", "paragraph", "image", "button", "spacer", "divider"] as const).map((type) => <button key={type} type="button" onClick={() => addComponent(type)}>+ {t[type]}</button>)}
           </div>
         </div>
       </aside>
@@ -155,7 +155,7 @@ export function VisualEditorWorkbench() {
           {selected.type === "button" && <label>URL<input name="href" value={String(selected.props.href ?? "")} onChange={updateProperty} /></label>}
           {selected.type === "image" && <><label>Image URL<input name="src" value={String(selected.props.src ?? "")} onChange={updateProperty} /></label><label>Alt text<input name="alt" value={String(selected.props.alt ?? "")} onChange={updateProperty} /></label></>}
           {["heading", "paragraph", "container", "stack"].includes(selected.type) && <label>Text alignment<select value={String(selected.props.align ?? "start")} onChange={(event) => commit({ type: "set-props", nodeId: selected.id, props: { align: event.target.value } })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option></select></label>}
-          {["heading", "paragraph", "container", "grid", "stack", "section"].includes(selected.type) && <label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label>}
+          {["heading", "paragraph", "container", "grid", "stack", "section"].includes(selected.type) && <><label>Text color<input type="text" value={selected.styles?.[breakpoint]?.color ?? ""} placeholder="#0E1117" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { color: event.target.value } })} /></label><label>Background color<input type="text" value={selected.styles?.[breakpoint]?.backgroundColor ?? ""} placeholder="#F7F4EC" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { backgroundColor: event.target.value } })} /></label><label>Padding<input type="text" value={selected.styles?.[breakpoint]?.padding ?? ""} placeholder="24px" onChange={(event) => commit({ type: "set-styles", nodeId: selected.id, breakpoint, styles: { padding: event.target.value } })} /></label></>}
           <button className="qam-editor-danger" type="button" disabled={document.nodes.length === 1 && document.nodes[0]?.id === selected.id} onClick={() => { commit({ type: "remove", nodeId: selected.id }); setSelectedId(document.nodes[0]?.id ?? ""); }}>{t.remove}</button>
         </div> : <p className="qam-editor-empty">{t.empty}</p>}
         {notice && <p className="qam-editor-error" role="alert">{notice}</p>}
