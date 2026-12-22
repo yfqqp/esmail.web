@@ -246,7 +246,7 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           <button type="button" className="qam-media-upload" disabled>{t.upload}</button>
           <p className="qam-media-blocked">{t.blocked}</p>
           <button type="button" className="qam-media-reset" onClick={() => removeOne(active.id)}>{t.reset}</button>
-        </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small></div>}
+        </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small><button type="button" className="qam-media-upload" disabled>{t.upload}</button><p className="qam-media-blocked">{t.blocked}</p></div>}
       </aside>
     </section>
     <footer className="qam-media-footer"><span>QAMARIYA · MEDIA WORKSPACE</span><p>{t.localOnly}</p></footer>
