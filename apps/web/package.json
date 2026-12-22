@@ -10,7 +10,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "smoke": "node scripts/smoke-test.mjs"
+    "smoke": "node scripts/smoke-test.mjs",
+    "design-check": "node scripts/check-design-tokens.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
