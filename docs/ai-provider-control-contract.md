@@ -29,3 +29,10 @@ This is configuration, validation and routing policy only. It does not make vend
 ## Task prompt construction
 
 `apps/web/lib/ai/task-prompts.mjs` builds separate system and user messages for the supported writing, translation, summarization and SEO tasks in Arabic, English and Russian. Source text stays in the user-message data boundary and is explicitly treated as untrusted content; it is never interpolated into the system policy. The builder does not call either provider. A future authenticated server action must validate the request with `provider-registry.mjs`, construct these messages server-side, enforce quotas and audit usage, then call the selected provider without exposing API keys to the browser.
+
+
+## Server-side provider adapters
+
+`http-provider-adapters.mjs` supplies fixed-endpoint HTTP adapters for the OpenAI Responses API and Anthropic Messages API. API keys are read only from server environment variables and are placed in request headers; adapter metadata never returns them. Requests are bounded by the generation service timeout and use the abort signal. HTTP error bodies are not forwarded to callers. The adapters are transport code only: they do not activate credentials, send requests until invoked, or configure a production AI endpoint.
+
+The OpenAI adapter uses the Responses API rather than the retired Assistants API. See the [official OpenAI API quickstart](https://platform.openai.com/overview) for the Responses endpoint and request pattern.
