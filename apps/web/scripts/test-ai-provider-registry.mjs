@@ -27,7 +27,7 @@ test("reports missing or malformed credentials and model configuration without r
   assert.equal(status[1].configured, false);
 });
 
-test("rejects malformed, oversized and control-character API keys without exposing them", () => {\n  for (const key of ["x".repeat(19), "x".repeat(513), "x".repeat(24) + "\\n"]) {\n    const status = getAiProviderStatus({ OPENAI_API_KEY: key, AI_OPENAI_MODEL: "model-valid-123" });\n    assert.equal(status[0].keyPresent, false);\n    assert.equal(status[0].configured, false);\n    assert.equal(JSON.stringify(status).includes(key), false);\n  }\n});\n\ntest("requires a cross-provider fallback and rejects unknown provider configuration", () => {
+test("rejects malformed, oversized and control-character API keys without exposing them", () => {\n  for (const key of ["x".repeat(19), "x".repeat(513), "x".repeat(24) + "\n"]) {\n    const status = getAiProviderStatus({ OPENAI_API_KEY: key, AI_OPENAI_MODEL: "model-valid-123" });\n    assert.equal(status[0].keyPresent, false);\n    assert.equal(status[0].configured, false);\n    assert.equal(JSON.stringify(status).includes(key), false);\n  }\n});\n\ntest("requires a cross-provider fallback and rejects unknown provider configuration", () => {
   const route = resolveAiRoutingPolicy(env);
   assert.equal(route.ready, true);
   assert.equal(route.fallbackReady, true);
