@@ -17,7 +17,8 @@
     "test:editor": "node --test scripts/test-visual-editor.mjs",
     "test:site": "node --test scripts/test-site-url.mjs",
     "test:media": "node --test scripts/test-cloudinary-media.mjs",
-    "test:cms-service": "node --experimental-strip-types --test scripts/test-cms-service.mjs"
+    "test:cms-service": "node --experimental-strip-types --test scripts/test-cms-service.mjs",
+    "test:ai": "node --test scripts/test-ai-provider-registry.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
