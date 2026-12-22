@@ -8,10 +8,10 @@ The public media URL builder lives in `apps/web/lib/media/cloudinary.mjs`.
 - Uses automatic format and quality negotiation with bounded `c_limit` width transformations.
 - Builds responsive `srcset` values from a fixed allowlist of breakpoints.
 - Rejects traversal-like public IDs, encoded separators, query/fragment injection and unapproved widths.
-- Does not expose API secrets or create upload signatures.
+- Keeps upload signing in the Node-only module `cloudinary-upload-signing.mjs`; it returns a constrained image-upload signature, fixed folder, unique public ID and `overwrite=false`.\n- Signs only an explicit allowlist of upload parameters and never returns the API secret.\n- Includes deterministic signature verification tests and unsafe-folder rejection.
 
 ## Deliberate boundaries
 
-This is a URL-generation utility, not an upload integration. It does not upload, delete, rename, sign, or change assets in Cloudinary. Those operations remain behind the later authenticated media service and require server-only Cloudinary credentials. No Cloudinary account settings or existing assets are changed by this code.
+The signing helper creates an authorization payload only; it does not perform an upload or make Cloudinary network requests. It must remain server-only and must be called only after an authenticated media endpoint enforces the user's upload permission, rate limits, file-size/type checks and audit logging. The browser may receive the short-lived signature and API key, but never the API secret. Delete, rename and asset-management operations remain outside this phase. No Cloudinary account settings or existing assets are changed by this code.
 
 Set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` to the public cloud identifier when wiring the media adapter. Never place `CLOUDINARY_API_SECRET` in a browser bundle.
