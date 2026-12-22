@@ -144,9 +144,10 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   }
 
   function toggleSelected(id: string, checked: boolean) {
-    setSelectedIds((current) => checked
-      ? current.includes(id) ? current : [...current, id]
-      : current.filter((item) => item !== id));
+    setSelectedIds((current) => {
+      if (checked) return current.includes(id) ? current : [...current, id];
+      return current.filter((item) => item !== id);
+    });
   }
 
   function removeSelected() {
