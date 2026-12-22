@@ -121,8 +121,8 @@ try {
     assert.ok(sitemapXml.includes(`hreflang="${locale}"`), `sitemap should include ${locale} alternate links`);
   }
   assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
-  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 30, "sitemap should include all thirty localized routes");
-  for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot"]) {
+  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 36, "sitemap should include all thirty-six localized routes");
+  for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
     for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/projects/${slug}`), `sitemap should include ${locale} ${slug}`);
   }
 
@@ -165,7 +165,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 30 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 36 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }

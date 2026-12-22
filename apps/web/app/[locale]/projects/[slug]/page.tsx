@@ -4,7 +4,7 @@ import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
 
-const slugs = ["smart-tank","smart-farm","doctor-assistant-robot"] as const;
+const slugs = ["smart-tank","smart-farm","doctor-assistant-robot","safe-home","autonomous-navigation-robot"] as const;
 type ProjectSlug = (typeof slugs)[number];
 
 const copy = {

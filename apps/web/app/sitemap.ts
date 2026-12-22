@@ -4,7 +4,7 @@ import { siteUrl } from "../lib/site";
 const locales = ["ar", "en", "ru"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const projectRoutes = ["/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot"];
+  const projectRoutes = ["/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot"];
   const routes = ["", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", ...projectRoutes];
 
   return locales.flatMap((locale) =>

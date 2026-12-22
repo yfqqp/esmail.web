@@ -665,3 +665,47 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
   .qam-about-cta { align-items: flex-start; flex-direction: column; padding: 2rem 1.35rem; }
   .qam-about-cta .qam-button { width: 100%; }
 }
+
+
+/* Expanded five-project portfolio: consistent card rhythm and readable case-study hierarchy. */
+.qam-projects-list { padding-bottom: clamp(3rem, 7vw, 6rem); }
+.qam-projects-list .qam-section-heading > span { font-variant-numeric: tabular-nums; }
+.qam-project-card { grid-template-columns: 76px minmax(0,1fr) minmax(130px,.22fr); }
+.qam-project-main { min-width: 0; }
+.qam-project-open { display: inline-flex; min-height: 44px; align-items: center; margin-top: .55rem; color: var(--qam-cobalt); font-size: .78rem; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(0 45 98 / 28%); text-underline-offset: .25em; }
+.qam-project-open:hover { color: var(--qam-ruby); }
+.qam-project-open:focus-visible { outline: 3px solid var(--qam-ruby); outline-offset: 3px; }
+.qam-project-detail-page { overflow: clip; }
+.qam-project-detail-hero { max-width: 1440px; margin: 0 auto; padding: clamp(2.5rem,6vw,5rem) clamp(1.25rem,6vw,6rem) clamp(3rem,7vw,6rem); }
+.qam-project-back { min-height: 44px; display: inline-flex; align-items: center; margin-bottom: clamp(2.5rem,6vw,5rem); color: var(--qam-cobalt); font-size: .82rem; font-weight: 600; }
+.qam-project-detail-heading { max-width: 900px; }
+.qam-project-detail-number { display: inline-block; margin-bottom: 1.2rem; color: var(--qam-ruby); font-size: .78rem; font-weight: 700; letter-spacing: .12em; }
+.qam-project-detail-heading h1 { max-width: 15ch; color: var(--qam-cobalt); font: 600 clamp(2.8rem,7vw,6rem)/1.12 var(--font-display); }
+.qam-project-detail-heading > p { max-width: 720px; margin: 1.5rem 0; color: rgb(14 17 23 / 72%); font-size: clamp(1rem,1.8vw,1.2rem); line-height: 1.9; }
+.qam-project-detail-status { display: inline-flex; padding: .55rem .8rem; border: 1px solid rgb(0 45 98 / 20%); color: var(--qam-cobalt); font-size: .72rem; }
+.qam-project-detail-body { max-width: 1440px; margin: 0 auto; padding: 0 clamp(1.25rem,6vw,6rem) clamp(3rem,7vw,6rem); }
+.qam-project-detail-overview { padding: clamp(1.5rem,3vw,2.5rem); background: rgb(0 45 98 / 4%); }
+.qam-project-detail-label { margin: 0 0 .7rem; color: var(--qam-emerald); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+.qam-project-detail-overview h2 { margin: 0; color: var(--qam-cobalt); font: 600 clamp(1.7rem,3vw,2.5rem)/1.3 var(--font-display); }
+.qam-project-detail-overview > p:not(.qam-project-detail-label) { max-width: 760px; color: rgb(14 17 23 / 75%); font-size: .94rem; line-height: 1.9; }
+.qam-project-detail-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.2rem; padding: clamp(2.5rem,5vw,4rem) 0; }
+.qam-project-detail-facts article, .qam-project-detail-notes article { min-width: 0; padding-top: 1rem; border-top: 1px solid rgb(14 17 23 / 20%); }
+.qam-project-detail-facts article > span, .qam-project-detail-notes article > span { color: var(--qam-ruby); font-size: .7rem; font-weight: 700; letter-spacing: .1em; }
+.qam-project-detail-facts h2, .qam-project-detail-notes h2 { margin: .8rem 0; color: var(--qam-cobalt); font: 600 1.35rem/1.35 var(--font-display); }
+.qam-project-detail-facts p, .qam-project-detail-notes p { margin: 0; color: rgb(14 17 23 / 72%); font-size: .86rem; line-height: 1.95; }
+.qam-project-detail-notes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.2rem; }
+.qam-project-detail-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: 2rem clamp(1.25rem,6vw,6rem) 4rem; border-top: 1px solid rgb(14 17 23 / 12%); }
+.qam-project-detail-cta > p { flex: 1 1 100%; margin: 0 0 .5rem; color: var(--qam-cobalt); font: 600 clamp(1.4rem,3vw,2.2rem)/1.35 var(--font-display); }
+[dir="rtl"] .qam-project-detail-heading h1 { letter-spacing: 0; line-height: 1.25; }
+@media(max-width:850px) {
+  .qam-project-card { grid-template-columns: 52px minmax(0,1fr); }
+  .qam-project-status { grid-column: 2; justify-self: start; }
+  .qam-project-detail-facts, .qam-project-detail-notes { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+@media(max-width:600px) {
+  .qam-project-card { gap: .9rem; }
+  .qam-project-detail-hero { padding-top: 2rem; }
+  .qam-project-detail-heading h1 { font-size: clamp(2.7rem,12vw,4.2rem); }
+  .qam-project-detail-cta { align-items: stretch; flex-direction: column; }
+  .qam-project-detail-cta .qam-button { width: 100%; }
+}

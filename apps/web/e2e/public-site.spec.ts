@@ -238,3 +238,31 @@ test("about page presents a complete localized founder profile", async ({ page }
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + item.locale + "/about$"));
   }
 });
+
+
+test("all five project case studies are available in Arabic, English and Russian", async ({ page }) => {
+  const projects = [
+    { slug: "smart-tank", names: ["الخزان الذكي", "Smart Tank", "Умный резервуар"] },
+    { slug: "smart-farm", names: ["المزرعة الذكية", "Smart Farm", "Умная ферма"] },
+    { slug: "doctor-assistant-robot", names: ["روبوت المساعد الطبي", "Doctor Assistant Robot", "Робот-помощник врачу"] },
+    { slug: "safe-home", names: ["المنزل الآمن", "Safe Home", "Безопасный дом"] },
+    { slug: "autonomous-navigation-robot", names: ["روبوت الملاحة الذاتية", "Autonomous Navigation Robot", "Робот с автономной навигацией"] }
+  ];
+  for (const [localeIndex, locale] of ["ar", "en", "ru"].entries()) {
+    await page.goto("/" + locale + "/projects");
+    await expect(page.locator(".qam-project-card")).toHaveCount(5);
+    for (const project of projects) {
+      const link = page.locator('.qam-project-card a[href="/' + locale + '/projects/' + project.slug + '"]').first();
+      await expect(link).toBeVisible();
+      await link.click();
+      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects/" + project.slug + "$"));
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.getByRole("heading", { level: 1, name: project.names[localeIndex] })).toBeVisible();
+      await expect(page.locator(".qam-project-detail-facts article")).toHaveCount(3);
+      await expect(page.locator(".qam-project-detail-notes article")).toHaveCount(3);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale + "/projects/" + project.slug + "$"));
+      await page.getByRole("link", { name: locale === "ar" ? "جميع المشاريع" : locale === "ru" ? "Все проекты" : "All projects" }).click();
+      await expect(page).toHaveURL(new RegExp("/" + locale + "/projects$"));
+    }
+  }
+});

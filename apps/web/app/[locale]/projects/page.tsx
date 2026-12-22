@@ -4,7 +4,7 @@ import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 
-const projectSlugs = ["smart-tank", "smart-farm", "doctor-assistant-robot"] as const;
+const projectSlugs = ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"] as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -33,7 +33,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
       <p>{t.projects.intro}</p>
     </section>
     <section className="qam-projects-list" aria-labelledby="projects-heading">
-      <div className="qam-section-heading"><span>Q / 01—03</span><h2 id="projects-heading">{t.projects.featured}</h2></div>
+      <div className="qam-section-heading"><span>Q / 01—05</span><h2 id="projects-heading">{t.projects.featured}</h2></div>
       {t.projects.items.map((project, index) => <article className="qam-project-card" key={project.number}>
         <div className="qam-project-index">{project.number}</div>
         <div className="qam-project-main">
