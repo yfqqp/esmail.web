@@ -15,6 +15,15 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.reload();
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("A locally persisted QAMARIYA title");
 
+  await page.reload();
+  await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("A locally persisted QAMARIYA title");
+
+  await page.getByRole("button", { name: "Compare with current" }).click();
+  await expect(page.locator(".qam-cms-version-diff")).toContainText("Version comparison");
+  await expect(page.locator(".qam-cms-version-diff")).toContainText("Home");
+  await expect(page.locator(".qam-cms-version-diff")).toContainText("A locally persisted QAMARIYA title");
+  await page.getByRole("button", { name: "Close version comparison" }).click();
+
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
   const download = await downloadPromise;
