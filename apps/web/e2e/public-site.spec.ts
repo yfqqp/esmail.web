@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+const locales = [
+  { code: "ar", direction: "rtl" },
+  { code: "en", direction: "ltr" },
+  { code: "ru", direction: "ltr" }
+] as const;
+
+const routes = ["", "/about", "/projects", "/experience", "/contact"];
+
+test.describe("localized public routes", () => {
+  for (const locale of locales) {
+    for (const route of routes) {
+      test(locale.code + route + " renders with the correct document language", async ({ page }) => {
+        const response = await page.goto("/" + locale.code + route);
+        expect(response?.status()).toBe(200);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale.code);
+        await expect(page.locator("html")).toHaveAttribute("dir", locale.direction);
+        await expect(page.getByRole("main")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      });
+    }
+  }
+});
+
+test("mobile navigation opens, receives focus, and closes with Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/projects");
+  const toggle = page.getByRole("button", { name: "Open navigation" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#qam-primary-navigation a").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});
+
+test("language switch preserves the current section and changes document direction", async ({ page }) => {
+  await page.goto("/en/projects");
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page).toHaveURL(/\/ar\/projects$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
+test("skip navigation is the first keyboard destination", async ({ page }) => {
+  await page.goto("/en");
+  await page.keyboard.press("Tab");
+  const skipLink = page.getByRole("link", { name: "Skip navigation and go to content" });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeVisible();
+});
+
+test("contact links expose the intended email and GitHub destinations", async ({ page }) => {
+  await page.goto("/en/contact");
+  await expect(page.locator('a[href^="mailto:"]')).toHaveAttribute("href", /esmailll\.safwan@gmail\.com/);
+  await expect(page.locator('a[href="https://github.com/yfqqp"]')).toHaveAttribute("target", "_blank");
+});
+
+test("public pages do not overflow at supported responsive review widths", async ({ page }) => {
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ["/ar", "/en/projects", "/ru/experience", "/en/contact"]) {
+      await page.goto(route);
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth
+      }));
+      expect(dimensions.document, route + " overflows at " + width + "px").toBeLessThanOrEqual(dimensions.viewport);
+    }
+  }
+});
