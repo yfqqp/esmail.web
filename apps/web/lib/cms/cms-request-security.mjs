@@ -1,8 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const PRINCIPAL_ROLES = new Set(["owner", "admin", "editor", "translator", "viewer"]);
-const requestContext = new AsyncLocalStorage();
-
 function validPrincipal(principal) {
   return Boolean(principal && principal.authenticated === true &&
     typeof principal.id === "string" && principal.id.trim().length > 0 &&
@@ -34,6 +32,7 @@ export function createCmsRequestSecurity({ resolveSession, verifyCsrf, consumeRa
     throw new TypeError("Session, CSRF and rate-limit adapters are required.");
   }
   const origins = normalizeOrigins(allowedOrigins);
+  const requestContext = new AsyncLocalStorage();
 
   async function withPrincipal(request, callback) {
     if (!(request instanceof Request) || typeof callback !== "function") {
