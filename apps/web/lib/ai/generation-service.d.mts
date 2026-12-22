@@ -10,6 +10,12 @@ export class AiAuditError extends Error {
 export class AiRequestError extends Error {
   readonly code: "AI_INVALID_REQUEST";
 }
+export class AiTaskPolicyError extends Error {
+  readonly code: "AI_TASK_POLICY_UNAVAILABLE";
+}
+export class AiTaskDisabledError extends Error {
+  readonly code: "AI_TASK_DISABLED";
+}
 export interface AiProviderAdapter {
   generate(input: {
     model: string;
@@ -36,6 +42,9 @@ export class AiGenerationService {
     adapters: Partial<Record<AiProviderId, AiProviderAdapter>>;
     rateLimiter: { consume(input: { actorId: string; task: string }): Promise<void> };
     audit: { record(event: AiGenerationAuditEvent): Promise<void> };
+    taskPolicy: {
+      resolvePolicy(input: { actorId: string; task: AiGenerationRequest["task"] }): Promise<{ enabled: boolean; maxOutputTokens: number } | null>;
+    };
     timeoutMs?: number;
   });
   generate(input: Omit<AiGenerationRequest, "provider" | "model">, options?: { allowFallback?: boolean }): Promise<{
