@@ -20,7 +20,7 @@ export default function SiteHeader({
   return (
     <header className="qam-header">
       <Link className="qam-brand" href={`/${locale}`} aria-label={homeLabel}>
-        <img src="https://yfqqp.github.io/esmail.web/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
+        <img src="/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
       <button
