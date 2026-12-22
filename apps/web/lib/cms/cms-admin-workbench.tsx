@@ -426,8 +426,8 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
             <div className="qam-cms-version-diff-heading"><h3>{t.compareTitle}</h3><button type="button" className="qam-cms-secondary" onClick={() => setCompareSnapshot(null)} aria-label="Close version comparison">×</button></div>
             <div className="qam-cms-version-diff-meta"><span>{t.older}: v{compareSnapshot.version}</span><span>{t.current}: v{selected.version}</span></div>
             {versionDiff.length === 0 ? <p>{t.noChanges}</p> : <ol>{versionDiff.map((change) => <li key={change.path} className={"is-" + change.kind}>
-              <strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? ""}</span>
-              <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
+              <strong>{change.path.startsWith("translations.") ? t[change.path.split(".").pop() as TranslationField] : change.label}</strong><span>{change.locale?.toUpperCase() ?? ""}</span>
+              <div><del>{change.before.length > 1200 ? change.before.slice(0, 1200) + "…" : change.before || "—"}</del><ins>{change.after.length > 1200 ? change.after.slice(0, 1200) + "…" : change.after || "—"}</ins></div>
             </li>)}</ol>}
           </section>}
         </> : <p className="qam-cms-empty">{t.noSelection}</p>}
