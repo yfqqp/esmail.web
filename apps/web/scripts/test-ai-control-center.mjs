@@ -45,5 +45,5 @@ test("rejects unknown task keys and incomplete task policies", () => {
   assert.throws(() => validateAiControlDraft(draft, snapshot), /unsupported task/);
   const clean = createAiControlDraft(snapshot);
   delete clean.tasks.translate;
-  assert.throws(() => validateAiControlDraft(clean, snapshot), /all supported AI task policies/);
+  assert.throws(() => validateAiControlDraft(clean, snapshot), /All supported AI task policies/);
 });
