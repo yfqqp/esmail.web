@@ -163,3 +163,21 @@ test("media workspace restores metadata after reload and imports portable backup
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("qamariya-media-workspace-backup.json");
 });
+
+
+test("media library organizes assets into folders and tags with persistent metadata and search", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([{ name: "campaign-hero.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.getByLabel("Folder", { exact: true }).fill("Campaign");
+  await page.getByLabel("Tags", { exact: true }).fill("hero, homepage, launch");
+  await expect(page.locator(".qam-media-tile")).toContainText("Campaign");
+  await expect(page.locator(".qam-media-tile")).toContainText("hero · homepage · launch");
+  await page.getByPlaceholder("Search file name, title or alternative text").fill("homepage");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await page.getByPlaceholder("Search file name, title or alternative text").fill("");
+  await page.getByLabel("All folders").selectOption("Campaign");
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByLabel("Folder", { exact: true })).toHaveValue("Campaign");
+  await expect(page.getByLabel("Tags", { exact: true })).toHaveValue("hero, homepage, launch");
+});

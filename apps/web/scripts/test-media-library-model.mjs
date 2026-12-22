@@ -28,11 +28,16 @@ test("updates only editable fields and rejects protected metadata mutation", () 
   assert.throws(() => updateMediaDraft(files, "a", { title: "x".repeat(121) }), /120 characters/);
   assert.throws(() => updateMediaDraft(files, "a", { altText: "x".repeat(301) }), /300 characters/);
   assert.throws(() => updateMediaDraft(files, "a", { dimensions: { width: 0, height: 20 } }), /positive safe integers/);
+  assert.throws(() => updateMediaDraft(files, "a", { folder: "x".repeat(61) }), /folder/);
+  assert.throws(() => updateMediaDraft(files, "a", { tags: ["same", "same"] }), /unique/);
+  assert.throws(() => updateMediaDraft(files, "a", { tags: ["x".repeat(33)] }), /unique/);
 });
 
-test("filters by file name, title, alt text and validation status", () => {
-  const edited = updateMediaDraft(files, "z", { altText: "Founder portrait" });
+test("filters by file name, title, alt text, folder and tags", () => {
+  const edited = updateMediaDraft(files, "z", { altText: "Founder portrait", folder: "Brand", tags: ["identity", "hero"] });
   assert.deepEqual(filterMediaDrafts(edited, { query: "founder" }).map((item) => item.id), ["z"]);
+  assert.deepEqual(filterMediaDrafts(edited, { query: "brand" }).map((item) => item.id), ["z"]);
+  assert.deepEqual(filterMediaDrafts(edited, { query: "identity" }).map((item) => item.id), ["z"]);
   assert.deepEqual(filterMediaDrafts(edited, { query: "alpha", filter: "valid" }).map((item) => item.id), ["a"]);
   assert.deepEqual(filterMediaDrafts(edited, { filter: "invalid" }).map((item) => item.id), ["s"]);
   assert.deepEqual(filterMediaDrafts(edited, { filter: "missing-alt" }).map((item) => item.id), ["a"]);
@@ -63,6 +68,8 @@ test("exports a portable metadata manifest without transient preview URLs or fil
   assert.equal(manifest.exportedAt, "2026-12-23T00:00:00.000Z");
   assert.equal(manifest.assets[0].fileName, "zeta.webp");
   assert.equal(manifest.assets[0].title, "Hero image");
+  assert.equal(manifest.assets[0].folder, "Unsorted");
+  assert.deepEqual(manifest.assets[0].tags, []);
   assert.deepEqual(manifest.assets[0].dimensions, { width: 1200, height: 800 });
   assert.equal(manifest.assets[0].needsAltText, false);
   assert.equal(manifest.assets[1].needsAltText, true);
