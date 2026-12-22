@@ -186,12 +186,60 @@ export class CmsContentService {
     );
   }
 
+  async submitForReview(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
+    const principal = await this.require("content:review");
+    validateMutationInput(id, expectedVersion, requestId);
+    const current = await this.repository.getById(id);
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status !== "draft") throw new CmsRequestError("Only draft content can be submitted for review.");
+    const issues = validateContentDocument({ ...current, status: "review" }, { requireAllLocales: true });
+    if (issues.length) throw new CmsValidationError(issues);
+    return this.repository.updateWithAudit(
+      id,
+      { status: "review", publishedAt: undefined, publishedBy: undefined },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "submitted_for_review", id, current.version, current.version + 1, requestId)
+    );
+  }
+
+  async withdrawFromReview(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
+    const principal = await this.require("content:write");
+    validateMutationInput(id, expectedVersion, requestId);
+    const current = await this.repository.getById(id);
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status !== "review") throw new CmsRequestError("Only content awaiting review can be returned to draft.");
+    return this.repository.updateWithAudit(
+      id,
+      { status: "draft", publishedAt: undefined, publishedBy: undefined },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId)
+    );
+  }
+
+  async restoreArchived(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
+    const principal = await this.require("content:archive");
+    validateMutationInput(id, expectedVersion, requestId);
+    const current = await this.repository.getById(id);
+    if (!current) throw new CmsNotFoundError();
+    this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status !== "archived") throw new CmsRequestError("Only archived content can be restored.");
+    return this.repository.updateWithAudit(
+      id,
+      { status: "draft", publishedAt: undefined, publishedBy: undefined },
+      { actorId: principal.id, requestId, expectedVersion },
+      auditDraft(principal.id, "restored", id, current.version, current.version + 1, requestId)
+    );
+  }
+
   async publish(id: string, expectedVersion: number, requestId: string): Promise<CmsContentDocument> {
     const principal = await this.require("content:publish");
     validateMutationInput(id, expectedVersion, requestId);
     const current = await this.repository.getById(id);
     if (!current) throw new CmsNotFoundError();
     this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status !== "review") throw new CmsRequestError("Only reviewed content can be published. Submit the draft for review first.");
     const issues = validatePublishTransition(current, principal.id);
     if (issues.length) throw new CmsValidationError(issues);
 
