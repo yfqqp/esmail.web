@@ -25,6 +25,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install
+      - name: Check design contrast and touch targets
+        run: npm run design-check --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
