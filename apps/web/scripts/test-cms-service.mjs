@@ -65,15 +65,16 @@ test("publishing requires AAL2, complete translations and atomic audit persisten
   assert.equal(denied.calls.length, 0);
 
   const allowed = harness();
-  const saved = await allowed.service.publish("project-smart-tank", 3, "req-00000004");
+  await allowed.service.submitForReview("project-smart-tank", 3, "req-00000004");
+  const saved = await allowed.service.publish("project-smart-tank", 4, "req-00000022");
   assert.equal(saved.status, "published");
-  assert.equal(allowed.calls[0].event.action, "published");
-  assert.equal(allowed.calls[0].event.nextVersion, 4);
+  assert.equal(allowed.calls[1].event.action, "published");
+  assert.equal(allowed.calls[1].event.nextVersion, 5);
 });
 
 test("refuses publication when any locale is incomplete", async () => {
   const h = harness({ existing: { ...fixture(), translations: { en: translations.en } } });
-  await assert.rejects(() => h.service.publish("project-smart-tank", 3, "req-00000005"), CmsValidationError);
+  await assert.rejects(() => h.service.submitForReview("project-smart-tank", 3, "req-00000005"), CmsValidationError);
   assert.equal(h.calls.length, 0);
 });
 
