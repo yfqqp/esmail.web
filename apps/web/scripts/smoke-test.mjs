@@ -63,6 +63,15 @@ try {
     }
   }
 
+  for (const [locale, heading] of [["ar", "اكتب تفاصيل رسالتك"], ["en", "Prepare a project enquiry"], ["ru", "Подготовить сообщение"]]) {
+    const response = await fetch(new URL("/" + locale + "/contact", origin));
+    const html = await response.text();
+    assert.equal(response.status, 200, "localized contact page should load for " + locale);
+    assert.ok(html.includes('class="qam-contact-composer"'), "contact composer should render for " + locale);
+    assert.ok(html.includes(heading), "contact composer should be translated for " + locale);
+    assert.ok(html.includes('name="message"'), "contact composer should expose the message field for " + locale);
+  }
+
   const experienceResponse = await fetch(new URL("/en/experience", origin));
   const experienceHtml = await experienceResponse.text();
   assert.equal((experienceHtml.match(/class="qam-certificate-card"/g) ?? []).length, 19, "experience page should render all nineteen original documents");
@@ -102,7 +111,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 24 localized routes, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 24 localized routes, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
 } finally {
   server.kill("SIGTERM");
 }
