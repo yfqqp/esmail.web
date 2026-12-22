@@ -4,13 +4,14 @@ import { siteUrl } from "../lib/site";
 const locales = ["ar", "en", "ru"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ["", "/about", "/projects", "/experience", "/contact"];
+  const projectRoutes = ["/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot"];
+  const routes = ["", "/about", "/projects", "/experience", "/contact", ...projectRoutes];
 
   return locales.flatMap((locale) =>
     routes.map((route) => ({
       url: `${siteUrl}/${locale}${route}`,
       changeFrequency: route ? "monthly" as const : "weekly" as const,
-      priority: route === "" ? 1 : route === "/projects" ? 0.9 : 0.7,
+      priority: route === "" ? 1 : route === "/projects" ? 0.9 : route.startsWith("/projects/") ? 0.8 : 0.7,
       alternates: {
         languages: {
           ...Object.fromEntries(
