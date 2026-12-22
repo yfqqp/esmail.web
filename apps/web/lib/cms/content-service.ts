@@ -220,14 +220,14 @@ export class CmsContentService {
     const documents: Array<Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">> = [];
     for (const raw of value) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new CmsRequestError("Every imported record must be an object.");
-      const candidate = { ...raw, status: "draft" as const, publishedAt: undefined, publishedBy: undefined, version: 1, updatedAt: new Date().toISOString(), updatedBy: principal.id } as CmsContentDocument;
+      const candidate = { ...raw, status: "draft" as const, publishedAt: undefined, publishedBy: undefined, version: 1, updatedAt: new Date().toISOString(), updatedBy: principal.id } as unknown as CmsContentDocument;
       const issues = validateContentDocument(candidate);
       if (issues.length) throw new CmsValidationError(issues);
       if (ids.has(candidate.id)) throw new CmsRequestError("The import contains duplicate content identifiers.");
       const slugKey = candidate.type + ":" + candidate.slug;
       if (slugs.has(slugKey)) throw new CmsRequestError("The import contains duplicate slugs for the same content type.");
       ids.add(candidate.id); slugs.add(slugKey);
-      const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, ...document } = candidate;
+      const document = Object.fromEntries(Object.entries(candidate).filter(([key]) => !["version", "updatedAt", "updatedBy"].includes(key))) as Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">;
       documents.push(document);
     }
     const now = new Date().toISOString();
