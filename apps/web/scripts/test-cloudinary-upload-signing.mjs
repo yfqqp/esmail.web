@@ -15,6 +15,7 @@ function expectedSignature(payload) {
     folder: payload.folder,
     overwrite: "false",
     public_id: payload.publicId,
+    allowed_formats: "jpg,jpeg,png,webp,avif",
     timestamp: String(payload.timestamp)
   };
   const canonical = Object.keys(parameters).sort().map((key) => key + "=" + parameters[key]).join("&");
@@ -29,6 +30,7 @@ test("creates a signed image-upload authorization without returning the API secr
   assert.equal(authorization.folder, "qamariya/media");
   assert.match(authorization.publicId, /^asset-[0-9a-f-]{36}$/);
   assert.equal(authorization.overwrite, false);
+  assert.equal(authorization.allowedFormats, "jpg,jpeg,png,webp,avif");
   assert.equal(authorization.signature, expectedSignature(authorization));
   assert.equal(authorization.uploadUrl, "https://api.cloudinary.com/v1_1/qamariya/image/upload");
   assert.equal(JSON.stringify(authorization).includes(credentials.apiSecret), false);
