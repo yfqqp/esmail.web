@@ -62,3 +62,31 @@ test("rejects backslash-obfuscated same-origin asset paths", () => {
   const candidate = { ...validDraft, coverImage: { url: "/" + String.fromCharCode(92) + "evil.example/image.webp", alt: "Cover" } };
   assert.ok(validateContentDocument(candidate).some((issue) => issue.code === "invalid_asset_url"));
 });
+
+test("rejects credential-bearing, whitespace-obfuscated and protocol-relative image URLs", () => {
+  for (const url of [
+    "https://user:pass@example.com/image.webp",
+    "https://example.com\\\\@evil.example/image.webp",
+    "//evil.example/image.webp",
+    "/\\\\evil.example/image.webp",
+    "/%2f%2fevil.example/image.webp"
+  ]) {
+    const candidate = { ...validDraft, coverImage: { url, alt: "Image" } };
+    assert.ok(validateContentDocument(candidate).some((issue) => issue.code === "invalid_asset_url"), url);
+  }
+});
+
+test("bounds body size, image dimensions, tags and rejects unknown fields", () => {
+  const longBody = { ...validDraft, translations: { ...validDraft.translations, en: { ...validDraft.translations.en, body: "x".repeat(20001) } } };
+  assert.ok(validateContentDocument(longBody).some((issue) => issue.code === "too_long"));
+  const badImage = { ...validDraft, coverImage: { url: "/image.webp", alt: "Image", width: 0, mimeType: "image/svg+xml", onload: "alert(1)" } };
+  const issues = validateContentDocument(badImage);
+  assert.ok(issues.some((issue) => issue.code === "invalid_dimension"));
+  assert.ok(issues.some((issue) => issue.code === "invalid_mime_type"));
+  assert.ok(issues.some((issue) => issue.code === "unknown_field"));
+});
+
+test("rejects duplicate or oversized tag collections", () => {
+  assert.ok(validateContentDocument({ ...validDraft, tags: ["Robotics", "robotics"] }).some((issue) => issue.code === "duplicate_tags"));
+  assert.ok(validateContentDocument({ ...validDraft, tags: Array.from({ length: 31 }, (_, index) => "tag-" + index) }).some((issue) => issue.code === "invalid_tags"));
+});
