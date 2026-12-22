@@ -190,10 +190,10 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
           </div>
           <div className="qam-media-toolbar">
             <label className="qam-media-search"><span className="sr-only">Search</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
-            <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
               <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option>
             </select>
-            <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value)}>
+            <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
             </select>
           </div>

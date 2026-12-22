@@ -13,7 +13,7 @@ function requiredAdapter(adapter, method, label) {
   if (!adapter || typeof adapter[method] !== "function") throw new TypeError("A " + label + " adapter is required.");
 }
 function validPublicId(value) {
-  return typeof value === "string" && /^asset-[0-9a-f-]{36}$/.test(value);
+  return typeof value === "string" && /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
 }
 function safeCloudinaryUrl(value, cloudName) {
   if (typeof value !== "string" || value.length > 2048) return false;
@@ -60,7 +60,9 @@ export class CloudinaryMediaVerificationService {
     if (providerVerified !== true) throw new MediaUploadVerificationError("Cloudinary response signature is invalid.");
 
     const mimeType = FORMAT_MIME_TYPES[response.format];
-    if (response.public_id !== publicId || response.resource_type !== "image" ||
+    if (!Object.values(FORMAT_MIME_TYPES).includes(intent.mimeType) ||
+        !Number.isSafeInteger(intent.sizeBytes) || intent.sizeBytes < 1 || intent.sizeBytes > 12 * 1024 * 1024 ||
+        response.public_id !== publicId || response.resource_type !== "image" ||
         !mimeType || mimeType !== intent.mimeType ||
         !Number.isSafeInteger(response.bytes) || response.bytes < 1 || response.bytes > 12 * 1024 * 1024 ||
         (Number.isSafeInteger(intent.sizeBytes) && intent.sizeBytes > 0 && response.bytes !== intent.sizeBytes) ||
@@ -78,7 +80,7 @@ export class CloudinaryMediaVerificationService {
       folder: intent.folder || "qamariya/media", uploadedBy: intent.actorId, verifiedAt: new Date().toISOString()
     });
     try {
-      await this.audit.record({ actorId: intent.actorId, action: "media.upload.verified", provider: "cloudinary",
+      await this.audit.record({ actorId: intent.actorId, action: "media.upload.verification_passed", provider: "cloudinary",
         publicId, mimeType, sizeBytes: response.bytes, width: response.width, height: response.height });
     } catch { throw new MediaUploadVerificationError("Verification could not be audited; the asset was not attached."); }
     try {

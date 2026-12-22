@@ -25,11 +25,11 @@ Browser MIME/size checks are a usability aid only and are not proof of actual fi
 - Requires a matching authorized upload intent, actor and exact generated public ID.
 - Delegates Cloudinary response-signature verification to a server-only provider verifier; a false, missing or throwing verifier fails closed.
 - Checks resource type, allowed format, actual byte count, expected MIME type, dimensions, pixel budget and canonical HTTPS Cloudinary delivery host/path.
-- Writes a verification audit event before asking the repository to atomically mark the intent verified and register the asset.
+- Writes a verification-passed audit event before asking the repository to atomically mark the intent verified, register the asset and write the durable completion audit record.
 - Uses the public ID as an idempotency key. A previously verified intent returns its existing asset without repeating side effects.
 - Does not expose Cloudinary credentials or trust a client-supplied delivery URL.
 
-The repository adapter must implement `completeVerifiedUpload` as one database transaction covering intent state, asset record and durable audit evidence. The upload-intent repository must persist the authorization intent before the upload signature is returned. The provider verifier must validate Cloudinary's signed upload response using the server-side API secret. These adapters and a production HTTP route are not implemented or connected in this branch yet.
+The repository adapter must implement `completeVerifiedUpload` as one database transaction covering intent state, asset record and the durable final verification audit event. The separate audit adapter records that validation passed; it is not a substitute for the atomic completion record. The upload-intent repository must persist the authorization intent before the upload signature is returned. The provider verifier must validate Cloudinary's signed upload response using the server-side API secret. These adapters and a production HTTP route are not implemented or connected in this branch yet.
 
 ## Mandatory Cloudinary configuration
 
