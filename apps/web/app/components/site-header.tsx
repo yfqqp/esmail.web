@@ -7,10 +7,10 @@ import LanguageSwitcher from "./language-switcher";
 
 type NavItem = readonly [string, string];
 
-const navigationLabels: Record<string, { open: string; close: string; nav: string }> = {
-  ar: { open: "فتح القائمة", close: "إغلاق القائمة", nav: "التنقل الرئيسي" },
-  en: { open: "Open navigation", close: "Close navigation", nav: "Primary navigation" },
-  ru: { open: "Открыть меню", close: "Закрыть меню", nav: "Основная навигация" }
+const navigationLabels: Record<string, { open: string; close: string; nav: string; skip: string }> = {
+  ar: { open: "فتح القائمة", close: "إغلاق القائمة", nav: "التنقل الرئيسي", skip: "تجاوز التنقل والانتقال إلى المحتوى" },
+  en: { open: "Open navigation", close: "Close navigation", nav: "Primary navigation", skip: "Skip navigation and go to content" },
+  ru: { open: "Открыть меню", close: "Закрыть меню", nav: "Основная навигация", skip: "Перейти к основному содержимому" }
 };
 
 export default function SiteHeader({
@@ -24,11 +24,14 @@ export default function SiteHeader({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
 
   useEffect(() => {
     if (!menuOpen) return;
+
+    navRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -47,6 +50,7 @@ export default function SiteHeader({
 
   return (
     <header className="qam-header">
+      <Link className="qam-skip-link" href="#main-content">{labels.skip}</Link>
       <Link className="qam-brand" href={`/${locale}`} aria-label={homeLabel}>
         <img src="/assets/brand/emblem-rosette.png" alt="" width="38" height="38" />
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
@@ -62,9 +66,9 @@ export default function SiteHeader({
       >
         <span /><span />
       </button>
-      <nav id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
+      <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
         {nav.map(([label, href]) => {
-          const isCurrentPage = pathname === href.split("#")[0];
+          const isCurrentPage = !href.includes("#") && pathname === href;
           return (
             <Link
               key={href}
