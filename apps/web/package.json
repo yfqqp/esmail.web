@@ -37,7 +37,8 @@
     "test:cms-diff": "node --test scripts/test-cms-version-diff.mjs",
     "test:cms-quality": "node --test scripts/test-cms-content-quality.mjs",
     "test:media-workspace": "node --test scripts/test-media-library-workspace.mjs",
-    "test:cms-memory": "node --test scripts/test-cms-in-memory-repository.mjs"
+    "test:cms-memory": "node --test scripts/test-cms-in-memory-repository.mjs",
+    "test:cms-integration": "node --experimental-strip-types --test scripts/test-cms-in-memory-integration.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

@@ -67,6 +67,8 @@ jobs:
         run: npm run test:cms-service --workspace @qamariya/web
       - name: Test CMS in-memory transactional repository contract
         run: npm run test:cms-memory --workspace @qamariya/web
+      - name: Test CMS service against transactional repository
+        run: npm run test:cms-integration --workspace @qamariya/web
       - name: Test CMS editorial workbench filtering and workflow rules
         run: npm run test:cms-workbench --workspace @qamariya/web
       - name: Test recoverable CMS local workspace and backups
