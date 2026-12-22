@@ -26,12 +26,15 @@ test.describe("localized public routes", () => {
 test("mobile navigation opens, receives focus, and closes with Escape", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/projects");
-  const toggle = page.getByRole("button", { name: "Open navigation" });
+  const toggle = page.locator(".qam-menu-toggle");
+  await expect(toggle).toHaveAccessibleName("Open navigation");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName("Close navigation");
   await expect(page.locator("#qam-primary-navigation a").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveAccessibleName("Open navigation");
   await expect(toggle).toBeFocused();
 });
 
