@@ -1,0 +1,128 @@
+const CONTENT_TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
+const STATUSES = new Set(["draft", "review", "published", "archived"]);
+const LOCALES = new Set(["ar", "en", "ru"]);
+
+function assertClient(client) {
+  const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
+  if (!client || methods.some((method) => typeof client[method] !== "function")) {
+    throw new TypeError("A complete CMS API client is required.");
+  }
+}
+
+function assertId(id) {
+  if (typeof id !== "string" || !id.trim() || id.length > 128) throw new TypeError("A valid CMS document ID is required.");
+}
+function assertVersion(version, name = "expectedVersion") {
+  if (!Number.isSafeInteger(version) || version < 1) throw new TypeError(name + " must be a positive safe integer.");
+}
+function assertDocument(document, label = "CMS API") {
+  if (!document || typeof document !== "object" || Array.isArray(document) ||
+      typeof document.id !== "string" || !document.id.trim() ||
+      !Number.isSafeInteger(document.version) || document.version < 1) {
+    throw new TypeError(label + " returned a malformed content document.");
+  }
+  return document;
+}
+function assertPage(page) {
+  if (!page || typeof page !== "object" || !Array.isArray(page.items) ||
+      (page.nextCursor !== null && page.nextCursor !== undefined && typeof page.nextCursor !== "string") ||
+      (page.total !== undefined && (!Number.isSafeInteger(page.total) || page.total < 0))) {
+    throw new TypeError("CMS API returned a malformed content page.");
+  }
+  for (const item of page.items) assertDocument(item);
+  return page;
+}
+function assertFilters(filters = {}) {
+  if (!filters || typeof filters !== "object" || Array.isArray(filters)) throw new TypeError("CMS filters must be an object.");
+  const allowed = new Set(["type", "status", "locale", "search"]);
+  for (const key of Object.keys(filters)) if (!allowed.has(key)) throw new TypeError("Unsupported CMS filter: " + key);
+  if (filters.type !== undefined && !CONTENT_TYPES.has(filters.type)) throw new TypeError("Unsupported CMS content type.");
+  if (filters.status !== undefined && !STATUSES.has(filters.status)) throw new TypeError("Unsupported CMS status.");
+  if (filters.locale !== undefined && !LOCALES.has(filters.locale)) throw new TypeError("Unsupported CMS locale.");
+  if (filters.search !== undefined && (typeof filters.search !== "string" || filters.search.length > 120)) throw new TypeError("CMS search must be at most 120 characters.");
+  return filters;
+}
+
+/**
+ * Remote data source for the editorial workbench. It deliberately has no
+ * localStorage or in-memory fallback: callers must choose their persistence
+ * mode explicitly and handle API failures without silently losing edits.
+ */
+export class CmsWorkbenchRemoteDataSource {
+  constructor({ client, maxDocuments = 500, pageSize = 100 } = {}) {
+    assertClient(client);
+    if (!Number.isSafeInteger(maxDocuments) || maxDocuments < 1 || maxDocuments > 500) throw new RangeError("maxDocuments must be between 1 and 500.");
+    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new RangeError("pageSize must be between 1 and 100.");
+    this.client = client;
+    this.maxDocuments = maxDocuments;
+    this.pageSize = pageSize;
+  }
+
+  async listAll(filters = {}) {
+    assertFilters(filters);
+    const items = [];
+    const seenCursors = new Set();
+    let cursor;
+    let total = null;
+    do {
+      const page = assertPage(await this.client.list({ ...filters, limit: this.pageSize, ...(cursor ? { cursor } : {}) }));
+      if (total === null && page.total !== undefined) total = page.total;
+      items.push(...page.items);
+      if (items.length > this.maxDocuments) throw new RangeError("CMS result exceeds the configured workbench document limit.");
+      const next = page.nextCursor ?? null;
+      if (next !== null && (next === cursor || seenCursors.has(next))) throw new Error("CMS pagination cursor repeated; refusing an endless listing.");
+      if (next !== null) seenCursors.add(next);
+      cursor = next;
+    } while (cursor !== null);
+    return Object.freeze({ items, total: total ?? items.length, loaded: items.length });
+  }
+
+  async loadDetail(id, { historyLimit = 20, auditLimit = 50 } = {}) {
+    assertId(id);
+    if (!Number.isSafeInteger(historyLimit) || historyLimit < 1 || historyLimit > 50) throw new RangeError("historyLimit must be between 1 and 50.");
+    if (!Number.isSafeInteger(auditLimit) || auditLimit < 1 || auditLimit > 100) throw new RangeError("auditLimit must be between 1 and 100.");
+    const [document, versions, audit] = await Promise.all([
+      this.client.get(id), this.client.versions(id, historyLimit), this.client.audit(id, auditLimit)
+    ]);
+    return Object.freeze({ document: assertDocument(document), versions, audit });
+  }
+
+  async createDraft(document, options) {
+    return assertDocument(await this.client.createDraft(document, options));
+  }
+  async importDrafts(documents, options) {
+    if (!Array.isArray(documents) || documents.length < 1 || documents.length > 50) throw new RangeError("CMS bulk import accepts between 1 and 50 documents.");
+    const result = await this.client.importDrafts(documents, options);
+    if (!result || typeof result !== "object") throw new TypeError("CMS API returned a malformed bulk-import result.");
+    return result;
+  }
+  async saveDraft(document, patch, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.saveDraft(document.id, patch, document.version, options));
+  }
+  async submitForReview(document, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.submitForReview(document.id, document.version, options));
+  }
+  async withdrawFromReview(document, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.withdrawFromReview(document.id, document.version, options));
+  }
+  async publish(document, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.publish(document.id, document.version, options));
+  }
+  async archive(document, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.archive(document.id, document.version, options));
+  }
+  async restoreArchived(document, options) {
+    assertDocument(document);
+    return assertDocument(await this.client.restoreArchived(document.id, document.version, options));
+  }
+  async restoreVersion(document, sourceVersion, options) {
+    assertDocument(document);
+    assertVersion(sourceVersion, "sourceVersion");
+    return assertDocument(await this.client.restoreVersion(document.id, sourceVersion, document.version, options));
+  }
+}
