@@ -51,7 +51,8 @@
     "test:cms-seo": "node --test scripts/test-cms-seo-metadata.mjs",
     "test:cms-sitemap": "node --test scripts/test-cms-sitemap.mjs",
     "test:cms-structured-data": "node --test scripts/test-cms-structured-data.mjs",
-    "test:cms-public-api": "node --test scripts/test-cms-public-api-client.mjs"
+    "test:cms-public-api": "node --test scripts/test-cms-public-api-client.mjs",
+    "test:cms-runtime": "node --test scripts/test-cms-runtime-provider.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

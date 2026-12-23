@@ -33,7 +33,7 @@ function publicFields(document, locale, detail) {
     summary: translation.summary,
     seoTitle: translation.seoTitle ?? translation.title,
     seoDescription: translation.seoDescription ?? translation.summary,
-    coverImage: document.coverImage ?? null,
+    coverImage: document.coverImage?.url ?? null,
     tags: document.tags ?? [],
     publishedAt: document.publishedAt ?? null
   };

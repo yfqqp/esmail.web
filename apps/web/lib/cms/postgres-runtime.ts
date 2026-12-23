@@ -1,5 +1,6 @@
 import { CmsContentService } from "./content-service";
 import { createCmsHttpHandler } from "./cms-http-handler.mjs";
+import { createCmsPublicHttpHandler } from "./cms-public-http-handler.mjs";
 import { createCmsRequestSecurity, type CmsRequestSecurityOptions } from "./cms-request-security.mjs";
 import { PostgresCmsRepository } from "./postgres-repository.mjs";
 
@@ -31,4 +32,19 @@ export function createPostgresCmsHandler(options: PostgresCmsRuntimeOptions) {
     verifyRequest: () => security.verifyRequest(),
     rateLimit: security.rateLimit
   });
+}
+
+export interface PostgresCmsPublicRuntimeOptions {
+  pool: PostgresPool;
+  publicRateLimit: (request: Request) => Promise<boolean> | boolean;
+}
+
+/** Compose published-only reads over PostgreSQL with a separate anonymous-safe rate limiter. */
+export function createPostgresCmsPublicHandler(options: PostgresCmsPublicRuntimeOptions) {
+  if (!options || !options.pool || typeof options.publicRateLimit !== "function") {
+    throw new TypeError("A PostgreSQL pool and explicit public rate-limit adapter are required.");
+  }
+  const repository = new PostgresCmsRepository(options.pool);
+  const service = new CmsContentService(repository, { resolvePrincipal: async () => null });
+  return createCmsPublicHttpHandler({ service, rateLimit: options.publicRateLimit });
 }

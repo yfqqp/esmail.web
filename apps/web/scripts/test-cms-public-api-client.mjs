@@ -40,9 +40,9 @@ test("lists published content with strict filters and uncached same-origin GET",
 });
 
 test("loads a single published document by type, slug and locale", async () => {
-  const { client, calls } = harness({ payload: { data: { ...summary, body: [{ type: "paragraph", text: "Hello" }] } } });
+  const { client, calls } = harness({ payload: { data: { ...summary, body: "Hello\n\nSecond paragraph" } } });
   const result = await client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" });
-  assert.equal(result.body[0].text, "Hello");
+  assert.equal(result.body, "Hello\n\nSecond paragraph");
   assert.equal(calls[0].url, "/api/content?type=article&slug=robotics-notes&locale=ar");
 });
 
@@ -60,6 +60,8 @@ test("rejects malformed list and detail payloads", async () => {
   await assert.rejects(() => invalidList.client.listPublished({ locale: "ar" }), error => error instanceof CmsPublicApiError && error.code === "CMS_INVALID_RESPONSE");
   const missingBody = harness({ payload: { data: summary } });
   await assert.rejects(() => missingBody.client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  const structuredBody = harness({ payload: { data: { ...summary, body: [{ type: "html", value: "<script>" }] } } });
+  await assert.rejects(() => structuredBody.client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
 });
 
 test("maps server errors and malformed JSON to safe typed errors", async () => {

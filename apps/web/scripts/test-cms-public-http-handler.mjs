@@ -32,6 +32,8 @@ test("serves a localized public detail DTO without leaking editor identifiers or
   assert.equal(data.title, "Smart Tank");
   assert.equal(data.body, "Full project body.");
   assert.equal(data.locale, "en");
+  assert.equal(data.coverImage, "https://cdn.example/tank.webp");
+  assert.equal("alt" in data, false);
   assert.equal("id" in data, false);
   assert.equal("publishedBy" in data, false);
   assert.equal("updatedBy" in data, false);
@@ -46,6 +48,7 @@ test("serves public listing cards with pagination and omits full body text", asy
   const { data } = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.items[0].title, "Smart Tank");
+  assert.equal(data.items[0].coverImage, "https://cdn.example/tank.webp");
   assert.equal("body" in data.items[0], false);
   assert.equal(data.total, 1);
   assert.equal(h.calls[0][1].cursor, "20");

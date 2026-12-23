@@ -91,6 +91,8 @@ jobs:
         run: npm run test:cms-security --workspace @qamariya/web
       - name: Test Next.js CMS route adapter and fail-closed runtime composition
         run: npm run test:cms-next-route --workspace @qamariya/web
+      - name: Test configured CMS runtime provider and mounted route fallback
+        run: npm run test:cms-runtime --workspace @qamariya/web
       - name: Test recoverable CMS local workspace and backups
         run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test CMS version comparison model
