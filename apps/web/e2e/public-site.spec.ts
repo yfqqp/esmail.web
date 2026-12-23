@@ -447,7 +447,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
     await expect(page.getByRole("heading", { name: item.filtered })).toBeVisible();
     await expect(page.locator(".qam-cms-card")).toHaveCount(1);
     const beforeRepeat = calls.length;
-    await page.getByRole("button", { name: item.submit }).click();
+    await page.getByRole("button", { name: item.submit, exact: true }).click();
     await expect.poll(() => calls.length).toBe(beforeRepeat + 1);
     await expect(page.getByRole("heading", { name: item.filtered })).toBeVisible();
 
