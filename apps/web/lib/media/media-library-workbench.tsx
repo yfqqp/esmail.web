@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
 import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest } from "./media-library-model.mjs";
-import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY } from "./media-library-workspace.mjs";
+import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY, MEDIA_WORKSPACE_MAX_BYTES } from "./media-library-workspace.mjs";
+import { createMediaUploadSession } from "./media-library-upload-session.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
@@ -95,7 +96,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const objectUrls = useRef(new Set<string>());
   const sourceFiles = useRef(new Map<string, File>());
   const activeIdRef = useRef<string | null>(null);
-  const uploadedIds = useRef(new Set<string>());
+  const uploadSession = useRef(createMediaUploadSession());
   const [uploadedVersion, setUploadedVersion] = useState(0);
   const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
@@ -194,15 +195,15 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       return previewUrl ? createMediaDraft(file, id, previewUrl) : draft;
     });
     if (incoming.length > room) setLimitMessage(t.maxItems);
-    if (!activeId && accepted.length) selectActive(accepted[0].id);
+    if (!activeIdRef.current && accepted.length) selectActive(accepted[0].id);
     if (accepted.length) replaceAssets([...currentAssets, ...accepted]);
     if (inputRef.current) inputRef.current.value = "";
   }
 
   function removeOne(id: string) {
-    if (uploadStatus === "uploading") return;
+    if (uploadSession.current.isBusy()) return;
     sourceFiles.current.delete(id);
-    uploadedIds.current.delete(id);
+    uploadSession.current.remove(id);
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     const target = assets.find((asset) => asset.id === id);
@@ -234,8 +235,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   function removeSelected() {
     const selected = new Set(selectedIds);
-    if (!selected.size || uploadStatus === "uploading") return;
-    selected.forEach((id) => { sourceFiles.current.delete(id); uploadedIds.current.delete(id); });
+    if (!selected.size || uploadSession.current.isBusy()) return;
+    selected.forEach((id) => { sourceFiles.current.delete(id); uploadSession.current.remove(id); });
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assetsRef.current.filter((asset) => selected.has(asset.id)).forEach((asset) => {
@@ -246,14 +247,14 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     });
     const next = assetsRef.current.filter((asset) => !selected.has(asset.id));
     replaceAssets(next);
-    if (activeId && selected.has(activeId)) setActiveId(next[0]?.id ?? null);
+    if (activeIdRef.current && selected.has(activeIdRef.current)) selectActive(next[0]?.id ?? null);
     setSelectedIds([]);
   }
 
   function clearAll() {
-    if (uploadStatus === "uploading") return;
+    if (uploadSession.current.isBusy()) return;
     sourceFiles.current.clear();
-    uploadedIds.current.clear();
+    uploadSession.current.clear();
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assets.forEach((asset) => {
@@ -299,10 +300,12 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   async function importWorkspaceBackup(file: File | undefined) {
     if (!file) return;
     try {
+      if (uploadSession.current.isBusy()) return;
+      if (file.size > MEDIA_WORKSPACE_MAX_BYTES) throw new TypeError("Backup file is too large.");
       const restored = parseMediaWorkspaceBackup(await file.text());
-      if (uploadStatus === "uploading") return;
+      if (uploadSession.current.isBusy()) return;
       sourceFiles.current.clear();
-      uploadedIds.current.clear();
+      uploadSession.current.clear();
       setUploadedVersion((value) => value + 1);
       setUploadStatus("idle"); setUploadMessage("");
       objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -376,20 +379,22 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   async function uploadActive() {
-    if (!uploadClient || !active?.valid || uploadStatus === "uploading" || uploadedIds.current.has(active.id)) return;
+    if (!uploadClient || !active?.valid) return;
     const uploadId = active.id;
-    const file = sourceFiles.current.get(active.id);
-    if (!file) { setUploadStatus("error"); setUploadMessage(t.uploadUnavailable); return; }
+    if (!uploadSession.current.begin(uploadId)) return;
+    const file = sourceFiles.current.get(uploadId);
+    if (!file) { uploadSession.current.fail(uploadId); setUploadStatus("error"); setUploadMessage(t.uploadUnavailable); return; }
     setUploadStatus("uploading"); setUploadMessage(t.uploading);
     try {
       await uploadClient.upload(file);
-      uploadedIds.current.add(uploadId);
+      uploadSession.current.complete(uploadId);
       setUploadedVersion((value) => value + 1);
       if (activeIdRef.current === uploadId) { setUploadStatus("success"); setUploadMessage(t.uploadSuccess); }
-    } catch (error) {
+    } catch {
+      uploadSession.current.fail(uploadId);
       if (activeIdRef.current === uploadId) {
         setUploadStatus("error");
-        setUploadMessage(error instanceof Error ? error.message.slice(0, 240) : t.uploadFailed);
+        setUploadMessage(t.uploadFailed);
       }
     }
   }
@@ -512,7 +517,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <small>{t.tagsHint}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
-          <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadStatus === "uploading" || uploadedIds.current.has(active.id)} onClick={() => void uploadActive()}>{uploadStatus === "uploading" ? t.uploading : uploadedIds.current.has(active.id) ? t.uploaded : t.upload}</button>
+          <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadSession.current.isBusy() || uploadSession.current.hasUploaded(active.id)} onClick={() => void uploadActive()}>{uploadSession.current.isUploading(active.id) ? t.uploading : uploadSession.current.hasUploaded(active.id) ? t.uploaded : t.upload}</button>
           <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.blocked : t.uploadUnavailable) : t.blocked)}</p>
           <button type="button" className="qam-media-reset" disabled={uploadStatus === "uploading"} onClick={() => removeOne(active.id)}>{t.reset}</button>
         </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small><button type="button" className="qam-media-upload" disabled>{t.upload}</button><p className="qam-media-blocked">{t.blocked}</p></div>}

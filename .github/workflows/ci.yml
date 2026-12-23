@@ -61,6 +61,8 @@ jobs:
         run: npm run test:media-client --workspace @qamariya/web
       - name: Test media library queue and metadata model
         run: npm run test:media-library --workspace @qamariya/web
+      - name: Test media upload session locking and idempotency
+        run: npm run test:media-upload-session --workspace @qamariya/web
       - name: Test recoverable local media workspace and backups
         run: npm run test:media-workspace --workspace @qamariya/web
       - name: Test AI provider registry and routing policy
