@@ -10,7 +10,7 @@ import {
   rejectCmsPreviewReview, archiveCmsPreviewDocument, restoreCmsPreviewVersion
 } from "./cms-workbench-model.mjs";
 import { cmsPreviewDocuments } from "./cms-preview-data";
-import { parseCmsWorkspaceBackup, readCmsLocalWorkspace, serializeCmsWorkspaceBackup, writeCmsLocalWorkspace } from "./cms-local-workspace.mjs";
+import { mergeCmsWorkspaceBackup, parseCmsWorkspaceBackup, readCmsLocalWorkspace, serializeCmsWorkspaceBackup, writeCmsLocalWorkspace } from "./cms-local-workspace.mjs";
 import { compareCmsVersions } from "./cms-version-diff.mjs";
 import { applyCmsContentImport, prepareCmsContentImport, serializeCmsContentExport } from "./cms-import-preview.mjs";
 import { evaluateCmsContentQuality, buildCmsContentQualityQueue, filterCmsContentQualityQueue, summarizeCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, buildCmsContentQualityReport, serializeCmsContentQualityReport } from "./cms-content-quality.mjs";
@@ -23,7 +23,7 @@ type TranslationField = "title" | "summary" | "body" | "seoTitle" | "seoDescript
 const copy = {
   ar: {
     exportContent: "تصدير محتوى JSON", importContent: "استيراد محتوى JSON", importPreview: "معاينة الاستيراد", importReady: "جاهز للاستيراد", importInvalid: "سجلات غير صالحة", importConflicts: "تعارضات", importTotal: "إجمالي السجلات", importApply: "استيراد السجلات الصالحة", importCancel: "إلغاء المعاينة", importDone: "تمت إضافة السجلات المحددة كمسودات محلية.", importEmpty: "لا توجد سجلات صالحة للاستيراد.", importIssues: "الملاحظات", qualityTitle: "تقييم جودة المحتوى", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين قبل المراجعة", qualityScore: "درجة الجودة", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى الأساسي مطلوب", qualityMissingSeoTitle: "أضف عنوان SEO مخصصاً", qualityMissingSeoDescription: "أضف وصف SEO مخصصاً", qualityTitleTooLong: "العنوان طويل؛ يفضّل ألا يتجاوز 60 حرفاً", qualitySummaryTooShort: "الملخص قصير جداً؛ أضف سياقاً مفيداً", qualityBodyTooShort: "المحتوى قصير جداً؛ أضف تفاصيل أكثر", qualityImageAltMissing: "الصورة تحتاج إلى نص بديل وصفي", qualityTagsMissing: "أضف وسوماً لتسهيل التصنيف", qualityLocaleReady: "مكتمل", qualityLocaleBlocked: "نواقص أساسية", qualityLocaleWarnings: "تحسينات مقترحة", qualityGlobal: "الملاحظات والتحسينات", qualityQueueTitle: "أولوية التحرير", qualityQueueAll: "الكل", qualityQueueBlocked: "النواقص الأساسية", qualityQueueWarningsOnly: "تحسينات فقط", qualityQueueDuplicatesOnly: "العناوين المكررة فقط", qualityAuditExport: "تصدير تدقيق الجودة JSON", qualityAuditExported: "تم تصدير تدقيق جودة المحتوى.", qualityAuditReadiness: "جاهزية المحتوى", qualityQueueSearch: "ابحث في قائمة التحرير…", qualityQueueExport: "تصدير CSV", qualityQueueExported: "تم تصدير تقرير أولويات التحرير.", qualityQueueAverage: "متوسط الجودة", qualityQueueAttention: "تحتاج اهتماماً", qualityQueueLocaleGaps: "الترجمات الناقصة", qualityQueueShowing: "العناصر المعروضة", qualityQueueSubtitle: "المحتوى الأكثر احتياجاً للمراجعة يظهر أولاً", qualityQueueBlockers: "نواقص أساسية", qualityQueueWarnings: "تحسينات", qualityQueueScore: "متوسط الاكتمال", qualityQueueOpen: "فتح للتحرير", qualityQueueEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityQueueShowMore: "عرض المزيد",
-    saveWorkspace: "حفظ مساحة العمل", exportWorkspace: "تصدير نسخة", importWorkspace: "استيراد نسخة", resetWorkspace: "إعادة بيانات العرض", workspaceSaved: "تم حفظ مساحة العمل على هذا الجهاز.", workspaceRestored: "تمت استعادة مساحة العمل المحلية.", workspaceImported: "تم استيراد النسخة الاحتياطية والتحقق منها.", workspaceSaving: "جارٍ حفظ مساحة العمل…", workspaceSaveError: "تعذر حفظ مساحة العمل المحلية.", resetConfirm: "سيتم استبدال مساحة العمل المحلية ببيانات العرض. هل تريد المتابعة؟",
+    saveWorkspace: "حفظ مساحة العمل", exportWorkspace: "تصدير نسخة", importWorkspace: "استيراد نسخة", resetWorkspace: "إعادة بيانات العرض", workspaceSaved: "تم حفظ مساحة العمل على هذا الجهاز.", workspaceRestored: "تمت استعادة مساحة العمل المحلية.", workspaceImported: "تم استيراد النسخة الاحتياطية والتحقق منها.", workspaceSaving: "جارٍ حفظ مساحة العمل…", workspaceSaveError: "تعذر حفظ مساحة العمل المحلية.", resetConfirm: "سيتم استبدال مساحة العمل المحلية ببيانات العرض. هل تريد المتابعة؟", mergeWorkspace: "دمج نسخة احتياطية", mergeConfirm: "ستُضاف السجلات الجديدة كمسودات، وستبقى بياناتك الحالية كما هي. متابعة؟", mergeDone: "اكتمل الدمج. السجلات المضافة: ",
     compare: "مقارنة مع الإصدار الحالي", compareTitle: "مقارنة الإصدارات", older: "الإصدار السابق", current: "الإصدار الحالي", noChanges: "لا توجد اختلافات بين الإصدارين.",
     title: "إدارة المحتوى", subtitle: "مساحة تجريبية لإدارة محتوى قمرية", preview: "بيانات تجريبية — لا يوجد اتصال بالخادم",
     incomplete: "ترجمات ناقصة", total: "كل المحتوى", draft: "مسودات", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف",
@@ -41,7 +41,7 @@ const copy = {
   },
   en: {
     exportContent: "Export content JSON", importContent: "Import content JSON", importPreview: "Import preview", importReady: "Ready to import", importInvalid: "Invalid records", importConflicts: "Conflicts", importTotal: "Total records", importApply: "Import valid records", importCancel: "Cancel preview", importDone: "Selected records added as local drafts.", importEmpty: "No valid records to import.", importIssues: "Issues", qualityTitle: "Content quality", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement before review", qualityScore: "Quality score", qualityMissingTitle: "A title is required", qualityMissingSummary: "A summary is required", qualityMissingBody: "Main content is required", qualityMissingSeoTitle: "Add a dedicated SEO title", qualityMissingSeoDescription: "Add a dedicated SEO description", qualityTitleTooLong: "Title is long; aim for 60 characters or fewer", qualitySummaryTooShort: "Summary is too short; add useful context", qualityBodyTooShort: "Body is very short; add more detail", qualityImageAltMissing: "The cover image needs descriptive alternative text", qualityTagsMissing: "Add tags to improve content discovery", qualityLocaleReady: "Complete", qualityLocaleBlocked: "Required items missing", qualityLocaleWarnings: "Suggested improvements", qualityGlobal: "Findings and recommendations", qualityQueueTitle: "Editorial priorities", qualityQueueAll: "All", qualityQueueBlocked: "Blockers", qualityQueueWarningsOnly: "Warnings only", qualityQueueDuplicatesOnly: "Duplicate titles only", qualityAuditExport: "Export audit JSON", qualityAuditExported: "Content quality audit exported.", qualityAuditReadiness: "Content readiness", qualityQueueSearch: "Search editorial queue…", qualityQueueExport: "Export CSV", qualityQueueExported: "Editorial priority report exported.", qualityQueueAverage: "Average quality", qualityQueueAttention: "Need attention", qualityQueueLocaleGaps: "Locale gaps", qualityQueueShowing: "Showing items", qualityQueueSubtitle: "Items needing the most attention appear first", qualityQueueBlockers: "Blockers", qualityQueueWarnings: "Warnings", qualityQueueScore: "Average completion", qualityQueueOpen: "Open editor", qualityQueueEmpty: "No items need editorial attention.", qualityQueueShowMore: "Show more",
-    saveWorkspace: "Save workspace", exportWorkspace: "Export backup", importWorkspace: "Import backup", resetWorkspace: "Reset sample data", workspaceSaved: "Workspace saved on this device.", workspaceRestored: "Local workspace restored.", workspaceImported: "Backup imported and validated.", workspaceSaving: "Saving workspace…", workspaceSaveError: "Local workspace could not be saved.", resetConfirm: "Replace the local workspace with sample data?",
+    saveWorkspace: "Save workspace", exportWorkspace: "Export backup", importWorkspace: "Import backup", resetWorkspace: "Reset sample data", workspaceSaved: "Workspace saved on this device.", workspaceRestored: "Local workspace restored.", workspaceImported: "Backup imported and validated.", workspaceSaving: "Saving workspace…", workspaceSaveError: "Local workspace could not be saved.", resetConfirm: "Replace the local workspace with sample data?", mergeWorkspace: "Merge backup", mergeConfirm: "New records will be added as drafts; your current workspace will remain unchanged. Continue?", mergeDone: "Merge complete. Records added: ",
     compare: "Compare with current", compareTitle: "Version comparison", older: "Previous version", current: "Current version", noChanges: "There are no differences between these versions.",
     title: "Content management", subtitle: "QAMARIYA editorial workspace", preview: "Preview data only — no server connection",
     incomplete: "Incomplete translations", total: "All content", draft: "Drafts", review: "In review", published: "Published", archived: "Archived",
@@ -59,7 +59,7 @@ const copy = {
   },
   ru: {
     exportContent: "Экспорт JSON-контента", importContent: "Импорт JSON-контента", importPreview: "Предпросмотр импорта", importReady: "Готово к импорту", importInvalid: "Ошибочные записи", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать корректные записи", importCancel: "Отменить предпросмотр", importDone: "Выбранные записи добавлены как локальные черновики.", importEmpty: "Нет корректных записей для импорта.", importIssues: "Замечания", qualityTitle: "Качество контента", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения перед проверкой", qualityScore: "Оценка качества", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется краткое описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Добавьте отдельный SEO-заголовок", qualityMissingSeoDescription: "Добавьте отдельное SEO-описание", qualityTitleTooLong: "Заголовок слишком длинный; желательно до 60 символов", qualitySummaryTooShort: "Описание слишком короткое; добавьте контекст", qualityBodyTooShort: "Текст слишком короткий; добавьте подробности", qualityImageAltMissing: "Для обложки нужен описательный альтернативный текст", qualityTagsMissing: "Добавьте теги для удобной навигации", qualityLocaleReady: "Готово", qualityLocaleBlocked: "Не заполнены обязательные поля", qualityLocaleWarnings: "Рекомендуемые улучшения", qualityGlobal: "Замечания и рекомендации", qualityQueueTitle: "Редакционные приоритеты", qualityQueueAll: "Все", qualityQueueBlocked: "Блокеры", qualityQueueWarningsOnly: "Только замечания", qualityQueueDuplicatesOnly: "Повторяющиеся заголовки", qualityAuditExport: "Экспорт аудита JSON", qualityAuditExported: "Аудит качества контента экспортирован.", qualityAuditReadiness: "Готовность контента", qualityQueueSearch: "Поиск в редакционной очереди…", qualityQueueExport: "Экспорт CSV", qualityQueueExported: "Отчёт редакционных приоритетов экспортирован.", qualityQueueAverage: "Среднее качество", qualityQueueAttention: "Требуют внимания", qualityQueueLocaleGaps: "Неполные переводы", qualityQueueShowing: "Показано материалов", qualityQueueSubtitle: "Сначала материалы, требующие наибольшего внимания", qualityQueueBlockers: "Блокеры", qualityQueueWarnings: "Замечания", qualityQueueScore: "Среднее заполнение", qualityQueueOpen: "Открыть редактор", qualityQueueEmpty: "Нет материалов, требующих улучшения.", qualityQueueShowMore: "Показать ещё",
-    saveWorkspace: "Сохранить рабочее пространство", exportWorkspace: "Экспорт резервной копии", importWorkspace: "Импорт резервной копии", resetWorkspace: "Сбросить демонстрационные данные", workspaceSaved: "Рабочее пространство сохранено на устройстве.", workspaceRestored: "Локальное рабочее пространство восстановлено.", workspaceImported: "Резервная копия импортирована и проверена.", workspaceSaving: "Сохранение…", workspaceSaveError: "Не удалось сохранить локальное рабочее пространство.", resetConfirm: "Заменить локальное рабочее пространство демонстрационными данными?",
+    saveWorkspace: "Сохранить рабочее пространство", exportWorkspace: "Экспорт резервной копии", importWorkspace: "Импорт резервной копии", resetWorkspace: "Сбросить демонстрационные данные", workspaceSaved: "Рабочее пространство сохранено на устройстве.", workspaceRestored: "Локальное рабочее пространство восстановлено.", workspaceImported: "Резервная копия импортирована и проверена.", workspaceSaving: "Сохранение…", workspaceSaveError: "Не удалось сохранить локальное рабочее пространство.", resetConfirm: "Заменить локальное рабочее пространство демонстрационными данными?", mergeWorkspace: "Объединить резервную копию", mergeConfirm: "Новые записи будут добавлены как черновики; текущие данные останутся без изменений. Продолжить?", mergeDone: "Объединение завершено. Добавлено записей: ",
     compare: "Сравнить с текущей версией", compareTitle: "Сравнение версий", older: "Предыдущая версия", current: "Текущая версия", noChanges: "Между версиями нет различий.",
     title: "Управление контентом", subtitle: "Редакционная среда QAMARIYA", preview: "Только демонстрационные данные — сервер не подключён",
     incomplete: "Неполные переводы", total: "Весь контент", draft: "Черновики", review: "На проверке", published: "Опубликовано", archived: "В архиве",
@@ -104,6 +104,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
   const [workspaceStatus, setWorkspaceStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const importInputRef = useRef<HTMLInputElement>(null);
   const contentImportInputRef = useRef<HTMLInputElement>(null);
+  const mergeWorkspaceInputRef = useRef<HTMLInputElement>(null);
   const [contentImportPreview, setContentImportPreview] = useState<ReturnType<typeof prepareCmsContentImport> | null>(null);
   const [contentImportSelection, setContentImportSelection] = useState<number[]>([]);
 
@@ -292,6 +293,36 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  async function mergeWorkspaceFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 5_000_000) throw new RangeError(t.workspaceSaveError);
+      const backupText = await file.text();
+      if (!window.confirm(t.mergeConfirm)) return;
+      const merged = mergeCmsWorkspaceBackup(
+        { documents, selectedId: selected ? selectedId : null, events, versionHistory },
+        backupText
+      );
+      // Persist before updating React state so quota/validation errors cannot show a false success.
+      writeCmsLocalWorkspace(window.localStorage, merged.workspace);
+      setDocuments(merged.workspace.documents);
+      setSelectedId(merged.workspace.selectedId ?? merged.workspace.documents[0]?.id ?? "");
+      setEvents(merged.workspace.events);
+      setVersionHistory(merged.workspace.versionHistory);
+      setFormValues({});
+      setCompareSnapshot(null);
+      setPage(1);
+      setWorkspaceReady(true);
+      setWorkspaceStatus("saved");
+      setNotice(t.mergeDone + merged.importedCount + " · " + merged.skippedDuplicates);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
+      setWorkspaceStatus("error");
+    }
+  }
+
   function resetWorkspace() {
     if (!window.confirm(t.resetConfirm)) return;
     const seed = structuredClone(cmsPreviewDocuments);
@@ -436,10 +467,12 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
         <button type="button" className="qam-cms-secondary" onClick={exportWorkspace}>{t.exportWorkspace}</button>
         <button type="button" className="qam-cms-secondary" onClick={exportContentJson}>{t.exportContent}</button>
         <button type="button" className="qam-cms-secondary" onClick={() => importInputRef.current?.click()}>{t.importWorkspace}</button>
+        <button type="button" className="qam-cms-secondary" onClick={() => mergeWorkspaceInputRef.current?.click()}>{t.mergeWorkspace}</button>
         <button type="button" className="qam-cms-secondary" onClick={() => contentImportInputRef.current?.click()}>{t.importContent}</button>
         <button type="button" className="qam-cms-secondary" onClick={resetWorkspace}>{t.resetWorkspace}</button>
         <button type="button" className="qam-cms-primary" onClick={createDraft}>＋ {t.create}</button>
         <input ref={importInputRef} className="qam-cms-file-input" type="file" accept="application/json,.json" aria-label={t.importWorkspace} onChange={importWorkspaceFile} />
+        <input ref={mergeWorkspaceInputRef} className="qam-cms-file-input" type="file" accept="application/json,.json" aria-label={t.mergeWorkspace} onChange={mergeWorkspaceFile} />
         <input ref={contentImportInputRef} className="qam-cms-file-input" type="file" accept="application/json,.json" aria-label={t.importContent} onChange={previewContentImportFile} />
       </div>
     </header>
