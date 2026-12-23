@@ -117,7 +117,7 @@ export class CmsContentService {
         (input.type !== undefined && !cmsContentConstants.CONTENT_TYPES.includes(input.type)) ||
         (input.search !== undefined && (typeof input.search !== "string" || input.search.length > 100)) ||
         (input.limit !== undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) ||
-        (input.cursor !== undefined && (typeof input.cursor !== "string" || !/^(0|[1-9]\\d{0,8})$/.test(input.cursor)))) {
+        (input.cursor !== undefined && (typeof input.cursor !== "string" || !/^(0|[1-9]\d{0,8})$/.test(input.cursor)))) {
       throw new CmsRequestError("Invalid public content listing filters.");
     }
     const page = await this.repository.list({

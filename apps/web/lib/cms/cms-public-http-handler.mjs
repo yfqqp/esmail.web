@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 const CONTENT_TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const LOCALES = new Set(["ar", "en", "ru"]);
 const REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
@@ -50,7 +52,7 @@ export function createCmsPublicHttpHandler({ service, rateLimit }) {
     let requestId = "unassigned";
     try {
       const supplied = request.headers.get("x-request-id");
-      requestId = supplied ?? crypto.randomUUID();
+      requestId = supplied ?? randomUUID();
       if (!REQUEST_ID.test(requestId)) return fail("CMS_INVALID_REQUEST", "Invalid request ID.", 400, "unassigned");
       if (request.method.toUpperCase() !== "GET") {
         return fail("CMS_METHOD_NOT_ALLOWED", "Only public GET requests are supported.", 405, requestId);
@@ -82,11 +84,11 @@ export function createCmsPublicHttpHandler({ service, rateLimit }) {
       if (search !== undefined && search.length > 100) return fail("CMS_INVALID_REQUEST", "Search text is too long.", 400, requestId);
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? 20 : Number(rawLimit);
-      if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_LIMIT || (rawLimit !== null && !/^[1-9]\\d*$/.test(rawLimit))) {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_LIMIT || (rawLimit !== null && !/^[1-9]\d*$/.test(rawLimit))) {
         return fail("CMS_INVALID_REQUEST", "Page size is outside the allowed range.", 400, requestId);
       }
       const cursor = url.searchParams.get("cursor") ?? undefined;
-      if (cursor !== undefined && !/^(0|[1-9]\\d{0,8})$/.test(cursor)) return fail("CMS_INVALID_REQUEST", "Invalid pagination cursor.", 400, requestId);
+      if (cursor !== undefined && !/^(0|[1-9]\d{0,8})$/.test(cursor)) return fail("CMS_INVALID_REQUEST", "Invalid pagination cursor.", 400, requestId);
       const page = await service.listPublished({ type: type ?? undefined, locale, search, limit, cursor });
       const items = page.items.map(document => publicFields(document, locale, false)).filter(Boolean);
       return response({ data: { items, total: page.total, nextCursor: page.nextCursor } }, 200, requestId);
