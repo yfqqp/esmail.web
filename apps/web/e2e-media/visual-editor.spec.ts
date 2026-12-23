@@ -1,0 +1,86 @@
+import { expect, test } from "@playwright/test";
+
+const draftKey = "qamariya:visual-editor:home:v1";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((key) => window.localStorage.removeItem(key), draftKey);
+});
+
+test("edits localized page content and supports undo and redo in the live preview", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await expect(page.getByRole("heading", { name: "محرر قمرية المرئي" })).toBeVisible();
+  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+
+  await page.getByLabel("المحتوى").fill("عنوان قمرية الجديد");
+  await expect(page.getByText("عنوان قمرية الجديد")).toBeVisible();
+
+  await page.getByRole("button", { name: "تراجع" }).click();
+  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+
+  await page.getByRole("button", { name: "إعادة" }).click();
+  await expect(page.getByText("عنوان قمرية الجديد")).toBeVisible();
+});
+
+test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
+  await expect(page.getByText("مسودة محفوظة تلقائياً")).toBeVisible();
+  await expect.poll(async () => page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw).document.nodes[0].children[0].content.ar : null;
+  }, draftKey)).toBe("مسودة محفوظة تلقائياً");
+
+  await page.reload();
+  await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
+  await expect(page.getByText("مسودة محفوظة تلقائياً")).toBeVisible();
+});
+
+test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير JSON" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\\d+\\.json$/);
+
+  const imported = {
+    id: "imported-page",
+    slug: "imported-page",
+    status: "draft",
+    version: 1,
+    nodes: [{
+      id: "imported-heading",
+      type: "heading",
+      props: { level: 1 },
+      content: { ar: "صفحة مستوردة", en: "Imported page", ru: "Импортированная страница" }
+    }]
+  };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "imported-page.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(imported))
+  });
+  await expect(page.getByText("تم استيراد الصفحة والتحقق منها.")).toBeVisible();
+  await expect(page.getByText("صفحة مستوردة")).toBeVisible();
+});
+
+test("rejects unsafe imported markup and keeps the existing page intact", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  const invalid = {
+    id: "unsafe-page",
+    slug: "unsafe-page",
+    status: "draft",
+    version: 1,
+    nodes: [{
+      id: "unsafe-link",
+      type: "button",
+      props: { href: "javascript:alert(1)", label: "فتح", variant: "primary" }
+    }]
+  };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "unsafe-page.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(invalid))
+  });
+  await expect(page.getByRole("alert")).toContainText("Imported page document failed validation");
+  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+});
