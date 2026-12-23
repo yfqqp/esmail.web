@@ -89,3 +89,26 @@ test("rejects unsafe imported markup and keeps the existing page intact", async 
   await expect(page.locator(".qam-editor-error")).toContainText("Imported page document failed validation");
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 });
+
+test("manages multiple local pages and restores each page independently", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("معرّف الصفحة").fill("about");
+  await page.getByRole("button", { name: "إنشاء", exact: true }).click();
+  await expect(page.getByLabel("الصفحة").locator("option:checked")).toHaveText("/about");
+  await page.getByLabel("المحتوى").fill("محتوى صفحة عنّي");
+  await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
+
+  await page.getByLabel("الصفحة").selectOption("home");
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
+  await page.getByLabel("الصفحة").selectOption("about");
+  await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
+
+  await page.reload();
+  await page.getByLabel("الصفحة").selectOption("about");
+  await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "حذف الصفحة" }).click();
+  await expect(page.getByLabel("الصفحة").locator("option")).toHaveCount(1);
+  await expect(page.getByLabel("الصفحة").locator("option")).toHaveText("/home");
+});
