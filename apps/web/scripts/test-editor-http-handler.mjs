@@ -52,6 +52,15 @@ test("authenticated read/list and missing page", async () => {
   assert.equal((await handler(request("GET", "/api/editor?id=missing"))).status, 404);
 });
 
+test("editor responses are non-cacheable, vary by origin and always carry a traceable request ID", async () => {
+  const { handler } = setup();
+  const response = await handler(request("GET", "/api/editor", undefined, { "x-request-id": "bad id" }));
+  assert.equal(response.headers.get("cache-control"), "no-store, max-age=0");
+  assert.equal(response.headers.get("pragma"), "no-cache");
+  assert.equal(response.headers.get("vary"), "Origin");
+  assert.match(response.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/i);
+});
+
 test("mutations require editor role and AAL2", async () => {
   assert.equal((await setup({ id: "viewer", roles: ["viewer"], authenticated: true, assuranceLevel: "aal2" }).handler(request("POST", "/api/editor", { document }))).status, 403);
   assert.equal((await setup({ id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal1" }).handler(request("POST", "/api/editor", { document }))).status, 403);

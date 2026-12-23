@@ -40,6 +40,8 @@ test("serves a localized public detail DTO without leaking editor identifiers or
   assert.equal("version" in data, false);
   assert.deepEqual(h.calls[0], ["detail", "project", "smart-tank", "en"]);
   assert.equal(response.headers.get("cache-control"), "no-store, max-age=0");
+  assert.equal(response.headers.get("pragma"), "no-cache");
+  assert.equal(response.headers.get("vary"), "Origin");
 });
 
 test("serves public listing cards with pagination and omits full body text", async () => {

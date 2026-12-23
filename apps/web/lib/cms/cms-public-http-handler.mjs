@@ -12,6 +12,7 @@ function response(data, status, requestId) {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store, max-age=0",
       "pragma": "no-cache",
+      "vary": "Origin",
       "x-content-type-options": "nosniff",
       "x-request-id": requestId
     }

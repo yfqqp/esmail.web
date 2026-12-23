@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { validatePageDocument, serializePageDocument } from "./page-document.mjs";
 
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
@@ -11,6 +12,8 @@ function response(payload, status, requestId, extraHeaders = {}) {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store, max-age=0",
+      "pragma": "no-cache",
+      "vary": "Origin",
       "x-content-type-options": "nosniff",
       "x-request-id": requestId,
       ...extraHeaders
@@ -116,7 +119,7 @@ export function createEditorHttpHandler({ repository, security }) {
 
   return async function handleEditorRequest(request) {
     const suppliedId = request.headers.get("x-request-id") ?? "";
-    const requestId = SAFE_REQUEST_ID.test(suppliedId) ? suppliedId : "unassigned";
+    const requestId = SAFE_REQUEST_ID.test(suppliedId) ? suppliedId : randomUUID();
 
     const run = async () => {
       try {
