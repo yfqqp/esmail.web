@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { interceptEditorSelection } from "../lib/editor/renderer-interactions.mjs";
 import { applyEditorOperation, applyEditorOperations, commitEditorHistory, commitEditorOperationsHistory, createEditorHistory, parsePageDocument, redoEditorHistory, serializePageDocument, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
 
 const page = {
@@ -193,4 +194,22 @@ test("stores localized CTA edits as content without mutating the legacy label", 
   }, "editor-1");
   assert.equal(next.nodes[1].content.ar, "شاهد المشاريع");
   assert.equal(next.nodes[1].props.label, "Explore projects");
+});
+
+
+test("intercepts page navigation only while the visual editor is selecting nodes", () => {
+  let prevented = 0;
+  let stopped = 0;
+  const event = {
+    preventDefault() { prevented += 1; },
+    stopPropagation() { stopped += 1; }
+  };
+  let selected = "";
+  assert.equal(interceptEditorSelection(event, "hero-cta", undefined), false);
+  assert.equal(prevented, 0);
+  assert.equal(stopped, 0);
+  assert.equal(interceptEditorSelection(event, "hero-cta", (id) => { selected = id; }), true);
+  assert.equal(prevented, 1);
+  assert.equal(stopped, 1);
+  assert.equal(selected, "hero-cta");
 });
