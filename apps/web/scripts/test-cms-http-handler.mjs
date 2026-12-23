@@ -203,6 +203,19 @@ test("fails closed when the request-scoped identity adapter cannot establish con
   assert.doesNotMatch(body, /private session details/);
 });
 
+test("preserves a validated request ID when request-context setup fails", async () => {
+  const h = harness({ withPrincipal: async () => { throw new Error("private session details"); } });
+  const correlated = await h.handler(request("", "GET", undefined, { "x-request-id": "trace-cms-123" }));
+  assert.equal(correlated.status, 500);
+  assert.equal(correlated.headers.get("x-request-id"), "trace-cms-123");
+  assert.equal((await correlated.json()).error.code, "CMS_REQUEST_CONTEXT_FAILED");
+
+  const invalid = await h.handler(request("", "GET", undefined, { "x-request-id": "bad id" }));
+  assert.equal(invalid.status, 500);
+  assert.equal(invalid.headers.get("x-request-id"), "unassigned");
+  assert.doesNotMatch(await invalid.text(), /private session details/);
+});
+
 test("rejects extra query parameters on single-document reads", async () => {
   const h = harness();
   assert.equal((await h.handler(request("?mode=document&id=page-home&unexpected=1"))).status, 400);

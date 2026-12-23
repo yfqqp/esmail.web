@@ -37,6 +37,15 @@ function requestIdFor(request) {
   return supplied;
 }
 
+function contextFailureRequestId(request) {
+  try {
+    const supplied = request?.headers?.get("x-request-id");
+    return supplied && REQUEST_ID.test(supplied) ? supplied : "unassigned";
+  } catch {
+    return "unassigned";
+  }
+}
+
 async function readJson(request) {
   const declared = request.headers.get("content-length");
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BODY_BYTES)) {
@@ -213,7 +222,7 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       return await withPrincipal(request, execute);
     } catch {
       // Session resolver failures are intentionally redacted at this boundary.
-      return json({ error: { code: "CMS_REQUEST_CONTEXT_FAILED", message: "The CMS request context could not be established." } }, 500, "unassigned");
+      return json({ error: { code: "CMS_REQUEST_CONTEXT_FAILED", message: "The CMS request context could not be established." } }, 500, contextFailureRequestId(request));
     }
   };
 }
