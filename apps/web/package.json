@@ -53,7 +53,8 @@
     "test:cms-structured-data": "node --test scripts/test-cms-structured-data.mjs",
     "test:cms-public-api": "node --test scripts/test-cms-public-api-client.mjs",
     "test:cms-runtime": "node --test scripts/test-cms-runtime-provider.mjs",
-    "test:cms-postgres-runtime": "node --experimental-strip-types --test scripts/test-cms-postgres-runtime.mjs"
+    "test:cms-postgres-runtime": "node --experimental-strip-types --test scripts/test-cms-postgres-runtime.mjs",
+    "test:editor-workspace": "node --test scripts/test-page-workspace.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
