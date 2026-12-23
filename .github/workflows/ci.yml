@@ -123,6 +123,10 @@ jobs:
         run: npm run test:cms-structured-data --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
+      - name: Test authenticated visual editor HTTP boundary
+        run: npm run test:editor-http --workspace @qamariya/web
+      - name: Test visual editor migration security
+        run: npm run test:editor-migration-security --workspace @qamariya/web
       - name: Test recoverable local editor drafts
         run: npm run test:editor-drafts --workspace @qamariya/web
       - name: Test multi-page local visual editor workspace
