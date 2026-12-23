@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { EditorNode, EditorOperation, VisualPageDocument } from "./page-document.mjs";
 import {
@@ -108,6 +108,8 @@ export function VisualEditorWorkbench() {
   const [remoteStatus, setRemoteStatus] = useState<"offline" | "loading" | "synced" | "saving" | "conflict" | "forbidden">("offline");
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
   const [remoteId, setRemoteId] = useState<string | null>(null);
+  const remoteIdRef = useRef<string | null>(null);
+  const remoteVersionRef = useRef<number | null>(null);
   const [remoteError, setRemoteError] = useState("");
   const document = history.present;
   const draftKey = pageDraftStorageKey(document.slug);
@@ -146,6 +148,8 @@ export function VisualEditorWorkbench() {
     setRemoteStatus("loading");
     editorApi.list({ limit: 100, search: document.slug, signal: controller.signal }).then((result) => {
       const match = result.items.find((item) => item.slug === document.slug);
+      remoteIdRef.current = match?.id ?? null;
+      remoteVersionRef.current = match?.version ?? null;
       setRemoteId(match?.id ?? null);
       setRemoteVersion(match?.version ?? null);
       setRemoteStatus(match ? "synced" : "offline");
@@ -170,8 +174,12 @@ export function VisualEditorWorkbench() {
         setSaveStatus("saved");
         setRemoteStatus("saving");
         const snapshot = structuredClone(document);
-        const pending = remoteId && remoteVersion !== null ? editorApi.update(remoteId, snapshot, remoteVersion) : editorApi.create(snapshot);
+        const currentRemoteId = remoteIdRef.current;
+        const currentRemoteVersion = remoteVersionRef.current;
+        const pending = currentRemoteId && currentRemoteVersion !== null ? editorApi.update(currentRemoteId, snapshot, currentRemoteVersion) : editorApi.create(snapshot);
         pending.then((saved) => {
+          remoteIdRef.current = saved.id;
+          remoteVersionRef.current = saved.version;
           setRemoteId(saved.id);
           setRemoteVersion(saved.version);
           setRemoteStatus("synced");
@@ -193,7 +201,7 @@ export function VisualEditorWorkbench() {
       }
     }, 700);
     return () => window.clearTimeout(timeout);
-  }, [draftReady, document, draftKey, pageSlugs, remoteId, remoteVersion]);
+  }, [draftReady, document, draftKey, pageSlugs]);
 
   function switchPage(slug: string) {
     try {
