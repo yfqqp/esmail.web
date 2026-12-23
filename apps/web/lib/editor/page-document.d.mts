@@ -25,6 +25,7 @@ export type EditorOperation =
   | { type: "set-content"; nodeId: string; locale: "ar" | "en" | "ru"; value: string }
   | { type: "set-styles"; nodeId: string; breakpoint: EditorBreakpoint; styles: Record<string, string> };
 export interface EditorValidationIssue { path: string; code: string; message: string; }
+export function getLocalizedNodeText(node: Pick<EditorNode, "type" | "content" | "props">, locale: "ar" | "en" | "ru"): string;
 export function validatePageDocument(document: unknown): EditorValidationIssue[];
 export function serializePageDocument(document: VisualPageDocument): string;
 export function parsePageDocument(serialized: string): VisualPageDocument;
