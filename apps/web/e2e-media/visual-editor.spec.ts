@@ -3,7 +3,12 @@ import { expect, test } from "@playwright/test";
 const draftKey = "qamariya:visual-editor:home:v1";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((key) => window.localStorage.removeItem(key), draftKey);
+  await page.addInitScript((key) => {
+    const initialized = "qamariya:e2e:visual-editor:initialized";
+    if (window.sessionStorage.getItem(initialized) === "1") return;
+    window.localStorage.removeItem(key);
+    window.sessionStorage.setItem(initialized, "1");
+  }, draftKey);
 });
 
 test("edits localized page content and supports undo and redo in the live preview", async ({ page }) => {
