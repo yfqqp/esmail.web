@@ -72,3 +72,32 @@ test("CSV export handles an empty queue and rejects invalid input",()=>{
  assert.match(serializeCmsContentQualityQueueCsv([]),/documentId/);
  assert.throws(()=>serializeCmsContentQualityQueueCsv(null),/array/);
 });
+
+
+import {buildCmsContentQualityReport,serializeCmsContentQualityReport} from "../lib/cms/cms-content-quality.mjs";
+test("builds a complete multilingual audit with duplicate-title, workflow and issue analytics",()=>{
+ const a=doc();a.id="audit-a";a.type="article";a.status="published";a.slug="audit-a";
+ const b=doc();b.id="audit-b";b.type="article";b.status="draft";b.slug="audit-b";b.translations.en.title="  "+a.translations.en.title.toUpperCase()+"  ";
+ const c=doc();c.id="audit-c";c.type="project";c.status="review";c.translations.ru={title:"",summary:"",body:""};
+ const archived=doc();archived.id="audit-archived";archived.status="archived";
+ const before=structuredClone([a,b,c,archived]);
+ const report=buildCmsContentQualityReport([a,b,c,archived],"en");
+ assert.deepEqual([report.summary.total,report.summary.ready,report.summary.blocked,report.summary.warningsOnly],[3,2,1,0]);
+ assert.equal(report.summary.readinessRate,67);
+ assert.deepEqual(report.summary.byStatus,{published:1,draft:1,review:1});
+ assert.deepEqual(report.summary.byType,{article:2,project:1});
+ assert.equal(report.summary.duplicateTitleGroups,1);
+ assert.ok(report.duplicateTitleGroups[0].documentIds.includes("audit-a"));
+ assert.ok(report.items.find(item=>item.documentId==="audit-b").issues.some(item=>item.code==="duplicate_title"&&item.locale==="en"));
+ assert.ok(report.topIssues.some(item=>item.code==="duplicate_title"&&item.count===2));
+ assert.deepEqual([a,b,c,archived],before);
+ assert.equal(JSON.parse(serializeCmsContentQualityReport(report)).schemaVersion,1);
+});
+test("quality audit is stable for empty workspaces and rejects malformed inputs",()=>{
+ const report=buildCmsContentQualityReport([],"ar");
+ assert.equal(report.summary.total,0);assert.equal(report.summary.readinessRate,0);assert.equal(report.summary.averageScore,0);
+ assert.deepEqual(report.topIssues,[]);
+ assert.throws(()=>buildCmsContentQualityReport(null),/array/);
+ assert.throws(()=>buildCmsContentQualityReport([],"fr"),/locale/);
+ assert.throws(()=>serializeCmsContentQualityReport({}),/valid CMS content quality report/);
+});
