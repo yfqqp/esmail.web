@@ -144,6 +144,9 @@ export function VisualEditorWorkbench() {
   useEffect(() => {
     if (!draftReady) return;
     const controller = new AbortController();
+    setRemoteReady(false);
+    remoteIdRef.current = null;
+    remoteVersionRef.current = null;
     setRemoteStatus("loading");
     editorApi.list({ limit: 100, search: document.slug, signal: controller.signal }).then((result) => {
       const match = result.items.find((item) => item.slug === document.slug);
