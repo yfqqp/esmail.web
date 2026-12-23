@@ -416,7 +416,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
   ];
   for (const item of cases) {
     const calls: string[] = [];
-    await page.route("**/api/content?**", async route => {
+    await page.route("**/api/content**", async route => {
       const url = new URL(route.request().url());
       const search = url.searchParams.get("search") ?? "";
       const cursor = url.searchParams.get("cursor") ?? "";
@@ -434,6 +434,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
       });
     });
     await page.goto("/" + item.locale + "/articles");
+    await expect.poll(() => calls.length).toBe(1);
     const searchbox = page.getByRole("searchbox", { name: item.search });
     await expect(searchbox).toBeVisible();
     await expect(page.getByRole("heading", { name: item.initial })).toBeVisible();
@@ -461,7 +462,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
 
 test("public CMS explorer retries a failed request without losing the localized page", async ({ page }) => {
   let calls = 0;
-  await page.route("**/api/content?**", async route => {
+  await page.route("**/api/content**", async route => {
     calls += 1;
     if (calls === 1) {
       await route.fulfill({
@@ -482,7 +483,8 @@ test("public CMS explorer retries a failed request without losing the localized 
     });
   });
   await page.goto("/en/achievements");
-  await expect(page.getByRole("alert")).toContainText("Published content is temporarily unavailable.");
+  await expect.poll(() => calls).toBe(1);
+  await expect(page.locator(".qam-cms-state-error")).toContainText("Published content is temporarily unavailable.");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Robotics award" })).toBeVisible();
   expect(calls).toBe(2);
