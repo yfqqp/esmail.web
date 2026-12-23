@@ -518,8 +518,9 @@ test("project comparison supports two and three projects, limits selection, and 
 test("project comparison is localized and supports right-to-left Arabic", async ({ page }) => {
   await page.goto("/ar/projects");
   await expect(page.getByRole("heading", { name: "قارن بين المشاريع" })).toBeVisible();
-  await page.getByRole("button", { name: "أضف للمقارنة Smart Tank" }).click();
-  await page.getByRole("button", { name: "أضف للمقارنة Smart Farm" }).click();
+  const addButtons = page.getByRole("button", { name: /أضف للمقارنة/ });
+  await addButtons.nth(0).click();
+  await addButtons.nth(1).click();
   await expect(page.getByRole("table", { name: "جدول مقارنة المشاريع" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("rowheader", { name: "التحدي" })).toBeVisible();
