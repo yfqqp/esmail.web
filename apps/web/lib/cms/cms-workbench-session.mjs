@@ -56,6 +56,13 @@ export class CmsWorkbenchSession {
   }
 
   async load(filters = this.#state.filters) {
+    return this.#load(filters, false);
+  }
+
+  async #load(filters, allowDuringMutation) {
+    if (this.#state.busyAction && !allowDuringMutation) {
+      throw new Error("A CMS workbench operation is already in progress.");
+    }
     const request = ++this.#listRequest;
     this.#commit({ status: "loading", error: null, filters: { ...filters } });
     try {
@@ -64,7 +71,7 @@ export class CmsWorkbenchSession {
       const selectedId = this.#state.selectedId && result.items.some((item) => item.id === this.#state.selectedId)
         ? this.#state.selectedId : result.items[0]?.id ?? null;
       this.#commit({ status: "ready", items: result.items.map(assertDocument), selectedId, detail: null, error: null });
-      if (selectedId) await this.select(selectedId);
+      if (selectedId) await this.#select(selectedId, true);
       return this.#state;
     } catch (error) {
       if (request === this.#listRequest) this.#commit({ status: "error", error });
@@ -73,6 +80,13 @@ export class CmsWorkbenchSession {
   }
 
   async select(id) {
+    return this.#select(id, false);
+  }
+
+  async #select(id, allowDuringMutation) {
+    if (this.#state.busyAction && !allowDuringMutation) {
+      throw new Error("A CMS workbench operation is already in progress.");
+    }
     if (typeof id !== "string" || !id.trim()) throw new TypeError("A CMS document ID is required.");
     // A deliberate selection supersedes any collection request already in flight.
     // Otherwise an older filter response could replace the list underneath the new selection.
@@ -96,7 +110,7 @@ export class CmsWorkbenchSession {
       const created = assertDocument(await this.#source.createDraft(document, options));
       const items = [created, ...this.#state.items.filter((item) => item.id !== created.id)];
       this.#commit({ items, selectedId: created.id, detail: null });
-      await this.select(created.id);
+      await this.#select(created.id, true);
       return created;
     });
   }
@@ -104,7 +118,7 @@ export class CmsWorkbenchSession {
   async importDrafts(documents, options) {
     return this.#mutate("import", async () => {
       const result = await this.#source.importDrafts(documents, options);
-      await this.load(this.#state.filters);
+      await this.#load(this.#state.filters, true);
       return result;
     });
   }
@@ -124,7 +138,7 @@ export class CmsWorkbenchSession {
       const updated = assertDocument(await this.#source[method](current, ...args));
       const items = this.#state.items.map((item) => item.id === updated.id ? updated : item);
       this.#commit({ items, detail: null });
-      await this.select(updated.id);
+      await this.#select(updated.id, true);
       return updated;
     });
   }

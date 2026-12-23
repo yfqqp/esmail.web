@@ -216,3 +216,30 @@ test("a deliberate selection invalidates an older in-flight collection load", as
   assert.equal(snapshot.detail.document.version, 4);
   assert.deepEqual(snapshot.items, []);
 });
+
+
+test("rejects external selection and reload while a mutation is in flight without losing the committed selection", async () => {
+  let releaseSave;
+  let signalSave;
+  const saveStarted = new Promise((resolve) => { signalSave = resolve; });
+  const pendingSave = new Promise((resolve) => { releaseSave = resolve; });
+  const { data } = source({ saveDraft: async (current) => {
+    signalSave();
+    await pendingSave;
+    return doc(current.id, current.version + 1, "published");
+  } });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  const save = session.saveDraft({ title: "committed" });
+  await saveStarted;
+  await assert.rejects(() => session.select("b"), /already in progress/);
+  await assert.rejects(() => session.load({ search: "new query" }), /already in progress/);
+  assert.equal(session.getSnapshot().selectedId, "a");
+  releaseSave();
+  await save;
+  const snapshot = session.getSnapshot();
+  assert.equal(snapshot.selectedId, "a");
+  assert.equal(snapshot.detail.document.status, "published");
+  assert.equal(snapshot.detail.document.version, 2);
+  assert.equal(snapshot.items.find((item) => item.id === "a").status, "published");
+});
