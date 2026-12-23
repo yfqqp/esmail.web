@@ -120,12 +120,32 @@ test("validates request IDs and missing content without writing", async () => {
   await assert.rejects(() => missing.service.archive("unknown", 1, "req-00000008"), CmsNotFoundError);
 });
 
-test("does not allow a draft save to retain published status or publisher metadata", async () => {
-  const h = harness({ existing: { ...fixture(), status: "published", publishedAt: "2026-12-01T10:00:00.000Z", publishedBy: "actor-2" } });
-  const saved = await h.service.saveDraft("project-smart-tank", {}, 3, "req-00000009");
+test("draft editing is restricted to draft content and never silently unpublishes or resets workflow state", async () => {
+  for (const status of ["review", "published", "archived"]) {
+    const existing = { ...fixture(), status, ...(status === "published" ? { publishedAt: "2026-12-01T10:00:00.000Z", publishedBy: "actor-2" } : {}) };
+    const h = harness({ existing });
+    await assert.rejects(
+      () => h.service.saveDraft("project-smart-tank", { slug: "changed" }, 3, "req-00000009"),
+      (error) => error instanceof CmsRequestError && /Only draft content/.test(error.message)
+    );
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.getDocument().status, status);
+    assert.equal(h.getDocument().slug, "smart-tank");
+  }
+  const draft = harness();
+  const saved = await draft.service.saveDraft("project-smart-tank", { slug: "smart-tank-v2" }, 3, "req-00000029");
   assert.equal(saved.status, "draft");
-  assert.equal(saved.publishedAt, undefined);
-  assert.equal(saved.publishedBy, undefined);
+  assert.equal(saved.slug, "smart-tank-v2");
+});
+
+test("archiving an already archived document is rejected without creating another version", async () => {
+  const h = harness({ existing: { ...fixture(), status: "archived" } });
+  await assert.rejects(
+    () => h.service.archive("project-smart-tank", 3, "req-00000030"),
+    (error) => error instanceof CmsRequestError && /already archived/.test(error.message)
+  );
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.getDocument().status, "archived");
 });
 
 test("creates a validated draft and persists its creation audit event atomically", async () => {

@@ -257,6 +257,9 @@ export class CmsContentService {
     const current = await this.repository.getById(id);
     if (!current) throw new CmsNotFoundError();
     this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status !== "draft") {
+      throw new CmsRequestError("Only draft content can be edited. Withdraw it from review or restore it as a draft first.");
+    }
 
     const candidate: CmsContentDocument = {
       ...current,
@@ -355,6 +358,9 @@ export class CmsContentService {
     const current = await this.repository.getById(id);
     if (!current) throw new CmsNotFoundError();
     this.assertExpectedVersion(expectedVersion, current.version);
+    if (current.status === "archived") {
+      throw new CmsRequestError("Content is already archived.");
+    }
 
     return this.repository.updateWithAudit(
       id,
