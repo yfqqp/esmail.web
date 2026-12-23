@@ -6,7 +6,7 @@ export interface CmsContentQualityQueueItem { type: string; documentId: string; 
 export function evaluateCmsContentQuality(document: unknown): CmsContentQualityReport;
 export function buildCmsContentQualityQueue(documents: readonly { id: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityQueueItem[];
 
-export type CmsContentQualityQueueFilter = "all" | "blocked" | "warnings";
+export type CmsContentQualityQueueFilter = "all" | "blocked" | "warnings" | "duplicates";
 export interface CmsContentQualityQueueSummary { total: number; blocked: number; warningsOnly: number; averageScore: number; missingByLocale: Readonly<Record<"ar" | "en" | "ru", number>> }
 export function filterCmsContentQualityQueue(queue: readonly CmsContentQualityQueueItem[], options?: { filter?: CmsContentQualityQueueFilter; query?: string }): CmsContentQualityQueueItem[];
 export function summarizeCmsContentQualityQueue(queue: readonly CmsContentQualityQueueItem[]): CmsContentQualityQueueSummary;
