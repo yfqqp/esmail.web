@@ -48,7 +48,8 @@
     "test:cms-workbench-remote": "node --test scripts/test-cms-workbench-remote-data-source.mjs",
     "test:cms-workbench-session": "node --test scripts/test-cms-workbench-session.mjs",
     "test:cms-next-route": "node --test scripts/test-cms-next-route-adapter.mjs",
-    "test:cms-seo": "node --test scripts/test-cms-seo-metadata.mjs"
+    "test:cms-seo": "node --test scripts/test-cms-seo-metadata.mjs",
+    "test:cms-sitemap": "node --test scripts/test-cms-sitemap.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
