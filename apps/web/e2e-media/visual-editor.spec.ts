@@ -2,12 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const draftKey = "qamariya:visual-editor:home:v1";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((key) => {
-    window.localStorage.removeItem(key);
-  }, draftKey);
-});
-
 test("edits localized page content and supports undo and redo in the live preview", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await expect(page.getByText("محرر قمرية المرئي", { exact: true })).toBeVisible();
@@ -111,7 +105,10 @@ test("localizes editor status, component tree and inspector controls in all supp
   const arabicHeadingNode = page.getByRole("button", { name: "عنوان hero-heading", exact: true });
   await expect(arabicHeadingNode).toBeVisible();
   await arabicHeadingNode.click();
-  await expect(page.getByText("مستوى العنوان", { exact: true })).toBeVisible();
+  const arabicHeadingLevel = page.getByLabel("مستوى العنوان");
+  await expect(arabicHeadingLevel).toBeVisible();
+  await arabicHeadingLevel.selectOption("2");
+  await expect(page.locator('[data-editor-node="hero-heading"]')).toHaveJSProperty("tagName", "H2");
   await expect(page.getByRole("button", { name: "نقل لأعلى" })).toBeVisible();
 
   await page.getByLabel("لغة المعاينة").selectOption("en");
@@ -119,7 +116,7 @@ test("localizes editor status, component tree and inspector controls in all supp
   const englishHeadingNode = page.getByRole("button", { name: "Heading hero-heading", exact: true });
   await expect(englishHeadingNode).toBeVisible();
   await englishHeadingNode.click();
-  await expect(page.getByText("Heading level", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Heading level")).toBeVisible();
   await expect(page.getByRole("button", { name: "Move up" })).toBeVisible();
 
   await page.getByLabel("Preview language").selectOption("ru");
@@ -127,6 +124,6 @@ test("localizes editor status, component tree and inspector controls in all supp
   const russianHeadingNode = page.getByRole("button", { name: "Заголовок hero-heading", exact: true });
   await expect(russianHeadingNode).toBeVisible();
   await russianHeadingNode.click();
-  await expect(page.getByText("Уровень заголовка", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Уровень заголовка")).toBeVisible();
   await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
 });
