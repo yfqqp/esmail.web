@@ -23,6 +23,21 @@ test("requires explicit fetch, CSRF provider and a same-origin endpoint", () => 
   assert.throws(() => new CmsApiClient({ getCsrfToken: () => "x", endpoint: "//evil.example/api" }), /same-origin/);
 });
 
+test("invokes the browser fetch implementation with its global receiver", async () => {
+  let receiver;
+  const client = new CmsApiClient({
+    getCsrfToken: async () => "csrf-token-123",
+    fetchImpl: async function () {
+      receiver = this;
+      return new Response(JSON.stringify({ data: { id: "page-home" } }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+  });
+  await client.get("page-home");
+  assert.equal(receiver, globalThis);
+});
+
 test("performs uncached same-origin reads without requesting a CSRF token", async () => {
   const { client, calls } = harness();
   await client.list({ type: "project", status: "draft", locale: "ar", search: "robot", limit: 10, cursor: "20" });
