@@ -75,7 +75,8 @@
     "test:media-postgres-rate-limit": "node --test scripts/test-media-postgres-rate-limit.mjs",
     "test:media-postgres-runtime": "node --test scripts/test-media-postgres-runtime.mjs",
     "test:media-upload-session": "node --test scripts/test-media-upload-session.mjs",
-    "test:editor-security": "node --test scripts/test-editor-request-security.mjs"
+    "test:editor-security": "node --test scripts/test-editor-request-security.mjs",
+    "test:editor-node-id": "node --test scripts/test-editor-node-id.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

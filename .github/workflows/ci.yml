@@ -141,6 +141,8 @@ jobs:
         run: npm run test:cms-structured-data --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
+      - name: Test cryptographically secure visual editor node IDs
+        run: npm run test:editor-node-id --workspace @qamariya/web
       - name: Test authenticated visual editor HTTP boundary
         run: npm run test:editor-http --workspace @qamariya/web
       - name: Test request-scoped editor session, origin, CSRF and rate-limit adapter

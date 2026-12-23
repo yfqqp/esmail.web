@@ -18,6 +18,7 @@ import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
 import { editorApi, EditorApiError } from "./editor-api-client.mjs";
 import { createEditorSyncGate } from "./editor-sync-gate.mjs";
 import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, writePageWorkspace } from "./page-workspace.mjs";
+import { createEditorNodeId } from "./editor-node-id.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
@@ -229,6 +230,32 @@ export function VisualEditorWorkbench() {
     return () => window.clearTimeout(timeout);
   }, [draftReady, remoteReady, document, draftKey, pageSlugs]);
 
+  // Flush the latest recoverable draft when the tab is backgrounded or closed.
+  // The debounced autosave remains the normal path; this is a final synchronous safety net.
+  useEffect(() => {
+    if (!draftReady) return;
+    const persistRecoveryDraft = () => {
+      try {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        writePageWorkspace(window.localStorage, {
+          slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
+          activeSlug: document.slug
+        });
+      } catch {
+        setSaveStatus("error");
+      }
+    };
+    const onVisibilityChange = () => {
+      if (window.document.visibilityState === "hidden") persistRecoveryDraft();
+    };
+    window.addEventListener("pagehide", persistRecoveryDraft);
+    window.document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", persistRecoveryDraft);
+      window.document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [draftReady, draftKey, document, pageSlugs]);
+
   function switchPage(slug: string) {
     try {
       writeLocalDraft(window.localStorage, draftKey, document);
@@ -400,7 +427,7 @@ export function VisualEditorWorkbench() {
   }
 
   function addComponent(type: EditorNode["type"]) {
-    const id = `node-${document.version + 1}-${Math.random().toString(36).slice(2, 8)}`;
+    const id = createEditorNodeId(document.version + 1);
     const node = makeNode(type, id);
     const parent = selected && (["section", "container", "grid", "stack"] as string[]).includes(selected.type) ? selected.id : undefined;
     commit({ type: "add", node, parentId: parent });

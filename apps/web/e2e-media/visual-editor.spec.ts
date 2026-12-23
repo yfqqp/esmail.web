@@ -45,6 +45,18 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
   await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
 });
 
+test("flushes the latest recovery draft immediately on pagehide before the debounce expires", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("المحتوى").fill("حفظ فوري عند إغلاق الصفحة");
+  await expect(page.getByRole("heading", { name: "حفظ فوري عند إغلاق الصفحة" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  const stored = await page.evaluate((key) => window.localStorage.getItem(key), draftKey);
+  expect(stored).not.toBeNull();
+  expect(stored).toContain("حفظ فوري عند إغلاق الصفحة");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "حفظ فوري عند إغلاق الصفحة" })).toBeVisible();
+});
+
 test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   const downloadPromise = page.waitForEvent("download");
