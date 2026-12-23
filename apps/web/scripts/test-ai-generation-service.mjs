@@ -13,8 +13,8 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", primary, fallback
   const calls = [];
   const events = [];
   const adapters = {
-    openai: { async generate(input) { calls.push({ provider: "openai", input }); return primary ? primary() : { text: "مسودة عربية" }; } },
-    anthropic: { async generate(input) { calls.push({ provider: "anthropic", input }); return fallback ? fallback() : { text: "مسودة بديلة" }; } }
+    openai: { async generate(input) { calls.push({ provider: "openai", input }); return primary ? primary(input) : { text: "مسودة عربية" }; } },
+    anthropic: { async generate(input) { calls.push({ provider: "anthropic", input }); return fallback ? fallback(input) : { text: "مسودة بديلة" }; } }
   };
   const service = new AiGenerationService({
     env: configuredEnv,
