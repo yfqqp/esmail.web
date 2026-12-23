@@ -42,10 +42,8 @@ test("rejects malformed success payloads, malformed pages and missing secure req
 test("validates list limits, cursors and search bounds before network access", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
   globalThis.fetch = async () => { calls += 1; return ok({ items: [], total: 0, nextCursor: null }); };
-  await assert.rejects(editorApi.list({ limit: 101 }), /limit/);
-  await assert.rejects(editorApi.list({ cursor: "../1" }), /cursor/);
-  await assert.rejects(editorApi.list({ search: "x".repeat(101) }), /search/);
-  assert.equal(calls, 0);
+  await assert.rejects(editorApi.list({ limit: 101 }), /limit/); await assert.rejects(editorApi.list({ cursor: "../1" }), /cursor/);
+  await assert.rejects(editorApi.list({ search: "x".repeat(101) }), /search/); assert.equal(calls, 0);
 });
 test("serializes concurrent edits and advances the server version between writes", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
@@ -67,7 +65,7 @@ test("serializes initial creates so concurrent initialization creates once then 
   const requests = []; let version = 0;
   globalThis.fetch = async (_url, init) => {
     const body = JSON.parse(init.body); requests.push(init.method); await new Promise((resolve) => setTimeout(resolve, 8)); version += 1;
-    return ok(page({ id: "page-create-queue", slug: body.document.slug, version, nodes: body.document.nodes }), init.method === "POST" ? 201 : 200);
+    return ok(page({ id: body.document.id, slug: body.document.slug, version, nodes: body.document.nodes }), init.method === "POST" ? 201 : 200);
   };
   const one = page({ id: "page-local-1", slug: "api-create-queue" });
   const two = { ...one, nodes: [{ id: "new", type: "heading" }] };
@@ -94,7 +92,7 @@ test("serializes different pages independently", async () => {
   globalThis.fetch = async (_url, init) => {
     const doc = JSON.parse(init.body).document; if (active.has(doc.slug)) overlaps.push(doc.slug);
     active.add(doc.slug); await new Promise((resolve) => setTimeout(resolve, 12)); active.delete(doc.slug);
-    return ok(page({ id: "id-" + doc.slug, slug: doc.slug, nodes: doc.nodes }), init.method === "POST" ? 201 : 200);
+    return ok(page({ id: doc.id, slug: doc.slug, nodes: doc.nodes }), init.method === "POST" ? 201 : 200);
   };
   await Promise.all([editorApi.create(page({ id: "page-parallel-a", slug: "api-parallel-a" })), editorApi.create(page({ id: "page-parallel-b", slug: "api-parallel-b" }))]);
   assert.deepEqual(overlaps, []);

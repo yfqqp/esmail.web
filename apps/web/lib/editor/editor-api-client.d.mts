@@ -11,6 +11,6 @@ export declare class EditorApiError extends Error {
 export declare const editorApi: {
   list(options?: EditorApiListOptions): Promise<EditorApiList>;
   get(id: string, options?: EditorApiRequestOptions): Promise<EditorApiPage>;
-  create(document: EditorApiPage, options?: EditorApiRequestOptions): Promise<EditorApiPage>;
-  update(id: string, document: EditorApiPage, expectedVersion: number, options?: EditorApiRequestOptions): Promise<EditorApiPage>;
+  create(document: unknown, options?: EditorApiRequestOptions): Promise<EditorApiPage>;
+  update(id: string, document: unknown, expectedVersion: number, options?: EditorApiRequestOptions): Promise<EditorApiPage>;
 };
