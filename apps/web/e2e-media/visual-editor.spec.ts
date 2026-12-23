@@ -141,3 +141,30 @@ test("localizes editor status, component tree and inspector controls in all supp
   await expect(page.getByLabel("Уровень заголовка")).toBeVisible();
   await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
 });
+
+test("exports and atomically restores every page in a complete workspace backup", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("معرّف الصفحة").fill("about");
+  await page.getByRole("button", { name: "إنشاء", exact: true }).click();
+  await page.getByLabel("المحتوى").fill("نسخة صفحة عنّي");
+  await expect(page.getByRole("heading", { name: "نسخة صفحة عنّي" })).toBeVisible();
+
+  const backupDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير نسخة كاملة" }).click();
+  const backup = await backupDownload;
+  expect(backup.suggestedFilename()).toBe("qamariya-editor-workspace-backup.json");
+  const backupPath = await backup.path();
+  expect(backupPath).toBeTruthy();
+
+  await page.getByLabel("المحتوى").fill("تعديل يجب التراجع عنه");
+  await expect(page.getByRole("heading", { name: "تعديل يجب التراجع عنه" })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByLabel("ملف نسخة مساحة العمل").setInputFiles(backupPath!);
+  await expect(page.getByText("تمت استعادة مساحة العمل وكل صفحاتها.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "نسخة صفحة عنّي" })).toBeVisible();
+
+  await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("home");
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
+  await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("about");
+  await expect(page.getByRole("heading", { name: "نسخة صفحة عنّي" })).toBeVisible();
+});
