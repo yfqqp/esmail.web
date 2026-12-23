@@ -47,7 +47,7 @@ test("persists and restores through a storage adapter", () => {
   const adapter = storage();
   const result = writeCmsLocalWorkspace(adapter, workspace(), CMS_LOCAL_WORKSPACE_KEY, date);
   const restored = readCmsLocalWorkspace(adapter);
-  assert.equal(result.bytes, adapter.values.get(CMS_LOCAL_WORKSPACE_KEY).length);
+  assert.equal(result.bytes, new TextEncoder().encode(adapter.values.get(CMS_LOCAL_WORKSPACE_KEY)).byteLength);
   assert.deepEqual(restored.workspace, workspace());
 });
 
