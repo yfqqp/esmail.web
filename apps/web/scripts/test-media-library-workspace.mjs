@@ -56,7 +56,7 @@ test("merges portable backups without replacing local drafts, remapping ID colli
   const { mergeMediaWorkspaceBackup } = await import("../lib/media/media-library-workspace.mjs");
   const current = [drafts[0]];
   const incoming = [
-    { ...drafts[0], title: "Duplicate metadata" },
+    { ...drafts[0], id: "hero-duplicate", title: "Duplicate metadata" },
     createMediaDraft({ name: "new-image.png", type: "image/png", size: 120, lastModified: 1700000002000 }, "hero")
   ];
   const backup = JSON.stringify(createMediaWorkspaceSnapshot(incoming));
