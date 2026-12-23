@@ -4,10 +4,7 @@ const draftKey = "qamariya:visual-editor:home:v1";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((key) => {
-    const initialized = "qamariya:e2e:visual-editor:initialized";
-    if (window.sessionStorage.getItem(initialized) === "1") return;
     window.localStorage.removeItem(key);
-    window.sessionStorage.setItem(initialized, "1");
   }, draftKey);
 });
 
@@ -29,20 +26,24 @@ test("edits localized page content and supports undo and redo in the live previe
 test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
-  await page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }).waitFor({ state: "visible", timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
   await page.waitForFunction((key) => {
     const raw = window.localStorage.getItem(key);
     if (!raw) return false;
     try {
-      return JSON.parse(raw).document.nodes[0].children[0].children[0].content.ar === "مسودة محفوظة تلقائياً";
+      const envelope = JSON.parse(raw);
+      const containsText = (nodes) => Array.isArray(nodes) && nodes.some((node) =>
+        node?.content?.ar === "مسودة محفوظة تلقائياً" || containsText(node?.children)
+      );
+      return envelope?.schemaVersion === 1 && containsText(envelope?.document?.nodes);
     } catch {
       return false;
     }
-  }, draftKey, { timeout: 30000 });
+  }, draftKey, { timeout: 15000 });
 
   await page.reload();
   await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
-  await page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }).waitFor({ state: "visible", timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
 });
 
 test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
@@ -50,7 +51,7 @@ test("exports a valid page document and imports a validated JSON document", asyn
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "تصدير JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\\d+\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\d+\.json$/);
 
   const imported = {
     id: "imported-page", slug: "imported-page", status: "draft", version: 1,
@@ -102,19 +103,25 @@ test("manages multiple local pages and restores each page independently", async 
 test("localizes editor status, component tree and inspector controls in all supported languages", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await expect(page.getByText("وضع الاستعادة المحلي", { exact: true })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole("button", { name: "عنوان hero-heading", exact: true })).toBeVisible();
+  const arabicHeadingNode = page.getByRole("button", { name: "عنوان hero-heading", exact: true });
+  await expect(arabicHeadingNode).toBeVisible();
+  await arabicHeadingNode.click();
   await expect(page.getByText("مستوى العنوان", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "نقل لأعلى" })).toBeVisible();
 
   await page.getByLabel("لغة المعاينة").selectOption("en");
   await expect(page.getByText("Local recovery mode", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Heading hero-heading", exact: true })).toBeVisible();
+  const englishHeadingNode = page.getByRole("button", { name: "Heading hero-heading", exact: true });
+  await expect(englishHeadingNode).toBeVisible();
+  await englishHeadingNode.click();
   await expect(page.getByText("Heading level", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move up" })).toBeVisible();
 
   await page.getByLabel("Preview language").selectOption("ru");
   await expect(page.getByText("Локальное восстановление", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Заголовок hero-heading", exact: true })).toBeVisible();
+  const russianHeadingNode = page.getByRole("button", { name: "Заголовок hero-heading", exact: true });
+  await expect(russianHeadingNode).toBeVisible();
+  await russianHeadingNode.click();
   await expect(page.getByText("Уровень заголовка", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
 });
