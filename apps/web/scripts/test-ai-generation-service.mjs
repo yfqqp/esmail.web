@@ -115,3 +115,51 @@ test("fails closed when task policy storage is missing, invalid or unavailable",
     assert.equal(h.calls.length, 0);
   }
 });
+
+
+test("does not call a fallback provider when mandatory audit persistence fails", async () => {
+  const h = harness({ auditError: true });
+  await assert.rejects(() => h.service.generate(request, { allowFallback: true }), AiAuditError);
+  assert.deepEqual(h.calls.map((call) => call.provider), ["openai"]);
+});
+
+test("aborts a timed-out primary request before explicitly enabled fallback succeeds", async () => {
+  let primarySignal;
+  let fallbackCalls = 0;
+  const h = harness({
+    timeoutMs: 1000,
+    primary: (input) => {
+      primarySignal = input.signal;
+      return new Promise(() => {});
+    },
+    fallback: async () => {
+      fallbackCalls += 1;
+      return { text: "مسودة احتياطية" };
+    }
+  });
+  const result = await h.service.generate(request, { allowFallback: true });
+  assert.equal(primarySignal.aborted, true);
+  assert.equal(fallbackCalls, 1);
+  assert.equal(result.provider, "anthropic");
+  assert.equal(result.usedFallback, true);
+});
+
+test("fails before provider execution when the shared rate limiter is unavailable", async () => {
+  const h = harness();
+  h.service.rateLimiter = { async consume() { throw new Error("rate store unavailable"); } };
+  await assert.rejects(() => h.service.generate(request), /rate store unavailable/);
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.events.some((event) => event.type === "audit"), false);
+});
+
+test("records audit metadata only after a successful provider response", async () => {
+  const h = harness();
+  await h.service.generate(request);
+  assert.deepEqual(h.events.map((event) => event.type), ["rate", "audit"]);
+  const audit = h.events[1];
+  assert.equal(audit.actorId, "owner-1");
+  assert.equal(audit.inputCharacters, request.input.length);
+  assert.equal(audit.outputCharacters, "مسودة عربية".length);
+  assert.equal(Object.hasOwn(audit, "input"), false);
+  assert.equal(Object.hasOwn(audit, "output"), false);
+});
