@@ -213,6 +213,8 @@ export function MediaLibraryWorkbench({ locale }: { locale: Locale }) {
   function removeSelected() {
     const selected = new Set(selectedIds);
     if (!selected.size) return;
+    selected.forEach((id) => sourceFiles.current.delete(id));
+    setUploadStatus("idle"); setUploadMessage("");
     assetsRef.current.filter((asset) => selected.has(asset.id)).forEach((asset) => {
       if (asset.previewUrl) {
         URL.revokeObjectURL(asset.previewUrl);
