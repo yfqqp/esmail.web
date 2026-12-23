@@ -102,7 +102,6 @@ export function CmsRemoteAdminWorkbench({
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState("");
-  const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),

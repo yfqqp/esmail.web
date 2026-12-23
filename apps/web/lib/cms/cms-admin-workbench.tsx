@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CmsRemoteAdminWorkbench } from "./cms-remote-admin-workbench";
+import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
 import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import {
   createCmsPreviewDraft, duplicateCmsPreviewDocument, filterCmsDocuments, getCmsTranslationCompleteness,
@@ -570,4 +572,10 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
 }
 
 
-export { CmsRemoteAdminWorkbench } from "./cms-remote-admin-workbench";
+export function CmsAdminWorkbench({ locale, dataSource }: { locale: Locale; dataSource?: CmsWorkbenchDataSource }) {
+  return dataSource
+    ? <CmsRemoteAdminWorkbench locale={locale} dataSource={dataSource} />
+    : <CmsPreviewAdminWorkbench locale={locale} />;
+}
+
+export { CmsRemoteAdminWorkbench };
