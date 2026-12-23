@@ -28,7 +28,7 @@ function assertSlug(slug) {
 }
 function assertEndpoint(endpoint) {
   if (typeof endpoint !== "string" || !endpoint.startsWith("/") || endpoint.startsWith("//") ||
-      endpoint.includes("?") || endpoint.includes("#") || endpoint.includes("\\\\")) {
+      endpoint.includes("?") || endpoint.includes("#") || endpoint.includes("\\")) {
     throw new TypeError("CMS public API endpoint must be a same-origin path.");
   }
   return endpoint.replace(/\\/$/, "");
