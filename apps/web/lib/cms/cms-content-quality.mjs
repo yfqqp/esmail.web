@@ -72,12 +72,13 @@ export function buildCmsContentQualityQueue(documents, locale = "en") {
 /** Filter editorial triage results without mutating the source queue. */
 export function filterCmsContentQualityQueue(queue, { filter = "all", query = "" } = {}) {
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
- if (!["all","blocked","warnings"].includes(filter)) throw new TypeError("Unsupported CMS quality queue filter.");
+ if (!["all","blocked","warnings","duplicates"].includes(filter)) throw new TypeError("Unsupported CMS quality queue filter.");
  if (typeof query !== "string") throw new TypeError("CMS quality queue search must be text.");
  const needle=query.trim().toLocaleLowerCase();
  return queue.filter(item => {
   if (filter==="blocked" && item.blockerCount===0) return false;
   if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
+  if (filter==="duplicates" && !(item.issueCodes??[]).includes("duplicate_title")) return false;
   if (!needle) return true;
   return [item.title,item.slug,item.documentId].some(value=>String(value??"").toLocaleLowerCase().includes(needle));
  });
@@ -181,7 +182,7 @@ export function serializeCmsContentQualityReport(report) {
 /** Serialize the editorial queue as spreadsheet-safe UTF-8 CSV. */
 export function serializeCmsContentQualityQueueCsv(queue) {
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
- const columns=["documentId","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
+ const columns=["documentId","type","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
  const cell=value=>{
   const raw=Array.isArray(value)?value.join("; "):String(value??"");
   const safe=/^\s*[=+\-@]/.test(raw)?"'"+raw:raw;
