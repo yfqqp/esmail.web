@@ -348,6 +348,7 @@ export function VisualEditorWorkbench() {
     if (!selectedRevisionId) return;
     try {
       writeLocalDraft(window.localStorage, draftKey, document);
+      appendPageRevision(window.localStorage, document.slug, document);
       const restored = restorePageRevision(window.localStorage, document.slug, selectedRevisionId);
       if (!restored) throw new Error("The selected revision is no longer available.");
       setHistory(createEditorHistory(restored.document));
@@ -362,6 +363,7 @@ export function VisualEditorWorkbench() {
   function saveDraftNow() {
     try {
       writeLocalDraft(window.localStorage, draftKey, document);
+      setRevisions(appendPageRevision(window.localStorage, document.slug, document));
       setSaveStatus("saved");
       setNotice(labels[locale].saved);
     } catch (error) {

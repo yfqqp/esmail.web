@@ -142,6 +142,33 @@ test("localizes editor status, component tree and inspector controls in all supp
   await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
 });
 
+test("creates manual page revisions, restores a selected snapshot and preserves the timeline", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("المحتوى").fill("الإصدار الأول المحفوظ");
+  await expect(page.getByRole("heading", { name: "الإصدار الأول المحفوظ" })).toBeVisible();
+  await page.getByRole("button", { name: "حفظ المسودة" }).click();
+  await expect.poll(() => page.evaluate(() => { const raw=window.localStorage.getItem("qamariya:visual-editor:revisions:v1:home"); return raw?JSON.parse(raw).revisions.length:0; })).toBe(1);
+
+  await page.getByLabel("المحتوى").fill("الإصدار الثاني المحفوظ");
+  await expect(page.getByRole("heading", { name: "الإصدار الثاني المحفوظ" })).toBeVisible();
+  await page.getByRole("button", { name: "حفظ المسودة" }).click();
+  await expect.poll(() => page.evaluate(() => { const raw=window.localStorage.getItem("qamariya:visual-editor:revisions:v1:home"); return raw?JSON.parse(raw).revisions.length:0; })).toBe(2);
+
+  const picker=page.getByRole("combobox",{name:"الإصدارات"});
+  await expect(picker.locator("option")).toHaveCount(3);
+  const older=await picker.locator("option").nth(2).getAttribute("value");
+  expect(older).toBeTruthy();
+  await picker.selectOption(older!);
+  await page.getByRole("button",{name:"استعادة الإصدار"}).click();
+  await expect(page.getByRole("heading",{name:"الإصدار الأول المحفوظ"})).toBeVisible();
+  await expect(page.getByText("تمت استعادة الإصدار المحدد.",{exact:true})).toBeVisible();
+  await expect.poll(() => page.evaluate(() => { const raw=window.localStorage.getItem("qamariya:visual-editor:revisions:v1:home"); return raw?JSON.parse(raw).revisions.length:0; })).toBe(2);
+
+  await page.reload();
+  await expect(page.getByRole("heading",{name:"الإصدار الأول المحفوظ"})).toBeVisible();
+  await expect(page.getByRole("combobox",{name:"الإصدارات"}).locator("option")).toHaveCount(3);
+});
+
 test("exports and atomically restores every page in a complete workspace backup", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("معرّف الصفحة").fill("about");
