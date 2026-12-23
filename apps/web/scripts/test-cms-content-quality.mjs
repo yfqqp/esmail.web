@@ -50,12 +50,13 @@ test("triage queue rejects invalid inputs and locales",()=>{
 import {filterCmsContentQualityQueue,summarizeCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
 test("queue filters support blocker, warning-only and localized text search",()=>{
  const items=[
-  {documentId:"a",title:"الصفحة الرئيسية",slug:"home",blockerCount:2,warningCount:1,averageScore:60,missingLocales:["ar","ru"]},
-  {documentId:"b",title:"About Qamariya",slug:"about",blockerCount:0,warningCount:2,averageScore:90,missingLocales:["en"]},
-  {documentId:"c",title:"Проекты",slug:"projects",blockerCount:1,warningCount:0,averageScore:80,missingLocales:["ru"]}
+  {documentId:"a",title:"الصفحة الرئيسية",slug:"home",blockerCount:2,warningCount:1,averageScore:60,missingLocales:["ar","ru"],issueCodes:[]},
+  {documentId:"b",title:"About Qamariya",slug:"about",blockerCount:0,warningCount:2,averageScore:90,missingLocales:["en"],issueCodes:["duplicate_title"]},
+  {documentId:"c",title:"Проекты",slug:"projects",blockerCount:1,warningCount:0,averageScore:80,missingLocales:["ru"],issueCodes:[]}
  ];
  assert.deepEqual(filterCmsContentQualityQueue(items,{filter:"blocked"}).map(x=>x.documentId),["a","c"]);
  assert.deepEqual(filterCmsContentQualityQueue(items,{filter:"warnings"}).map(x=>x.documentId),["b"]);
+ assert.deepEqual(filterCmsContentQualityQueue(items,{filter:"duplicates"}).map(x=>x.documentId),["b"]);
  assert.deepEqual(filterCmsContentQualityQueue(items,{query:"Qamariya"}).map(x=>x.documentId),["b"]);
  assert.deepEqual(filterCmsContentQualityQueue(items,{query:"الصفحة"}).map(x=>x.documentId),["a"]);
  assert.equal(items.length,3);
