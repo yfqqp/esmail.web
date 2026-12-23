@@ -17,7 +17,8 @@ export async function getCmsPublicMetadata(input: {
   fallbackTitle: string;
 }): Promise<Metadata> {
   const fallback: Metadata = { title: input.fallbackTitle, robots: { index: false, follow: true } };
-  const item = await getCmsPublicContent(input);
+  let item;
+  try { item = await getCmsPublicContent(input); } catch { return fallback; }
   if (!item) return fallback;
   try {
     return createCmsPublicSeoMetadata(item, input.locale, siteUrl) as Metadata;

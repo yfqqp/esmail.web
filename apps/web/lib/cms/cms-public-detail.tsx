@@ -16,7 +16,8 @@ function paragraphs(body: string): string[] {
 export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"page"|"project"|"experience"|"achievement"|"article";slug:string}) {
  const t=copy[locale];
  const routeSegment=type==="page"?"pages":type==="achievement"?"achievements":type==="article"?"articles":type==="experience"?"experience":"projects";
- const document=await getCmsPublicContent({locale,type,slug});
+ let document;
+ try { document=await getCmsPublicContent({locale,type,slug}); } catch { document=null; }
  if(!document)return <div className="qam-cms-state qam-cms-state-error" role="status"><p>{t.unavailable}</p><p><Link href={"/"+locale+"/"+routeSegment}>{t.back}</Link></p></div>;
  const body=paragraphs(document.body);
  const structuredData=createCmsPublicStructuredDataScript(document,locale,siteUrl);

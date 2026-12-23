@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { CmsPublicApiClient, type CmsPublicContentDetail, type CmsPublicContentType, type CmsPublicLocale } from "./cms-public-api-client.mjs";
+import { CmsPublicApiClient, CmsPublicApiError, type CmsPublicContentDetail, type CmsPublicContentType, type CmsPublicLocale } from "./cms-public-api-client.mjs";
 import { resolveCmsPublicOrigin } from "./cms-public-origin.mjs";
 
 const loadPublishedContent = cache(async (
@@ -14,8 +14,9 @@ const loadPublishedContent = cache(async (
       fetchImpl: (path, init) => fetch(new URL((String(path).startsWith("/") ? String(path).slice(1) : String(path)), base), init)
     });
     return await client.getPublishedBySlug({ locale, type, slug });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof CmsPublicApiError && error.status === 404) return null;
+    throw error;
   }
 });
 

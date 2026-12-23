@@ -6,6 +6,7 @@ import ProjectCaseStudyNavigation from "../../../components/project-case-study-n
 import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
 import { CmsPublicDetail } from "../../../../lib/cms/cms-public-detail";
 import { getCmsPublicMetadata } from "../../../../lib/cms/cms-public-metadata";
+import { getCmsPublicContent } from "../../../../lib/cms/cms-public-content";
 
 const slugs = ["smart-tank","smart-farm","doctor-assistant-robot","safe-home","autonomous-navigation-robot"] as const;
 type ProjectSlug = (typeof slugs)[number];
@@ -65,6 +66,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   if (!Object.hasOwn(portfolio, rawLocale) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) notFound();
   const locale = rawLocale as PortfolioLocale;
   if (!slugs.includes(slug as ProjectSlug)) {
+    let published;
+    try { published = await getCmsPublicContent({ locale, type: "project", slug }); } catch { published = undefined; }
+    if (published === null) notFound();
     const nav = [[portfolio[locale].nav.home, "/" + locale], [portfolio[locale].nav.about, "/" + locale + "/about"], [portfolio[locale].nav.projects, "/" + locale + "/projects"], [portfolio[locale].nav.contact, "/" + locale + "/contact"]] as const;
     return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
       <SiteHeader locale={locale} nav={nav} />

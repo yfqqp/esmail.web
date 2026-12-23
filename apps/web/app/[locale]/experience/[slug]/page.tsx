@@ -3,6 +3,7 @@ import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
 import { CmsPublicDetail } from "../../../../lib/cms/cms-public-detail";
 import { getCmsPublicMetadata } from "../../../../lib/cms/cms-public-metadata";
+import { getCmsPublicContent } from "../../../../lib/cms/cms-public-content";
 
 const locales = ["ar", "en", "ru"] as const;
 export const dynamic = "force-dynamic";
@@ -17,6 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ExperienceDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   if (!locales.includes(locale as typeof locales[number]) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) notFound();
+  let published;
+  try { published = await getCmsPublicContent({ locale: locale as typeof locales[number], type: "experience", slug }); } catch { published = undefined; }
+  if (published === null) notFound();
   const code = locale as typeof locales[number];
   const home = code === "ar" ? "الرئيسية" : code === "ru" ? "Главная" : "Home";
   const experience = code === "ar" ? "المسار" : code === "ru" ? "Опыт" : "Experience";
