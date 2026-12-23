@@ -72,7 +72,7 @@ test("rejects unsafe imported markup and keeps the existing page intact", async 
   await page.locator('input[type="file"]').setInputFiles({
     name: "unsafe-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(invalid))
   });
-  await expect(page.locator(".qam-editor-error")).toContainText("Imported page document failed validation");
+  await expect(page.getByText("Imported page document failed validation.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 });
 
