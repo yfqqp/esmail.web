@@ -130,7 +130,7 @@ test("project cards open complete localized case studies and return to the index
 
 
 test("localized not-found pages preserve language, direction, and useful navigation", async ({ page }) => {
-  await page.route(/\\/api\\/content(?:\\?.*)?$/, route => route.fulfill({
+  await page.route(/\/api\/content(?:\?.*)?$/, route => route.fulfill({
     status: 404,
     contentType: "application/json",
     body: JSON.stringify({ error: { code: "CMS_NOT_FOUND", message: "Not found" } })
@@ -152,7 +152,7 @@ test("localized not-found pages preserve language, direction, and useful navigat
 });
 
 test("unknown project slugs return a not-found page", async ({ page }) => {
-  await page.route(/\\/api\\/content(?:\\?.*)?$/, route => route.fulfill({
+  await page.route(/\/api\/content(?:\?.*)?$/, route => route.fulfill({
     status: 404,
     contentType: "application/json",
     body: JSON.stringify({ error: { code: "CMS_NOT_FOUND", message: "Not found" } })
