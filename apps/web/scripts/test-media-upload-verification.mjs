@@ -21,8 +21,7 @@ function harness({ intent = {}, auditFails = false, commitFails = false } = {}) 
   const service = new CloudinaryMediaVerificationService({
     env,
     uploadIntents: { async findByPublicId(id) { calls.push(["intent", id]); return id === publicId ? savedIntent : null; } },
-    audit: { async record(event) { calls.push(["audit", event]); if (auditFails) throw new Error("audit unavailable"); } },
-    assetRepository: { async completeVerifiedUpload(input) { calls.push(["commit", input]); if (commitFails) throw new Error("database unavailable"); return input.asset; } }
+    assetRepository: { async completeVerifiedUpload(input) { calls.push(["commit", input]); if (commitFails || auditFails) throw new Error(auditFails ? "audit unavailable" : "database unavailable"); return input.asset; } }
   });
   return { service, calls };
 }
@@ -35,8 +34,9 @@ test("verifies Cloudinary signature and exact authorized metadata before committ
   assert.equal(asset.sizeBytes, 1200);
   assert.equal(asset.width, 800);
   assert.equal(asset.uploadedBy, "editor-1");
-  assert.deepEqual(h.calls.map((call) => call[0]), ["intent", "audit", "commit"]);
-  assert.equal(h.calls[2][1].idempotencyKey, "cloudinary:" + publicId);
+  assert.deepEqual(h.calls.map((call) => call[0]), ["intent", "commit"]);
+  assert.equal(h.calls[1][1].idempotencyKey, "cloudinary:" + publicId);
+  assert.equal(h.calls[1][1].auditEvent.action, "media.upload.verification_passed");
   assert.equal(JSON.stringify(asset).includes(env.CLOUDINARY_API_SECRET), false);
 });
 
@@ -68,7 +68,8 @@ test("accepts Cloudinary legacy-folder public IDs only when the exact expected f
     .update("public_id=" + legacyPublicId + "&version=" + legacyResponse.version + env.CLOUDINARY_API_SECRET)
     .digest("hex");
   const asset = await h.service.verifyUploadedAsset({ publicId, response: legacyResponse, actorId: "editor-1" });
-  assert.equal(asset.publicId, legacyPublicId);
+  assert.equal(asset.publicId, publicId);
+  assert.equal(asset.providerPublicId, legacyPublicId);
 });
 
 test("rejects tampered URLs, formats, oversized files and unsafe dimensions", async () => {

@@ -41,12 +41,11 @@ function safeCloudinaryUrl(value, cloudName, publicId, version, format) {
 }
 
 export class CloudinaryMediaVerificationService {
-  constructor({ env = process.env, uploadIntents, audit, assetRepository, nowSeconds = () => Math.floor(Date.now() / 1000) }) {
+  constructor({ env = process.env, uploadIntents, assetRepository, nowSeconds = () => Math.floor(Date.now() / 1000) }) {
     requiredAdapter(uploadIntents, "findByPublicId", "upload-intent repository");
-    requiredAdapter(audit, "record", "media audit writer");
     requiredAdapter(assetRepository, "completeVerifiedUpload", "verified media repository");
     this.env = env; this.uploadIntents = uploadIntents;
-    this.audit = audit; this.assetRepository = assetRepository; this.nowSeconds = nowSeconds;
+    this.assetRepository = assetRepository; this.nowSeconds = nowSeconds;
   }
 
   async verifyUploadedAsset({ publicId, response, actorId }) {
@@ -92,20 +91,19 @@ export class CloudinaryMediaVerificationService {
     }
 
     const asset = Object.freeze({
-      publicId: response.public_id, secureUrl: response.secure_url, resourceType: "image", format: response.format, mimeType,
+      publicId, providerPublicId: response.public_id, secureUrl: response.secure_url, resourceType: "image", format: response.format, mimeType,
       sizeBytes: response.bytes, width: response.width, height: response.height,
       version: Number.isSafeInteger(response.version) ? response.version : null,
       folder: intent.folder || "qamariya/media", uploadedBy: intent.actorId, verifiedAt: new Date().toISOString()
     });
     try {
-      await this.audit.record({ actorId: intent.actorId, action: "media.upload.verification_passed", provider: "cloudinary",
-        publicId, mimeType, sizeBytes: response.bytes, width: response.width, height: response.height });
-    } catch { throw new MediaUploadVerificationError("Verification could not be audited; the asset was not attached."); }
-    try {
       return await this.assetRepository.completeVerifiedUpload({
-        intentId: intent.id, actorId: intent.actorId, publicId, asset, idempotencyKey: "cloudinary:" + publicId
+        intentId: intent.id, actorId: intent.actorId, publicId, asset,
+        idempotencyKey: "cloudinary:" + publicId,
+        auditEvent: { actorId: intent.actorId, action: "media.upload.verification_passed", provider: "cloudinary",
+          publicId, mimeType, sizeBytes: response.bytes, width: response.width, height: response.height }
       });
-    } catch { throw new MediaUploadVerificationError("The verified asset could not be committed to the media repository."); }
+    } catch { throw new MediaUploadVerificationError("The verified asset and audit event could not be committed atomically."); }
   }
 }
 
