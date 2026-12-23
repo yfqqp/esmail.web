@@ -213,7 +213,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     }
     const next = removeMediaDraft(assetsRef.current, id);
     replaceAssets(next);
-    if (activeId === id) selectActive(next[0]?.id ?? null);
+    if (activeIdRef.current === id) selectActive(next[0]?.id ?? null);
     setSelectedIds((current) => current.filter((item) => item !== id));
   }
 
