@@ -414,8 +414,16 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
     { locale: "en", search: "Search published content", submit: "Search", more: "Load more", clear: "Clear search", initial: "Initial article", second: "Next article", filtered: "Search result" },
     { locale: "ru", search: "Поиск опубликованных материалов", submit: "Найти", more: "Загрузить ещё", clear: "Очистить поиск", initial: "Начальная статья", second: "Следующая статья", filtered: "Результат поиска" }
   ];
+  const browserErrors: string[] = [];
+  const observedRequests: string[] = [];
+  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
+  page.on("request", request => { if (request.url().includes("/api/")) observedRequests.push(request.method() + " " + request.url()); });
+  page.on("requestfailed", request => observedRequests.push("FAILED " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText ?? "unknown")));
   for (const item of cases) {
     const calls: string[] = [];
+    browserErrors.length = 0;
+    observedRequests.length = 0;
     await page.route(/\/api\/content(?:\?.*)?$/, async route => {
       const url = new URL(route.request().url());
       const search = url.searchParams.get("search") ?? "";
@@ -434,7 +442,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
       });
     });
     await page.goto("/" + item.locale + "/articles");
-    await expect.poll(() => calls.length).toBe(1);
+    await expect.poll(() => calls.length, { message: () => "CMS browser diagnostics: " + JSON.stringify({ browserErrors, observedRequests }) }).toBe(1);
     const searchbox = page.getByRole("searchbox", { name: item.search });
     await expect(searchbox).toBeVisible();
     await expect(page.getByRole("heading", { name: item.initial })).toBeVisible();
@@ -462,6 +470,12 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
 
 test("public CMS explorer retries a failed request without losing the localized page", async ({ page }) => {
   let calls = 0;
+  const browserErrors: string[] = [];
+  const observedRequests: string[] = [];
+  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
+  page.on("request", request => { if (request.url().includes("/api/")) observedRequests.push(request.method() + " " + request.url()); });
+  page.on("requestfailed", request => observedRequests.push("FAILED " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText ?? "unknown")));
   await page.route(/\/api\/content(?:\?.*)?$/, async route => {
     calls += 1;
     if (calls === 1) {
@@ -483,7 +497,7 @@ test("public CMS explorer retries a failed request without losing the localized 
     });
   });
   await page.goto("/en/achievements");
-  await expect.poll(() => calls).toBe(1);
+  await expect.poll(() => calls, { message: () => "CMS retry browser diagnostics: " + JSON.stringify({ browserErrors, observedRequests }) }).toBe(1);
   await expect(page.locator(".qam-cms-state-error")).toContainText("Published content is temporarily unavailable.");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Robotics award" })).toBeVisible();
