@@ -74,6 +74,9 @@ export class CmsWorkbenchSession {
 
   async select(id) {
     if (typeof id !== "string" || !id.trim()) throw new TypeError("A CMS document ID is required.");
+    // A deliberate selection supersedes any collection request already in flight.
+    // Otherwise an older filter response could replace the list underneath the new selection.
+    this.#listRequest += 1;
     const request = ++this.#detailRequest;
     this.#commit({ selectedId: id, detail: null, error: null });
     try {
