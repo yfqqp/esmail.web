@@ -32,9 +32,14 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
     if (!raw) return false;
     try {
       const envelope = JSON.parse(raw);
-      const containsText = (nodes) => Array.isArray(nodes) && nodes.some((node) =>
-        node?.content?.ar === "مسودة محفوظة تلقائياً" || containsText(node?.children)
-      );
+      const containsText = (nodes: unknown): boolean => {
+        if (!Array.isArray(nodes)) return false;
+        return nodes.some((node: unknown): boolean => {
+          if (typeof node !== "object" || node === null) return false;
+          const item = node as { content?: { ar?: unknown }; children?: unknown };
+          return item.content?.ar === "مسودة محفوظة تلقائياً" || containsText(item.children);
+        });
+      };
       return envelope?.schemaVersion === 1 && containsText(envelope?.document?.nodes);
     } catch {
       return false;
