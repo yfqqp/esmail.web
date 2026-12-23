@@ -27,6 +27,20 @@ test("requires a same-origin endpoint and bounded timeout", () => {
   assert.throws(() => new CmsPublicApiClient({ timeoutMs: 20 }), /between 100/);
 });
 
+test("invokes the browser fetch implementation with its global receiver", async () => {
+  let receiver;
+  const client = new CmsPublicApiClient({
+    fetchImpl: async function (url) {
+      receiver = this;
+      return new Response(JSON.stringify({ data: { items: [], total: 0, nextCursor: null } }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+  });
+  await client.listPublished({ locale: "en" });
+  assert.equal(receiver, globalThis);
+});
+
 test("lists published content with strict filters and uncached same-origin GET", async () => {
   const { client, calls } = harness();
   const result = await client.listPublished({ locale: "ar", type: "article", search: "روبوت", limit: 10, cursor: "20" });
