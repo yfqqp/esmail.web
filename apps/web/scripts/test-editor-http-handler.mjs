@@ -66,12 +66,14 @@ test("mutations require editor role and AAL2", async () => {
   assert.equal((await setup({ id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal1" }).handler(request("POST", "/api/editor", { document }))).status, 403);
 });
 
-test("rejects malformed principals and unknown role claims", async () => {
+test("rejects malformed principals, non-boolean authentication and unknown role claims", async () => {
   for (const principal of [
     { id: "editor", roles: [], authenticated: true, assuranceLevel: "aal2" },
     { id: "editor", roles: ["editor", "root"], authenticated: true, assuranceLevel: "aal2" },
     { id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal3" },
-    { id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal1".repeat(100) }
+    { id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal1".repeat(100) },
+    { id: "editor", roles: ["editor"], authenticated: "true", assuranceLevel: "aal2" },
+    { id: "editor", roles: ["editor"], authenticated: 1, assuranceLevel: "aal2" }
   ]) {
     const { handler, calls } = setup(principal);
     const response = await handler(request("POST", "/api/editor", { document }));

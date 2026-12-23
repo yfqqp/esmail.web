@@ -105,7 +105,7 @@ function assertQueryKeys(url, allowed) {
 }
 
 function validatePrincipal(principal) {
-  if (!principal?.authenticated || typeof principal.id !== "string" || !principal.id.trim() || principal.id.length > 256 ||
+  if (principal?.authenticated !== true || typeof principal.id !== "string" || !principal.id.trim() || principal.id.length > 256 ||
       !Array.isArray(principal.roles) || principal.roles.length === 0 ||
       principal.roles.some(role => typeof role !== "string" || !EDITOR_ROLES.has(role)) ||
       !["aal1", "aal2"].includes(principal.assuranceLevel)) {
