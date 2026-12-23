@@ -45,7 +45,7 @@ test("exports a valid page document and imports a validated JSON document", asyn
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "تصدير JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\\d+\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\d+\.json$/);
 
   const imported = {
     id: "imported-page", slug: "imported-page", status: "draft", version: 1,
