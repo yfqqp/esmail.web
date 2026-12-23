@@ -5,6 +5,7 @@ import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from ".
 import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
 import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
+import { buildCmsContentQualityQueue, evaluateCmsContentQuality, filterCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, summarizeCmsContentQualityQueue } from "./cms-content-quality.mjs";
 
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
@@ -30,7 +31,8 @@ const words = {
     exported: "تم تصدير المحتوى.", import: "استيراد مسودات", importDone: "اكتمل الاستيراد.",
     working: "جارٍ تنفيذ العملية…", failed: "تعذر تنفيذ الطلب.", dirty: "تعديلات غير محفوظة",
     export: "تصدير JSON", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
-    confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم"
+    confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم",
+    qualityTitle: "جودة المحتوى", qualitySubtitle: "الأولويات التحريرية للمحتوى المحمّل", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة."
   },
   en: {
     title: "Content management", subtitle: "Connected to the CMS API — no demo data",
@@ -46,7 +48,8 @@ const words = {
     exported: "Content exported.", import: "Import drafts", importDone: "Import completed.",
     working: "Working…", failed: "The request failed.", dirty: "Unsaved changes",
     export: "Export JSON", version: "Version", updated: "Last updated", selected: "Selected",
-    confirmArchive: "Archive this content?", error: "Server error"
+    confirmArchive: "Archive this content?", error: "Server error",
+    qualityTitle: "Editorial quality", qualitySubtitle: "Editorial priorities across the loaded content", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items."
   },
   ru: {
     title: "Управление контентом", subtitle: "Подключено к CMS API — без демонстрационных данных",
@@ -62,7 +65,8 @@ const words = {
     exported: "Контент экспортирован.", import: "Импорт черновиков", importDone: "Импорт завершён.",
     working: "Выполняется…", failed: "Не удалось выполнить запрос.", dirty: "Есть несохранённые изменения",
     export: "Экспорт JSON", version: "Версия", updated: "Обновлено", selected: "Выбрано",
-    confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера"
+    confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера",
+    qualityTitle: "Качество контента", qualitySubtitle: "Редакционные приоритеты загруженных материалов", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний."
   }
 } as const;
 
@@ -103,6 +107,8 @@ export function CmsRemoteAdminWorkbench({
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings">("all");
+  const [qualityQuery, setQualityQuery] = useState("");
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),
     ...(type !== "all" ? { type } : {}),
@@ -118,6 +124,11 @@ export function CmsRemoteAdminWorkbench({
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
   const dirty = Object.keys(form).length > 0;
+  const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
+  const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
+  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
+  const qualityDocument = selected && dirty ? { ...selected, translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } } } : selected;
+  const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Parameters<typeof evaluateCmsContentQuality>[0]) : null;
   const isBusy = busy || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
@@ -173,6 +184,22 @@ export function CmsRemoteAdminWorkbench({
     }), t.saved);
   }
 
+  function exportQualityQueue() {
+    const blob = new Blob([serializeCmsContentQualityQueueCsv(qualityQueue)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url;
+    anchor.download = "qamariya-editorial-quality-queue.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const issueLabels: Record<string, string> = {
+    missing_title: t.qualityMissingTitle, missing_summary: t.qualityMissingSummary, missing_body: t.qualityMissingBody,
+    missing_seo_title: t.qualityMissingSeoTitle, missing_seo_description: t.qualityMissingSeoDescription,
+    title_too_long: t.qualityTitleTooLong, summary_too_short: t.qualitySummaryTooShort, body_too_short: t.qualityBodyTooShort,
+    cover_alt_missing: t.qualityCoverAlt, tags_missing: t.qualityTags
+  };
   const currentStatus = selected?.status;
   const statusLabel = (value: CmsStatus) => value === "draft" ? t.draft :
     value === "review" ? t.reviewStatus : value === "published" ? t.published : t.archived;
@@ -192,6 +219,34 @@ export function CmsRemoteAdminWorkbench({
       {(["draft", "review", "published", "archived"] as const).map((value) =>
         <article className="qam-cms-stat" key={value}><span>{statusLabel(value)}</span><strong>{snapshot.items.filter((item) => item.status === value).length}</strong></article>)}
       <article className="qam-cms-stat"><span>{t.selected}</span><strong>{snapshot.items.length}</strong></article>
+    </section>
+
+    <section className="qam-cms-quality-queue" aria-label={t.qualityTitle}>
+      <header><div><h2>{t.qualityTitle}</h2><p>{t.qualitySubtitle}</p></div><strong>{qualitySummary.total}</strong></header>
+      <div className="qam-cms-quality-queue-summary">
+        <article><span>{t.qualityAttention}</span><strong>{qualitySummary.total}</strong></article>
+        <article><span>{t.qualityBlockers}</span><strong>{qualitySummary.blocked}</strong></article>
+        <article><span>{t.qualityWarningsCount}</span><strong>{qualitySummary.warningsOnly}</strong></article>
+        <article><span>{t.qualityAverage}</span><strong>{qualitySummary.averageScore}%</strong></article>
+      </div>
+      <div className="qam-cms-quality-queue-locales" aria-label={t.qualityGaps}>
+        <span>{t.qualityGaps}</span><strong>AR {qualitySummary.missingByLocale.ar}</strong><strong>EN {qualitySummary.missingByLocale.en}</strong><strong>RU {qualitySummary.missingByLocale.ru}</strong>
+      </div>
+      <div className="qam-cms-quality-queue-controls">
+        <label><span className="qam-cms-visually-hidden">{t.qualitySearch}</span><input value={qualityQuery} onChange={(event) => setQualityQuery(event.target.value)} placeholder={t.qualitySearch} /></label>
+        <div role="group" aria-label={t.qualityTitle}>
+          <button type="button" aria-pressed={qualityFilter === "all"} onClick={() => setQualityFilter("all")}>{t.qualityAll}</button>
+          <button type="button" aria-pressed={qualityFilter === "blocked"} onClick={() => setQualityFilter("blocked")}>{t.qualityBlocked}</button>
+          <button type="button" aria-pressed={qualityFilter === "warnings"} onClick={() => setQualityFilter("warnings")}>{t.qualityWarnings}</button>
+        </div>
+        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityExport}</button>
+      </div>
+      <p className="qam-cms-quality-queue-count">{visibleQualityQueue.length} / {qualityQueue.length}</p>
+      {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
+        <div className="qam-cms-quality-queue-main"><strong>{item.title}</strong><span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span><small>{t.qualityGaps}: {item.missingLocales.map((value) => value.toUpperCase()).join(" · ") || "—"}</small></div>
+        <div className="qam-cms-quality-queue-metrics"><span className={item.blockerCount ? "has-blockers" : ""}>{item.blockerCount} {t.qualityBlockers}</span><span>{item.warningCount} {t.qualityWarningsCount}</span><span>{item.averageScore}% {t.qualityScore}</span></div>
+        <button type="button" disabled={isBusy} onClick={() => { setActiveLocale(locale); setForm({}); void run(() => session.select(item.documentId)); }}>{t.qualityOpen}</button>
+      </article>)}</div> : <p className="qam-cms-quality-queue-empty">{qualityQueue.length ? t.qualityEmpty : t.qualityNoQueue}</p>}
     </section>
 
     <section className="qam-cms-toolbar" aria-label={t.list}>
@@ -231,6 +286,14 @@ export function CmsRemoteAdminWorkbench({
               <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />}
           </label>)}
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
+          {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
+            <div className="qam-cms-quality-heading"><h3>{t.qualityTitle}</h3><span className={qualityReport.ready ? "is-ready" : "is-warning"}>{qualityReport.ready ? t.qualityReady : t.qualityNeedsWork}</span></div>
+            <div className="qam-cms-quality-locales">{qualityReport.locales.map((item) => <div key={item.locale} className="qam-cms-quality-locale">
+              <strong>{item.locale.toUpperCase()}</strong><span>{item.score}%</span><span className={item.ready ? "is-ready" : "is-warning"}>{item.ready ? t.qualityReady : t.qualityNeedsWork}</span>
+              <div className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></div>
+            </div>)}</div>
+            {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code}</li>)}</ul></div>}
+          </section>}
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty} onClick={() => void save()}>{t.save}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
