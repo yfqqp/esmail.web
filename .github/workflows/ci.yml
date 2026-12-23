@@ -125,6 +125,8 @@ jobs:
         run: npm run test:editor --workspace @qamariya/web
       - name: Test authenticated visual editor HTTP boundary
         run: npm run test:editor-http --workspace @qamariya/web
+      - name: Test transactional visual editor PostgreSQL repository
+        run: npm run test:editor-postgres --workspace @qamariya/web
       - name: Test visual editor migration security
         run: npm run test:editor-migration-security --workspace @qamariya/web
       - name: Test recoverable local editor drafts
