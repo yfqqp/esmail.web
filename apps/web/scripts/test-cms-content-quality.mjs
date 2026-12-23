@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {evaluateCmsContentQuality} from "../lib/cms/cms-content-quality.mjs";
+import {evaluateCmsContentQuality,buildCmsContentQualityQueue,filterCmsContentQualityQueue,summarizeCmsContentQualityQueue,serializeCmsContentQualityQueueCsv,buildCmsContentQualityReport,serializeCmsContentQualityReport} from "../lib/cms/cms-content-quality.mjs";
 const translation=(title="A well formed title",summary="A sufficiently detailed summary that gives readers useful context.",body="This is a longer body with enough detail to explain the content and provide useful information to readers.",seoTitle="A dedicated search title",seoDescription="A dedicated search description for this content.")=>({title,summary,body,seoTitle,seoDescription});
 const doc=()=>({id:"quality-case",translations:{ar:translation("عنوان واضح","هذا ملخص مفصل يقدم سياقا مفيدا للقارئ.","هذا محتوى أطول يتضمن تفاصيل كافية لشرح الموضوع وتقديم معلومات مفيدة للقارئ مع أمثلة إضافية."),en:translation(),ru:translation("Подробный заголовок","Это достаточно подробное описание, которое дает читателю полезный контекст.","Это более длинный текст с достаточным количеством подробностей и полезной информации для читателя.")},tags:["engineering"]});
 test("reports a fully prepared three-language document as ready",()=>{const r=evaluateCmsContentQuality(doc());assert.equal(r.ready,true);assert.equal(r.blockerCount,0);assert.equal(r.locales.length,3);assert.ok(r.locales.every(x=>x.score===100));});
@@ -13,7 +13,6 @@ test("does not mutate source document or translations",()=>{const d=doc(),before
 test("rejects malformed input",()=>assert.throws(()=>evaluateCmsContentQuality(null),/CMS document/));
 test("returns stable independent reports for each locale",()=>{const d=doc();d.translations.ar.title="";d.translations.en.summary="";const r=evaluateCmsContentQuality(d);assert.deepEqual(r.locales.map(x=>x.ready),[false,false,true]);assert.equal(r.blockerCount,2);});
 
-import {buildCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
 test("triage queue prioritizes blockers, excludes archived and then ranks warnings",()=>{
  const ready=doc();ready.id="ready";ready.type="page";ready.status="draft";
  const seo=doc();seo.id="seo";seo.type="article";seo.status="draft";delete seo.translations.en.seoTitle;delete seo.translations.en.seoDescription;
@@ -47,7 +46,6 @@ test("triage queue rejects invalid inputs and locales",()=>{
  assert.throws(()=>buildCmsContentQualityQueue(null),/array/);assert.throws(()=>buildCmsContentQualityQueue([],"fr"),/locale/);
 });
 
-import {filterCmsContentQualityQueue,summarizeCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
 test("queue filters support blocker, warning-only and localized text search",()=>{
  const items=[
   {documentId:"a",title:"الصفحة الرئيسية",slug:"home",blockerCount:2,warningCount:1,averageScore:60,missingLocales:["ar","ru"],issueCodes:[]},
@@ -72,7 +70,6 @@ test("queue summary aggregates blocker, warning-only, score and locale gaps",()=
  assert.throws(()=>filterCmsContentQualityQueue([],{filter:"published"}),/filter/);
 });
 
-import {serializeCmsContentQualityQueueCsv} from "../lib/cms/cms-content-quality.mjs";
 test("CSV export quotes fields, escapes quotes and neutralizes spreadsheet formulas",()=>{
  const csv=serializeCmsContentQualityQueueCsv([{documentId:"1",slug:"=HYPERLINK(1)",title:'Title, "quoted"',status:"draft",blockerCount:2,warningCount:1,averageScore:70,missingLocales:["ar","ru"],issueCodes:["missing_title"],updatedAt:"2026-12-23"}]);
  assert.equal(csv.charCodeAt(0),0xfeff);
@@ -90,7 +87,6 @@ test("CSV export handles an empty queue and rejects invalid input",()=>{
 });
 
 
-import {buildCmsContentQualityReport,serializeCmsContentQualityReport} from "../lib/cms/cms-content-quality.mjs";
 test("builds a complete multilingual audit with duplicate-title, workflow and issue analytics",()=>{
  const a=doc();a.id="audit-a";a.type="article";a.status="published";a.slug="audit-a";
  const b=doc();b.id="audit-b";b.type="article";b.status="draft";b.slug="audit-b";b.translations.en.title="  A   WELL\tFORMED TITLE  ";
