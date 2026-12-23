@@ -15,10 +15,10 @@ test("returns stable independent reports for each locale",()=>{const d=doc();d.t
 
 import {buildCmsContentQualityQueue} from "../lib/cms/cms-content-quality.mjs";
 test("triage queue prioritizes blockers, excludes archived and then ranks warnings",()=>{
- const ready=doc();ready.id="ready";ready.status="draft";
- const seo=doc();seo.id="seo";seo.status="draft";delete seo.translations.en.seoTitle;delete seo.translations.en.seoDescription;
- const blocked=doc();blocked.id="blocked";blocked.status="review";blocked.translations.ru={title:"",summary:"",body:""};
- const archived=doc();archived.id="archived";archived.status="archived";archived.translations.ru={title:"",summary:"",body:""};
+ const ready=doc();ready.id="ready";ready.type="page";ready.status="draft";
+ const seo=doc();seo.id="seo";seo.type="article";seo.status="draft";delete seo.translations.en.seoTitle;delete seo.translations.en.seoDescription;
+ const blocked=doc();blocked.id="blocked";blocked.type="project";blocked.status="review";blocked.translations.ru={title:"",summary:"",body:""};
+ const archived=doc();archived.id="archived";archived.type="page";archived.status="archived";archived.translations.ru={title:"",summary:"",body:""};
  const queue=buildCmsContentQualityQueue([ready,seo,blocked,archived],"en");
  assert.deepEqual(queue.map(item=>item.documentId),["blocked","seo"]);
  assert.equal(queue[0].blockerCount,3);assert.equal(queue[1].warningCount,2);
