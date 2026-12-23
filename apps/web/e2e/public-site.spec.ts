@@ -383,11 +383,11 @@ test("global navigation exposes localized public CMS collections and marks the a
       const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
       const link = navigation.getByRole("link", { name: label, exact: true });
       await expect(link).toHaveAttribute("href", "/" + item.locale + "/" + segment);
-      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect(link.first()).toHaveAttribute("aria-current", "page");\n      await expect(link).toHaveCount(2);
     }
     await page.goto("/" + item.locale + "/articles/robotics-notes");
     const articleLink = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" }).getByRole("link", { name: item.links[0][0], exact: true });
-    await expect(articleLink).toHaveAttribute("aria-current", "page");
+    await expect(articleLink.first()).toHaveAttribute("aria-current", "page");\n    await expect(articleLink).toHaveCount(2);
   }
 });
 
