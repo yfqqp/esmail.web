@@ -103,3 +103,41 @@ test("aborts requests that exceed the configured timeout", async () => {
   });
   await assert.rejects(() => client.listPublished({ locale: "ru" }), error => error.code === "CMS_PUBLIC_API_TIMEOUT");
 });
+
+
+test("rejects cross-locale and cross-type list records", async () => {
+  const wrongLocale = harness({ payload: { data: { items: [{ ...summary, locale: "en" }], total: 1, nextCursor: null } } });
+  await assert.rejects(() => wrongLocale.client.listPublished({ locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  const wrongType = harness({ payload: { data: { items: [{ ...summary, type: "page" }], total: 1, nextCursor: null } } });
+  await assert.rejects(() => wrongType.client.listPublished({ locale: "ar", type: "article" }), error => error.code === "CMS_INVALID_RESPONSE");
+});
+
+test("rejects a detail response that does not match the requested identity", async () => {
+  const wrongSlug = harness({ payload: { data: { ...summary, slug: "different-slug", body: "Text" } } });
+  await assert.rejects(() => wrongSlug.client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  const wrongLocale = harness({ payload: { data: { ...summary, locale: "en", body: "Text" } } });
+  await assert.rejects(() => wrongLocale.client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+});
+
+test("rejects insecure, credentialed and traversal asset URLs", async () => {
+  for (const coverImage of ["http://images.example.test/a.jpg", "https://user:pass@images.example.test/a.jpg", "/images/%2e%2e/private.jpg", "//images.example.test/a.jpg"]) {
+    const { client } = harness({ payload: { data: { items: [{ ...summary, coverImage }], total: 1, nextCursor: null } } });
+    await assert.rejects(() => client.listPublished({ locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  }
+  const secure = harness({ payload: { data: { items: [{ ...summary, coverImage: "https://cdn.example.test/a.jpg" }], total: 1, nextCursor: null } } });
+  await assert.doesNotReject(() => secure.client.listPublished({ locale: "ar" }));
+});
+
+test("rejects invalid publication dates, oversized fields and non-progressing cursors", async () => {
+  const invalidDate = harness({ payload: { data: { items: [{ ...summary, publishedAt: "not-a-date" }], total: 1, nextCursor: null } } });
+  await assert.rejects(() => invalidDate.client.listPublished({ locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  const oversized = harness({ payload: { data: { items: [{ ...summary, title: "x".repeat(2001) }], total: 1, nextCursor: null } } });
+  await assert.rejects(() => oversized.client.listPublished({ locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+  const repeatedCursor = harness({ payload: { data: { items: [summary], total: 1, nextCursor: "20" } } });
+  await assert.rejects(() => repeatedCursor.client.listPublished({ locale: "ar", cursor: "20" }), error => error.code === "CMS_INVALID_RESPONSE");
+});
+
+test("rejects oversized published detail bodies", async () => {
+  const { client } = harness({ payload: { data: { ...summary, body: "x".repeat(250001) } } });
+  await assert.rejects(() => client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
+});

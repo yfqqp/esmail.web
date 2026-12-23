@@ -3,6 +3,7 @@ const LOCALES = new Set(["ar", "en", "ru"]);
 const TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
+const MAX_BODY_LENGTH = 250_000;
 export class CmsPublicApiError extends Error {
  constructor({status=0,code="CMS_PUBLIC_API_ERROR",message,requestId=null}) {
   super(message||"Published content could not be loaded.");this.name="CmsPublicApiError";this.status=status;this.code=code;this.requestId=requestId;
@@ -11,23 +12,31 @@ export class CmsPublicApiError extends Error {
 function assertLocale(locale){if(!LOCALES.has(locale))throw new TypeError("A supported content locale (ar, en or ru) is required.");}
 function assertType(type){if(!TYPES.has(type))throw new TypeError("A supported published content type is required.");}
 function assertSlug(slug){if(typeof slug!=="string"||slug.length>120||!SAFE_SLUG.test(slug))throw new TypeError("A valid lowercase content slug is required.");}
-function assertEndpoint(endpoint){if(typeof endpoint!=="string"||!endpoint.startsWith("/")||endpoint.startsWith("//")||endpoint.includes("?")||endpoint.includes("#")||endpoint.includes("\\"))throw new TypeError("CMS public API endpoint must be a same-origin path.");return endpoint.endsWith("/")?endpoint.slice(0,-1):endpoint;}
+function assertEndpoint(endpoint){if(typeof endpoint!=="string"||!endpoint.startsWith("/")||endpoint.startsWith("//")||endpoint.includes("?")||endpoint.includes("#")||endpoint.includes("\\\\"))throw new TypeError("CMS public API endpoint must be a same-origin path.");return endpoint.endsWith("/")?endpoint.slice(0,-1):endpoint;}
 function safeAsset(value){
  if(value===null)return true;
- if(typeof value!=="string"||value.length>2048||value.trim()!==value||/[\\\u0000-\u0020\u007f]/.test(value)||value.startsWith("//"))return false;
+ if(typeof value!=="string"||value.length>2048||value.trim()!==value||/[\\\\\u0000-\u0020\u007f]/.test(value)||value.startsWith("//"))return false;
  if(value.startsWith("/")){
   if(/%(?:2f|5c)/i.test(value))return false;
-  try{return !decodeURIComponent(value).split("/").some(part=>part==="."||part==="..");}catch{return false;}
+  try{return !decodeURIComponent(value.split(/[?#]/,1)[0]).split("/").some(part=>part==="."||part==="..");}catch{return false;}
  }
- try{const url=new URL(value);return (url.protocol==="https:"||url.protocol==="http:")&&Boolean(url.hostname)&&!url.username&&!url.password;}catch{return false;}
+ try{const url=new URL(value);return url.protocol==="https:"&&Boolean(url.hostname)&&!url.username&&!url.password;}catch{return false;}
 }
-function assertSummary(item){
+function invalidResponse(message){throw new CmsPublicApiError({code:"CMS_INVALID_RESPONSE",message});}
+function assertSummary(item,expected={}){
  if(!item||typeof item!=="object"||Array.isArray(item)||!TYPES.has(item.type)||!LOCALES.has(item.locale)||
-  typeof item.slug!=="string"||!SAFE_SLUG.test(item.slug)||typeof item.title!=="string"||typeof item.summary!=="string"||
-  typeof item.seoTitle!=="string"||typeof item.seoDescription!=="string"||!Array.isArray(item.tags)||!item.tags.every(tag=>typeof tag==="string")||
-  !safeAsset(item.coverImage)||!(item.publishedAt===null||typeof item.publishedAt==="string")){
-  throw new CmsPublicApiError({code:"CMS_INVALID_RESPONSE",message:"The public CMS returned an invalid content item."});
+  typeof item.slug!=="string"||item.slug.length>120||!SAFE_SLUG.test(item.slug)||
+  typeof item.title!=="string"||!item.title.trim()||item.title.length>2000||
+  typeof item.summary!=="string"||item.summary.length>10000||
+  typeof item.seoTitle!=="string"||item.seoTitle.length>300||
+  typeof item.seoDescription!=="string"||item.seoDescription.length>1000||
+  !Array.isArray(item.tags)||item.tags.length>30||!item.tags.every(tag=>typeof tag==="string"&&tag.trim()===tag&&tag.length>0&&tag.length<=80)||
+  !safeAsset(item.coverImage)||!(item.publishedAt===null||typeof item.publishedAt==="string"&&item.publishedAt.length<=40&&Number.isFinite(Date.parse(item.publishedAt)))){
+  invalidResponse("The public CMS returned an invalid content item.");
  }
+ if(expected.locale&&item.locale!==expected.locale)invalidResponse("The public CMS returned content for a different locale.");
+ if(expected.type&&item.type!==expected.type)invalidResponse("The public CMS returned a different content type.");
+ if(expected.slug&&item.slug!==expected.slug)invalidResponse("The public CMS returned a different content slug.");
 }
 function parseEnvelope(payload,response){
  const requestId=response.headers?.get?.("x-request-id")??null;
@@ -60,12 +69,17 @@ export class CmsPublicApiClient {
   if(cursor!==undefined&&(typeof cursor!=="string"||!SAFE_CURSOR.test(cursor)))throw new TypeError("A valid published content pagination cursor is required.");
   const params={locale,limit:String(limit)};if(type)params.type=type;if(search)params.search=search;if(cursor!==undefined)params.cursor=cursor;
   const data=await this.#read(params);
-  if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!(data.nextCursor===null||typeof data.nextCursor==="string"&&SAFE_CURSOR.test(data.nextCursor)))throw new CmsPublicApiError({code:"CMS_INVALID_RESPONSE",message:"The public CMS returned an invalid content page."});
-  data.items.forEach(assertSummary);return data;
+  if(!data||!Array.isArray(data.items)||data.items.length>limit||!Number.isSafeInteger(data.total)||data.total<0||data.total<data.items.length||
+   !(data.nextCursor===null||typeof data.nextCursor==="string"&&SAFE_CURSOR.test(data.nextCursor))||
+   data.nextCursor!==null&&data.nextCursor===cursor){
+   invalidResponse("The public CMS returned an invalid content page.");
+  }
+  data.items.forEach(item=>assertSummary(item,{locale,type}));return data;
  }
  async getPublishedBySlug({type,slug,locale}={}){
-  assertType(type);assertSlug(slug);assertLocale(locale);const data=await this.#read({type,slug,locale});assertSummary(data);
-  if(typeof data.body!=="string")throw new CmsPublicApiError({code:"CMS_INVALID_RESPONSE",message:"The published content detail is missing its text body."});
+  assertType(type);assertSlug(slug);assertLocale(locale);const data=await this.#read({type,slug,locale});
+  assertSummary(data,{type,slug,locale});
+  if(typeof data.body!=="string"||data.body.length>MAX_BODY_LENGTH)invalidResponse("The published content detail is missing a valid text body.");
   return data;
  }
 }
