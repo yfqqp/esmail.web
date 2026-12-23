@@ -190,8 +190,9 @@ test("fails closed when the request-scoped identity adapter cannot establish con
   const h = harness({ withPrincipal: async () => { throw new Error("private session details"); } });
   const response = await h.handler(request(""));
   assert.equal(response.status, 500);
-  assert.equal((await response.json()).error.code, "CMS_REQUEST_CONTEXT_FAILED");
-  assert.doesNotMatch(await response.text(), /private session details/);
+  const body = await response.text();
+  assert.equal(JSON.parse(body).error.code, "CMS_REQUEST_CONTEXT_FAILED");
+  assert.doesNotMatch(body, /private session details/);
 });
 
 test("rejects extra query parameters on single-document reads", async () => {
