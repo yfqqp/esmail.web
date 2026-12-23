@@ -171,6 +171,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test local media library, CMS workspace and published-content discovery interactions
         run: npm run test:media-e2e --workspace @qamariya/web
+      - name: Test CMS cross-tab workspace conflict protection
+        run: npm run test:cms-e2e --workspace @qamariya/web
       - run: npm run build
       - name: Run Playwright end-to-end tests
         run: npm run test:e2e --workspace @qamariya/web

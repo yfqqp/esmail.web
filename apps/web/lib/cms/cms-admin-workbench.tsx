@@ -278,6 +278,8 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
       if (file.size > 5_000_000) throw new RangeError(t.workspaceSaveError);
       const restored = parseCmsWorkspaceBackup(await file.text());
       if (!window.confirm(t.resetConfirm)) return;
+      writeCmsLocalWorkspace(window.localStorage, restored.workspace);
+      setWorkspaceConflict(false);
       setDocuments(restored.workspace.documents);
       setSelectedId(restored.workspace.selectedId ?? restored.workspace.documents[0]?.id ?? "");
       setEvents(restored.workspace.events);
@@ -286,7 +288,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
       setPage(1);
       setNotice(t.workspaceImported);
       setWorkspaceReady(true);
-      setWorkspaceStatus("saving");
+      setWorkspaceStatus("saved");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
       setWorkspaceStatus("error");
@@ -298,6 +300,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
     event.target.value = "";
     if (!file) return;
     try {
+      if (workspaceConflict) throw new Error(t.workspaceConflict);
       if (file.size > 5_000_000) throw new RangeError(t.workspaceSaveError);
       const backupText = await file.text();
       if (!window.confirm(t.mergeConfirm)) return;

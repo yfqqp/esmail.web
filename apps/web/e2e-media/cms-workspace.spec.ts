@@ -182,3 +182,41 @@ test("CMS backup merge preserves the selected workspace and persists only new dr
   await expect(restoredRow).toBeVisible();
   await expect(restoredRow.locator(".qam-cms-status")).toHaveText("Draft");
 });
+
+test("CMS workspace detects cross-tab edits and requires an explicit conflict resolution", async ({ browser }) => {
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto("/en/cms-preview");
+  await expect(first.locator(".qam-cms-workspace-status")).toContainText("Workspace saved on this device.");
+  const firstTitle = first.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
+  await firstTitle.fill("First tab protected version");
+  await first.getByRole("button", { name: "Save changes locally" }).click();
+  await first.getByRole("button", { name: "Save workspace" }).click();
+
+  await second.goto("/en/cms-preview");
+  const secondTitle = second.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
+  await secondTitle.fill("Second tab competing version");
+  await second.getByRole("button", { name: "Save changes locally" }).click();
+  await second.getByRole("button", { name: "Save workspace" }).click();
+
+  const conflict = first.locator(".qam-cms-workspace-conflict");
+  await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText("This workspace changed in another tab.");
+  await expect(first.locator(".qam-cms-workspace-status")).toContainText("Local workspace could not be saved.");
+
+  first.once("dialog", dialog => dialog.accept());
+  await conflict.getByRole("button", { name: "Replace it with my version" }).click();
+  await expect(first.locator(".qam-cms-workspace-status")).toContainText("Workspace saved on this device.");
+  await second.reload();
+  await expect(second.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("First tab protected version");
+
+  await secondTitle.fill("Latest external version");
+  await second.getByRole("button", { name: "Save changes locally" }).click();
+  await second.getByRole("button", { name: "Save workspace" }).click();
+  await expect(conflict).toBeVisible();
+  await conflict.getByRole("button", { name: "Load the other tab version" }).click();
+  await expect(first.locator(".qam-cms-workspace-conflict")).toHaveCount(0);
+  await expect(first.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Latest external version");
+  await context.close();
+});
