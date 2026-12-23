@@ -19,3 +19,8 @@ This workbench uses in-memory sample records. Refreshing the page resets edits. 
 ## Verification
 
 Run `npm run test:cms-workbench --workspace @qamariya/web` for the preview model lifecycle and filtering tests. The browser-facing preview is exercised through the development-only route during local review; the live preview is client-side and never sends content to a server. Run `npm run design-check --workspace @qamariya/web` for contrast and touch-target gates. The production smoke test verifies that the preview route is not exposed.
+
+
+## Non-destructive workspace backup merge
+
+The local CMS workspace can merge a validated backup without replacing current records or the selected document. Records sharing both an ID and slug are skipped as duplicates. ID or slug collisions are remapped rather than overwritten. Imported records always become fresh drafts with publication metadata cleared; validated version snapshots are retained under the remapped ID. The merge is atomic: malformed backups, invalid current workspaces, document-limit overflow, or serialization-size overflow reject the whole operation. This remains browser-local and does not write to a remote CMS service.

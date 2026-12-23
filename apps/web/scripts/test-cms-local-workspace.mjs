@@ -5,7 +5,8 @@ import {
   parseCmsWorkspaceBackup,
   readCmsLocalWorkspace,
   serializeCmsWorkspaceBackup,
-  writeCmsLocalWorkspace
+  writeCmsLocalWorkspace,
+  mergeCmsWorkspaceBackup
 } from "../lib/cms/cms-local-workspace.mjs";
 
 const date = "2026-12-23T12:00:00.000Z";
@@ -109,4 +110,45 @@ test("enforces the 5 MB backup limit using UTF-8 bytes, including Arabic text", 
   assert.ok(new TextEncoder().encode(serialized).byteLength > 5_000_000);
   assert.throws(() => serializeCmsWorkspaceBackup(candidate, date), /5 MB/);
   assert.throws(() => parseCmsWorkspaceBackup(serialized), /exceeds 5 MB/);
+});
+
+
+test("merges a validated backup without replacing current records or selection", () => {
+  const current = workspace();
+  const incoming = { documents: [doc("page-one"), doc("page-three", "page-three")], selectedId: "page-three", events: ["remote event"], versionHistory: { "page-three": [doc("page-three")] } };
+  const result = mergeCmsWorkspaceBackup(current, serializeCmsWorkspaceBackup(incoming, date), "2026-12-24T10:00:00.000Z");
+  assert.equal(result.importedCount, 1);
+  assert.equal(result.skippedDuplicates, 1);
+  assert.equal(result.workspace.selectedId, current.selectedId);
+  assert.deepEqual(result.workspace.documents.map((item) => item.id), ["page-one", "page-two", "page-three"]);
+  assert.equal(result.workspace.documents[2].status, "draft");
+  assert.equal(result.workspace.documents[2].version, 1);
+  assert.equal(result.workspace.versionHistory["page-three"].length, 1);
+  assert.equal(result.workspace.events[0], "remote event");
+  assert.deepEqual(current, workspace());
+});
+
+test("remaps imported ID and slug collisions without overwriting existing content", () => {
+  const current = workspace();
+  const incoming = { documents: [doc("page-one", "different-slug"), doc("other", "page-two")], selectedId: "page-one", events: [], versionHistory: {} };
+  const result = mergeCmsWorkspaceBackup(current, serializeCmsWorkspaceBackup(incoming, date), date);
+  assert.equal(result.importedCount, 2);
+  assert.notEqual(result.workspace.documents[2].id, "page-one");
+  assert.notEqual(result.workspace.documents[2].slug, "different-slug");
+  assert.notEqual(result.workspace.documents[3].slug, "page-two");
+  assert.equal(result.workspace.documents[0].slug, "page-one");
+  assert.equal(result.workspace.documents[1].slug, "page-two");
+});
+
+test("rejects malformed backup or capacity overflow atomically", () => {
+  assert.throws(() => mergeCmsWorkspaceBackup(workspace(), "{"), /valid JSON/);
+  const full = workspace({ documents: Array.from({ length: 500 }, (_, index) => doc("page-" + index, "slug-" + index)), selectedId: "page-0", versionHistory: {} });
+  const backup = serializeCmsWorkspaceBackup({ documents: [doc("extra-page")], selectedId: "extra-page", events: [], versionHistory: {} }, date);
+  assert.throws(() => mergeCmsWorkspaceBackup(full, backup, date), /500 document limit/);
+  assert.equal(full.documents.length, 500);
+});
+
+test("rejects invalid current workspaces before processing backup data", () => {
+  const invalid = workspace({ selectedId: "missing" });
+  assert.throws(() => mergeCmsWorkspaceBackup(invalid, serializeCmsWorkspaceBackup(workspace(), date)), /Selected CMS document/);
 });

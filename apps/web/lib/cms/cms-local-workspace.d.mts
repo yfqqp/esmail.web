@@ -30,3 +30,12 @@ export function serializeCmsWorkspaceBackup(workspace: CmsLocalWorkspace, savedA
 export function parseCmsWorkspaceBackup(serialized: string): CmsLocalWorkspaceReadResult;
 export function readCmsLocalWorkspace(storage: CmsLocalWorkspaceStorage, key?: string): CmsLocalWorkspaceReadResult | null;
 export function writeCmsLocalWorkspace(storage: CmsLocalWorkspaceStorage, workspace: CmsLocalWorkspace, key?: string, savedAt?: string): CmsLocalWorkspaceWriteResult;
+
+export interface CmsWorkspaceMergeResult {
+  workspace: CmsLocalWorkspace;
+  importedCount: number;
+  skippedDuplicates: number;
+  bytes: number;
+  savedAt: string;
+}
+export function mergeCmsWorkspaceBackup(currentWorkspace: CmsLocalWorkspace, backupText: string, savedAt?: string): CmsWorkspaceMergeResult;

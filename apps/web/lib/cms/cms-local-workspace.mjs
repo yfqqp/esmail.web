@@ -119,3 +119,64 @@ export function writeCmsLocalWorkspace(storage, workspace, key = CMS_LOCAL_WORKS
   storage.setItem(key, serialized);
   return Object.freeze({ savedAt, bytes: serialized.length });
 }
+
+
+/**
+ * Merge a validated local CMS backup without replacing current workspace data.
+ * Existing IDs or slugs are never overwritten; imported records become drafts.
+ */
+export function mergeCmsWorkspaceBackup(currentWorkspace, backupText, savedAt = new Date().toISOString()) {
+  const current = assertWorkspace(currentWorkspace);
+  const incoming = parseEnvelope(backupText).workspace;
+  if (typeof savedAt !== "string" || Number.isNaN(Date.parse(savedAt))) {
+    throw new TypeError("A valid CMS workspace timestamp is required.");
+  }
+  const documents = [...current.documents];
+  const ids = new Set(documents.map((item) => item.id));
+  const slugs = new Set(documents.map((item) => item.slug));
+  const versionHistory = clone(current.versionHistory);
+  let importedCount = 0;
+  let skippedDuplicates = 0;
+  const uniqueId = (original, index) => {
+    const base = ("import-" + index + "-" + original).replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 112);
+    let candidate = base || ("import-" + index);
+    let suffix = 2;
+    while (ids.has(candidate)) candidate = base.slice(0, 120 - String(suffix).length) + "-" + suffix++;
+    return candidate;
+  };
+  const uniqueSlug = (original, id) => {
+    const base = original.slice(0, 108).replace(/-+$/g, "") || "imported";
+    let candidate = base + "-import-" + id.slice(-8).toLowerCase().replace(/[^a-z0-9-]/g, "");
+    let suffix = 2;
+    while (slugs.has(candidate)) candidate = base.slice(0, 115 - String(suffix).length) + "-" + suffix++;
+    return candidate;
+  };
+  for (const [index, source] of incoming.documents.entries()) {
+    if (ids.has(source.id) && slugs.has(source.slug)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    const id = ids.has(source.id) ? uniqueId(source.id, index) : source.id;
+    const slug = slugs.has(source.slug) ? uniqueSlug(source.slug, id) : source.slug;
+    documents.push({
+      ...clone(source), id, slug, status: "draft", version: 1,
+      publishedAt: undefined, publishedBy: undefined,
+      updatedAt: savedAt, updatedBy: "local-backup-merge"
+    });
+    ids.add(id);
+    slugs.add(slug);
+    const snapshots = incoming.versionHistory[source.id] ?? [];
+    versionHistory[id] = snapshots.map((snapshot) => ({ ...clone(snapshot), id }));
+    importedCount += 1;
+  }
+  if (documents.length > CMS_LOCAL_WORKSPACE_LIMITS.maxDocuments) {
+    throw new RangeError("Merged CMS workspace exceeds the 500 document limit.");
+  }
+  const events = [
+    ...incoming.events.slice(0, Math.max(0, CMS_LOCAL_WORKSPACE_LIMITS.maxEvents - current.events.length)),
+    ...current.events
+  ].slice(0, CMS_LOCAL_WORKSPACE_LIMITS.maxEvents);
+  const workspace = assertWorkspace({ documents, selectedId: current.selectedId, events, versionHistory });
+  const serialized = serializeEnvelope(workspace, savedAt);
+  return Object.freeze({ workspace, importedCount, skippedDuplicates, bytes: utf8ByteLength(serialized), savedAt });
+}
