@@ -67,7 +67,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const locale = rawLocale as PortfolioLocale;
   if (!slugs.includes(slug as ProjectSlug)) {
     let published;
-    try { published = await getCmsPublicContent({ locale, type: "project", slug }); } catch { notFound(); }
+    try { published = await getCmsPublicContent({ locale, type: "project", slug }); } catch { published = undefined; }
     if (published === null) notFound();
     const nav = [[portfolio[locale].nav.home, "/" + locale], [portfolio[locale].nav.about, "/" + locale + "/about"], [portfolio[locale].nav.projects, "/" + locale + "/projects"], [portfolio[locale].nav.contact, "/" + locale + "/contact"]] as const;
     return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">

@@ -19,7 +19,7 @@ export default async function ExperienceDetailPage({ params }: { params: Promise
   const { locale, slug } = await params;
   if (!locales.includes(locale as typeof locales[number]) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) notFound();
   let published;
-  try { published = await getCmsPublicContent({ locale: locale as typeof locales[number], type: "experience", slug }); } catch { notFound(); }
+  try { published = await getCmsPublicContent({ locale: locale as typeof locales[number], type: "experience", slug }); } catch { published = undefined; }
   if (published === null) notFound();
   const code = locale as typeof locales[number];
   const home = code === "ar" ? "الرئيسية" : code === "ru" ? "Главная" : "Home";
