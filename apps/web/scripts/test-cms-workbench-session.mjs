@@ -131,6 +131,35 @@ test("ignores stale list responses and stale detail responses", async () => {
   assert.equal(session.getSnapshot().items[0].id, "new");
 });
 
+test("prevents a stale collection read from overwriting a committed mutation", async () => {
+  let listCalls = 0;
+  let releaseStaleList;
+  let signalStaleListStarted;
+  const staleListStarted = new Promise((resolve) => { signalStaleListStarted = resolve; });
+  const staleList = new Promise((resolve) => { releaseStaleList = resolve; });
+  const { data } = source({
+    listAll: async () => {
+      listCalls += 1;
+      if (listCalls === 2) {
+        signalStaleListStarted();
+        await staleList;
+      }
+      return { items: [doc("a")], total: 1, loaded: 1 };
+    }
+  });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  const pendingReload = session.load({ status: "draft" });
+  await staleListStarted;
+  await session.publish();
+  releaseStaleList();
+  await pendingReload;
+  const snapshot = session.getSnapshot();
+  assert.equal(snapshot.items[0].status, "published");
+  assert.equal(snapshot.detail.document.status, "published");
+  assert.equal(snapshot.detail.document.version, 2);
+});
+
 test("keeps the selected detail and collection coherent after a mutation", async () => {
   const { data } = source();
   const session = new CmsWorkbenchSession({ dataSource: data });
