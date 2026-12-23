@@ -10,7 +10,8 @@ import {
   undoEditorHistory,
   redoEditorHistory,
   parsePageDocument,
-  serializePageDocument
+  serializePageDocument,
+  getLocalizedNodeText
 } from "./page-document.mjs";
 import { VisualPageRenderer } from "./visual-page-renderer";
 import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
@@ -37,7 +38,7 @@ const initialDocument: VisualPageDocument = {
       { id: "hero-container", type: "container", props: { width: "wide", gap: "large" }, children: [
         { id: "hero-heading", type: "heading", props: { level: 1, align: "start" }, content: { ar: "أفكار تتحوّل إلى أعمال لها معنى.", en: "Ideas shaped into meaningful work.", ru: "Идеи, превращённые в значимые проекты." } },
         { id: "hero-copy", type: "paragraph", props: { align: "start" }, content: { ar: "مساحة تجمع الهندسة والإبداع والتجارب الرقمية المفيدة.", en: "A space for engineering, creativity and useful digital experiences.", ru: "Пространство инженерии, творчества и полезных цифровых решений." } },
-        { id: "hero-cta", type: "button", props: { href: "/en/projects", label: "Explore projects", variant: "primary" } }
+        { id: "hero-cta", type: "button", props: { href: "/en/projects", label: "Explore projects", variant: "primary" }, content: { ar: "استكشف المشاريع", en: "Explore projects", ru: "Посмотреть проекты" } }
       ]}
     ]
   }]
@@ -80,7 +81,7 @@ function makeNode(type: EditorNode["type"], id: string): EditorNode {
     heading: { id, type, props: { level: 2, align: "start" }, content: { ar: "عنوان جديد", en: "New heading", ru: "Новый заголовок" } },
     paragraph: { id, type, props: { align: "start" }, content: { ar: "اكتب النص هنا", en: "Write your text here", ru: "Введите текст здесь" } },
     image: { id, type, props: { src: "/assets/profile.webp", alt: "Founder portrait", fit: "cover" } },
-    button: { id, type, props: { href: "/en/about", label: "Learn more", variant: "primary" } },
+    button: { id, type, props: { href: "/en/about", label: "Learn more", variant: "primary" }, content: { ar: "اعرف المزيد", en: "Learn more", ru: "Подробнее" } },
     spacer: { id, type, props: { size: "medium" } },
     divider: { id, type, props: { tone: "subtle" } }
   };
@@ -202,11 +203,7 @@ export function VisualEditorWorkbench() {
 
   function updateText(value: string) {
     if (!selected) return;
-    if (selected.type === "button") {
-      commit({ type: "set-props", nodeId: selected.id, props: { label: value } });
-    } else {
-      commit({ type: "set-content", nodeId: selected.id, locale, value });
-    }
+    commit({ type: "set-content", nodeId: selected.id, locale, value });
   }
 
   function updateProperty(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -244,9 +241,7 @@ export function VisualEditorWorkbench() {
     setSelectedId(id);
   }
 
-  const selectedText = selected?.type === "button"
-    ? String(selected.props.label ?? "")
-    : selected?.content?.[locale] ?? selected?.content?.en ?? selected?.content?.ar ?? "";
+  const selectedText = selected ? getLocalizedNodeText(selected, locale) : "";
 
   return <main className="qam-editor" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
     <header className="qam-editor-topbar">
