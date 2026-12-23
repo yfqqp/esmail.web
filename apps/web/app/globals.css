@@ -1225,3 +1225,10 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media print {
   body * { visibility: hidden !important; }
 }
+
+
+/* Editorial queue findings: compact, readable issue chips */
+.qam-cms-quality-queue-findings{display:flex;flex-wrap:wrap;gap:.3rem;min-width:0}
+.qam-cms-quality-queue-findings span{max-width:100%;padding:.18rem .42rem;border:1px solid rgb(14 17 23 / 14%);border-radius:999px;background:#fff;color:var(--qam-muted);font-size:.58rem;line-height:1.45;overflow-wrap:anywhere}
+.qam-cms-quality-queue-findings span.is-duplicate{border-color:rgb(176 0 32 / 28%);background:rgb(176 0 32 / 6%);color:var(--qam-ruby);font-weight:700}
+@media(max-width:600px){.qam-cms-quality-queue-findings{gap:.25rem}}

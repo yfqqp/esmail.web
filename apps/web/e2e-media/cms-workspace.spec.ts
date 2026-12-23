@@ -27,6 +27,18 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   const qualityCsvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   expect((await qualityCsvDownload).suggestedFilename()).toBe("qamariya-editorial-quality-queue.csv");
+  const duplicateFilter = page.getByRole("button", { name: "Duplicate titles only" });
+  await duplicateFilter.click();
+  await expect(duplicateFilter).toHaveAttribute("aria-pressed", "true");
+  const duplicateRows = page.locator(".qam-cms-quality-queue-item");
+  const duplicateRowCount = await duplicateRows.count();
+  for (let index = 0; index < duplicateRowCount; index += 1) {
+    await expect(duplicateRows.nth(index).locator('[data-issue-code="duplicate_title"]')).toBeVisible();
+  }
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  const auditJsonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export audit JSON" }).click();
+  expect((await auditJsonDownload).suggestedFilename()).toBe("qamariya-cms-quality-audit.json");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("AR");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("EN");
   await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");
