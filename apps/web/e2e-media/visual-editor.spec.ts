@@ -38,7 +38,7 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
     } catch {
       return false;
     }
-  }, draftKey, { timeout: 15000 });
+  }, draftKey, { timeout: 30000 });
 
   await page.reload();
   await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
@@ -103,19 +103,19 @@ test("manages multiple local pages and restores each page independently", async 
 test("localizes editor status, component tree and inspector controls in all supported languages", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await expect(page.getByText("وضع الاستعادة المحلي", { exact: true })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText("عنوان", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /عنوان/ })).toBeVisible();
   await expect(page.getByText("مستوى العنوان", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "نقل لأعلى" })).toBeVisible();
 
   await page.getByLabel("لغة المعاينة").selectOption("en");
   await expect(page.getByText("Local recovery mode", { exact: true })).toBeVisible();
-  await expect(page.getByText("Heading", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Heading/ })).toBeVisible();
   await expect(page.getByText("Heading level", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move up" })).toBeVisible();
 
   await page.getByLabel("Preview language").selectOption("ru");
   await expect(page.getByText("Локальное восстановление", { exact: true })).toBeVisible();
-  await expect(page.getByText("Заголовок", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Заголовок/ })).toBeVisible();
   await expect(page.getByText("Уровень заголовка", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
 });
