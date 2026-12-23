@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {createCmsSeoMetadata} from "../lib/cms/cms-seo-metadata.mjs";
+import {createCmsSeoMetadata, createCmsPublicSeoMetadata} from "../lib/cms/cms-seo-metadata.mjs";
 const doc={id:"article-1",type:"article",slug:"robotics",status:"published",version:2,translations:{ar:{title:"الروبوتات",summary:"ملخص عربي",body:"نص",seoTitle:"عنوان محسن",seoDescription:"وصف محسن"},en:{title:"Robotics",summary:"A robotics summary",body:"Text"},ru:{title:"Робототехника",summary:"Краткое описание",body:"Текст"}},coverImage:{url:"/media/robotics.webp",alt:"Robotics project",mimeType:"image/webp"},publishedAt:"2026-12-20T10:00:00.000Z",publishedBy:"editor",updatedAt:"2026-12-20T10:00:00.000Z",updatedBy:"editor"};
 test("builds localized canonical, alternates, social cards and robots metadata",()=>{const m=createCmsSeoMetadata(doc,"ar","/ar/articles/robotics","https://qamariya.example/");assert.equal(m.title,"عنوان محسن");assert.equal(m.description,"وصف محسن");assert.equal(m.alternates.canonical,"https://qamariya.example/ar/articles/robotics");assert.equal(m.alternates.languages.en,"https://qamariya.example/en/articles/robotics");assert.equal(m.alternates.languages.ru,"https://qamariya.example/ru/articles/robotics");assert.equal(m.alternates.languages["x-default"],m.alternates.languages.en);assert.equal(m.openGraph.locale,"ar_SA");assert.equal(m.openGraph.images[0].url,"https://qamariya.example/media/robotics.webp");assert.equal(m.twitter.card,"summary_large_image");assert.equal(m.robots.index,true);});
 test("falls back to localized title and summary and supports all locale labels",()=>{assert.equal(createCmsSeoMetadata(doc,"en","/en/a","https://qamariya.example").title,"Robotics");assert.equal(createCmsSeoMetadata(doc,"ru","/ru/a","https://qamariya.example").openGraph.locale,"ru_RU");});
@@ -14,7 +14,6 @@ test("rejects unsafe social images through CMS validation",()=>assert.throws(()=
 test("does not mutate source content",()=>{const before=structuredClone(doc);createCmsSeoMetadata(doc,"ar","/ar/a","https://qamariya.example");assert.deepEqual(doc,before);});
 
 
-import { createCmsPublicSeoMetadata } from "../lib/cms/cms-seo-metadata.mjs";
 const publicItem = { type: "article", slug: "robotics", title: "Robotics", summary: "A robotics summary", seoTitle: "Robotics SEO", seoDescription: "Search description", coverImage: "/media/robotics.webp", publishedAt: "2026-12-20T10:00:00.000Z", tags: [] };
 test("creates canonical, localized and social metadata from a published public DTO", () => {
   const metadata = createCmsPublicSeoMetadata(publicItem, "en", "https://qamariya.example");

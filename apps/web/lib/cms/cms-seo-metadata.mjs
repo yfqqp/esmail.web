@@ -98,7 +98,7 @@ export function createCmsPublicSeoMetadata(item, locale, siteUrl) {
 }
 
 function isSafePublicImageUrl(value) {
-  if (typeof value !== "string" || value.length > 2048 || value.trim() !== value || /[\\\\\\u0000-\\u0020\\u007f]/.test(value) || value.startsWith("//")) return false;
+  if (typeof value !== "string" || value.length > 2048 || value.trim() !== value || value.includes("\\\\") || /[\u0000-\u0020\u007f]/.test(value) || value.startsWith("//")) return false;
   if (value.startsWith("/")) {
     if (/%(?:2f|5c)/i.test(value)) return false;
     try { return !decodeURIComponent(value).split("/").some(part => part === "." || part === ".."); } catch { return false; }
