@@ -137,6 +137,8 @@ jobs:
         run: npm run test:cms-diff --workspace @qamariya/web
       - name: Test CMS content quality analysis
         run: npm run test:cms-quality --workspace @qamariya/web
+      - name: Test localized achievement catalogue and routes
+        run: npm run test:achievements --workspace @qamariya/web
       - name: Test published CMS SEO metadata generation
         run: npm run test:cms-seo --workspace @qamariya/web
       - name: Test published CMS sitemap generation

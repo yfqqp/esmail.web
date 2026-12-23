@@ -1,31 +1,9 @@
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import {notFound} from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
-import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
-
-const copy = {
-  ar: { title: "الإنجازات", intro: "سجل الإنجازات والمشاركات التي تم اعتماد نشرها.", home: "الرئيسية", about: "عنّي", projects: "المشاريع", contact: "تواصل" },
-  en: { title: "Achievements", intro: "A record of achievements and participation approved for publication.", home: "Home", about: "About", projects: "Projects", contact: "Contact" },
-  ru: { title: "Достижения", intro: "Опубликованные достижения и сведения об участии.", home: "Главная", about: "Обо мне", projects: "Проекты", contact: "Контакты" }
-} as const;
-
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  if (!Object.hasOwn(copy, locale)) return {};
-  const t = copy[locale as keyof typeof copy];
-  return { title: t.title, description: t.intro, alternates: { canonical: "/" + locale + "/achievements", languages: { ar: "/ar/achievements", en: "/en/achievements", ru: "/ru/achievements" } } };
-}
-
-export default async function AchievementsPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  if (!Object.hasOwn(copy, locale)) notFound();
-  const code = locale as keyof typeof copy;
-  const t = copy[code];
-  const nav = [[t.home, "/" + code], [t.about, "/" + code + "/about"], [t.projects, "/" + code + "/projects"], [t.contact, "/" + code + "/contact"]] as const;
-  return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
-    <SiteHeader locale={code} nav={nav} />
-    <section className="qam-page-intro"><p className="qam-eyebrow"><span />Q / RECORD</p><h1>{t.title}</h1><p>{t.intro}</p></section>
-    <CmsPublicExplorer locale={code} type="achievement" />
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><span>{t.title}</span></footer>
-  </main>;
-}
+import {CmsPublicExplorer} from "../../../lib/cms/cms-public-explorer";
+import {achievements,type AchievementLocale} from "../../../lib/achievements.mjs";
+const copy={ar:{title:"الإنجازات",intro:"سجل موثّق للمشاركات والجوائز التعليمية في الروبوتات والذكاء الاصطناعي والإبداع.",home:"الرئيسية",about:"عنّي",projects:"المشاريع",contact:"تواصل",selected:"محطات موثّقة",open:"عرض تفاصيل الإنجاز",published:"إنجازات منشورة من لوحة قمرية"},en:{title:"Achievements",intro:"A factual record of educational participation and recognition in robotics, artificial intelligence and creativity.",home:"Home",about:"About",projects:"Projects",contact:"Contact",selected:"Documented milestones",open:"View achievement",published:"Achievements published from QAMARIYA"},ru:{title:"Достижения",intro:"Подтверждённые сведения об участии и наградах в области робототехники, искусственного интеллекта и творчества.",home:"Главная",about:"Обо мне",projects:"Проекты",contact:"Контакты",selected:"Подтверждённые этапы",open:"Подробнее о достижении",published:"Достижения из панели QAMARIYA"}} as const;
+export async function generateMetadata({params}:{params:Promise<{locale:string}>}){const {locale}=await params;if(!Object.hasOwn(copy,locale))return{};const t=copy[locale as keyof typeof copy];return{title:t.title,description:t.intro,alternates:{canonical:"/"+locale+"/achievements",languages:{ar:"/ar/achievements",en:"/en/achievements",ru:"/ru/achievements","x-default":"/en/achievements"}},openGraph:{type:"website",title:t.title,description:t.intro}};}
+export default async function AchievementsPage({params}:{params:Promise<{locale:string}>}){const {locale}=await params;if(!Object.hasOwn(copy,locale))notFound();const code=locale as AchievementLocale,t=copy[code];const nav=[[t.home,"/"+code],[t.about,"/"+code+"/about"],[t.projects,"/"+code+"/projects"],[t.contact,"/"+code+"/contact"]] as const;return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-achievements-page"><SiteHeader locale={code} nav={nav}/><section className="qam-page-intro"><p className="qam-eyebrow"><span/>Q / RECOGNITION</p><h1>{t.title}</h1><p>{t.intro}</p></section><section className="qam-achievement-records" aria-labelledby="achievement-records-heading"><div className="qam-section-heading"><span>Q / 01—03</span><h2 id="achievement-records-heading">{t.selected}</h2></div><div className="qam-achievement-grid">{achievements.map((a,i)=>{const x=a.translations[code];return <article className="qam-achievement-card" key={a.slug}><div className="qam-achievement-card-top"><span>{String(i+1).padStart(2,"0")}</span><time>{x.date}</time></div><p className="qam-achievement-award">{x.award}</p><h2><Link href={"/"+code+"/achievements/"+a.slug}>{x.title} ↗</Link></h2><p>{x.summary}</p><Link className="qam-achievement-link" href={"/"+code+"/achievements/"+a.slug}>{t.open} ↗</Link></article>;})}</div></section><section className="qam-cms-public-section" aria-labelledby="published-achievements-heading"><div className="qam-section-heading"><span>Q / CMS</span><h2 id="published-achievements-heading">{t.published}</h2></div><CmsPublicExplorer locale={code} type="achievement"/></section><footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code}/><Link href={"/"+code+"/experience"}>{code==="ar"?"المسار والشهادات":code==="ru"?"Опыт и сертификаты":"Experience & certificates"} ↗</Link></footer></main>;}

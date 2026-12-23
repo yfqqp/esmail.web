@@ -81,7 +81,8 @@
     "test:ci-coverage": "node --test scripts/test-ci-coverage.mjs",
     "test:editor-workspace-backup": "node --test scripts/test-page-workspace-backup.mjs",
     "test:editor-revisions": "node --test scripts/test-page-revision-history.mjs",
-    "test:cms-e2e": "playwright test --config playwright.media.config.ts e2e-media/cms-workspace.spec.ts"
+    "test:cms-e2e": "playwright test --config playwright.media.config.ts e2e-media/cms-workspace.spec.ts",
+    "test:achievements": "node --test scripts/test-achievements.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
