@@ -85,6 +85,8 @@ jobs:
         run: npm run test:cms-http --workspace @qamariya/web
       - name: Test public CMS content delivery boundary
         run: npm run test:cms-public --workspace @qamariya/web
+      - name: Test typed public CMS delivery client
+        run: npm run test:cms-public-api --workspace @qamariya/web
       - name: Test request-scoped CMS session, origin, CSRF and rate-limit adapter
         run: npm run test:cms-security --workspace @qamariya/web
       - name: Test Next.js CMS route adapter and fail-closed runtime composition
