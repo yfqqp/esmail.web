@@ -33,7 +33,8 @@ test("accepts authenticated JSON and returns only the generation result", async 
     text: "مسودة", provider: "openai", model: "test-model", usedFallback: false
   } });
   assert.equal(h.calls.length, 1);
-  assert.deepEqual(h.calls[0][1], { allowFallback: false });
+  assert.equal(h.calls[0][1].allowFallback, false);
+  assert.equal(h.calls[0][1].httpRequest.method, "POST");
 });
 
 test("rejects unverified requests before reading or generating content", async () => {

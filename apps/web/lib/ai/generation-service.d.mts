@@ -47,7 +47,7 @@ export class AiGenerationService {
     };
     timeoutMs?: number;
   });
-  generate(input: Omit<AiGenerationRequest, "provider" | "model">, options?: { allowFallback?: boolean; request?: Request }): Promise<{
+  generate(input: Omit<AiGenerationRequest, "provider" | "model">, options?: { allowFallback?: boolean; httpRequest?: Request }): Promise<{
     text: string;
     provider: AiProviderId;
     model: string;

@@ -93,7 +93,7 @@ export function createAiHttpHandler({ service, verifyRequest, maxBodyBytes = MAX
 
       try {
         // Fallback remains a server-side decision; callers cannot enable it.
-        const result = await service.generate(body, { allowFallback: false, request });
+        const result = await service.generate(body, { allowFallback: false, httpRequest: request });
         return json(200, {
           data: {
             text: result.text,

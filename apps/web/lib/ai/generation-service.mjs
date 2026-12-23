@@ -90,9 +90,9 @@ export class AiGenerationService {
     this.timeoutMs = timeoutMs;
   }
 
-  async generate(value, { allowFallback = false, request } = {}) {
+  async generate(value, { allowFallback = false, httpRequest } = {}) {
     const input = normalizeInput(value);
-    const principal = await this.authorizer.resolvePrincipal({ request });
+    const principal = await this.authorizer.resolvePrincipal({ request: httpRequest });
     if (!principal || !hasCmsCapability(principal, "ai:manage")) {
       throw new AiRequestError("AI generation requires an authorized owner/admin principal at AAL2.");
     }
