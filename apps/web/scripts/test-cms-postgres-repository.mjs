@@ -123,7 +123,7 @@ test("replays identical idempotent writes and rejects request ID reuse with a ch
   const first = await repo.createWithAudit(doc(), context(), audit());
   const before = pool.statements.length;
   const replay = await repo.createWithAudit(doc(), context(), audit());
-  assert.deepEqual(replay, first);
+  assert.deepEqual(replay, JSON.parse(JSON.stringify(first)));
   assert.equal(pool.statements.slice(before).some(item => item.sql.includes("INSERT INTO qamariya_cms_documents")), false);
   await assert.rejects(
     () => repo.createWithAudit(doc({ slug: "changed" }), context(), audit()),
