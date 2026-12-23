@@ -129,38 +129,28 @@ test("project cards open complete localized case studies and return to the index
 
 
 
-test("localized not-found pages preserve language, direction, and useful navigation", async ({ page }) => {
-  await page.route(/\/api\/content(?:\?.*)?$/, route => route.fulfill({
-    status: 404,
-    contentType: "application/json",
-    body: JSON.stringify({ error: { code: "CMS_NOT_FOUND", message: "Not found" } })
-  }));
+test("CMS unavailable states preserve language, direction, and useful navigation", async ({ page }) => {
   const cases = [
-    { locale: "ar", direction: "rtl", heading: "يبدو أن هذه الصفحة سلكت طريقاً آخر.", home: "العودة إلى الرئيسية" },
-    { locale: "en", direction: "ltr", heading: "This page seems to have taken another path.", home: "Return to homepage" },
-    { locale: "ru", direction: "ltr", heading: "Кажется, эта страница пошла другим путём.", home: "На главную" }
+    { locale: "ar", direction: "rtl", unavailable: "هذا المحتوى غير متاح أو لم يعد منشوراً.", back: "العودة إلى المحتوى" },
+    { locale: "en", direction: "ltr", unavailable: "This content is unavailable or is no longer published.", back: "Back to content" },
+    { locale: "ru", direction: "ltr", unavailable: "Материал недоступен или больше не опубликован.", back: "Назад к материалам" }
   ];
   for (const item of cases) {
     const response = await page.goto("/" + item.locale + "/projects/not-a-real-project");
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", item.locale);
     await expect(page.locator("html")).toHaveAttribute("dir", item.direction);
-    await expect(page.getByRole("heading", { level: 1, name: item.heading })).toBeVisible();
-    await expect(page.getByRole("link", { name: item.home })).toHaveAttribute("href", "/" + item.locale);
+    await expect(page.getByRole("status")).toContainText(item.unavailable);
+    await expect(page.getByRole("link", { name: item.back })).toHaveAttribute("href", "/" + item.locale + "/projects");
     await expect(page.getByRole("navigation", { name: item.locale === "ar" ? "تغيير اللغة" : item.locale === "ru" ? "Выбор языка" : "Choose language" }).getByRole("link")).toHaveCount(3);
   }
 });
 
-test("unknown project slugs return a not-found page", async ({ page }) => {
-  await page.route(/\/api\/content(?:\?.*)?$/, route => route.fulfill({
-    status: 404,
-    contentType: "application/json",
-    body: JSON.stringify({ error: { code: "CMS_NOT_FOUND", message: "Not found" } })
-  }));
+test("unknown project slugs render a safe unavailable state when the CMS cannot be reached", async ({ page }) => {
   const response = await page.goto("/en/projects/not-a-real-project");
-  expect(response?.status()).toBe(404);
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("status")).toContainText("This content is unavailable or is no longer published.");
 });
-
 
 test("experience page presents all twelve original achievement documents", async ({ page }) => {
   for (const locale of ["ar", "en", "ru"]) {
