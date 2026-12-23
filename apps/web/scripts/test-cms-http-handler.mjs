@@ -121,3 +121,60 @@ test("rejects unsupported methods", async () => {
   const h = harness();
   assert.equal((await h.handler(request("", "DELETE"))).status, 405);
 });
+
+test("reads a single CMS document through an authenticated service method", async () => {
+  const h = harness();
+  const response = await h.handler(request("?mode=document&id=page-home"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(h.calls[0], ["getById", "page-home"]);
+});
+
+test("exposes the full editorial lifecycle through explicit POST actions", async () => {
+  const actions = [
+    ["submit-review", "submitForReview"],
+    ["withdraw-review", "withdrawFromReview"],
+    ["publish", "publish"],
+    ["archive", "archive"],
+    ["restore-archived", "restoreArchived"]
+  ];
+  for (const [mode, method] of actions) {
+    const h = harness({service: {
+      async [method](id, version, requestId) { h.calls.push([method, id, version, requestId]); return { id, version: version + 1 }; }
+    }});
+    const response = await h.handler(request("?mode=" + mode, "POST", { id: "page-home", expectedVersion: 7 }));
+    assert.equal(response.status, 200, mode);
+    assert.deepEqual(h.calls[0], [method, "page-home", 7, response.headers.get("x-request-id")]);
+  }
+});
+
+test("restores an immutable historical version as a new version", async () => {
+  const h = harness({service: {
+    async restoreVersion(id, sourceVersion, expectedVersion, requestId) {
+      h.calls.push(["restoreVersion", id, sourceVersion, expectedVersion, requestId]); return { id, version: expectedVersion + 1 };
+    }
+  }});
+  const response = await h.handler(request("?mode=restore-version", "POST", {
+    id: "page-home", sourceVersion: 2, expectedVersion: 8
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(h.calls[0], ["restoreVersion", "page-home", 2, 8, response.headers.get("x-request-id")]);
+});
+
+test("rejects malformed lifecycle actions and unknown POST modes without service calls", async () => {
+  const h = harness();
+  assert.equal((await h.handler(request("?mode=publish", "POST", { id: "page-home" }))).status, 400);
+  assert.equal((await h.handler(request("?mode=restore-version", "POST", {
+    id: "page-home", sourceVersion: 0, expectedVersion: 2
+  }))).status, 400);
+  assert.equal((await h.handler(request("?mode=not-real", "POST", { id: "page-home", expectedVersion: 1 }))).status, 400);
+  assert.equal(h.calls.length, 0);
+});
+
+test("maps missing documents to 404 and requires the complete service surface", async () => {
+  const missing = harness({ service: { async getById() { const error = new Error("missing"); error.code = "CMS_NOT_FOUND"; throw error; } } });
+  assert.equal((await missing.handler(request("?mode=document&id=missing"))).status, 404);
+  assert.throws(() => createCmsHttpHandler({
+    service: { list() {}, createDraft() {}, importDrafts() {}, saveDraft() {} },
+    verifyRequest: () => true, rateLimit: () => true, withPrincipal: (_request, callback) => callback()
+  }), /adapters are required/);
+});

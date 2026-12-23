@@ -70,6 +70,10 @@ function queryInteger(value, fallback, min, max, name) {
 export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPrincipal }) {
   if (!service || typeof service.list !== "function" || typeof service.createDraft !== "function" ||
       typeof service.importDrafts !== "function" || typeof service.saveDraft !== "function" ||
+      typeof service.getById !== "function" || typeof service.submitForReview !== "function" ||
+      typeof service.withdrawFromReview !== "function" || typeof service.publish !== "function" ||
+      typeof service.archive !== "function" || typeof service.restoreArchived !== "function" ||
+      typeof service.restoreVersion !== "function" ||
       typeof verifyRequest !== "function" || typeof rateLimit !== "function" ||
       typeof withPrincipal !== "function") {
     throw new TypeError("CMS service, request verification and rate-limit adapters are required.");
@@ -88,6 +92,10 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       if (method === "GET") {
         const mode = url.searchParams.get("mode");
         const id = url.searchParams.get("id");
+        if (mode === "document") {
+          if (!id) throw Object.assign(new Error("A content id is required."), { code: "CMS_INVALID_REQUEST" });
+          return json({ data: await service.getById(id) }, 200, requestId);
+        }
         if (mode === "versions" || mode === "audit") {
           if (!id) throw Object.assign(new Error("A content id is required."), { code: "CMS_INVALID_REQUEST" });
           const limit = queryInteger(url.searchParams.get("limit"), mode === "versions" ? 20 : 50, 1, mode === "versions" ? 50 : 100, "limit");
@@ -115,6 +123,31 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
         const body = await readJson(request);
         if (!body || typeof body !== "object" || Array.isArray(body)) throw Object.assign(new Error("A JSON object is required."), { code: "CMS_INVALID_REQUEST" });
         const mode = url.searchParams.get("mode");
+        const actionMethods = {
+          "submit-review": "submitForReview",
+          "withdraw-review": "withdrawFromReview",
+          publish: "publish",
+          archive: "archive",
+          "restore-archived": "restoreArchived"
+        };
+        if (mode === "restore-version") {
+          if (Object.keys(body).some(key => !["id", "sourceVersion", "expectedVersion"].includes(key)) ||
+              typeof body.id !== "string" || !body.id.trim() ||
+              !Number.isSafeInteger(body.sourceVersion) || body.sourceVersion < 1 ||
+              !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1) {
+            throw Object.assign(new Error("A valid id, sourceVersion and expectedVersion are required."), { code: "CMS_INVALID_REQUEST" });
+          }
+          return json({ data: await service.restoreVersion(body.id, body.sourceVersion, body.expectedVersion, requestId) }, 200, requestId);
+        }
+        if (mode && Object.hasOwn(actionMethods, mode)) {
+          if (Object.keys(body).some(key => !["id", "expectedVersion"].includes(key)) ||
+              typeof body.id !== "string" || !body.id.trim() ||
+              !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1) {
+            throw Object.assign(new Error("A valid id and expectedVersion are required."), { code: "CMS_INVALID_REQUEST" });
+          }
+          const result = await service[actionMethods[mode]](body.id, body.expectedVersion, requestId);
+          return json({ data: result }, 200, requestId);
+        }
         if (mode === "import") {
           if (Object.keys(body).some(key => key !== "documents")) throw Object.assign(new Error("Only documents is accepted for bulk import."), { code: "CMS_INVALID_REQUEST" });
           return json({ data: await service.importDrafts(body.documents, requestId) }, 201, requestId);

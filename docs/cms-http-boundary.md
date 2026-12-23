@@ -27,3 +27,18 @@ Every response is JSON and marked `no-store`. Request bodies are limited to 2 MB
 ## Deliberate integration boundary
 
 No Next.js route is mounted by this change. Do not pass a mock or in-memory authorizer/repository to production. Before mounting, wire `createCmsRequestSecurity` to the real session, CSRF and rate-limit adapters, plus the durable transaction repository, then add deployment-environment integration tests. No Supabase project or production data is changed by this contract.
+
+
+## Complete editorial HTTP action surface
+
+The HTTP handler now exposes the service's complete editorial lifecycle without bypassing the domain service:
+
+- GET ?mode=document&id=... reads one document with content:read.
+- GET ?mode=versions&id=... and GET ?mode=audit&id=... return bounded immutable history and audit records.
+- POST ?mode=submit-review, withdraw-review, publish, archive, and restore-archived each accept only { id, expectedVersion }.
+- POST ?mode=restore-version accepts only { id, sourceVersion, expectedVersion }. A historical snapshot is restored as a new draft version; history is never rewound.
+- Draft create, bulk import and draft patch retain their strict field allowlists.
+
+Every mutation receives the validated request ID generated or supplied by the HTTP boundary. The service remains responsible for capability checks, AAL2 requirements, lifecycle preconditions, content validation and optimistic-version checks. The repository must still enforce compare-and-swap, audit coupling and idempotency transactionally.
+
+The handler requires the full service method surface at construction time, so a partially wired adapter fails immediately instead of silently exposing an incomplete admin API. This is still a framework-neutral handler: no production Next.js route, authentication provider or durable database is enabled by this change.

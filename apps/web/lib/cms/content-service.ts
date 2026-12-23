@@ -105,6 +105,16 @@ export class CmsContentService {
     return this.repository.list(input);
   }
 
+  async getById(id: string): Promise<CmsContentDocument> {
+    await this.require("content:read");
+    if (typeof id !== "string" || !id.trim() || id.length > 128) {
+      throw new CmsRequestError("A valid content identifier is required.");
+    }
+    const document = await this.repository.getById(id);
+    if (!document) throw new CmsNotFoundError();
+    return document;
+  }
+
   async listVersions(resourceId: string, limit = 20) {
     await this.require("content:read");
     if (typeof resourceId !== "string" || !resourceId.trim() || resourceId.length > 128) {
