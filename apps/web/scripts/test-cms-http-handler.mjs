@@ -199,3 +199,14 @@ test("rejects extra query parameters on single-document reads", async () => {
   assert.equal((await h.handler(request("?mode=document&id=page-home&unexpected=1"))).status, 400);
   assert.equal(h.calls.length, 0);
 });
+
+test("rejects invalid UTF-8 request bodies instead of silently replacing bytes", async () => {
+  const h = harness();
+  const response = await h.handler(new Request("https://cms.example.test/api/cms", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: new Uint8Array([0xff, 0xfe])
+  }));
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, "CMS_INVALID_REQUEST");
+});
