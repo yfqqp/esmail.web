@@ -87,6 +87,13 @@ export class PostgresCmsRepository {
       return result;
     } catch (error) {
       try { await client.query("ROLLBACK"); } catch {}
+      if (error?.code === "23505") {
+        const duplicate = Object.assign(
+          new Error("A content record with this identifier or type/slug already exists."),
+          { code: "CMS_VALIDATION_FAILED", issues: [{ path: error.constraint?.includes("slug") ? "slug" : "id", code: "duplicate", message: "This value is already in use." }] }
+        );
+        throw duplicate;
+      }
       throw error;
     } finally {
       client.release();
@@ -207,7 +214,7 @@ export class PostgresCmsRepository {
     });
   }
   async createManyWithAudit(documents, context, audits) {
-    if (!Array.isArray(documents) || !documents.length || documents.length > 50 || documents.length !== audits.length) {
+    if (!Array.isArray(documents) || !documents.length || documents.length > 50 || !Array.isArray(audits) || documents.length !== audits.length) {
       throw new TypeError("Bulk content and audit arrays must contain between 1 and 50 aligned records.");
     }
     assertContext(context);
