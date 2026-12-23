@@ -2,7 +2,7 @@ const DEFAULT_ENDPOINT = "/api/content";
 const LOCALES = new Set(["ar", "en", "ru"]);
 const TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SAFE_CURSOR = /^(0|[1-9]\\d{0,8})$/;
+const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
 const REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
 
 export class CmsPublicApiError extends Error {
@@ -31,7 +31,7 @@ function assertEndpoint(endpoint) {
       endpoint.includes("?") || endpoint.includes("#") || endpoint.includes("\\")) {
     throw new TypeError("CMS public API endpoint must be a same-origin path.");
   }
-  return endpoint.replace(/\\/$/, "");
+  return endpoint.endsWith("/") ? endpoint.slice(0, -1) : endpoint;
 }
 function assertSummary(item) {
   if (!item || typeof item !== "object" || Array.isArray(item) ||
