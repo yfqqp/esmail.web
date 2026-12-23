@@ -39,9 +39,10 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   const auditJsonDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export audit JSON" }).click();
   expect((await auditJsonDownload).suggestedFilename()).toBe("qamariya-cms-quality-audit.json");
-  await expect(page.locator(".qam-cms-quality-locales")).toContainText("AR");
-  await expect(page.locator(".qam-cms-quality-locales")).toContainText("EN");
-  await expect(page.locator(".qam-cms-quality-locales")).toContainText("RU");
+  const localeQualityCards = page.locator(".qam-cms-quality-locales").last();
+  await expect(localeQualityCards).toContainText("AR");
+  await expect(localeQualityCards).toContainText("EN");
+  await expect(localeQualityCards).toContainText("RU");
 
   const title = page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
   await title.fill("");

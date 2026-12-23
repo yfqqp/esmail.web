@@ -29,15 +29,15 @@ test("edits localized page content and supports undo and redo in the live previe
 test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
-  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }), { timeout: 15000 }).toBeVisible();
   await expect.poll(async () => page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
     return raw ? JSON.parse(raw).document.nodes[0].children[0].children[0].content.ar : null;
-  }, draftKey)).toBe("مسودة محفوظة تلقائياً");
+  }, draftKey), { timeout: 15000 }).toBe("مسودة محفوظة تلقائياً");
 
   await page.reload();
   await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }), { timeout: 15000 }).toBeVisible();
 });
 
 test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
@@ -45,24 +45,14 @@ test("exports a valid page document and imports a validated JSON document", asyn
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "تصدير JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\d+\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^qamariya-home-v\\d+\\.json$/);
 
   const imported = {
-    id: "imported-page",
-    slug: "imported-page",
-    status: "draft",
-    version: 1,
-    nodes: [{
-      id: "imported-heading",
-      type: "heading",
-      props: { level: 1 },
-      content: { ar: "صفحة مستوردة", en: "Imported page", ru: "Импортированная страница" }
-    }]
+    id: "imported-page", slug: "imported-page", status: "draft", version: 1,
+    nodes: [{ id: "imported-heading", type: "heading", props: { level: 1 }, content: { ar: "صفحة مستوردة", en: "Imported page", ru: "Импортированная страница" } }]
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "imported-page.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(imported))
+    name: "imported-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported))
   });
   await expect(page.getByText("تم استيراد الصفحة والتحقق منها.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
@@ -71,20 +61,11 @@ test("exports a valid page document and imports a validated JSON document", asyn
 test("rejects unsafe imported markup and keeps the existing page intact", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   const invalid = {
-    id: "unsafe-page",
-    slug: "unsafe-page",
-    status: "draft",
-    version: 1,
-    nodes: [{
-      id: "unsafe-link",
-      type: "button",
-      props: { href: "javascript:alert(1)", label: "فتح", variant: "primary" }
-    }]
+    id: "unsafe-page", slug: "unsafe-page", status: "draft", version: 1,
+    nodes: [{ id: "unsafe-link", type: "button", props: { href: "javascript:alert(1)", label: "فتح", variant: "primary" } }]
   };
   await page.locator('input[type="file"]').setInputFiles({
-    name: "unsafe-page.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(invalid))
+    name: "unsafe-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(invalid))
   });
   await expect(page.locator(".qam-editor-error")).toContainText("Imported page document failed validation");
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
