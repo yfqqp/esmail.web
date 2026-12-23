@@ -2,7 +2,7 @@ import { validatePageDocument, serializePageDocument } from "./page-document.mjs
 
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
 const SAFE_PAGE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
-const SAFE_CURSOR = /^(0|[1-9]\\d{0,8})$/;
+const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function response(payload, status, requestId, extraHeaders = {}) {
@@ -152,7 +152,7 @@ export function createEditorHttpHandler({ repository, security }) {
           const rawLimit = queryValue(url, "limit", "50");
           const cursor = queryValue(url, "cursor", "0");
           const search = queryValue(url, "search", "");
-          if (!/^(?:[1-9]\\d{0,2})$/.test(rawLimit) || Number(rawLimit) > 100 ||
+          if (!/^(?:[1-9]\d{0,2})$/.test(rawLimit) || Number(rawLimit) > 100 ||
               !SAFE_CURSOR.test(cursor) || search.length > 100) {
             throw fail("Invalid editor list query.");
           }
