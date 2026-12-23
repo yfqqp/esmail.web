@@ -3,6 +3,7 @@ const BREAKPOINTS = Object.freeze(["base", "tablet", "mobile"]);
 const MAX_NODES = 250;
 const MAX_DEPTH = 12;
 const MAX_TEXT = 5000;
+const utf8ByteLength = (value) => new TextEncoder().encode(value).byteLength;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value, max = MAX_TEXT) => typeof value === "string" && value.length <= max;
 const hasUnsafeUrlCharacters = (value) => /[\\\u0000-\u0020\u007f]/.test(value) || value.trim() !== value;
@@ -107,12 +108,12 @@ export function serializePageDocument(document) {
   const issues = validatePageDocument(document);
   if (issues.length) throw new TypeError("Cannot export an invalid page document.");
   const serialized = JSON.stringify(document, null, 2);
-  if (serialized.length > 1_000_000) throw new RangeError("Page export exceeds the 1 MB limit.");
+  if (utf8ByteLength(serialized) > 1_000_000) throw new RangeError("Page export exceeds the 1 MB limit.");
   return serialized;
 }
 
 export function parsePageDocument(serialized) {
-  if (typeof serialized !== "string" || serialized.length === 0 || serialized.length > 1_000_000) {
+  if (typeof serialized !== "string" || serialized.length === 0 || utf8ByteLength(serialized) > 1_000_000) {
     throw new TypeError("Page import must be a non-empty JSON string no larger than 1 MB.");
   }
   let document;
@@ -129,6 +130,42 @@ export function parsePageDocument(serialized) {
     throw error;
   }
   return clone(document);
+}
+
+export function applyEditorOperations(document, operations, actor) {
+  if (!Array.isArray(operations) || operations.length < 1 || operations.length > 50) {
+    throw new RangeError("An editor batch must contain between 1 and 50 operations.");
+  }
+  const initialIssues = validatePageDocument(document);
+  if (initialIssues.length) throw new TypeError("Cannot edit an invalid page document.");
+  let working = clone(document);
+  for (let index = 0; index < operations.length; index += 1) {
+    try {
+      working = applyEditorOperation(working, operations[index], actor);
+    } catch (cause) {
+      const error = new Error("Editor batch failed at operation " + (index + 1) + "; no changes were committed.", { cause });
+      error.code = "EDITOR_BATCH_ABORTED";
+      error.operationIndex = index;
+      throw error;
+    }
+  }
+  return {
+    ...working,
+    version: document.version + 1,
+    updatedAt: new Date().toISOString(),
+    updatedBy: actor
+  };
+}
+
+export function commitEditorOperationsHistory(history, operations, actor) {
+  if (!history || !history.present) throw new TypeError("A valid editor history is required.");
+  const nextDocument = applyEditorOperations(history.present, operations, actor);
+  return {
+    past: [...history.past, history.present].slice(-history.limit),
+    present: nextDocument,
+    future: [],
+    limit: history.limit
+  };
 }
 
 export function validatePageDocument(document) {

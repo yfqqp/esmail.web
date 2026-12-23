@@ -2,6 +2,7 @@ import { parsePageDocument, serializePageDocument } from "./page-document.mjs";
 
 const MAX_DRAFT_BYTES = 1_000_000;
 const ENVELOPE_VERSION = 1;
+const utf8ByteLength = (value) => new TextEncoder().encode(value).byteLength;
 
 function isStorage(storage) {
   return storage && typeof storage.getItem === "function" && typeof storage.setItem === "function";
@@ -14,7 +15,7 @@ export function createLocalDraftEnvelope(document, savedAt = new Date().toISOStr
   const normalized = parsePageDocument(serializePageDocument(document));
   const envelope = { schemaVersion: ENVELOPE_VERSION, savedAt, document: normalized };
   const serialized = JSON.stringify(envelope);
-  if (serialized.length > MAX_DRAFT_BYTES) throw new RangeError("Local draft exceeds the 1 MB storage limit.");
+  if (utf8ByteLength(serialized) > MAX_DRAFT_BYTES) throw new RangeError("Local draft exceeds the 1 MB storage limit.");
   return serialized;
 }
 
@@ -24,7 +25,7 @@ export function readLocalDraft(storage, key) {
   }
   const serialized = storage.getItem(key);
   if (serialized === null) return null;
-  if (typeof serialized !== "string" || serialized.length > MAX_DRAFT_BYTES) {
+  if (typeof serialized !== "string" || utf8ByteLength(serialized) > MAX_DRAFT_BYTES) {
     throw new RangeError("Stored draft is invalid or exceeds the 1 MB limit.");
   }
   let envelope;
@@ -51,7 +52,7 @@ export function writeLocalDraft(storage, key, document, savedAt = new Date().toI
   }
   const serialized = createLocalDraftEnvelope(document, savedAt);
   storage.setItem(key, serialized);
-  return { savedAt, bytes: serialized.length };
+  return { savedAt, bytes: utf8ByteLength(serialized) };
 }
 
 export const localDraftConstants = Object.freeze({ MAX_DRAFT_BYTES, ENVELOPE_VERSION });

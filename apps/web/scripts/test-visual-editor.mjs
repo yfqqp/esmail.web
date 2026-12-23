@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEditorOperation, commitEditorHistory, createEditorHistory, parsePageDocument, redoEditorHistory, serializePageDocument, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
+import { applyEditorOperation, applyEditorOperations, commitEditorHistory, commitEditorOperationsHistory, createEditorHistory, parsePageDocument, redoEditorHistory, serializePageDocument, undoEditorHistory, validatePageDocument } from "../lib/editor/page-document.mjs";
 
 const page = {
   id: "home-page", slug: "home", status: "draft", version: 3,
@@ -131,4 +131,36 @@ test("rejects encoded traversal and encoded path separators in local image paths
       node: { id: "encoded-path", type: "image", props: { src, alt: "Image" } }
     }, "editor-1"), (error) => error.code === "EDITOR_VALIDATION_FAILED");
   }
+});
+
+test("applies a batch of editor operations as one atomic version", () => {
+  const next = applyEditorOperations(page, [
+    { type: "set-content", nodeId: "hero-title", locale: "en", value: "Batch title" },
+    { type: "set-content", nodeId: "hero-copy", locale: "en", value: "Batch description" }
+  ], "editor-1");
+  assert.equal(next.version, page.version + 1);
+  assert.equal(next.nodes[0].children[0].content.en, "Batch title");
+  assert.equal(next.nodes[0].children[1].content.en, "Batch description");
+  assert.equal(page.nodes[0].children[0].content.en, "Welcome");
+});
+test("aborts an invalid batch without mutating its source or exposing partial state", () => {
+  assert.throws(() => applyEditorOperations(page, [
+    { type: "set-content", nodeId: "hero-title", locale: "en", value: "Should not commit" },
+    { type: "set-props", nodeId: "hero-title", props: { onClick: "alert(1)" } }
+  ], "editor-1"), (error) => error.code === "EDITOR_BATCH_ABORTED" && error.operationIndex === 1 && /no changes were committed/.test(error.message));
+  assert.equal(page.nodes[0].children[0].content.en, "Welcome");
+  assert.equal(page.version, 3);
+});
+test("bounds editor batches and records one history frame for the complete batch", () => {
+  assert.throws(() => applyEditorOperations(page, [], "editor-1"), /between 1 and 50/);
+  assert.throws(() => applyEditorOperations(page, Array.from({ length: 51 }, () => ({ type: "set-content", nodeId: "hero-title", locale: "en", value: "x" })), "editor-1"), /between 1 and 50/);
+  const initial = createEditorHistory(page, 5);
+  const committed = commitEditorOperationsHistory(initial, [
+    { type: "set-content", nodeId: "hero-title", locale: "en", value: "Batch" },
+    { type: "set-content", nodeId: "hero-copy", locale: "en", value: "Batch copy" }
+  ], "editor-1");
+  assert.equal(committed.past.length, 1);
+  assert.equal(committed.present.version, page.version + 1);
+  const undone = undoEditorHistory(committed, "editor-1");
+  assert.deepEqual(undone.present, { ...page, version: page.version + 2, updatedBy: "editor-1", updatedAt: undone.present.updatedAt });
 });

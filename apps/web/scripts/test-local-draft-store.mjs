@@ -66,3 +66,18 @@ test("storage quota errors propagate so the UI can report a failed save", () => 
   const storage = { getItem() { return null; }, setItem() { throw new Error("quota exceeded"); } };
   assert.throws(() => writeLocalDraft(storage, "draft", document), /quota exceeded/);
 });
+
+test("measures local draft limits in UTF-8 bytes for Arabic and other multibyte text", () => {
+  const storage = memoryStorage();
+  const oversized = {
+    ...document,
+    nodes: Array.from({ length: 250 }, (_, index) => ({
+      id: "arabic-" + index,
+      type: "paragraph",
+      props: {},
+      content: { ar: "ع".repeat(3000) }
+    }))
+  };
+  assert.throws(() => writeLocalDraft(storage, "arabic-large", oversized), /1 MB/);
+  assert.equal(storage.values.has("arabic-large"), false);
+});

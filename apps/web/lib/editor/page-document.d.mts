@@ -29,6 +29,7 @@ export function validatePageDocument(document: unknown): EditorValidationIssue[]
 export function serializePageDocument(document: VisualPageDocument): string;
 export function parsePageDocument(serialized: string): VisualPageDocument;
 export function applyEditorOperation(document: VisualPageDocument, operation: EditorOperation, actor: string): VisualPageDocument;
+export function applyEditorOperations(document: VisualPageDocument, operations: EditorOperation[], actor: string): VisualPageDocument;
 export interface EditorHistory {
   past: VisualPageDocument[];
   present: VisualPageDocument;
@@ -37,6 +38,7 @@ export interface EditorHistory {
 }
 export function createEditorHistory(document: VisualPageDocument, limit?: number): EditorHistory;
 export function commitEditorHistory(history: EditorHistory, operation: EditorOperation, actor: string): EditorHistory;
+export function commitEditorOperationsHistory(history: EditorHistory, operations: EditorOperation[], actor: string): EditorHistory;
 export function undoEditorHistory(history: EditorHistory, actor: string): EditorHistory;
 export function redoEditorHistory(history: EditorHistory, actor: string): EditorHistory;
 export const visualEditorConstants: { readonly NODE_TYPES: readonly EditorNodeType[]; readonly BREAKPOINTS: readonly EditorBreakpoint[]; readonly MAX_NODES: number; readonly MAX_DEPTH: number };
