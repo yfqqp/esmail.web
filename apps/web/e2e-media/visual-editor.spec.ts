@@ -27,7 +27,7 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
   await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
   await expect.poll(async () => page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw).document.nodes[0].children[0].content.ar : null;
+    return raw ? JSON.parse(raw).document.nodes[0].children[0].children[0].content.ar : null;
   }, draftKey)).toBe("مسودة محفوظة تلقائياً");
 
   await page.reload();
