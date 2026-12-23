@@ -79,6 +79,8 @@ jobs:
         run: npm run test:cms-postgres --workspace @qamariya/web
       - name: Test PostgreSQL CMS runtime composition without external services
         run: npm run test:cms-postgres-runtime --workspace @qamariya/web
+      - name: Test default-deny database migration security and append-only audit
+        run: npm run test:cms-migration-security --workspace @qamariya/web
       - name: Test CMS service against transactional repository
         run: npm run test:cms-integration --workspace @qamariya/web
       - name: Test CMS editorial workbench filtering and workflow rules
