@@ -23,6 +23,21 @@ test("triage queue prioritizes blockers, excludes archived and then ranks warnin
  assert.deepEqual(queue.map(item=>item.documentId),["blocked","seo"]);
  assert.equal(queue[0].blockerCount,3);assert.equal(queue[1].warningCount,2);
 });
+test("triage queue includes normalized duplicate-title warnings and scopes them by type",()=>{
+ const a=doc();a.id="duplicate-a";a.type="article";a.status="draft";
+ const b=doc();b.id="duplicate-b";b.type="article";b.status="draft";b.translations.en.title="  A   WELL\\tFORMED TITLE  ";
+ const otherType=doc();otherType.id="duplicate-other-type";otherType.type="project";otherType.status="draft";
+ const archived=doc();archived.id="duplicate-archived";archived.type="article";archived.status="archived";
+ const before=structuredClone([a,b,otherType,archived]);
+ const queue=buildCmsContentQualityQueue([a,b,otherType,archived],"en");
+ const byId=new Map(queue.map(item=>[item.documentId,item]));
+ assert.ok(byId.get("duplicate-a").issueCodes.includes("duplicate_title"));
+ assert.ok(byId.get("duplicate-b").issueCodes.includes("duplicate_title"));
+ assert.equal(byId.get("duplicate-a").warningCount,3);
+ assert.equal(byId.has("duplicate-other-type"),false);
+ assert.equal(byId.has("duplicate-archived"),false);
+ assert.deepEqual([a,b,otherType,archived],before);
+});
 test("triage queue is locale-aware, immutable and deterministic",()=>{
  const d=doc();d.id="locale";d.translations.ru.title="Русский заголовок";delete d.translations.ru.seoTitle;const before=structuredClone(d);
  assert.deepEqual(buildCmsContentQualityQueue([d],"ru"),buildCmsContentQualityQueue([d],"ru"));
@@ -77,7 +92,7 @@ test("CSV export handles an empty queue and rejects invalid input",()=>{
 import {buildCmsContentQualityReport,serializeCmsContentQualityReport} from "../lib/cms/cms-content-quality.mjs";
 test("builds a complete multilingual audit with duplicate-title, workflow and issue analytics",()=>{
  const a=doc();a.id="audit-a";a.type="article";a.status="published";a.slug="audit-a";
- const b=doc();b.id="audit-b";b.type="article";b.status="draft";b.slug="audit-b";b.translations.en.title="  "+a.translations.en.title.toUpperCase()+"  ";
+ const b=doc();b.id="audit-b";b.type="article";b.status="draft";b.slug="audit-b";b.translations.en.title="  A   WELL\tFORMED TITLE  ";
  const c=doc();c.id="audit-c";c.type="project";c.status="review";c.translations.ru={title:"",summary:"",body:""};
  const archived=doc();archived.id="audit-archived";archived.status="archived";
  const before=structuredClone([a,b,c,archived]);
@@ -86,12 +101,12 @@ test("builds a complete multilingual audit with duplicate-title, workflow and is
  assert.equal(report.summary.readinessRate,67);
  assert.deepEqual(report.summary.byStatus,{published:1,draft:1,review:1});
  assert.deepEqual(report.summary.byType,{article:2,project:1});
- assert.equal(report.summary.duplicateTitleGroups,1);
+ assert.equal(report.summary.duplicateTitleGroups,3);
  assert.equal(report.duplicateTitleGroups[0].documentIds.length,2);
  assert.equal(report.items.filter(item=>item.issues.some(issue=>issue.code==="duplicate_title")).length,2);
  assert.ok(report.duplicateTitleGroups[0].documentIds.includes("audit-a"));
  assert.ok(report.items.find(item=>item.documentId==="audit-b").issues.some(item=>item.code==="duplicate_title"&&item.locale==="en"));
- assert.ok(report.topIssues.some(item=>item.code==="duplicate_title"&&item.count===2));
+ assert.ok(report.topIssues.some(item=>item.code==="duplicate_title"&&item.count===6));
  assert.deepEqual([a,b,c,archived],before);
  assert.equal(JSON.parse(serializeCmsContentQualityReport(report)).schemaVersion,1);
 });
