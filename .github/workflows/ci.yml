@@ -129,6 +129,8 @@ jobs:
         run: npm run test:editor-postgres --workspace @qamariya/web
       - name: Test visual editor migration security
         run: npm run test:editor-migration-security --workspace @qamariya/web
+      - name: Test visual editor browser API client
+        run: npm run test:editor-api --workspace @qamariya/web
       - name: Test recoverable local editor drafts
         run: npm run test:editor-drafts --workspace @qamariya/web
       - name: Test multi-page local visual editor workspace
