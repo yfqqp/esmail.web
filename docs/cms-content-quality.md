@@ -34,3 +34,10 @@ The editorial queue can also be exported as a UTF-8 CSV file for spreadsheet rev
 ## Editorial queue progressive disclosure
 
 The preview dashboard initially renders up to 12 priority items to keep the workspace compact. When more items match the current search and filter, a localized **Show more** control reveals the next batch of up to 12. Changing the query or filter resets the visible batch. CSV export remains independent of the visible subset and includes the complete queue. This remains a local preview feature and does not change server persistence or publication behavior.
+
+
+## Complete editorial audit export
+
+The quality model can also build a complete, immutable audit snapshot across the currently supplied documents. It excludes archived records, computes readiness rate and average completion, groups documents by workflow status and content type, counts missing locales, and ranks the most frequent findings. Exact duplicate titles are detected within the same content type and locale after Unicode NFKC normalization, whitespace folding and locale-aware case folding; both affected documents receive a warning, not a publication blocker. This check is intentionally scoped to the loaded dataset and must not be interpreted as a global uniqueness constraint.
+
+The versioned JSON serializer exports the complete audit snapshot (including per-document findings and duplicate-title groups) for offline review. The report is deterministic for the same input, does not mutate documents, and performs no network or persistence operations. It remains advisory; the server-side CMS service and database constraints remain authoritative.
