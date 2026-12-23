@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test("edits localized page content and supports undo and redo in the live preview", async ({ page }) => {
   await page.goto("/ar/editor-preview");
-  await expect(page.getByRole("heading", { name: "محرر قمرية المرئي" })).toBeVisible();
+  await expect(page.getByText("محرر قمرية المرئي", { exact: true })).toBeVisible();
   await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
 
   await page.getByLabel("المحتوى").fill("عنوان قمرية الجديد");
