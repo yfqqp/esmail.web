@@ -1,5 +1,200 @@
-import{validatePageDocument,serializePageDocument}from"./page-document.mjs";const valid=/^[a-zA-Z0-9._:-]{8,128}$/;const out=(v,s,id)=>new Response(JSON.stringify(v),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","x-request-id":id}});
-async function read(req){if(!(req.headers.get("content-type")??"").includes("application/json"))throw Object.assign(new Error("JSON content type required."),{code:"EDITOR_INVALID_REQUEST"});const r=req.body?.getReader();if(!r)throw Object.assign(new Error("JSON body required."),{code:"EDITOR_INVALID_REQUEST"});let n=0,a=[];try{while(true){const{done,value}=await r.read();if(done)break;n+=value.byteLength;if(n>1e6){await r.cancel();throw Object.assign(new Error("Page exceeds 1 MB."),{code:"EDITOR_INVALID_REQUEST"});}a.push(value);}}finally{r.releaseLock();}const b=new Uint8Array(n);let o=0;for(const c of a){b.set(c,o);o+=c.length;}try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(b));}catch{throw Object.assign(new Error("Invalid JSON."),{code:"EDITOR_INVALID_REQUEST"});}}
-function validateDocument(document){const issues=validatePageDocument(document);if(issues.length)throw Object.assign(new TypeError("Invalid visual page document."),{code:"EDITOR_VALIDATION_FAILED",issues});serializePageDocument(document);if(document.status!=="draft")throw Object.assign(new TypeError("Only draft pages can be saved."),{code:"EDITOR_STATUS_FORBIDDEN"});}
-function error(e,id){const c=e?.code??"EDITOR_INTERNAL_ERROR",s=({EDITOR_INVALID_REQUEST:400,EDITOR_VALIDATION_FAILED:422,EDITOR_STATUS_FORBIDDEN:403,EDITOR_DUPLICATE_PAGE:409,EDITOR_IDEMPOTENCY_CONFLICT:409,EDITOR_VERSION_CONFLICT:409,EDITOR_NOT_FOUND:404,EDITOR_FORBIDDEN:403})[c]??500;return out({error:{code:c,message:s===500?"Editor request failed.":e.message,...(e.issues?{issues:e.issues}:{}),...(Number.isInteger(e.actualVersion)?{actualVersion:e.actualVersion}:{})}},s,id);}
-export function createEditorHttpHandler({repository,security}){if(!repository||!["list","getById","create","update"].every(k=>typeof repository[k]==="function")||!security||!["withPrincipal","verifyRequest","rateLimit"].every(k=>typeof security[k]==="function")||typeof security.authorizer?.resolvePrincipal!=="function")throw new TypeError("Repository and trusted security adapters required.");return async req=>{const id=valid.test(req.headers.get("x-request-id")??"")?req.headers.get("x-request-id"):"unassigned";const run=async()=>{try{if(await security.verifyRequest(req)!==true)return out({error:{code:"EDITOR_FORBIDDEN",message:"Request verification failed."}},403,id);if(await security.rateLimit(req)!==true)return out({error:{code:"EDITOR_RATE_LIMITED",message:"Too many requests."}},429,id);const p=await security.authorizer.resolvePrincipal({request:req});if(!p?.authenticated||!Array.isArray(p.roles))throw Object.assign(new Error("Authenticated session required."),{code:"EDITOR_FORBIDDEN"});const u=new URL(req.url),m=req.method.toUpperCase();if(m==="GET"){if(!p.roles.some(x=>["owner","admin","editor","translator","viewer"].includes(x)))throw Object.assign(new Error("Editor access required."),{code:"EDITOR_FORBIDDEN"});if(u.searchParams.has("id")){if([...u.searchParams.keys()].some(x=>x!=="id"))throw Object.assign(new Error("Unsupported query."),{code:"EDITOR_INVALID_REQUEST"});const d=await repository.getById(u.searchParams.get("id"));return d?out({data:d},200,id):out({error:{code:"EDITOR_NOT_FOUND",message:"Page not found."}},404,id);}if([...u.searchParams.keys()].some(x=>!["limit","cursor","search"].includes(x)))throw Object.assign(new Error("Unsupported query."),{code:"EDITOR_INVALID_REQUEST"});return out({data:await repository.list({limit:Number(u.searchParams.get("limit")??50),cursor:u.searchParams.get("cursor")??"0",search:u.searchParams.get("search")??""})},200,id);}if(!["POST","PUT"].includes(m))return out({error:{code:"EDITOR_METHOD_NOT_ALLOWED",message:"Method not allowed."}},405,id);if(!p.roles.some(x=>["owner","admin","editor"].includes(x))||p.assuranceLevel!=="aal2")throw Object.assign(new Error("Writes require editor role and AAL2."),{code:"EDITOR_FORBIDDEN"});if(u.search)throw Object.assign(new Error("Mutation query unsupported."),{code:"EDITOR_INVALID_REQUEST"});const b=await read(req);if(!b||typeof b!=="object"||Array.isArray(b))throw Object.assign(new Error("Object required."),{code:"EDITOR_INVALID_REQUEST"});const c={actorId:p.id,requestId:id};if(m==="POST"){if(Object.keys(b).some(k=>k!=="document")||!b.document)throw Object.assign(new Error("Only document accepted."),{code:"EDITOR_INVALID_REQUEST"});validateDocument(b.document);return out({data:await repository.create(b.document,c)},201,id);}if(Object.keys(b).some(k=>!["id","document","expectedVersion"].includes(k))||typeof b.id!=="string"||!b.document||!Number.isSafeInteger(b.expectedVersion))throw Object.assign(new Error("id, document and expectedVersion required."),{code:"EDITOR_INVALID_REQUEST"});validateDocument(b.document);if(b.document.id!==b.id)throw Object.assign(new Error("Document ID must match route ID."),{code:"EDITOR_INVALID_REQUEST"});return out({data:await repository.update(b.id,b.document,b.expectedVersion,c)},200,id);}catch(e){return error(e,id);}};try{return await security.withPrincipal(req,run);}catch{return out({error:{code:"EDITOR_REQUEST_CONTEXT_FAILED",message:"Editor context unavailable."}},500,id);}};}
+import { validatePageDocument, serializePageDocument } from "./page-document.mjs";
+
+const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
+const SAFE_PAGE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
+const SAFE_CURSOR = /^(0|[1-9]\\d{0,8})$/;
+const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function response(payload, status, requestId, extraHeaders = {}) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store, max-age=0",
+      "x-content-type-options": "nosniff",
+      "x-request-id": requestId,
+      ...extraHeaders
+    }
+  });
+}
+
+function fail(message, code = "EDITOR_INVALID_REQUEST", extra = {}) {
+  return Object.assign(new Error(message), { code, ...extra });
+}
+
+async function readJson(request) {
+  const contentType = (request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/json") throw fail("JSON content type required.");
+  const reader = request.body?.getReader();
+  if (!reader) throw fail("JSON body required.");
+
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1_000_000) {
+        await reader.cancel();
+        throw fail("Page exceeds 1 MB.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw fail("Invalid JSON.");
+  }
+}
+
+function validateDocument(document) {
+  const issues = validatePageDocument(document);
+  if (issues.length) throw fail("Invalid visual page document.", "EDITOR_VALIDATION_FAILED", { issues });
+  serializePageDocument(document);
+  if (document.status !== "draft") throw fail("Only draft pages can be saved.", "EDITOR_STATUS_FORBIDDEN");
+}
+
+function errorResponse(error, requestId) {
+  const code = error?.code ?? "EDITOR_INTERNAL_ERROR";
+  const status = ({
+    EDITOR_INVALID_REQUEST: 400,
+    EDITOR_VALIDATION_FAILED: 422,
+    EDITOR_STATUS_FORBIDDEN: 403,
+    EDITOR_DUPLICATE_PAGE: 409,
+    EDITOR_IDEMPOTENCY_CONFLICT: 409,
+    EDITOR_VERSION_CONFLICT: 409,
+    EDITOR_NOT_FOUND: 404,
+    EDITOR_FORBIDDEN: 403,
+    EDITOR_RATE_LIMITED: 429
+  })[code] ?? 500;
+  return response({
+    error: {
+      code,
+      message: status >= 500 ? "Editor request failed." : error.message,
+      ...(Array.isArray(error?.issues) ? { issues: error.issues } : {}),
+      ...(Number.isSafeInteger(error?.actualVersion) ? { actualVersion: error.actualVersion } : {})
+    }
+  }, status, requestId, code === "EDITOR_RATE_LIMITED" ? { "retry-after": "30" } : {});
+}
+
+function queryValue(url, key, fallback = null) {
+  const values = url.searchParams.getAll(key);
+  if (values.length > 1) throw fail("Duplicate query parameter: " + key + ".");
+  return values.length === 0 ? fallback : values[0];
+}
+
+function assertQueryKeys(url, allowed) {
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.includes(key)) throw fail("Unsupported query parameter.");
+  }
+}
+
+function validatePrincipal(principal) {
+  if (!principal?.authenticated || typeof principal.id !== "string" || !principal.id.trim() ||
+      !Array.isArray(principal.roles) || principal.roles.some(role => typeof role !== "string")) {
+    throw fail("Authenticated session required.", "EDITOR_FORBIDDEN");
+  }
+}
+
+export function createEditorHttpHandler({ repository, security }) {
+  if (!repository || !["list", "getById", "create", "update"].every(key => typeof repository[key] === "function") ||
+      !security || !["withPrincipal", "verifyRequest", "rateLimit"].every(key => typeof security[key] === "function") ||
+      typeof security.authorizer?.resolvePrincipal !== "function") {
+    throw new TypeError("Repository and trusted security adapters required.");
+  }
+
+  return async function handleEditorRequest(request) {
+    const suppliedId = request.headers.get("x-request-id") ?? "";
+    const requestId = SAFE_REQUEST_ID.test(suppliedId) ? suppliedId : "unassigned";
+
+    const run = async () => {
+      try {
+        if (await security.verifyRequest(request) !== true) {
+          return response({ error: { code: "EDITOR_FORBIDDEN", message: "Request verification failed." } }, 403, requestId);
+        }
+        if (await security.rateLimit(request) !== true) {
+          return response({ error: { code: "EDITOR_RATE_LIMITED", message: "Too many requests." } }, 429, requestId, { "retry-after": "30" });
+        }
+
+        const principal = await security.authorizer.resolvePrincipal({ request });
+        validatePrincipal(principal);
+
+        const url = new URL(request.url);
+        const method = request.method.toUpperCase();
+
+        if (method === "GET") {
+          if (!principal.roles.some(role => ["owner", "admin", "editor", "translator", "viewer"].includes(role))) {
+            throw fail("Editor access required.", "EDITOR_FORBIDDEN");
+          }
+
+          const id = queryValue(url, "id");
+          if (id !== null) {
+            assertQueryKeys(url, ["id"]);
+            if (!SAFE_PAGE_ID.test(id)) throw fail("Invalid page ID.");
+            const document = await repository.getById(id);
+            return document
+              ? response({ data: document }, 200, requestId)
+              : response({ error: { code: "EDITOR_NOT_FOUND", message: "Page not found." } }, 404, requestId);
+          }
+
+          assertQueryKeys(url, ["limit", "cursor", "search"]);
+          const rawLimit = queryValue(url, "limit", "50");
+          const cursor = queryValue(url, "cursor", "0");
+          const search = queryValue(url, "search", "");
+          if (!/^(?:[1-9]\\d{0,2})$/.test(rawLimit) || Number(rawLimit) > 100 ||
+              !SAFE_CURSOR.test(cursor) || search.length > 100) {
+            throw fail("Invalid editor list query.");
+          }
+          return response({ data: await repository.list({ limit: Number(rawLimit), cursor, search }) }, 200, requestId);
+        }
+
+        if (method !== "POST" && method !== "PUT") {
+          return response({ error: { code: "EDITOR_METHOD_NOT_ALLOWED", message: "Method not allowed." } }, 405, requestId, { allow: "GET, POST, PUT" });
+        }
+
+        if (!principal.roles.some(role => ["owner", "admin", "editor"].includes(role)) || principal.assuranceLevel !== "aal2") {
+          throw fail("Writes require editor role and AAL2.", "EDITOR_FORBIDDEN");
+        }
+        if (url.search) throw fail("Mutation query unsupported.");
+
+        const body = await readJson(request);
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw fail("JSON object required.");
+        const context = { actorId: principal.id, requestId };
+
+        if (method === "POST") {
+          if (Object.keys(body).some(key => key !== "document") || !body.document) throw fail("Only document accepted.");
+          validateDocument(body.document);
+          return response({ data: await repository.create(body.document, context) }, 201, requestId);
+        }
+
+        if (Object.keys(body).some(key => !["id", "document", "expectedVersion"].includes(key)) ||
+            typeof body.id !== "string" || !SAFE_PAGE_ID.test(body.id) || !body.document ||
+            !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1) {
+          throw fail("id, document and positive expectedVersion required.");
+        }
+        validateDocument(body.document);
+        if (body.document.id !== body.id) throw fail("Document ID must match route ID.");
+        return response({ data: await repository.update(body.id, body.document, body.expectedVersion, context) }, 200, requestId);
+      } catch (error) {
+        return errorResponse(error, requestId);
+      }
+    };
+
+    try {
+      return await security.withPrincipal(request, run);
+    } catch {
+      return response({ error: { code: "EDITOR_REQUEST_CONTEXT_FAILED", message: "Editor context unavailable." } }, 500, requestId);
+    }
+  };
+}

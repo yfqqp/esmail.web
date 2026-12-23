@@ -1,7 +1,112 @@
-import assert from"node:assert/strict";import test from"node:test";import{createEditorHttpHandler}from"../lib/editor/editor-http-handler.mjs";const d={id:"page-home",slug:"home",status:"draft",version:1,nodes:[{id:"hero",type:"section",props:{},children:[{id:"title",type:"heading",props:{level:1},content:{en:"Home"}}]}]};
-function setup(p={id:"editor-1",roles:["editor"],authenticated:true,assuranceLevel:"aal2"}){const calls=[],repo={list:async()=>({items:[],total:0,nextCursor:null}),getById:async id=>id==="page-home"?d:null,create:async(x,c)=>{calls.push(c);return x;},update:async(id,x,v,c)=>{calls.push(c);return x;}},security={withPrincipal:async(r,f)=>f(),verifyRequest:async()=>true,rateLimit:async()=>true,authorizer:{resolvePrincipal:async()=>p}};return{handler:createEditorHttpHandler({repository:repo,security}),calls};}
-const req=(m,path="/api/editor",body)=>new Request("https://qamariya.test"+path,{method:m,headers:{"x-request-id":"request-0001",...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
-test("authenticated read/list and missing page",async()=>{const{handler}=setup();assert.equal((await handler(req("GET"))).status,200);assert.equal((await handler(req("GET","/api/editor?id=page-home"))).status,200);assert.equal((await handler(req("GET","/api/editor?id=nope"))).status,404);});
-test("mutations require editor role and AAL2",async()=>{assert.equal((await setup({id:"v",roles:["viewer"],authenticated:true,assuranceLevel:"aal2"}).handler(req("POST","/api/editor",{document:d}))).status,403);assert.equal((await setup({id:"e",roles:["editor"],authenticated:true,assuranceLevel:"aal1"}).handler(req("POST","/api/editor",{document:d}))).status,403);});
-test("creates and updates with trusted actor",async()=>{const{handler,calls}=setup();assert.equal((await handler(req("POST","/api/editor",{document:d}))).status,201);assert.equal((await handler(req("PUT","/api/editor",{id:"page-home",document:d,expectedVersion:1}))).status,200);assert.equal(calls[0].actorId,"editor-1");});
-test("rejects invalid page documents",async()=>{const{handler}=setup();assert.equal((await handler(req("POST","/api/editor",{document:{...d,nodes:[]}}))).status,422);});
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createEditorHttpHandler } from "../lib/editor/editor-http-handler.mjs";
+
+const document = {
+  id: "page-home",
+  slug: "home",
+  status: "draft",
+  version: 1,
+  nodes: [{
+    id: "hero",
+    type: "section",
+    props: {},
+    children: [{ id: "title", type: "heading", props: { level: 1 }, content: { en: "Home" } }]
+  }]
+};
+
+function setup(principal = { id: "editor-1", roles: ["editor"], authenticated: true, assuranceLevel: "aal2" }, overrides = {}) {
+  const calls = [];
+  const repository = {
+    list: async query => { calls.push({ operation: "list", query }); return { items: [], total: 0, nextCursor: null }; },
+    getById: async id => id === "page-home" ? document : null,
+    create: async (value, context) => { calls.push({ operation: "create", context }); return value; },
+    update: async (id, value, version, context) => { calls.push({ operation: "update", context, id, version }); return value; }
+  };
+  const security = {
+    withPrincipal: async (_request, callback) => callback(),
+    verifyRequest: async () => true,
+    rateLimit: async () => true,
+    authorizer: { resolvePrincipal: async () => principal },
+    ...overrides
+  };
+  return { handler: createEditorHttpHandler({ repository, security }), calls };
+}
+
+function request(method, path = "/api/editor", body, headers = {}) {
+  return new Request("https://qamariya.test" + path, {
+    method,
+    headers: {
+      "x-request-id": "request-0001",
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...headers
+    },
+    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body)
+  });
+}
+
+test("authenticated read/list and missing page", async () => {
+  const { handler } = setup();
+  assert.equal((await handler(request("GET"))).status, 200);
+  assert.equal((await handler(request("GET", "/api/editor?id=page-home"))).status, 200);
+  assert.equal((await handler(request("GET", "/api/editor?id=missing"))).status, 404);
+});
+
+test("mutations require editor role and AAL2", async () => {
+  assert.equal((await setup({ id: "viewer", roles: ["viewer"], authenticated: true, assuranceLevel: "aal2" }).handler(request("POST", "/api/editor", { document }))).status, 403);
+  assert.equal((await setup({ id: "editor", roles: ["editor"], authenticated: true, assuranceLevel: "aal1" }).handler(request("POST", "/api/editor", { document }))).status, 403);
+});
+
+test("creates and updates with the trusted actor identity", async () => {
+  const { handler, calls } = setup();
+  assert.equal((await handler(request("POST", "/api/editor", { document }))).status, 201);
+  assert.equal((await handler(request("PUT", "/api/editor", { id: "page-home", document, expectedVersion: 1 }))).status, 200);
+  assert.equal(calls[0].context.actorId, "editor-1");
+  assert.equal(calls[1].context.requestId, "request-0001");
+});
+
+test("rejects invalid page documents before repository writes", async () => {
+  const { handler, calls } = setup();
+  assert.equal((await handler(request("POST", "/api/editor", { document: { ...document, nodes: [] } }))).status, 422);
+  assert.equal(calls.length, 0);
+});
+
+test("rejects unsupported, repeated and malformed query parameters", async () => {
+  const { handler } = setup();
+  assert.equal((await handler(request("GET", "/api/editor?id=page-home&id=page-home"))).status, 400);
+  assert.equal((await handler(request("GET", "/api/editor?unknown=1"))).status, 400);
+  assert.equal((await handler(request("GET", "/api/editor?limit=101"))).status, 400);
+  assert.equal((await handler(request("GET", "/api/editor?id=../secret"))).status, 400);
+});
+
+test("validates list query and preserves bounded search input", async () => {
+  const { handler, calls } = setup();
+  assert.equal((await handler(request("GET", "/api/editor?limit=25&cursor=10&search=home"))).status, 200);
+  assert.deepEqual(calls[0].query, { limit: 25, cursor: "10", search: "home" });
+});
+
+test("rejects incorrect JSON media types and malformed JSON", async () => {
+  const { handler } = setup();
+  assert.equal((await handler(request("POST", "/api/editor", "{}", { "content-type": "application/jsonp" }))).status, 400);
+  assert.equal((await handler(request("POST", "/api/editor", "{broken"))).status, 400);
+});
+
+test("rate limits requests with a retry hint", async () => {
+  const { handler } = setup(undefined, { rateLimit: async () => false });
+  const response = await handler(request("GET"));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "30");
+  assert.equal((await response.json()).error.code, "EDITOR_RATE_LIMITED");
+});
+
+test("rejects principals without a stable actor identity", async () => {
+  const { handler } = setup({ roles: ["editor"], authenticated: true, assuranceLevel: "aal2" });
+  assert.equal((await handler(request("POST", "/api/editor", { document }))).status, 403);
+});
+
+test("returns a safe method response for unsupported verbs", async () => {
+  const { handler } = setup();
+  const response = await handler(request("DELETE"));
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET, POST, PUT");
+});
