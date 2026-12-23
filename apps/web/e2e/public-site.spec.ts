@@ -406,3 +406,84 @@ test("expanded public navigation remains within tablet viewport", async ({ page 
     }
   }
 });
+
+
+test("public CMS explorer searches, paginates, repeats the same query, and clears in every locale", async ({ page }) => {
+  const cases = [
+    { locale: "ar", search: "ابحث في المحتوى المنشور", submit: "بحث", more: "المزيد", clear: "إلغاء البحث", initial: "مقال البداية", second: "المقال التالي", filtered: "نتيجة البحث" },
+    { locale: "en", search: "Search published content", submit: "Search", more: "Load more", clear: "Clear search", initial: "Initial article", second: "Next article", filtered: "Search result" },
+    { locale: "ru", search: "Поиск опубликованных материалов", submit: "Найти", more: "Загрузить ещё", clear: "Очистить поиск", initial: "Начальная статья", second: "Следующая статья", filtered: "Результат поиска" }
+  ];
+  for (const item of cases) {
+    const calls: string[] = [];
+    await page.route("**/api/content?**", async route => {
+      const url = new URL(route.request().url());
+      const search = url.searchParams.get("search") ?? "";
+      const cursor = url.searchParams.get("cursor") ?? "";
+      calls.push(search + "|" + cursor);
+      const title = search ? item.filtered : cursor ? item.second : item.initial;
+      const nextCursor = !search && !cursor ? "12" : null;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { total: search ? 1 : 2, nextCursor, items: [{
+          type: "article", locale: item.locale, slug: search ? "search-result" : cursor ? "next-article" : "initial-article",
+          title, summary: title + " summary", seoTitle: title, seoDescription: title + " description",
+          coverImage: null, tags: ["engineering"], publishedAt: "2026-12-20T12:00:00.000Z"
+        }] } })
+      });
+    });
+    await page.goto("/" + item.locale + "/articles");
+    const searchbox = page.getByRole("searchbox", { name: item.search });
+    await expect(searchbox).toBeVisible();
+    await expect(page.getByRole("heading", { name: item.initial })).toBeVisible();
+    await page.getByRole("button", { name: item.more }).click();
+    await expect(page.getByRole("heading", { name: item.second })).toBeVisible();
+    await expect(page.locator(".qam-cms-card")).toHaveCount(2);
+
+    await searchbox.fill("robotics");
+    await page.getByRole("button", { name: item.submit }).click();
+    await expect(page.getByRole("heading", { name: item.filtered })).toBeVisible();
+    await expect(page.locator(".qam-cms-card")).toHaveCount(1);
+    const beforeRepeat = calls.length;
+    await page.getByRole("button", { name: item.submit }).click();
+    await expect.poll(() => calls.length).toBe(beforeRepeat + 1);
+    await expect(page.getByRole("heading", { name: item.filtered })).toBeVisible();
+
+    await page.getByRole("button", { name: item.clear }).click();
+    await expect(page.getByRole("heading", { name: item.initial })).toBeVisible();
+    await expect(page.locator(".qam-cms-card")).toHaveCount(1);
+    expect(calls).toContain("robotics|");
+    expect(calls).toContain("|12");
+    expect(calls.filter(value => value === "robotics|")).toHaveLength(2);
+  }
+});
+
+test("public CMS explorer retries a failed request without losing the localized page", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/content?**", async route => {
+    calls += 1;
+    if (calls === 1) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { code: "CMS_UNAVAILABLE", message: "Temporarily unavailable" } })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { total: 1, nextCursor: null, items: [{
+        type: "achievement", locale: "en", slug: "robotics-award", title: "Robotics award",
+        summary: "A published award", seoTitle: "Robotics award", seoDescription: "A published award",
+        coverImage: null, tags: ["robotics"], publishedAt: "2026-12-20T12:00:00.000Z"
+      }] } })
+    });
+  });
+  await page.goto("/en/achievements");
+  await expect(page.getByRole("alert")).toContainText("Published content is temporarily unavailable.");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Robotics award" })).toBeVisible();
+  expect(calls).toBe(2);
+});

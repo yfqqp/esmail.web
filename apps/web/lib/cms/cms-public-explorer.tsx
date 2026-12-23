@@ -20,8 +20,8 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
    .catch(()=>{if(!active)return;setError(true);setLoading(false);});
   return()=>{active=false;};
  },[locale,type,appliedQuery,cursor,attempt]);
- function submitSearch(event:FormEvent<HTMLFormElement>){event.preventDefault();setCursor(undefined);setItems([]);setAppliedQuery(query.trim().slice(0,100));}
- function clearSearch(){setQuery("");setAppliedQuery("");setCursor(undefined);setItems([]);}
+ function submitSearch(event:FormEvent<HTMLFormElement>){event.preventDefault();setCursor(undefined);setPage(null);setItems([]);setAppliedQuery(query.trim().slice(0,100));setAttempt(value=>value+1);}
+ function clearSearch(){setQuery("");setAppliedQuery("");setCursor(undefined);setPage(null);setItems([]);setAttempt(value=>value+1);}
  return <section className="qam-cms-public-explorer" aria-busy={loading}>
   <form className="qam-cms-public-search" onSubmit={submitSearch} role="search">
    <label htmlFor="qam-cms-search">{t.search}</label><div>
