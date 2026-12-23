@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { MouseEvent, ReactNode } from "react";
 import type { EditorNode, VisualPageDocument } from "./page-document.mjs";
 import { getLocalizedNodeText, validatePageDocument } from "./page-document.mjs";
+import { interceptEditorSelection } from "./renderer-interactions.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type StyleKey = "color" | "backgroundColor" | "fontSize" | "fontWeight" | "lineHeight" | "textAlign" | "padding" | "margin" | "gap" | "width" | "maxWidth" | "borderRadius" | "aspectRatio";
@@ -31,7 +32,7 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
   const index = counter.value++;
   const className = styleClass(node, index, rules);
   const children = (node.children ?? []).map((child) => renderNode(child, locale, rules, counter, selectedId, onSelect));
-  const selectNode = (event: MouseEvent<HTMLElement>) => { if (!onSelect) return; event.preventDefault(); event.stopPropagation(); onSelect(node.id); };
+  const selectNode = (event: MouseEvent<HTMLElement>) => { interceptEditorSelection(event, node.id, onSelect); };
   const selectedAttribute = selectedId === node.id ? { "data-editor-selected": "true" } : {};
   const copy = getLocalizedNodeText(node, locale);
   const props = node.props;
@@ -64,7 +65,7 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
       const href = String(props.href);
       const external = /^https?:\/\//i.test(href);
       return <div key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>
-        <a className={`qam-editor-button qam-editor-button-${String(props.variant ?? "primary")}`} href={href} onClick={(event) => { if (onSelect) selectNode(event); }} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{copy}</a>
+        <a className={`qam-editor-button qam-editor-button-${String(props.variant ?? "primary")}`} href={href} onClick={selectNode} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{copy}</a>
       </div>;
     }
     case "spacer":

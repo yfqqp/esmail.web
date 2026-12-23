@@ -97,9 +97,6 @@ jobs:
         run: npm run test:cms-quality --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
-      - name: Test visual editor navigation interception policy
-        run: node --test scripts/test-visual-editor.mjs --test-name-pattern="intercepts page navigation"
-        working-directory: apps/web
       - name: Test recoverable local editor drafts
         run: npm run test:editor-drafts --workspace @qamariya/web
       - run: npm run typecheck
