@@ -38,7 +38,7 @@ export class CmsApiClient {
     if (typeof endpoint !== "string" || !endpoint.startsWith("/") || endpoint.startsWith("//") || endpoint.includes("?") || endpoint.includes("#")) {
       throw new TypeError("CMS API endpoint must be a same-origin path.");
     }
-    this.#fetch = fetchImpl;
+    this.#fetch = fetchImpl.bind(globalThis);
     this.#getCsrfToken = getCsrfToken;
     this.#requestId = requestIdFactory;
     this.#endpoint = endpoint.replace(/\/$/, "");
