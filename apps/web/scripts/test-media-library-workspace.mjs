@@ -50,3 +50,32 @@ test("round-trips JSON backups and rejects corrupt, oversized, duplicate or unsa
   assert.throws(() => restoreMediaWorkspaceSnapshot(unsafe), /invalid asset metadata/);
   assert.throws(() => restoreMediaWorkspaceSnapshot({ schemaVersion: 2, assets: [], count: 0 }), /format is invalid/);
 });
+
+
+test("merges portable backups without replacing local drafts, remapping ID collisions and skipping identical files", async () => {
+  const { mergeMediaWorkspaceBackup } = await import("../lib/media/media-library-workspace.mjs");
+  const current = [drafts[0]];
+  const incoming = [
+    { ...drafts[0], title: "Duplicate metadata" },
+    createMediaDraft({ name: "new-image.png", type: "image/png", size: 120, lastModified: 1700000002000 }, "hero")
+  ];
+  const backup = JSON.stringify(createMediaWorkspaceSnapshot(incoming));
+  const merged = mergeMediaWorkspaceBackup(current, backup);
+  assert.equal(merged.items.length, 2);
+  assert.equal(merged.importedCount, 1);
+  assert.equal(merged.skippedDuplicates, 1);
+  assert.equal(merged.items[0].id, "hero");
+  assert.notEqual(merged.items[1].id, "hero");
+  assert.equal(merged.items[1].name, "new-image.png");
+  assert.equal(merged.items[1].previewUrl, null);
+});
+
+test("merge rejects invalid current queues and capacity overflow without mutating existing drafts", async () => {
+  const { mergeMediaWorkspaceBackup } = await import("../lib/media/media-library-workspace.mjs");
+  const current = Array.from({ length: 24 }, (_, index) => createMediaDraft({ name: `local-${index}.png`, type: "image/png", size: 100, lastModified: index + 1 }, `local-${index}`));
+  const incoming = createMediaDraft({ name: "overflow.png", type: "image/png", size: 200, lastModified: 999 }, "overflow");
+  const backup = JSON.stringify(createMediaWorkspaceSnapshot([incoming]));
+  assert.throws(() => mergeMediaWorkspaceBackup(current, backup), /exceed the 24-item/);
+  assert.equal(current.length, 24);
+  assert.throws(() => mergeMediaWorkspaceBackup({}, backup), /current media workspace is invalid/);
+});

@@ -69,3 +69,8 @@ Choose a folder in the folder filter to manage it. Renaming updates every asset 
 ## Editorial tag lifecycle and scoped filtering
 
 The local media workspace derives a tag index with per-tag asset usage counts and provides a dedicated tag filter alongside folder and policy filters. Selecting a tag exposes lifecycle controls: rename applies the normalized name to every matching asset and collapses duplicate values per asset; removal strips only that tag from all assets. Other folders, tags, image metadata and preview state remain unchanged. The controls are browser-local and their changes participate in autosave and portable backups; they do not rename provider-side Cloudinary metadata.
+
+
+## Non-destructive backup merge
+
+The local workbench supports both replacing the current queue from a validated metadata backup and merging a backup into the current queue. Merge validates the complete incoming backup before changing state, preserves all current drafts and their live file references, skips likely identical files using filename + byte size + last-modified timestamp, and remaps colliding IDs for distinct imported records. It rejects the operation if the combined queue would exceed the 24-item limit; no partial merge is applied. Imported records contain metadata only and therefore have no preview URL or recoverable file bytes. The identity heuristic is intentionally conservative metadata matching, not a cryptographic content hash; files with matching metadata may be treated as duplicates, while renamed copies may remain distinct. Replace remains available as an explicit separate action.

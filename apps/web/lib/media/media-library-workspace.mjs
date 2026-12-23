@@ -71,3 +71,39 @@ export function parseMediaWorkspaceBackup(text) {
   try { parsed = JSON.parse(text); } catch { throw new TypeError("The media workspace backup is not valid JSON."); }
   return restoreMediaWorkspaceSnapshot(parsed);
 }
+
+
+/** Merge a portable metadata backup without discarding the current local queue.
+ * Identical records (same filename, byte size and modification time) are skipped.
+ * Conflicting IDs are remapped; the combined workspace remains within its item cap.
+ */
+export function mergeMediaWorkspaceBackup(currentItems, backupText) {
+  if (!Array.isArray(currentItems) || currentItems.length > MEDIA_LIBRARY_MAX_ITEMS) {
+    throw new TypeError("The current media workspace is invalid.");
+  }
+  const imported = parseMediaWorkspaceBackup(backupText);
+  const merged = [...currentItems];
+  const ids = new Set(merged.map((item) => item.id));
+  const fingerprints = new Set(merged.map((item) => [item.name, item.sizeBytes, item.lastModified].join("\\u0000")));
+  let skippedDuplicates = 0;
+  for (let index = 0; index < imported.length; index += 1) {
+    const item = imported[index];
+    const fingerprint = [item.name, item.sizeBytes, item.lastModified].join("\\u0000");
+    if (fingerprints.has(fingerprint)) { skippedDuplicates += 1; continue; }
+    if (merged.length >= MEDIA_LIBRARY_MAX_ITEMS) {
+      throw new RangeError(`Merging this backup would exceed the ${MEDIA_LIBRARY_MAX_ITEMS}-item workspace limit.`);
+    }
+    let id = item.id;
+    if (ids.has(id)) {
+      const base = `import-${index + 1}-${id}`.slice(0, 180);
+      id = base;
+      let suffix = 2;
+      while (ids.has(id)) id = `${base.slice(0, 170)}-${suffix++}`;
+    }
+    const copy = Object.freeze({ ...item, id, previewUrl: null, previewFailed: false });
+    merged.push(copy);
+    ids.add(id);
+    fingerprints.add(fingerprint);
+  }
+  return Object.freeze({ items: merged, importedCount: imported.length - skippedDuplicates, skippedDuplicates });
+}
