@@ -28,15 +28,17 @@ function enqueueSave(slug, task) {
   if (!key) return Promise.reject(new TypeError("An editor page slug is required for serialized saves."));
   const previous = saveQueues.get(key) ?? Promise.resolve();
   const current = previous.catch(() => undefined).then(task);
-  saveQueues.set(key, current.then(() => undefined, () => undefined));
+  const settled = current.then(() => undefined, () => undefined);
+  saveQueues.set(key, settled);
+  void settled.then(() => { if (saveQueues.get(key) === settled) saveQueues.delete(key); });
   return current;
 }
 
-async function persistPage(document, fallback) {
+async function persistPage(document, signal) {
   const known = remotePages.get(document.slug);
   const saved = known
-    ? await call("", { method: "PUT", body: { id: known.id, document, expectedVersion: known.version } })
-    : fallback();
+    ? await call("", { method: "PUT", body: { id: known.id, document, expectedVersion: known.version }, signal })
+    : await call("", { method: "POST", body: { document }, signal });
   return remember(saved);
 }
 
@@ -47,10 +49,7 @@ export const editorApi = Object.freeze({
     return result;
   },
   get: async (id, { signal } = {}) => remember(await call("?id=" + encode(id), { signal })),
-  create: (document, { signal } = {}) => enqueueSave(document?.slug, async () => {
-    const saved = await persistPage(document, () => call("", { method: "POST", body: { document }, signal }));
-    return saved;
-  }),
+  create: (document, { signal } = {}) => enqueueSave(document?.slug, () => persistPage(document, signal)),
   update: (id, document, expectedVersion, { signal } = {}) => enqueueSave(document?.slug, async () => {
     const known = remotePages.get(document.slug);
     const saved = await call("", { method: "PUT", body: { id: known?.id ?? id, document, expectedVersion: known?.version ?? expectedVersion }, signal });

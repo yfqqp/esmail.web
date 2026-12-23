@@ -56,7 +56,7 @@ test("serializes concurrent edits and advances the server version between writes
   let version = 1;
   globalThis.fetch = async (_url, init) => {
     const body = JSON.parse(init.body);
-    requests.push({ method: init.method, expectedVersion: body.expectedVersion, text: body.document.nodes[0].text });
+    requests.push({ expectedVersion: body.expectedVersion, text: body.document.nodes[0].text });
     await new Promise((resolve) => setTimeout(resolve, 8));
     assert.equal(body.expectedVersion, version);
     version += 1;
@@ -96,18 +96,40 @@ test("serializes initial creates so concurrent page initialization cannot create
 test("keeps the newest known version when a stale list response arrives late", async () => {
   const slug = "api-stale-list";
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
-  let mode = "list";
+  let phase = "list";
+  let updateCount = 0;
   globalThis.fetch = async (_url, init) => {
-    if (mode === "list") return Response.json({ data: { items: [{ id: "page-stale", slug, version: 2 }], total: 1, nextCursor: null } });
+    if (phase === "list") return Response.json({ data: { items: [{ id: "page-stale", slug, version: 2 }], total: 1, nextCursor: null } });
     const body = JSON.parse(init.body);
-    assert.equal(body.expectedVersion, 3);
-    return Response.json({ data: { id: "page-stale", slug, version: 4 } });
+    updateCount += 1;
+    assert.equal(body.expectedVersion, updateCount === 1 ? 2 : 3);
+    return Response.json({ data: { id: "page-stale", slug, version: updateCount + 2 } });
   };
   await editorApi.list({ search: slug });
+  phase = "update";
   await editorApi.update("page-stale", { id: "page-stale", slug, version: 2, nodes: [] }, 2);
-  mode = "list";
-  globalThis.fetch = async () => Response.json({ data: { items: [{ id: "page-stale", slug, version: 2 }], total: 1, nextCursor: null } });
+  phase = "list";
   await editorApi.list({ search: slug });
-  mode = "update";
+  phase = "update";
   await editorApi.update("page-stale", { id: "page-stale", slug, version: 2, nodes: [] }, 2);
+  assert.equal(updateCount, 2);
+});
+
+test("serializes different pages independently", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const active = new Set();
+  const overlaps = [];
+  globalThis.fetch = async (_url, init) => {
+    const slug = JSON.parse(init.body).document.slug;
+    if (active.has(slug)) overlaps.push(slug);
+    active.add(slug);
+    await new Promise((resolve) => setTimeout(resolve, 12));
+    active.delete(slug);
+    return Response.json({ data: { id: "id-" + slug, slug, version: 1, nodes: [] } }, { status: init.method === "POST" ? 201 : 200 });
+  };
+  await Promise.all([
+    editorApi.create({ id: "a", slug: "api-parallel-a", version: 1, nodes: [] }),
+    editorApi.create({ id: "b", slug: "api-parallel-b", version: 1, nodes: [] })
+  ]);
+  assert.deepEqual(overlaps, []);
 });
