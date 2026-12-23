@@ -114,6 +114,7 @@ export function CmsRemoteAdminWorkbench({
     session.load(filters).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
   }, [session, filters, t.failed]);
 
+  const documents = snapshot.items as unknown as CmsContentDocument[];
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
   const dirty = Object.keys(form).length > 0;
@@ -201,16 +202,16 @@ export function CmsRemoteAdminWorkbench({
     </section>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
-    {snapshot.error && <p className="qam-cms-notice" role="alert">{t.error}: {snapshot.error instanceof Error ? snapshot.error.message : t.failed}</p>}
+    {snapshot.error !== null && snapshot.error !== undefined && <p className="qam-cms-notice" role="alert">{t.error}: {snapshot.error instanceof Error ? snapshot.error.message : t.failed}</p>}
     {snapshot.status === "loading" && <p role="status">{t.loading}</p>}
 
     <div className="qam-cms-layout">
       <section className="qam-cms-list-panel" aria-label={t.list}>
         <h2>{t.list} · {snapshot.items.length}</h2>
         {snapshot.items.length ? <ul className="qam-cms-list">
-          {snapshot.items.map((item) => <li key={item.id}>
+          {documents.map((item) => <li key={item.id}>
             <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => run(() => session.select(item.id))}>
-              <strong>{documentTitle(item as CmsContentDocument, locale)}</strong>
+              <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
               <small>v{item.version} · {item.type}</small>
             </button>
