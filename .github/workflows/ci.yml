@@ -69,6 +69,8 @@ jobs:
         run: npm run test:cms-memory --workspace @qamariya/web
       - name: Test transactional PostgreSQL CMS repository contract
         run: npm run test:cms-postgres --workspace @qamariya/web
+      - name: Test PostgreSQL CMS runtime composition without external services
+        run: npm run test:cms-postgres-runtime --workspace @qamariya/web
       - name: Test CMS service against transactional repository
         run: npm run test:cms-integration --workspace @qamariya/web
       - name: Test CMS editorial workbench filtering and workflow rules
