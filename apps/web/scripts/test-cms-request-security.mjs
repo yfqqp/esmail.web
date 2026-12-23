@@ -115,7 +115,10 @@ test("binds the HTTP boundary and service authorizer to the same verified reques
         observedPrincipal = await security.authorizer.resolvePrincipal();
         return { items: [], total: 0, nextCursor: null };
       },
-      async createDraft() {}, async importDrafts() {}, async saveDraft() {}
+      async getById() {}, async listVersions() {}, async getAuditTrail() {},
+      async createDraft() {}, async importDrafts() {}, async saveDraft() {},
+      async submitForReview() {}, async withdrawFromReview() {}, async publish() {},
+      async archive() {}, async restoreArchived() {}, async restoreVersion() {}
     },
     withPrincipal: security.withPrincipal,
     verifyRequest: security.verifyRequest,
