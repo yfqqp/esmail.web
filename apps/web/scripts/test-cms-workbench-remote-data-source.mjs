@@ -54,6 +54,16 @@ test("stops pagination when the API repeats a cursor", async () => {
   await assert.rejects(() => source.listAll(), /cursor repeated/);
 });
 
+test("rejects malformed cursors and duplicate documents across pages", async () => {
+  const malformedCursor = fakeClient({ list: async () => ({ items: [document("a")], nextCursor: "not-a-cursor" }) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: malformedCursor.client }).listAll(), /malformed content page/);
+  let page = 0;
+  const duplicate = fakeClient({ list: async () => ++page === 1
+    ? { items: [document("same")], nextCursor: "1" }
+    : { items: [document("same")], nextCursor: null } });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: duplicate.client }).listAll(), /duplicate document ID/);
+});
+
 test("enforces filter allowlists and maximum remote result size", async () => {
   const { client } = fakeClient({ list: async () => ({ items: [document("a"), document("b")], nextCursor: null }) });
   const source = new CmsWorkbenchRemoteDataSource({ client, maxDocuments: 1 });
@@ -71,6 +81,11 @@ test("loads document, version history and audit trail concurrently", async () =>
   assert.equal(result.audit[0].action, "saved");
   assert.deepEqual(calls.map((call) => call[0]).sort(), ["audit", "get", "versions"]);
   await assert.rejects(() => source.loadDetail("a", { historyLimit: 51 }), /historyLimit/);
+});
+
+test("rejects malformed remote history payloads", async () => {
+  const { client } = fakeClient({ versions: async () => ({ items: [] }) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /malformed version or audit history/);
 });
 
 test("passes optimistic versions to every lifecycle mutation", async () => {

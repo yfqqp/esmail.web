@@ -25,7 +25,7 @@ function assertDocument(document, label = "CMS API") {
 }
 function assertPage(page) {
   if (!page || typeof page !== "object" || !Array.isArray(page.items) ||
-      (page.nextCursor !== null && page.nextCursor !== undefined && typeof page.nextCursor !== "string") ||
+      (page.nextCursor !== null && page.nextCursor !== undefined && (typeof page.nextCursor !== "string" || !/^(0|[1-9]\\d{0,8})$/.test(page.nextCursor))) ||
       (page.total !== undefined && (!Number.isSafeInteger(page.total) || page.total < 0))) {
     throw new TypeError("CMS API returned a malformed content page.");
   }
@@ -61,13 +61,18 @@ export class CmsWorkbenchRemoteDataSource {
   async listAll(filters = {}) {
     assertFilters(filters);
     const items = [];
+    const seenIds = new Set();
     const seenCursors = new Set();
     let cursor;
     let total = null;
     do {
       const page = assertPage(await this.client.list({ ...filters, limit: this.pageSize, ...(cursor ? { cursor } : {}) }));
       if (total === null && page.total !== undefined) total = page.total;
-      items.push(...page.items);
+      for (const item of page.items) {
+        if (seenIds.has(item.id)) throw new Error("CMS pagination returned a duplicate document ID.");
+        seenIds.add(item.id);
+        items.push(item);
+      }
       if (items.length > this.maxDocuments) throw new RangeError("CMS result exceeds the configured workbench document limit.");
       const next = page.nextCursor ?? null;
       if (next !== null && (next === cursor || seenCursors.has(next))) throw new Error("CMS pagination cursor repeated; refusing an endless listing.");
@@ -84,6 +89,7 @@ export class CmsWorkbenchRemoteDataSource {
     const [document, versions, audit] = await Promise.all([
       this.client.get(id), this.client.versions(id, historyLimit), this.client.audit(id, auditLimit)
     ]);
+    if (!Array.isArray(versions) || !Array.isArray(audit)) throw new TypeError("CMS API returned malformed version or audit history.");
     return Object.freeze({ document: assertDocument(document), versions, audit });
   }
 
