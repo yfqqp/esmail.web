@@ -1,77 +1,29 @@
-import { validateContentDocument } from "./content-schema.mjs";
-
-const LOCALES = Object.freeze(["ar", "en", "ru"]);
-const ROUTES = Object.freeze({
-  page: (slug) => "/pages/" + slug,
-  project: (slug) => "/projects/" + slug,
-  experience: (slug) => "/experience/" + slug,
-  achievement: (slug) => "/achievements/" + slug,
-  article: (slug) => "/articles/" + slug
-});
-const PRIORITY = Object.freeze({ page: 0.7, project: 0.8, experience: 0.6, achievement: 0.6, article: 0.7 });
-const FREQUENCY = Object.freeze({ page: "monthly", project: "yearly", experience: "yearly", achievement: "yearly", article: "monthly" });
-
-function normalizeSiteUrl(value) {
-  if (typeof value !== "string" || value.trim() !== value || value.length > 2048) throw new TypeError("A valid sitemap site URL is required.");
-  let url;
-  try { url = new URL(value); } catch { throw new TypeError("Sitemap site URL must be absolute."); }
-  const localHttp = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
-  if ((!localHttp && url.protocol !== "https:") || url.username || url.password || url.search || url.hash) {
-    throw new TypeError("Sitemap site URL must use HTTPS and cannot contain credentials, query or fragment.");
-  }
-  url.pathname = url.pathname.replace(/\/+$/, "");
-  return url;
+const LOCALES=["ar","en","ru"],TYPES=["page","project","experience","achievement","article"];
+const ROUTES={page:s=>"/pages/"+s,project:s=>"/projects/"+s,experience:s=>"/experience/"+s,achievement:s=>"/achievements/"+s,article:s=>"/articles/"+s};
+const PRIORITY={page:.7,project:.8,experience:.6,achievement:.6,article:.7},FREQUENCY={page:"monthly",project:"yearly",experience:"yearly",achievement:"yearly",article:"monthly"};
+const SLUG=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function baseUrl(value){if(typeof value!=="string"||value.trim()!==value||value.length>2048)throw new TypeError("Invalid sitemap site URL.");let u;try{u=new URL(value)}catch{throw new TypeError("Sitemap site URL must be absolute.")}const local=u.protocol==="http:"&&["localhost","127.0.0.1"].includes(u.hostname);if((!local&&u.protocol!=="https:")||u.username||u.password||u.search||u.hash)throw new TypeError("Sitemap site URL must use HTTPS without credentials, query or fragment.");u.pathname=u.pathname.replace(/\/+$/,"");return u}
+function urlFor(base,locale,path){return new URL(base.pathname.replace(/\/+$/,"")+"/"+locale+path,base.origin).toString()}
+export function createCmsSitemapEntries(documents,siteUrl){
+ if(!Array.isArray(documents)||documents.length>10000)throw new TypeError("CMS sitemap input must be an array of at most 10,000 documents.");
+ const base=baseUrl(siteUrl),entries=[],seen=new Set();
+ for(const d of documents.filter(x=>x?.status==="published")){if(!ROUTES[d.type])continue;const path=ROUTES[d.type](d.slug);const available=LOCALES.filter(l=>d.translations?.[l]);const languages=Object.fromEntries(available.map(l=>[l,urlFor(base,l,path)]));if(languages.en)languages["x-default"]=languages.en;
+  for(const locale of available){const url=urlFor(base,locale,path);if(seen.has(url)){const e=new TypeError("Duplicate published CMS canonical URL detected.");e.code="CMS_SITEMAP_DUPLICATE_URL";throw e}seen.add(url);entries.push({url,...(d.updatedAt?{lastModified:new Date(d.updatedAt)}:{}),changeFrequency:FREQUENCY[d.type],priority:PRIORITY[d.type],alternates:{languages}})}
+ }return entries
 }
-
-/**
- * Produces Next.js MetadataRoute.Sitemap-compatible entries for validated published CMS records.
- * Only content with a translation in the published document is emitted; unpublished records are ignored.
- */
-export function createCmsSitemapEntries(documents, siteUrl) {
-  if (!Array.isArray(documents) || documents.length > 10000) throw new TypeError("CMS sitemap input must be an array of at most 10,000 documents.");
-  const base = normalizeSiteUrl(siteUrl);
-  const published = documents.filter((document) => document?.status === "published");
-  const errors = published.flatMap((document, index) => {
-    const issues = validateContentDocument(document);
-    return issues.map((issue) => ({ index, ...issue }));
-  });
-  if (errors.length) {
-    const error = new TypeError("Published CMS records failed validation; sitemap generation was aborted.");
-    error.code = "CMS_SITEMAP_DOCUMENT_INVALID";
-    error.issues = errors;
-    throw error;
-  }
-
-  const entries = [];
-  const seen = new Set();
-  for (const document of published) {
-    const route = ROUTES[document.type];
-    if (!route) continue;
-    const path = route(document.slug);
-    const languages = Object.fromEntries(LOCALES.map((locale) => [
-      locale,
-      new URL("/" + locale + path, base).toString()
-    ]));
-    languages["x-default"] = languages.en;
-    const lastModified = document.updatedAt ? new Date(document.updatedAt) : undefined;
-
-    for (const locale of LOCALES) {
-      if (!document.translations?.[locale]) continue;
-      const url = new URL("/" + locale + path, base).toString();
-      if (seen.has(url)) {
-        const error = new TypeError("Duplicate published CMS canonical URL detected.");
-        error.code = "CMS_SITEMAP_DUPLICATE_URL";
-        throw error;
-      }
-      seen.add(url);
-      entries.push({
-        url,
-        ...(lastModified ? { lastModified } : {}),
-        changeFrequency: FREQUENCY[document.type],
-        priority: PRIORITY[document.type],
-        alternates: { languages }
-      });
-    }
-  }
-  return entries;
+export async function createPublishedCmsSitemapEntries(client,siteUrl,{pageSize=50,maxPages=4}={}){
+ if(!client||typeof client.listPublished!=="function")throw new TypeError("A public CMS list client is required.");
+ if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50||!Number.isSafeInteger(maxPages)||maxPages<1||maxPages>10)throw new TypeError("CMS sitemap pagination limits are outside safe bounds.");
+ const base=baseUrl(siteUrl);
+ const result=await Promise.all(LOCALES.flatMap(locale=>TYPES.map(async type=>{
+  let cursor,number=0;const cursors=new Set(),items=[];
+  do{const page=await client.listPublished({locale,type,limit:pageSize,...(cursor?{cursor}:{})});
+   if(!page||!Array.isArray(page.items)||!(page.nextCursor===null||typeof page.nextCursor==="string"&&/^(0|[1-9]\d{0,8})$/.test(page.nextCursor)))throw new TypeError("Invalid public CMS sitemap page.");
+   for(const item of page.items){if(!item||item.type!==type||item.locale!==locale||typeof item.slug!=="string"||item.slug.length>120||!SLUG.test(item.slug))throw new TypeError("Invalid published sitemap item.");if(item.publishedAt!==null&&(typeof item.publishedAt!=="string"||!Number.isFinite(Date.parse(item.publishedAt))))throw new TypeError("Invalid publication timestamp.");items.push(item)}
+   number++;const next=page.nextCursor;if(next===null||number>=maxPages)break;if(cursors.has(next)||next===cursor)throw new TypeError("CMS sitemap pagination cursor repeated.");cursors.add(next);cursor=next;
+  }while(true);return items
+ })));
+ const grouped=new Map();for(const item of result.flat()){const key=item.type+":"+item.slug;let g=grouped.get(key);if(!g){g={type:item.type,slug:item.slug,locales:new Map()};grouped.set(key,g)}if(g.locales.has(item.locale))throw new TypeError("Duplicate published CMS locale/slug.");g.locales.set(item.locale,item)}
+ const entries=[],seen=new Set();for(const g of grouped.values()){const path=ROUTES[g.type](g.slug),languages=Object.fromEntries([...g.locales.keys()].map(l=>[l,urlFor(base,l,path)]));if(languages.en)languages["x-default"]=languages.en;for(const [locale,item]of g.locales){const url=urlFor(base,locale,path);if(seen.has(url))throw new TypeError("Duplicate CMS canonical URL.");seen.add(url);const date=item.publishedAt?new Date(item.publishedAt):undefined;entries.push({url,...(date?{lastModified:date}:{}),changeFrequency:FREQUENCY[g.type],priority:PRIORITY[g.type],alternates:{languages}})}}
+ return entries
 }
