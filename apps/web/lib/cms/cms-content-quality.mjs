@@ -11,6 +11,8 @@ export function evaluateCmsContentQuality(document){
   for(const field of REQUIRED)if(!asText(translation[field]))issues.push(issue("missing_"+field,field,"blocker",locale));
   for(const field of OPTIONAL)if(!asText(translation[field]))issues.push(issue("missing_"+(field==="seoTitle"?"seo_title":"seo_description"),field,"warning",locale));
   if(asText(translation.title).length>60)issues.push(issue("title_too_long","title","warning",locale));
+  if(asText(translation.seoTitle).length>60)issues.push(issue("seo_title_too_long","seoTitle","warning",locale));
+  if(asText(translation.seoDescription).length>160)issues.push(issue("seo_description_too_long","seoDescription","warning",locale));
   if(asText(translation.summary).length>0&&asText(translation.summary).length<35)issues.push(issue("summary_too_short","summary","warning",locale));
   if(asText(translation.body).length>0&&asText(translation.body).length<80)issues.push(issue("body_too_short","body","warning",locale));
   const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
@@ -46,21 +48,42 @@ function findDuplicateTitleGroups(documents) {
   .sort((a,b) => a.locale.localeCompare(b.locale) || a.type.localeCompare(b.type) || a.title.localeCompare(b.title));
 }
 
+
+/** Find route collisions for same-type content using normalized slugs. */
+function findDuplicateSlugGroups(documents) {
+ const groups = new Map();
+ for (const document of documents) {
+  const slug = asText(document.slug);
+  if (!slug) continue;
+  const type = typeof document.type === "string" ? document.type : "unknown";
+  const normalized = slug.normalize("NFKC").replace(/\\s+/gu, "-").toLocaleLowerCase("en");
+  const key = JSON.stringify([type, normalized]);
+  const group = groups.get(key) ?? { type, slug, documentIds: [] };
+  group.documentIds.push(document.id);
+  groups.set(key, group);
+ }
+ return [...groups.values()].filter(group => group.documentIds.length > 1)
+  .map(group => Object.freeze({ ...group, documentIds: Object.freeze([...new Set(group.documentIds)].sort()) }))
+  .sort((a,b) => a.type.localeCompare(b.type) || a.slug.localeCompare(b.slug));
+}
+
 /** Deterministic, read-only editorial triage for the local CMS workspace. */
 export function buildCmsContentQualityQueue(documents, locale = "en") {
  if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
  if (!LOCALES.includes(locale)) throw new TypeError("A supported locale is required.");
  const active = documents.filter(document => document && document.status !== "archived");
  const duplicateGroups = findDuplicateTitleGroups(active);
+ const duplicateSlugGroups = findDuplicateSlugGroups(active);
  const duplicateByDocument = new Map();
  for (const group of duplicateGroups) for (const id of group.documentIds) {
   const entries = duplicateByDocument.get(id) ?? [];
   entries.push(group);
   duplicateByDocument.set(id, entries);
  }
+ for (const group of duplicateSlugGroups) for (const id of group.documentIds) { const entries=duplicateByDocument.get(id)??[]; entries.push({kind:"slug"}); duplicateByDocument.set(id,entries); }
  return active.map(document => {
   const report=evaluateCmsContentQuality(document);
-  const duplicateIssues=(duplicateByDocument.get(document.id)??[]).map(group=>issue("duplicate_title","title","warning",group.locale));
+  const duplicateIssues=(duplicateByDocument.get(document.id)??[]).map(group=>group.kind==="slug"?issue("duplicate_slug","slug","warning",null):issue("duplicate_title","title","warning",group.locale));
   const allIssues=[...report.issues,...duplicateIssues];
   const averageScore=Math.round(report.locales.reduce((sum,item)=>sum+item.score,0)/Math.max(1,report.locales.length));
   return Object.freeze({documentId:document.id,type:typeof document.type==="string"?document.type:"unknown",slug:document.slug??document.id,title:document.translations?.[locale]?.title||document.translations?.en?.title||document.translations?.ar?.title||document.translations?.ru?.title||document.slug||document.id,status:document.status??"draft",blockerCount:report.blockerCount,warningCount:allIssues.filter(item=>item.severity==="warning").length,averageScore,missingLocales:Object.freeze(report.locales.filter(item=>!item.ready).map(item=>item.locale)),issueCodes:Object.freeze([...new Set(allIssues.map(item=>item.code))]),updatedAt:document.updatedAt??""});
@@ -78,7 +101,7 @@ export function filterCmsContentQualityQueue(queue, { filter = "all", query = ""
  return queue.filter(item => {
   if (filter==="blocked" && item.blockerCount===0) return false;
   if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
-  if (filter==="duplicates" && !(item.issueCodes??[]).includes("duplicate_title")) return false;
+  if (filter==="duplicates" && !(item.issueCodes??[]).some(code=>code==="duplicate_title"||code==="duplicate_slug")) return false;
   if (!needle) return true;
   return [item.title,item.slug,item.documentId].some(value=>String(value??"").toLocaleLowerCase().includes(needle));
  });
@@ -106,16 +129,18 @@ export function buildCmsContentQualityReport(documents, locale = "en") {
  if (!LOCALES.includes(locale)) throw new TypeError("A supported locale is required.");
  const active = documents.filter(document => document && document.status !== "archived");
  const duplicateTitleGroups = findDuplicateTitleGroups(active);
+ const duplicateSlugGroups = findDuplicateSlugGroups(active);
  const duplicateByDocument = new Map();
  for (const group of duplicateTitleGroups) for (const id of group.documentIds) {
   const entries = duplicateByDocument.get(id) ?? [];
   entries.push(group);
   duplicateByDocument.set(id, entries);
  }
+ for (const group of duplicateSlugGroups) for (const id of group.documentIds) { const entries=duplicateByDocument.get(id)??[]; entries.push({kind:"slug"}); duplicateByDocument.set(id,entries); }
  const items = active.map(document => {
   const base = evaluateCmsContentQuality(document);
   const duplicateIssues = (duplicateByDocument.get(document.id) ?? []).map(group =>
-   issue("duplicate_title", "title", "warning", group.locale));
+   group.kind === "slug" ? issue("duplicate_slug", "slug", "warning", null) : issue("duplicate_title", "title", "warning", group.locale));
   const issues = [...base.issues, ...duplicateIssues];
   const blockerCount = issues.filter(item => item.severity === "blocker").length;
   const warningCount = issues.filter(item => item.severity === "warning").length;
@@ -145,7 +170,8 @@ export function buildCmsContentQualityReport(documents, locale = "en") {
   missingByLocale: { ar: 0, en: 0, ru: 0 },
   byStatus: {},
   byType: {},
-  duplicateTitleGroups: duplicateTitleGroups.length
+  duplicateTitleGroups: duplicateTitleGroups.length,
+  duplicateSlugGroups: duplicateSlugGroups.length
  };
  const issueCounts = new Map();
  for (const item of items) {
@@ -167,13 +193,14 @@ export function buildCmsContentQualityReport(documents, locale = "en") {
   }),
   topIssues: Object.freeze(topIssues),
   duplicateTitleGroups: Object.freeze(duplicateTitleGroups),
+  duplicateSlugGroups: Object.freeze(duplicateSlugGroups),
   items: Object.freeze(items)
  });
 }
 
 /** Serialize a quality audit snapshot as portable, stable JSON. */
 export function serializeCmsContentQualityReport(report) {
- if (!report || report.schemaVersion !== 1 || !report.summary || !Array.isArray(report.items) || !Array.isArray(report.topIssues) || !Array.isArray(report.duplicateTitleGroups)) {
+ if (!report || report.schemaVersion !== 1 || !report.summary || !Array.isArray(report.items) || !Array.isArray(report.topIssues) || !Array.isArray(report.duplicateTitleGroups) || !Array.isArray(report.duplicateSlugGroups)) {
   throw new TypeError("A valid CMS content quality report is required.");
  }
  return JSON.stringify(report, null, 2);
