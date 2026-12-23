@@ -6,6 +6,13 @@ function harness(overrides = {}) {
   const calls = [];
   const service = {
     async list(query) { calls.push(["list", query]); return { items: [], total: 0, nextCursor: null }; },
+    async getById(id) { calls.push(["getById", id]); return { id }; },
+    async submitForReview(id, version, requestId) { calls.push(["submitForReview", id, version, requestId]); return { id, version: version + 1 }; },
+    async withdrawFromReview(id, version, requestId) { calls.push(["withdrawFromReview", id, version, requestId]); return { id, version: version + 1 }; },
+    async publish(id, version, requestId) { calls.push(["publish", id, version, requestId]); return { id, version: version + 1 }; },
+    async archive(id, version, requestId) { calls.push(["archive", id, version, requestId]); return { id, version: version + 1 }; },
+    async restoreArchived(id, version, requestId) { calls.push(["restoreArchived", id, version, requestId]); return { id, version: version + 1 }; },
+    async restoreVersion(id, sourceVersion, version, requestId) { calls.push(["restoreVersion", id, sourceVersion, version, requestId]); return { id, version: version + 1 }; },
     async listVersions(id, limit) { calls.push(["versions", id, limit]); return []; },
     async getAuditTrail(id, limit) { calls.push(["audit", id, limit]); return []; },
     async createDraft(document, requestId) { calls.push(["create", document, requestId]); return { id: document.id, status: "draft" }; },
