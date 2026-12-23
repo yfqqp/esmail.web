@@ -11,7 +11,7 @@ const copy = {
  ru: { unavailable:"Материал недоступен или больше не опубликован.", back:"Назад к материалам", tags:"Теги", published:"Опубликовано" }
 } as const;
 function paragraphs(body: string): string[] {
- return body.replace(/\\r\\n?/g,"\\n").split(/\\n{2,}/).map(part=>part.trim()).filter(Boolean);
+ return body.replace(/\r\n?/g,"\n").split(/\n{2,}/).map(part=>part.trim()).filter(Boolean);
 }
 export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"page"|"project"|"experience"|"achievement"|"article";slug:string}) {
  const t=copy[locale];

@@ -11,7 +11,7 @@ const loadPublishedContent = cache(async (
     const base = siteUrl.endsWith("/") ? siteUrl : siteUrl + "/";
     const client = new CmsPublicApiClient({
       timeoutMs: 1800,
-      fetchImpl: (path, init) => fetch(new URL(String(path).replace(/^\\/+/, ""), base), init)
+      fetchImpl: (path, init) => fetch(new URL((String(path).startsWith("/") ? String(path).slice(1) : String(path)), base), init)
     });
     return await client.getPublishedBySlug({ locale, type, slug });
   } catch {
