@@ -164,3 +164,33 @@ test("bounds editor batches and records one history frame for the complete batch
   const undone = undoEditorHistory(committed, "editor-1");
   assert.deepEqual(undone.present, { ...page, version: page.version + 2, updatedBy: "editor-1", updatedAt: undone.present.updatedAt });
 });
+
+
+test("resolves localized button labels and falls back safely for legacy documents", async () => {
+  const { getLocalizedNodeText } = await import("../lib/editor/page-document.mjs");
+  const button = {
+    id: "hero-cta", type: "button",
+    props: { href: "/en/projects", label: "Explore projects" },
+    content: { ar: "استكشف المشاريع", en: "Explore projects", ru: "Посмотреть проекты" }
+  };
+  assert.equal(getLocalizedNodeText(button, "ar"), "استكشف المشاريع");
+  assert.equal(getLocalizedNodeText(button, "en"), "Explore projects");
+  assert.equal(getLocalizedNodeText(button, "ru"), "Посмотреть проекты");
+  assert.equal(getLocalizedNodeText({ ...button, content: undefined }, "ru"), "Explore projects");
+  assert.throws(() => getLocalizedNodeText(button, "fr"), /valid editor node and locale/);
+});
+
+test("stores localized CTA edits as content without mutating the legacy label", () => {
+  const withButton = {
+    ...page,
+    nodes: [...page.nodes, {
+      id: "hero-cta", type: "button",
+      props: { href: "/en/projects", label: "Explore projects", variant: "primary" }
+    }]
+  };
+  const next = applyEditorOperation(withButton, {
+    type: "set-content", nodeId: "hero-cta", locale: "ar", value: "شاهد المشاريع"
+  }, "editor-1");
+  assert.equal(next.nodes[1].content.ar, "شاهد المشاريع");
+  assert.equal(next.nodes[1].props.label, "Explore projects");
+});
