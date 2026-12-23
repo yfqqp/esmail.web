@@ -41,7 +41,7 @@ export class CmsPublicApiClient {
  constructor({fetchImpl=globalThis.fetch,endpoint=DEFAULT_ENDPOINT,timeoutMs=5000}={}){
   if(typeof fetchImpl!=="function")throw new TypeError("CMS public API client requires fetch.");
   if(!Number.isSafeInteger(timeoutMs)||timeoutMs<100||timeoutMs>30000)throw new TypeError("CMS public API timeout must be between 100 and 30000 milliseconds.");
-  this.#fetch=fetchImpl;this.#endpoint=assertEndpoint(endpoint);this.#timeoutMs=timeoutMs;
+  this.#fetch=fetchImpl.bind(globalThis);this.#endpoint=assertEndpoint(endpoint);this.#timeoutMs=timeoutMs;
  }
  async #read(params){
   const query=new URLSearchParams(params).toString();const controller=new AbortController();
