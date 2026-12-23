@@ -186,28 +186,34 @@ try {
   const mediaPreview = await fetch(new URL("/en/media-preview", origin));
   assert.equal(mediaPreview.status, 404, "the local media library preview must not be exposed in production");
 
+  const unavailableMessages = {
+    ar: "هذا المحتوى غير متاح أو لم يعد منشوراً.",
+    en: "This content is unavailable or is no longer published.",
+    ru: "Материал недоступен или больше не опубликован."
+  };
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
     const response = await fetch(new URL("/" + locale + "/projects/not-a-real-project", origin));
     const html = await response.text();
-    assert.equal(response.status, 404, "unknown localized project should return HTTP 404 for " + locale);
+    assert.equal(response.status, 200, "CMS outage should render a recoverable localized unavailable state for " + locale);
     const serializedDocument = html.replace(/\\/g, "");
     assert.ok(
       new RegExp('<html[^>]*lang="' + locale + '"', "i").test(html) ||
         serializedDocument.includes('"lang":"' + locale + '"'),
-      "localized not-found document should retain its language"
+      "localized unavailable document should retain its language"
     );
     assert.ok(
       new RegExp('<html[^>]*dir="' + direction + '"', "i").test(html) ||
         serializedDocument.includes('"dir":"' + direction + '"'),
-      "localized not-found document should retain its text direction"
+      "localized unavailable document should retain its text direction"
     );
-    assert.ok(serializedDocument.includes("qam-error-page"), "localized not-found layout should be present in the streamed document payload");
+    assert.ok(html.includes(unavailableMessages[locale]), "localized CMS unavailable message should be rendered for " + locale);
+    assert.ok(html.includes("/" + locale + "/projects"), "localized unavailable page should link back to its collection for " + locale);
   }
 
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 45 localized routes, five-project homepage, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and 404 handling.");
+  console.log("QAMARIYA smoke tests passed: 45 localized routes, five-project homepage, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and localized CMS outage handling.");
 } finally {
   server.kill("SIGTERM");
 }
