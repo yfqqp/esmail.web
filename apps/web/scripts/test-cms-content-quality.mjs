@@ -25,7 +25,7 @@ test("triage queue prioritizes blockers, excludes archived and then ranks warnin
 });
 test("triage queue includes normalized duplicate-title warnings and scopes them by type",()=>{
  const a=doc();a.id="duplicate-a";a.type="article";a.status="draft";
- const b=doc();b.id="duplicate-b";b.type="article";b.status="draft";b.translations.en.title="  A   WELL\\tFORMED TITLE  ";
+ const b=doc();b.id="duplicate-b";b.type="article";b.status="draft";b.translations.en.title="  A   WELL\tFORMED TITLE  ";
  const otherType=doc();otherType.id="duplicate-other-type";otherType.type="project";otherType.status="draft";
  const archived=doc();archived.id="duplicate-archived";archived.type="article";archived.status="archived";
  const before=structuredClone([a,b,otherType,archived]);
