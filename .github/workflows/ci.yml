@@ -159,6 +159,8 @@ jobs:
         run: npm run test:editor-api --workspace @qamariya/web
       - name: Test recoverable local editor drafts
         run: npm run test:editor-drafts --workspace @qamariya/web
+      - name: Test bounded visual editor page revision history
+        run: npm run test:editor-revisions --workspace @qamariya/web
       - name: Test multi-page local visual editor workspace
         run: npm run test:editor-workspace --workspace @qamariya/web
       - name: Test complete visual editor workspace backup and restore

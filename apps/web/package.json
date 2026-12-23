@@ -79,7 +79,8 @@
     "test:editor-node-id": "node --test scripts/test-editor-node-id.mjs",
     "check:ci-coverage": "node scripts/check-ci-coverage.mjs",
     "test:ci-coverage": "node --test scripts/test-ci-coverage.mjs",
-    "test:editor-workspace-backup": "node --test scripts/test-page-workspace-backup.mjs"
+    "test:editor-workspace-backup": "node --test scripts/test-page-workspace-backup.mjs",
+    "test:editor-revisions": "node --test scripts/test-page-revision-history.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
