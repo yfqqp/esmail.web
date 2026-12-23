@@ -28,6 +28,12 @@ export default function SiteHeader({
   const navRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
+  const publicContentLabels: Record<string, readonly NavItem[]> = {
+    ar: [["المقالات", `/${locale}/articles`], ["الصفحات", `/${locale}/pages`], ["الإنجازات", `/${locale}/achievements`]],
+    en: [["Articles", `/${locale}/articles`], ["Pages", `/${locale}/pages`], ["Achievements", `/${locale}/achievements`]],
+    ru: [["Статьи", `/${locale}/articles`], ["Страницы", `/${locale}/pages`], ["Достижения", `/${locale}/achievements`]]
+  };
+  const navigation = [...nav, ...(publicContentLabels[locale] ?? publicContentLabels.en)];
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -68,8 +74,8 @@ export default function SiteHeader({
         <span /><span />
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
-        {nav.map(([label, href]) => {
-          const isCurrentPage = !href.includes("#") && pathname === href;
+        {navigation.map(([label, href]) => {
+          const isCurrentPage = !href.includes("#") && (pathname === href || pathname.startsWith(href + "/"));
           return (
             <Link
               key={href}

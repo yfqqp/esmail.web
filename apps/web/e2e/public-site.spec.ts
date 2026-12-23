@@ -369,3 +369,38 @@ test("homepage presents the complete localized portfolio and clear next steps", 
   }
 });
 
+
+
+test("global navigation exposes localized public CMS collections and marks the active section", async ({ page }) => {
+  const cases = [
+    { locale: "ar", links: [["المقالات", "articles"], ["الصفحات", "pages"], ["الإنجازات", "achievements"]] },
+    { locale: "en", links: [["Articles", "articles"], ["Pages", "pages"], ["Achievements", "achievements"]] },
+    { locale: "ru", links: [["Статьи", "articles"], ["Страницы", "pages"], ["Достижения", "achievements"]] }
+  ];
+  for (const item of cases) {
+    for (const [label, segment] of item.links) {
+      await page.goto("/" + item.locale + "/" + segment);
+      const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
+      const link = navigation.getByRole("link", { name: label, exact: true });
+      await expect(link).toHaveAttribute("href", "/" + item.locale + "/" + segment);
+      await expect(link).toHaveAttribute("aria-current", "page");
+    }
+    await page.goto("/" + item.locale + "/articles/robotics-notes");
+    const articleLink = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" }).getByRole("link", { name: item.links[0][0], exact: true });
+    await expect(articleLink).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("expanded public navigation remains within tablet viewport", async ({ page }) => {
+  for (const width of [901, 1024, 1100]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ["/en", "/ar/articles", "/ru/pages", "/en/achievements"]) {
+      await page.goto(route);
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth
+      }));
+      expect(dimensions.document, route + " overflows at " + width + "px").toBeLessThanOrEqual(dimensions.viewport);
+    }
+  }
+});
