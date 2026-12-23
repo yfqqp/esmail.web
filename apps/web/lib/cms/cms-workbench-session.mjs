@@ -128,6 +128,9 @@ export class CmsWorkbenchSession {
 
   async #mutate(action, operation) {
     if (this.#state.busyAction) throw new Error("A CMS workbench operation is already in progress.");
+    // Any reads started before this write must not overwrite its committed state.
+    this.#listRequest += 1;
+    this.#detailRequest += 1;
     this.#commit({ busyAction: action, error: null });
     try {
       return await operation();
