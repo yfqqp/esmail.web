@@ -53,3 +53,25 @@ test("low-assurance principals cannot publish or inspect audit history",async()=
  await assert.rejects(()=>service.getAuditTrail(created.id),/permission/i);
  await assert.rejects(()=>service.publish(created.id,1,"service-publish-02"),/permission/i);
 });
+
+test("public delivery reads only published content in a supported locale without requiring a CMS session",async()=>{
+ const repository=new InMemoryCmsRepository({now:()=>"2026-12-23T12:00:00.000Z"});
+ const service=new CmsContentService(repository,{async resolvePrincipal(){return null;}});
+ const created=await repository.createWithAudit(newDraft("project-public","public-project"),{actorId:"owner-1",requestId:"public-create-01",expectedVersion:null},{actorId:"owner-1",action:"created",resourceType:"content",resourceId:"project-public",previousVersion:0,nextVersion:1,requestId:"public-create-01"});
+ assert.equal(await service.getPublishedBySlug("project","public-project","en"),null);
+ const reviewed=await repository.updateWithAudit(created.id,{status:"review"},{actorId:"owner-1",requestId:"public-review-01",expectedVersion:1},{actorId:"owner-1",action:"submitted_for_review",resourceType:"content",resourceId:created.id,previousVersion:1,nextVersion:2,requestId:"public-review-01"});
+ await repository.updateWithAudit(reviewed.id,{status:"published",publishedAt:"2026-12-23T12:00:00.000Z",publishedBy:"owner-1"},{actorId:"owner-1",requestId:"public-publish-01",expectedVersion:2},{actorId:"owner-1",action:"published",resourceType:"content",resourceId:created.id,previousVersion:2,nextVersion:3,requestId:"public-publish-01"});
+ const delivered=await service.getPublishedBySlug("project","public-project","ru");
+ assert.equal(delivered.id,created.id);assert.equal(delivered.status,"published");assert.equal(delivered.translations.ru.title,"Умный бак");
+});
+test("public delivery rejects malformed route keys and fails closed on a repository returning the wrong record",async()=>{
+ const {repository}=setup();
+ const service=new CmsContentService(repository,{async resolvePrincipal(){return null;}});
+ await assert.rejects(()=>service.getPublishedBySlug("../private","slug","en"),/valid content type/);
+ await assert.rejects(()=>service.getPublishedBySlug("project","Uppercase","en"),/valid content type/);
+ await assert.rejects(()=>service.getPublishedBySlug("project","valid-slug","fr"),/valid content type/);
+ const unsafeRepository={...repository,async getPublishedBySlug(){return fixturePublishedDraft();}};
+ function fixturePublishedDraft(){return {id:"secret-draft",type:"project",slug:"valid-slug",status:"draft",version:1,translations,tags:[],updatedAt:"2026-12-23T12:00:00.000Z",updatedBy:"owner-1"};}
+ const guarded=new CmsContentService(unsafeRepository,{async resolvePrincipal(){return null;}});
+ assert.equal(await guarded.getPublishedBySlug("project","valid-slug","en"),null);
+});

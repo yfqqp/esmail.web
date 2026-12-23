@@ -1,5 +1,5 @@
-import { validateContentDocument, validatePublishTransition } from "./content-schema.mjs";
-import type { CmsContentDocument } from "./content-schema";
+import { cmsContentConstants, validateContentDocument, validatePublishTransition } from "./content-schema.mjs";
+import type { CmsContentDocument, CmsLocale } from "./content-schema";
 import { CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
 import type { CmsAuditDraft, CmsRepository, CmsWriteContext } from "./repository";
 import { hasCmsCapability, type CmsCapability, type CmsPrincipal } from "./permissions.mjs";
@@ -103,6 +103,22 @@ export class CmsContentService {
   async list(input: Parameters<CmsRepository["list"]>[0]) {
     await this.require("content:read");
     return this.repository.list(input);
+  }
+
+  /** Public delivery read: the repository contract must return published records only. */
+  async getPublishedBySlug(
+    type: CmsContentDocument["type"],
+    slug: string,
+    locale: CmsLocale
+  ): Promise<CmsContentDocument | null> {
+    if (!cmsContentConstants.CONTENT_TYPES.includes(type) || typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120 || !cmsContentConstants.LOCALES.includes(locale)) {
+      throw new CmsRequestError("A valid content type, slug and locale are required.");
+    }
+    const document = await this.repository.getPublishedBySlug(type, slug, locale);
+    if (!document || document.status !== "published" || document.type !== type || document.slug !== slug || !document.translations?.[locale]) {
+      return null;
+    }
+    return document;
   }
 
   async getById(id: string): Promise<CmsContentDocument> {
