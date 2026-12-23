@@ -12,3 +12,32 @@ test("rejects hostile paths, traversal, query and locale escape",()=>{for(const 
 test("requires secure origins but permits local development HTTP",()=>{for(const u of ["http://qamariya.example","https://user:pass@qamariya.example","https://qamariya.example?x=1","bad-url"])assert.throws(()=>createCmsSeoMetadata(doc,"en","/en/a",u),/canonical site URL|HTTPS|absolute/);assert.doesNotThrow(()=>createCmsSeoMetadata(doc,"en","/en/a","http://localhost:3000"));});
 test("rejects unsafe social images through CMS validation",()=>assert.throws(()=>createCmsSeoMetadata({...doc,coverImage:{url:"javascript:alert(1)",alt:"x",mimeType:"image/webp"}},"en","/en/a","https://qamariya.example"),e=>e.code==="CMS_SEO_DOCUMENT_INVALID"));
 test("does not mutate source content",()=>{const before=structuredClone(doc);createCmsSeoMetadata(doc,"ar","/ar/a","https://qamariya.example");assert.deepEqual(doc,before);});
+
+
+import { createCmsPublicSeoMetadata } from "../lib/cms/cms-seo-metadata.mjs";
+const publicItem = { type: "article", slug: "robotics", title: "Robotics", summary: "A robotics summary", seoTitle: "Robotics SEO", seoDescription: "Search description", coverImage: "/media/robotics.webp", publishedAt: "2026-12-20T10:00:00.000Z", tags: [] };
+test("creates canonical, localized and social metadata from a published public DTO", () => {
+  const metadata = createCmsPublicSeoMetadata(publicItem, "en", "https://qamariya.example");
+  assert.equal(metadata.title, "Robotics SEO");
+  assert.equal(metadata.description, "Search description");
+  assert.equal(metadata.alternates.canonical, "https://qamariya.example/en/articles/robotics");
+  assert.equal(metadata.alternates.languages.ar, "https://qamariya.example/ar/articles/robotics");
+  assert.equal(metadata.alternates.languages["x-default"], metadata.alternates.languages.en);
+  assert.equal(metadata.openGraph.type, "article");
+  assert.equal(metadata.openGraph.publishedTime, publicItem.publishedAt);
+  assert.equal(metadata.openGraph.images[0].url, "https://qamariya.example/media/robotics.webp");
+  assert.equal(metadata.robots.index, true);
+});
+test("falls back to public title and summary and omits image fields", () => {
+  const metadata = createCmsPublicSeoMetadata({ ...publicItem, seoTitle: "", seoDescription: "", coverImage: null }, "ar", "https://qamariya.example");
+  assert.equal(metadata.title, "Robotics");
+  assert.equal(metadata.description, "A robotics summary");
+  assert.equal(metadata.twitter.card, "summary");
+  assert.equal(metadata.openGraph.images, undefined);
+});
+test("rejects malformed, unsupported and unsafe public metadata DTOs", () => {
+  assert.throws(() => createCmsPublicSeoMetadata(publicItem, "fr", "https://qamariya.example"), /Unsupported/);
+  assert.throws(() => createCmsPublicSeoMetadata({ ...publicItem, slug: "../admin" }, "en", "https://qamariya.example"), /type and slug/);
+  assert.throws(() => createCmsPublicSeoMetadata({ ...publicItem, coverImage: "javascript:alert(1)" }, "en", "https://qamariya.example"), /unsafe/);
+  assert.throws(() => createCmsPublicSeoMetadata({ ...publicItem, status: "draft" }, "en", "https://qamariya.example"), /published/);
+});

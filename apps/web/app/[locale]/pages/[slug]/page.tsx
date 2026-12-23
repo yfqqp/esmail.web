@@ -2,14 +2,16 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
 import { CmsPublicDetail } from "../../../../lib/cms/cms-public-detail";
+import { getCmsPublicMetadata } from "../../../../lib/cms/cms-public-metadata";
 
 const locales = ["ar", "en", "ru"] as const;
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale, slug } = await params;
   if (!locales.includes(locale as typeof locales[number])) return {};
-  return { title: locale === "ar" ? "صفحة منشورة" : locale === "ru" ? "Опубликованная страница" : "Published page", robots: { index: false, follow: true } };
+  const title = locale === "ar" ? "صفحة منشورة" : locale === "ru" ? "Опубликованная страница" : "Published page";
+  return getCmsPublicMetadata({ locale: locale as typeof locales[number], type: "page", slug, fallbackTitle: title });
 }
 
 export default async function CmsPageDetail({ params }: { params: Promise<{ locale: string; slug: string }> }) {
