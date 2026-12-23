@@ -1221,3 +1221,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 @media(prefers-reduced-motion:reduce){.qam-cms-card-image img{transition:none}}
 
 .qam-cms-card-link{min-height:44px;align-items:center}
+
+@media print {
+  body * { visibility: hidden !important; }
+}

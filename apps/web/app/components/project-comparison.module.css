@@ -162,7 +162,6 @@
   font-size: .85rem;
 }
 @media print {
-  :global(body) .section { isolation: isolate; }
   .section, .section * { visibility: visible !important; }
   .section {
     position: absolute;
