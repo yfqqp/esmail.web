@@ -36,7 +36,7 @@ export class CloudinaryMediaUploadService {
     const input = normalizeUploadRequest(value);
     const principal = await this.authorizer.resolvePrincipal();
     if (!principal || !hasCmsCapability(principal, "media:upload")) throw new MediaUploadDeniedError();
-    await this.rateLimiter.consume({ actorId: principal.id, resource: "cloudinary-image-upload", maxBytes: MEDIA_UPLOAD_MAX_BYTES });
+    await this.rateLimiter.consume({ actorId: principal.id, resource: "cloudinary-image-upload", sizeBytes: input.sizeBytes, maxBytes: MEDIA_UPLOAD_MAX_BYTES });
     let authorization;
     try {
       authorization = createCloudinaryUploadAuthorization({

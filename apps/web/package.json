@@ -70,7 +70,9 @@
     "test:media-runtime": "node --test scripts/test-media-runtime-provider.mjs",
     "test:media-client": "node --test scripts/test-media-upload-api-client.mjs",
     "test:media-postgres": "node --test scripts/test-media-postgres-repository.mjs",
-    "test:media-migration-security": "node --test scripts/test-media-migration-security.mjs"
+    "test:media-migration-security": "node --test scripts/test-media-migration-security.mjs",
+    "test:media-postgres-rate-limit": "node --test scripts/test-media-postgres-rate-limit.mjs",
+    "test:media-postgres-runtime": "node --test scripts/test-media-postgres-runtime.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

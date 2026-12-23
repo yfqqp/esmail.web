@@ -3,7 +3,7 @@ export interface MediaUploadPrincipal { id: string; authenticated: boolean; assu
 export interface MediaUploadDependencies {
   env?: Record<string, string | undefined>;
   authorizer: { resolvePrincipal(): Promise<MediaUploadPrincipal | null> };
-  rateLimiter: { consume(input: { actorId: string; resource: string; maxBytes: number }): Promise<void> };
+  rateLimiter: { consume(input: { actorId: string; resource: string; sizeBytes: number; maxBytes: number }): Promise<void> };
   audit: { record(event: { actorId: string; action: string; provider: string; resourceType: string; mimeType: string; sizeBytes: number; publicId: string }): Promise<void> };
 }
 export class MediaUploadDeniedError extends Error { code: "MEDIA_UPLOAD_DENIED" }

@@ -53,6 +53,10 @@ jobs:
         run: npm run test:media-postgres --workspace @qamariya/web
       - name: Test media migration security and append-only audit
         run: npm run test:media-migration-security --workspace @qamariya/web
+      - name: Test transactional PostgreSQL media upload rate limits
+        run: npm run test:media-postgres-rate-limit --workspace @qamariya/web
+      - name: Test PostgreSQL media runtime composition and fail-closed security
+        run: npm run test:media-postgres-runtime --workspace @qamariya/web
       - name: Test browser-to-Cloudinary upload client
         run: npm run test:media-client --workspace @qamariya/web
       - name: Test media library queue and metadata model
