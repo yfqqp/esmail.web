@@ -223,10 +223,12 @@ test("rejects external selection and reload while a mutation is in flight withou
   let signalSave;
   const saveStarted = new Promise((resolve) => { signalSave = resolve; });
   const pendingSave = new Promise((resolve) => { releaseSave = resolve; });
-  const { data } = source({ saveDraft: async (current) => {
+  const { data, store } = source({ saveDraft: async (current) => {
     signalSave();
     await pendingSave;
-    return doc(current.id, current.version + 1, "published");
+    const updated = doc(current.id, current.version + 1, "published");
+    store.set(updated.id, updated);
+    return updated;
   } });
   const session = new CmsWorkbenchSession({ dataSource: data });
   await session.load();
