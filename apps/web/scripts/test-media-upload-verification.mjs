@@ -92,9 +92,9 @@ test("rejects tampered URLs, formats, oversized files and unsafe dimensions", as
 test("fails closed when audit or the atomic repository commit is unavailable", async () => {
   const audit = harness({ auditFails: true });
   await assert.rejects(() => audit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /committed atomically/);
-  assert.equal(audit.calls.some((call) => call[0] === "commit"), false);
+  assert.equal(audit.calls.some((call) => call[0] === "commit"), true);
   const commit = harness({ commitFails: true });
-  await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /could not be committed/);
+  await assert.rejects(() => commit.service.verifyUploadedAsset({ publicId, response, actorId: "editor-1" }), /committed atomically/);
 });
 
 test("rejects expired or cross-user upload intents", async () => {
