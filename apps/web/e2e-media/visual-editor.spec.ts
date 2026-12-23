@@ -94,21 +94,21 @@ test("manages multiple local pages and restores each page independently", async 
   await page.goto("/ar/editor-preview");
   await page.getByLabel("معرّف الصفحة").fill("about");
   await page.getByRole("button", { name: "إنشاء", exact: true }).click();
-  await expect(page.getByLabel("الصفحة").locator("option:checked")).toHaveText("/about");
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option:checked")).toHaveText("/about");
   await page.getByLabel("المحتوى").fill("محتوى صفحة عنّي");
   await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
 
-  await page.getByLabel("الصفحة").selectOption("home");
+  await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("home");
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
-  await page.getByLabel("الصفحة").selectOption("about");
+  await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("about");
   await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
 
   await page.reload();
-  await page.getByLabel("الصفحة").selectOption("about");
+  await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("about");
   await expect(page.getByRole("heading", { name: "محتوى صفحة عنّي" })).toBeVisible();
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "حذف الصفحة" }).click();
-  await expect(page.getByLabel("الصفحة").locator("option")).toHaveCount(1);
-  await expect(page.getByLabel("الصفحة").locator("option")).toHaveText("/home");
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveText("/home");
 });
