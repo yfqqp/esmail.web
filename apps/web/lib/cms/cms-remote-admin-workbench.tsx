@@ -113,7 +113,7 @@ export function CmsRemoteAdminWorkbench({
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings">("all");
+  const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
   const [qualityQuery, setQualityQuery] = useState("");
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
