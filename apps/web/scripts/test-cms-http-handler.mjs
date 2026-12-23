@@ -211,3 +211,23 @@ test("rejects invalid UTF-8 request bodies instead of silently replacing bytes",
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error.code, "CMS_INVALID_REQUEST");
 });
+
+test("rejects duplicate query parameters and unsupported history filters", async () => {
+  const h = harness();
+  for (const path of [
+    "?status=draft&status=published",
+    "?mode=versions&id=page-home&id=other",
+    "?mode=audit&id=page-home&actor=someone",
+    "?mode=document&id=" + "x".repeat(129)
+  ]) assert.equal((await h.handler(request(path))).status, 400, path);
+  assert.equal(h.calls.length, 0);
+});
+
+test("rejects query parameters on mutation routes except the single action mode", async () => {
+  const h = harness();
+  const response = await h.handler(request("?mode=publish&force=true", "POST", { id: "page-home", expectedVersion: 1 }));
+  assert.equal(response.status, 400);
+  const patch = await h.handler(request("?unexpected=1", "PATCH", { id: "page-home", patch: {}, expectedVersion: 1 }));
+  assert.equal(patch.status, 400);
+  assert.equal(h.calls.length, 0);
+});

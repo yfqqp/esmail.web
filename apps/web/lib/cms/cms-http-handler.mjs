@@ -108,6 +108,10 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       if (await rateLimit(request) !== true) return json({ error: { code: "CMS_RATE_LIMITED", message: "Too many CMS requests. Try again later." } }, 429, requestId);
 
       const url = new URL(request.url);
+      const queryKeys = [...url.searchParams.keys()];
+      if (new Set(queryKeys).size !== queryKeys.length) {
+        throw Object.assign(new Error("Duplicate query parameters are not allowed."), { code: "CMS_INVALID_REQUEST" });
+      }
       const method = request.method.toUpperCase();
       if (method === "GET") {
         const mode = url.searchParams.get("mode");
@@ -120,7 +124,10 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
           return json({ data: await service.getById(id) }, 200, requestId);
         }
         if (mode === "versions" || mode === "audit") {
-          if (!id) throw Object.assign(new Error("A content id is required."), { code: "CMS_INVALID_REQUEST" });
+          for (const key of url.searchParams.keys()) {
+            if (!["mode", "id", "limit"].includes(key)) throw Object.assign(new Error("Unsupported history query parameter."), { code: "CMS_INVALID_REQUEST" });
+          }
+          if (!id || id.length > 128) throw Object.assign(new Error("A valid content id is required."), { code: "CMS_INVALID_REQUEST" });
           const limit = queryInteger(url.searchParams.get("limit"), mode === "versions" ? 20 : 50, 1, mode === "versions" ? 50 : 100, "limit");
           const result = mode === "versions" ? await service.listVersions(id, limit) : await service.getAuditTrail(id, limit);
           return json({ data: result }, 200, requestId);
@@ -143,6 +150,9 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       }
 
       if (method === "POST") {
+        for (const key of url.searchParams.keys()) {
+          if (key !== "mode") throw Object.assign(new Error("Unsupported CMS mutation query parameter."), { code: "CMS_INVALID_REQUEST" });
+        }
         const body = await readJson(request);
         if (!body || typeof body !== "object" || Array.isArray(body)) throw Object.assign(new Error("A JSON object is required."), { code: "CMS_INVALID_REQUEST" });
         const mode = url.searchParams.get("mode");
@@ -181,6 +191,7 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       }
 
       if (method === "PATCH") {
+        if (url.search !== "") throw Object.assign(new Error("CMS draft updates do not accept query parameters."), { code: "CMS_INVALID_REQUEST" });
         const body = await readJson(request);
         if (!body || typeof body !== "object" || Array.isArray(body) ||
             Object.keys(body).some(key => !["id", "patch", "expectedVersion"].includes(key)) ||
