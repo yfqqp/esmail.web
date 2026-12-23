@@ -7,3 +7,7 @@ export function createMediaWorkspaceSnapshot(items: MediaDraft[], savedAt?: stri
 };
 export function restoreMediaWorkspaceSnapshot(snapshot: unknown): MediaDraft[];
 export function parseMediaWorkspaceBackup(text: string): MediaDraft[];
+
+export function mergeMediaWorkspaceBackup(currentItems: MediaDraft[], backupText: string): {
+  items: MediaDraft[]; importedCount: number; skippedDuplicates: number;
+};
