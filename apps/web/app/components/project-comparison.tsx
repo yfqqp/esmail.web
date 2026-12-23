@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { SearchableProject } from "../../lib/project-search.mjs";
 import type { PortfolioLocale } from "../../lib/portfolio";
 import styles from "./project-comparison.module.css";
@@ -23,7 +23,8 @@ const copy = {
     approach: "النهج",
     outcome: "ما توضحه التجربة",
     tags: "التقنيات والموضوعات",
-    empty: "اختر مشروعين على الأقل لبدء المقارنة."
+    empty: "اختر مشروعين على الأقل لبدء المقارنة.",
+    share: "نسخ رابط المقارنة", print: "طباعة المقارنة", copied: "تم نسخ رابط المقارنة.", copyFailed: "تعذر نسخ الرابط. يمكنك نسخ عنوان الصفحة من المتصفح."
   },
   en: {
     eyebrow: "Q / COMPARE",
@@ -42,7 +43,8 @@ const copy = {
     approach: "Approach",
     outcome: "What the experiment demonstrates",
     tags: "Technologies and topics",
-    empty: "Select at least two projects to start comparing."
+    empty: "Select at least two projects to start comparing.",
+    share: "Copy comparison link", print: "Print comparison", copied: "Comparison link copied.", copyFailed: "Could not copy the link. You can copy the page address from your browser."
   },
   ru: {
     eyebrow: "Q / СРАВНЕНИЕ",
@@ -61,7 +63,8 @@ const copy = {
     approach: "Подход",
     outcome: "Что показывает эксперимент",
     tags: "Технологии и темы",
-    empty: "Выберите как минимум два проекта для сравнения."
+    empty: "Выберите как минимум два проекта для сравнения.",
+    share: "Скопировать ссылку", print: "Распечатать сравнение", copied: "Ссылка на сравнение скопирована.", copyFailed: "Не удалось скопировать ссылку. Скопируйте адрес страницы из браузера."
   }
 } as const;
 
@@ -74,12 +77,39 @@ export default function ProjectComparison({
 }) {
   const t = copy[locale];
   const [selectedNumbers, setSelectedNumbers] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("compare")?.split(",") ?? [];
+    const valid = requested.filter((number, index) => items.some((item) => item.number === number) && requested.indexOf(number) === index).slice(0, 3);
+    setSelectedNumbers(valid);
+    setHydrated(true);
+  }, [items]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const url = new URL(window.location.href);
+    if (selectedNumbers.length > 0) url.searchParams.set("compare", selectedNumbers.join(","));
+    else url.searchParams.delete("compare");
+    window.history.replaceState(null, "", url);
+  }, [hydrated, selectedNumbers]);
   const selected = useMemo(
     () => selectedNumbers.map((number) => items.find((item) => item.number === number)).filter((item): item is SearchableProject => Boolean(item)),
     [items, selectedNumbers]
   );
 
+  async function copyComparisonLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopyStatus(t.copied);
+    } catch {
+      setCopyStatus(t.copyFailed);
+    }
+  }
+
   function toggle(number: string) {
+    setCopyStatus("");
     setSelectedNumbers((current) =>
       current.includes(number)
         ? current.filter((value) => value !== number)

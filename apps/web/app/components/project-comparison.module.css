@@ -148,3 +148,37 @@
   .pick, .pickActive { transition: none; }
   .pick:hover:not(:disabled), .pickActive:hover { transform: none; }
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: 1rem;
+}
+.actions .reset { margin-top: 0; }
+.copyStatus {
+  margin: .75rem 0 0;
+  color: #097969;
+  font-size: .85rem;
+}
+@media print {
+  body * { visibility: hidden !important; }
+  .section, .section * { visibility: visible !important; }
+  .section {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+  }
+  .controls, .limit, .actions, .copyStatus { display: none !important; }
+  .headingRow h2, .headingRow p, .table tbody th, .table tbody td { color: #000 !important; }
+  .tableWrap { overflow: visible; border-color: #777; }
+  .table { min-width: 0; }
+  .table thead th { background: #eee !important; color: #000 !important; }
+  .table th, .table td { padding: .55rem; font-size: 9pt; }
+}

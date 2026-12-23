@@ -525,3 +525,28 @@ test("project comparison is localized and supports right-to-left Arabic", async 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("rowheader", { name: "التحدي" })).toBeVisible();
 });
+
+
+test("project comparison restores shareable selections from the URL and cleans the query", async ({ page }) => {
+  await page.goto("/en/projects?compare=01,02");
+  const comparison = page.getByRole("table", { name: "Project comparison table" });
+  await expect(comparison).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove from comparison Smart Tank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Remove from comparison Smart Farm" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Add to comparison Doctor Assistant Robot" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page).toHaveURL(/compare=01%2C02|compare=01,02/);
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear comparison" }).click();
+  await expect(page).not.toHaveURL(/compare=/);
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toHaveCount(0);
+});
+
+test("project comparison provides a print action for the selected report", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => { document.documentElement.dataset.printRequested = "true"; };
+  });
+  await page.goto("/en/projects?compare=01,02");
+  await page.getByRole("button", { name: "Print comparison" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-print-requested", "true");
+});
