@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import ProjectsExplorer from "../../components/projects-explorer";
+import ProjectComparison from "../../components/project-comparison";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 
 
@@ -36,6 +37,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
       <div className="qam-section-heading"><span>Q / 01—05</span><h2 id="projects-heading">{t.projects.featured}</h2></div>
       <ProjectsExplorer locale={locale} items={t.projects.items} status={t.projects.status} />
     </section>
+    <ProjectComparison locale={locale} items={t.projects.items} />
     <aside className="qam-portfolio-note"><span>✳</span><div><h2>{t.projects.noteTitle}</h2><p>{t.projects.note}</p></div></aside>
     <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></footer>
   </main>;

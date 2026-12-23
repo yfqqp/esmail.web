@@ -489,3 +489,38 @@ test("public CMS explorer retries a failed request without losing the localized 
   await expect(page.getByRole("heading", { name: "Robotics award" })).toBeVisible();
   expect(calls).toBe(2);
 });
+
+
+test("project comparison supports two and three projects, limits selection, and clears state", async ({ page }) => {
+  await page.goto("/en/projects");
+  const addTank = page.getByRole("button", { name: "Add to comparison Smart Tank" });
+  const addFarm = page.getByRole("button", { name: "Add to comparison Smart Farm" });
+  const addRobot = page.getByRole("button", { name: "Add to comparison Doctor Assistant Robot" });
+  const addHome = page.getByRole("button", { name: "Add to comparison Safe Home" });
+
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toHaveCount(0);
+  await addTank.click();
+  await addFarm.click();
+  const comparison = page.getByRole("table", { name: "Project comparison table" });
+  await expect(comparison).toBeVisible();
+  await expect(comparison.locator("thead th")).toHaveCount(3);
+  await expect(comparison.locator("tbody tr")).toHaveCount(6);
+  await expect(comparison.getByRole("rowheader", { name: "Challenge" })).toBeVisible();
+
+  await addRobot.click();
+  await expect(comparison.locator("thead th")).toHaveCount(4);
+  await expect(addHome).toBeDisabled();
+  await page.getByRole("button", { name: "Clear comparison" }).click();
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toHaveCount(0);
+  await expect(addHome).toBeEnabled();
+});
+
+test("project comparison is localized and supports right-to-left Arabic", async ({ page }) => {
+  await page.goto("/ar/projects");
+  await expect(page.getByRole("heading", { name: "قارن بين المشاريع" })).toBeVisible();
+  await page.getByRole("button", { name: "أضف للمقارنة Smart Tank" }).click();
+  await page.getByRole("button", { name: "أضف للمقارنة Smart Farm" }).click();
+  await expect(page.getByRole("table", { name: "جدول مقارنة المشاريع" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("rowheader", { name: "التحدي" })).toBeVisible();
+});
