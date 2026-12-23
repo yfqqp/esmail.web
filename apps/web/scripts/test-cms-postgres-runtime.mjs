@@ -4,12 +4,16 @@ import { createPostgresCmsHandler, createPostgresCmsPublicHandler } from "../lib
 
 function fakePool() {
   const calls = [];
+  const query = async (sql, values = []) => {
+      calls.push({ sql, values });
+      if (/SELECT count\\(\\*\\)/i.test(sql)) return { rows: [{ total: 0 }] };
+      return { rows: [] };
+    };
   return {
     calls,
-    async query(sql, values = []) {
-      calls.push({ sql, values });
-      if (/SELECT count\(\*\)/i.test(sql)) return { rows: [{ total: 0 }] };
-      return { rows: [] };
+    query,
+    async connect() {
+      return { query, release() {} };
     }
   };
 }
