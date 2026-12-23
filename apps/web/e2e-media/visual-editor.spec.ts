@@ -70,7 +70,7 @@ test("exports a valid page document and imports a validated JSON document", asyn
     id: "imported-page", slug: "imported-page", status: "draft", version: 1,
     nodes: [{ id: "imported-heading", type: "heading", props: { level: 1 }, content: { ar: "صفحة مستوردة", en: "Imported page", ru: "Импортированная страница" } }]
   };
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByLabel("استيراد JSON").setInputFiles({
     name: "imported-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported))
   });
   await expect(page.getByText("تم استيراد الصفحة والتحقق منها.")).toBeVisible();
@@ -83,7 +83,7 @@ test("rejects unsafe imported markup and keeps the existing page intact", async 
     id: "unsafe-page", slug: "unsafe-page", status: "draft", version: 1,
     nodes: [{ id: "unsafe-link", type: "button", props: { href: "javascript:alert(1)", label: "فتح", variant: "primary" } }]
   };
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByLabel("استيراد JSON").setInputFiles({
     name: "unsafe-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(invalid))
   });
   await expect(page.getByText("Imported page document failed validation.", { exact: true })).toBeVisible();
