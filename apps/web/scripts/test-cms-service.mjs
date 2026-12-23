@@ -276,3 +276,15 @@ test("bulk import requires content write permission and enforces the 2 MB payloa
   await assert.rejects(() => h.service.importDrafts([huge], "req-bulk0007"), CmsRequestError);
   assert.equal(h.calls.length, 0);
 });
+
+test("reads a CMS document only for authenticated principals with content read capability", async () => {
+  const h = harness();
+  const document = await h.service.getById("project-smart-tank");
+  assert.equal(document.id, "project-smart-tank");
+  const viewer = harness({ roles: ["viewer"] });
+  assert.equal((await viewer.service.getById("project-smart-tank")).status, "draft");
+  const anonymous = harness({ authenticated: false });
+  await assert.rejects(() => anonymous.service.getById("project-smart-tank"), CmsPermissionError);
+  const missing = harness({ existing: null });
+  await assert.rejects(() => missing.service.getById("missing"), CmsNotFoundError);
+});
