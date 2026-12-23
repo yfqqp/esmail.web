@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { validatePageDocument, serializePageDocument } from "./page-document.mjs";
 
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
+const EDITOR_ROLES = new Set(["owner", "admin", "editor", "translator", "viewer"]);
 const SAFE_PAGE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
 const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -104,8 +105,10 @@ function assertQueryKeys(url, allowed) {
 }
 
 function validatePrincipal(principal) {
-  if (!principal?.authenticated || typeof principal.id !== "string" || !principal.id.trim() ||
-      !Array.isArray(principal.roles) || principal.roles.some(role => typeof role !== "string")) {
+  if (!principal?.authenticated || typeof principal.id !== "string" || !principal.id.trim() || principal.id.length > 256 ||
+      !Array.isArray(principal.roles) || principal.roles.length === 0 ||
+      principal.roles.some(role => typeof role !== "string" || !EDITOR_ROLES.has(role)) ||
+      !["aal1", "aal2"].includes(principal.assuranceLevel)) {
     throw fail("Authenticated session required.", "EDITOR_FORBIDDEN");
   }
 }
