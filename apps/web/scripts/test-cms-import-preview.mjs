@@ -63,3 +63,26 @@ test("refuses empty, oversized and invalid content exports",()=>{
  assert.throws(()=>serializeCmsContentExport(Array.from({length:51},(_,i)=>doc("id-"+i,"slug-"+i))),/between 1 and 50/);
  assert.throws(()=>serializeCmsContentExport([{...doc("bad","bad"),translations:{}}]),/invalid CMS content/);
 });
+
+test("enforces the same 2 MB ceiling for direct object imports as JSON text imports",()=>{
+ const oversized={schemaVersion:1,documents:[{...doc("large","large"),untrusted:"x".repeat(2*1024*1024)}]};
+ assert.throws(()=>prepareCmsContentImport(oversized),/cannot exceed 2 MB/);
+});
+test("rejects cyclic and non-JSON direct import values",()=>{
+ const cyclic={};cyclic.self=cyclic;
+ assert.throws(()=>prepareCmsContentImport(cyclic),/valid JSON data/);
+ assert.throws(()=>prepareCmsContentImport({schemaVersion:1,documents:[{...doc("bigint","bigint"),extra:1n}]}),/valid JSON data/);
+});
+test("refuses exports that exceed the importer's 2 MB package limit",()=>{
+ const largeDocuments=Array.from({length:50},(_,index)=>{
+  const item=doc("large-"+index,"large-"+index);
+  for(const locale of ["ar","en","ru"]) item.translations[locale].body="محتوى".repeat(1500);
+  return item;
+ });
+ assert.throws(()=>serializeCmsContentExport(largeDocuments),/cannot exceed 2 MB/);
+});
+test("keeps bounded exports directly re-importable as normalized JSON objects",()=>{
+ const payload=JSON.parse(serializeCmsContentExport([doc("bounded","bounded")]));
+ const preview=prepareCmsContentImport(payload);
+ assert.equal(preview.counts.ready,1);
+});

@@ -12,12 +12,32 @@ function identityIssue(document, existing, accepted) {
   if (existing.some(item => key(item) === key(document)) || accepted.some(item => key(item) === key(document))) return "duplicate_slug";
   return null;
 }
+function serializeBoundedJson(value, label) {
+  let serialized;
+  try {
+    serialized = JSON.stringify(value);
+  } catch {
+    throw new TypeError(label + " must be valid JSON data.");
+  }
+  if (typeof serialized !== "string") throw new TypeError(label + " must be valid JSON data.");
+  if (new TextEncoder().encode(serialized).byteLength > MAX_BYTES) {
+    throw new RangeError(label + " cannot exceed 2 MB.");
+  }
+  return serialized;
+}
+
 export function prepareCmsContentImport(input, existingDocuments = []) {
-  let parsed = input;
+  let parsed;
   if (typeof input === "string") {
     if (new TextEncoder().encode(input).byteLength > MAX_BYTES) throw new RangeError("CMS content import cannot exceed 2 MB.");
     try { parsed = JSON.parse(input); } catch { throw new TypeError("CMS content import must contain valid JSON."); }
-  } else if (input === null || typeof input !== "object") throw new TypeError("CMS content import must be a JSON array or versioned object.");
+  } else if (input === null || typeof input !== "object") {
+    throw new TypeError("CMS content import must be a JSON array or versioned object.");
+  } else {
+    // Normalize object input through JSON so direct callers cannot bypass the
+    // same byte ceiling or smuggle cyclic, BigInt, or prototype-bearing values.
+    parsed = JSON.parse(serializeBoundedJson(input, "CMS content import"));
+  }
   const records = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && parsed.schemaVersion === 1 && Array.isArray(parsed.documents) ? parsed.documents : null;
   if (!records) throw new TypeError("Expected an array or an object with schemaVersion 1 and a documents array.");
   if (!records.length || records.length > MAX_RECORDS) throw new RangeError("CMS content import must contain between 1 and 50 records.");
@@ -69,5 +89,9 @@ export function serializeCmsContentExport(documents) {
     if (issues.length) throw new TypeError("Cannot export invalid CMS content: " + issues[0].path);
     return content;
   });
-  return JSON.stringify({ schemaVersion: 1, documents: exported }, null, 2);
+  const serialized = JSON.stringify({ schemaVersion: 1, documents: exported }, null, 2);
+  if (new TextEncoder().encode(serialized).byteLength > MAX_BYTES) {
+    throw new RangeError("CMS content export cannot exceed 2 MB; export fewer or smaller records.");
+  }
+  return serialized;
 }
