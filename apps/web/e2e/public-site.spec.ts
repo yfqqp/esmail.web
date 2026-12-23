@@ -442,7 +442,12 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
       });
     });
     await page.goto("/" + item.locale + "/articles");
-    await expect.poll(() => calls.length, { message: () => "CMS browser diagnostics: " + JSON.stringify({ browserErrors, observedRequests }) }).toBe(1);
+    try {
+      await expect.poll(() => calls.length, { message: "Expected the public CMS request to reach the browser route." }).toBe(1);
+    } catch (error) {
+      await test.info().attach("cms-browser-diagnostics-" + item.locale, { body: JSON.stringify({ browserErrors, observedRequests }, null, 2), contentType: "application/json" });
+      throw error;
+    }
     const searchbox = page.getByRole("searchbox", { name: item.search });
     await expect(searchbox).toBeVisible();
     await expect(page.getByRole("heading", { name: item.initial })).toBeVisible();
@@ -497,7 +502,12 @@ test("public CMS explorer retries a failed request without losing the localized 
     });
   });
   await page.goto("/en/achievements");
-  await expect.poll(() => calls, { message: () => "CMS retry browser diagnostics: " + JSON.stringify({ browserErrors, observedRequests }) }).toBe(1);
+  try {
+    await expect.poll(() => calls, { message: "Expected the public CMS retry request to reach the browser route." }).toBe(1);
+  } catch (error) {
+    await test.info().attach("cms-retry-browser-diagnostics", { body: JSON.stringify({ browserErrors, observedRequests }, null, 2), contentType: "application/json" });
+    throw error;
+  }
   await expect(page.locator(".qam-cms-state-error")).toContainText("Published content is temporarily unavailable.");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Robotics award" })).toBeVisible();
