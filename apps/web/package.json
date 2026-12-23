@@ -63,7 +63,8 @@
     "test:ai-postgres-runtime": "node --test scripts/test-ai-postgres-runtime.mjs",
     "test:cms-migration-security": "node --test scripts/test-cms-migration-security.mjs",
     "test:editor-http": "node --test scripts/test-editor-http-handler.mjs",
-    "test:editor-migration-security": "node --test scripts/test-editor-migration-security.mjs"
+    "test:editor-migration-security": "node --test scripts/test-editor-migration-security.mjs",
+    "test:editor-postgres": "node --test scripts/test-editor-postgres-repository.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
