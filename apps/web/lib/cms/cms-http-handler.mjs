@@ -45,10 +45,30 @@ async function readJson(request) {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
     throw Object.assign(new Error("Content-Type must be application/json."), { code: "CMS_INVALID_REQUEST" });
   }
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    throw Object.assign(new Error("The request body cannot exceed 2 MB."), { code: "CMS_INVALID_REQUEST" });
+  const reader = request.body?.getReader();
+  if (!reader) throw Object.assign(new Error("A JSON request body is required."), { code: "CMS_INVALID_REQUEST" });
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw Object.assign(new Error("The request body cannot exceed 2 MB."), { code: "CMS_INVALID_REQUEST" });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
   }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  let raw;
+  try { raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { throw Object.assign(new Error("The request body must contain valid UTF-8 JSON."), { code: "CMS_INVALID_REQUEST" }); }
   try { return JSON.parse(raw); }
   catch { throw Object.assign(new Error("The request body must contain valid JSON."), { code: "CMS_INVALID_REQUEST" }); }
 }
