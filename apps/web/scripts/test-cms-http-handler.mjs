@@ -185,3 +185,17 @@ test("maps missing documents to 404 and requires the complete service surface", 
     verifyRequest: () => true, rateLimit: () => true, withPrincipal: (_request, callback) => callback()
   }), /adapters are required/);
 });
+
+test("fails closed when the request-scoped identity adapter cannot establish context", async () => {
+  const h = harness({ withPrincipal: async () => { throw new Error("private session details"); } });
+  const response = await h.handler(request(""));
+  assert.equal(response.status, 500);
+  assert.equal((await response.json()).error.code, "CMS_REQUEST_CONTEXT_FAILED");
+  assert.doesNotMatch(await response.text(), /private session details/);
+});
+
+test("rejects extra query parameters on single-document reads", async () => {
+  const h = harness();
+  assert.equal((await h.handler(request("?mode=document&id=page-home&unexpected=1"))).status, 400);
+  assert.equal(h.calls.length, 0);
+});
