@@ -189,3 +189,30 @@ test("ignores a stale detail response after a newer selection", async () => {
   assert.equal(session.getSnapshot().detail.document.id, "b");
   assert.equal(session.getSnapshot().detail.document.version, 2);
 });
+
+
+test("a deliberate selection invalidates an older in-flight collection load", async () => {
+  let releaseList;
+  let signalList;
+  const listStarted = new Promise((resolve) => { signalList = resolve; });
+  const pendingList = new Promise((resolve) => { releaseList = resolve; });
+  const { data } = source({
+    listAll: async () => {
+      signalList();
+      await pendingList;
+      return { items: [doc("a")], total: 1, loaded: 1 };
+    },
+    loadDetail: async (id) => ({ document: doc(id, id === "b" ? 4 : 1), versions: [], audit: [] })
+  });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  const oldLoad = session.load({ search: "old-filter" });
+  await listStarted;
+  await session.select("b");
+  releaseList();
+  await oldLoad;
+  const snapshot = session.getSnapshot();
+  assert.equal(snapshot.selectedId, "b");
+  assert.equal(snapshot.detail.document.id, "b");
+  assert.equal(snapshot.detail.document.version, 4);
+  assert.deepEqual(snapshot.items, []);
+});
