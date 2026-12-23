@@ -70,7 +70,7 @@ test("loads document, version history and audit trail concurrently", async () =>
   assert.equal(result.versions[0].version, 2);
   assert.equal(result.audit[0].action, "saved");
   assert.deepEqual(calls.map((call) => call[0]).sort(), ["audit", "get", "versions"]);
-  assert.throws(() => source.loadDetail("a", { historyLimit: 51 }), /historyLimit/);
+  await assert.rejects(() => source.loadDetail("a", { historyLimit: 51 }), /historyLimit/);
 });
 
 test("passes optimistic versions to every lifecycle mutation", async () => {
@@ -88,8 +88,8 @@ test("passes optimistic versions to every lifecycle mutation", async () => {
   assert.deepEqual(writes.map((call) => call[0]), ["saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"]);
   assert.equal(writes[0][3], 3);
   assert.equal(writes[1][2], 3);
-  assert.equal(writes[6][3], 2);
-  assert.equal(writes[6][4], 3);
+  assert.equal(writes[6][2], 2);
+  assert.equal(writes[6][3], 3);
 });
 
 test("bounds bulk imports and validates all returned documents", async () => {
