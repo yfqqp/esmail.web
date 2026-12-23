@@ -130,11 +130,11 @@ test("merges a validated backup without replacing current records or selection",
 
 test("remaps imported ID and slug collisions without overwriting existing content", () => {
   const current = workspace();
-  const incoming = { documents: [doc("page-one", "different-slug"), doc("other", "page-two")], selectedId: "page-one", events: [], versionHistory: {} };
+  const incoming = { documents: [doc("page-one", "page-two"), doc("other", "page-two")], selectedId: "page-one", events: [], versionHistory: {} };
   const result = mergeCmsWorkspaceBackup(current, serializeCmsWorkspaceBackup(incoming, date), date);
   assert.equal(result.importedCount, 2);
   assert.notEqual(result.workspace.documents[2].id, "page-one");
-  assert.notEqual(result.workspace.documents[2].slug, "different-slug");
+  assert.notEqual(result.workspace.documents[2].slug, "page-two");
   assert.notEqual(result.workspace.documents[3].slug, "page-two");
   assert.equal(result.workspace.documents[0].slug, "page-one");
   assert.equal(result.workspace.documents[1].slug, "page-two");
