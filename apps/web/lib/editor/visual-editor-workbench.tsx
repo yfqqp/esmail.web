@@ -15,6 +15,7 @@ import {
 } from "./page-document.mjs";
 import { VisualPageRenderer } from "./visual-page-renderer";
 import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
+import { editorApi, EditorApiError } from "./editor-api-client.mjs";
 import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, writePageWorkspace } from "./page-workspace.mjs";
 
 type Locale = "ar" | "en" | "ru";
@@ -104,6 +105,10 @@ export function VisualEditorWorkbench() {
   const [pageSlugs, setPageSlugs] = useState<string[]>(["home"]);
   const [newPageSlug, setNewPageSlug] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [remoteStatus, setRemoteStatus] = useState<"offline" | "loading" | "synced" | "saving" | "conflict" | "forbidden">("offline");
+  const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
+  const [remoteId, setRemoteId] = useState<string | null>(null);
+  const [remoteError, setRemoteError] = useState("");
   const document = history.present;
   const draftKey = pageDraftStorageKey(document.slug);
   const t = labels[locale];
@@ -137,18 +142,58 @@ export function VisualEditorWorkbench() {
 
   useEffect(() => {
     if (!draftReady) return;
+    const controller = new AbortController();
+    setRemoteStatus("loading");
+    editorApi.list({ limit: 100, search: document.slug, signal: controller.signal }).then((result) => {
+      const match = result.items.find((item) => item.slug === document.slug);
+      setRemoteId(match?.id ?? null);
+      setRemoteVersion(match?.version ?? null);
+      setRemoteStatus(match ? "synced" : "offline");
+      setRemoteError("");
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      setRemoteStatus(error instanceof EditorApiError && error.status === 403 ? "forbidden" : "offline");
+      setRemoteError(error instanceof Error ? error.message : "Remote editor unavailable.");
+    });
+    return () => controller.abort();
+  // Reconcile on page changes only; local drafts remain the recovery source.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady, document.slug]);
+
+  useEffect(() => {
+    if (!draftReady) return;
     setSaveStatus("saving");
     const timeout = window.setTimeout(() => {
       try {
         writeLocalDraft(window.localStorage, draftKey, document);
         writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug], activeSlug: document.slug });
         setSaveStatus("saved");
+        setRemoteStatus("saving");
+        const snapshot = structuredClone(document);
+        const pending = remoteId && remoteVersion !== null ? editorApi.update(remoteId, snapshot, remoteVersion) : editorApi.create(snapshot);
+        pending.then((saved) => {
+          setRemoteId(saved.id);
+          setRemoteVersion(saved.version);
+          setRemoteStatus("synced");
+          setRemoteError("");
+        }).catch((error) => {
+          if (error instanceof EditorApiError && error.code === "EDITOR_VERSION_CONFLICT") {
+            setRemoteStatus("conflict");
+            setRemoteError("The server page changed (version " + (error.actualVersion ?? "unknown") + "). Your local recovery draft is preserved. Reload the server version before saving again.");
+          } else if (error instanceof EditorApiError && error.status === 403) {
+            setRemoteStatus("forbidden");
+            setRemoteError("Remote saving requires an authenticated editor session with AAL2.");
+          } else {
+            setRemoteStatus("offline");
+            setRemoteError(error instanceof Error ? error.message : "Remote save unavailable; local recovery remains active.");
+          }
+        });
       } catch {
         setSaveStatus("error");
       }
-    }, 450);
+    }, 700);
     return () => window.clearTimeout(timeout);
-  }, [draftReady, document, draftKey, pageSlugs]);
+  }, [draftReady, document, draftKey, pageSlugs, remoteId, remoteVersion]);
 
   function switchPage(slug: string) {
     try {
@@ -346,7 +391,7 @@ export function VisualEditorWorkbench() {
         <label className="qam-editor-file-import">{t.import}<input type="file" accept="application/json,.json" onChange={importPage} /></label>
       </div>
     </header>
-    <div className="qam-editor-notice">{t.draftNotice} <span>{t.status} · v{document.version}</span></div>
+    <div className="qam-editor-notice">{t.draftNotice} <span>{t.status} · v{document.version}</span><span className={"qam-editor-remote-status is-" + remoteStatus} role="status" aria-live="polite">{remoteStatus === "synced" ? "Server synced" : remoteStatus === "saving" ? "Saving to server…" : remoteStatus === "loading" ? "Checking server…" : remoteStatus === "conflict" ? "Server conflict" : remoteStatus === "forbidden" ? "Sign-in / AAL2 required" : "Local recovery mode"}</span></div>
     <div className="qam-editor-layout">
       <aside className="qam-editor-sidebar">
         <div className="qam-editor-panel-title"><strong>{t.pages}</strong><span>/home</span></div>
@@ -397,7 +442,7 @@ export function VisualEditorWorkbench() {
           </div>
           <button className="qam-editor-danger" type="button" disabled={document.nodes.length === 1 && document.nodes[0]?.id === selected.id} onClick={() => { commit({ type: "remove", nodeId: selected.id }); setSelectedId(document.nodes[0]?.id ?? ""); }}>{t.remove}</button>
         </div> : <p className="qam-editor-empty">{t.empty}</p>}
-        {notice && <p className="qam-editor-error" role="alert">{notice}</p>}
+        {remoteError && <p className="qam-editor-error" role="alert">{remoteError}</p>}{notice && <p className="qam-editor-error" role="alert">{notice}</p>}
       </aside>
     </div>
   </main>;
