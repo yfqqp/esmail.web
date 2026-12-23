@@ -49,6 +49,8 @@ jobs:
         run: npm run test:media-http --workspace @qamariya/web
       - name: Test fail-closed media route runtime
         run: npm run test:media-runtime --workspace @qamariya/web
+      - name: Test browser-to-Cloudinary upload client
+        run: npm run test:media-client --workspace @qamariya/web
       - name: Test media library queue and metadata model
         run: npm run test:media-library --workspace @qamariya/web
       - name: Test recoverable local media workspace and backups
