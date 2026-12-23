@@ -121,6 +121,7 @@ test("ignores stale list responses and stale detail responses", async () => {
       return { items: [doc(filters.key)], total: 1, loaded: 1 };
     }
   });
+  data.loadDetail = async (id) => ({ document: doc(id), versions: [], audit: [] });
   const session = new CmsWorkbenchSession({ dataSource: data });
   const oldLoad = session.load({ key: "old" });
   const newLoad = session.load({ key: "new" });
@@ -139,4 +140,23 @@ test("keeps the selected detail and collection coherent after a mutation", async
   assert.equal(snapshot.detail.document.status, "published");
   assert.equal(snapshot.items.find(item => item.id === snapshot.selectedId).status, "published");
   assert.equal(snapshot.detail.document.version, 2);
+});
+
+test("ignores a stale detail response after a newer selection", async () => {
+  let releaseOld;
+  const { data } = source({
+    loadDetail: async (id) => {
+      if (id === "a") await new Promise((resolve) => { releaseOld = resolve; });
+      return { document: doc(id, id === "b" ? 2 : 1), versions: [], audit: [] };
+    }
+  });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  const oldSelection = session.select("a");
+  const newSelection = session.select("b");
+  await newSelection;
+  releaseOld();
+  await oldSelection;
+  assert.equal(session.getSnapshot().selectedId, "b");
+  assert.equal(session.getSnapshot().detail.document.id, "b");
+  assert.equal(session.getSnapshot().detail.document.version, 2);
 });

@@ -80,7 +80,7 @@ const statuses: readonly StatusFilter[] = ["all", "draft", "review", "published"
 const types: readonly TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
 const fieldNames: readonly TranslationField[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
 
-export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
+function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
   const t = copy[locale];
   const [documents, setDocuments] = useState<CmsContentDocument[]>(() => structuredClone(cmsPreviewDocuments));
   const [selectedId, setSelectedId] = useState<string>(cmsPreviewDocuments[0].id);
@@ -568,3 +568,6 @@ export function CmsAdminWorkbench({ locale }: { locale: Locale }) {
     </div>
   </main>;
 }
+
+
+export { CmsRemoteAdminWorkbench } from "./cms-remote-admin-workbench";
