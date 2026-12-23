@@ -106,8 +106,6 @@ export function VisualEditorWorkbench() {
   const [newPageSlug, setNewPageSlug] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [remoteStatus, setRemoteStatus] = useState<"offline" | "loading" | "synced" | "saving" | "conflict" | "forbidden">("offline");
-  const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
-  const [remoteId, setRemoteId] = useState<string | null>(null);
   const remoteIdRef = useRef<string | null>(null);
   const remoteVersionRef = useRef<number | null>(null);
   const [remoteError, setRemoteError] = useState("");
@@ -150,8 +148,13 @@ export function VisualEditorWorkbench() {
       const match = result.items.find((item) => item.slug === document.slug);
       remoteIdRef.current = match?.id ?? null;
       remoteVersionRef.current = match?.version ?? null;
-      setRemoteId(match?.id ?? null);
-      setRemoteVersion(match?.version ?? null);
+      if (match) {
+        const localRecovery = readLocalDraft(window.localStorage, pageDraftStorageKey(document.slug));
+        if (!localRecovery) {
+          setHistory(createEditorHistory(match as unknown as VisualPageDocument));
+          setSelectedId((match as unknown as VisualPageDocument).nodes[0]?.id ?? "");
+        }
+      }
       setRemoteStatus(match ? "synced" : "offline");
       setRemoteError("");
     }).catch((error) => {
@@ -180,8 +183,6 @@ export function VisualEditorWorkbench() {
         pending.then((saved) => {
           remoteIdRef.current = saved.id;
           remoteVersionRef.current = saved.version;
-          setRemoteId(saved.id);
-          setRemoteVersion(saved.version);
           setRemoteStatus("synced");
           setRemoteError("");
         }).catch((error) => {
