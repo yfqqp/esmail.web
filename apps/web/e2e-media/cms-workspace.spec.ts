@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("CMS workspace autosaves, survives reload, exports, imports and resets", async ({ page }) => {
   await page.goto("/en/cms-preview");
@@ -121,4 +122,63 @@ test("CMS content import previews conflicts and invalid rows before adding valid
   await expect(page.getByRole("button", { name: /Imported Preview Project/ }).locator(".qam-cms-status")).toHaveText("Draft");
   await page.reload();
   await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue("Imported Preview Project");
+});
+
+
+test("CMS backup merge preserves the selected workspace and persists only new drafts", async ({ page }) => {
+  await page.goto("/en/cms-preview");
+  await expect(page.locator(".qam-cms")).toBeVisible();
+
+  const title = page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input");
+  const selectedTitle = await title.inputValue();
+  const exportPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const download = await exportPromise;
+  const downloadPath = await download.path();
+  expect(downloadPath).toBeTruthy();
+
+  const backup = JSON.parse(await readFile(downloadPath!, "utf8")) as {
+    workspace: {
+      documents: Array<Record<string, unknown> & { id: string; slug: string; translations: Record<string, Record<string, unknown>> }>;
+      versionHistory: Record<string, unknown[]>;
+      selectedId: string | null;
+    };
+  };
+  const source = backup.workspace.documents[0];
+  const imported = structuredClone(source);
+  imported.id = "e2e-merged-backup-record";
+  imported.slug = "e2e-merged-backup-record";
+  imported.status = "published";
+  imported.publishedAt = "2026-12-01T10:00:00.000Z";
+  imported.publishedBy = "previous-owner";
+  imported.translations = {
+    ar: { title: "سجل مدمج من النسخة", summary: "ملخص", body: "محتوى عربي صالح." },
+    en: { title: "Merged Backup Record", summary: "Imported from a backup", body: "This record was restored without replacing the current workspace." },
+    ru: { title: "Запись из резервной копии", summary: "Краткое описание", body: "Запись импортирована из резервной копии." }
+  };
+  backup.workspace.documents.push(imported);
+  backup.workspace.versionHistory[imported.id] = [];
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByLabel("Merge backup").setInputFiles({
+    name: "qamariya-merge-test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+
+  await expect(page.locator(".qam-cms-notice")).toContainText("Merge complete. Records added: 1");
+  await expect(title).toHaveValue(selectedTitle);
+
+  const search = page.getByPlaceholder("Search titles, copy or tags…");
+  await search.fill("Merged Backup Record");
+  const mergedRow = page.getByRole("button", { name: /Merged Backup Record/ });
+  await expect(mergedRow).toBeVisible();
+  await expect(mergedRow.locator(".qam-cms-status")).toHaveText("Draft");
+
+  await page.reload();
+  await expect(page.locator(".qam-cms-fields label").filter({ hasText: /^Title/ }).locator("input")).toHaveValue(selectedTitle);
+  await page.getByPlaceholder("Search titles, copy or tags…").fill("Merged Backup Record");
+  const restoredRow = page.getByRole("button", { name: /Merged Backup Record/ });
+  await expect(restoredRow).toBeVisible();
+  await expect(restoredRow.locator(".qam-cms-status")).toHaveText("Draft");
 });

@@ -117,7 +117,7 @@ export function writeCmsLocalWorkspace(storage, workspace, key = CMS_LOCAL_WORKS
   }
   const serialized = serializeEnvelope(workspace, savedAt);
   storage.setItem(key, serialized);
-  return Object.freeze({ savedAt, bytes: serialized.length });
+  return Object.freeze({ savedAt, bytes: utf8ByteLength(serialized) });
 }
 
 
@@ -172,8 +172,16 @@ export function mergeCmsWorkspaceBackup(currentWorkspace, backupText, savedAt = 
   if (documents.length > CMS_LOCAL_WORKSPACE_LIMITS.maxDocuments) {
     throw new RangeError("Merged CMS workspace exceeds the 500 document limit.");
   }
+  const mergeAudit = importedCount > 0
+    ? [`Backup merge: ${importedCount} imported, ${skippedDuplicates} duplicates skipped`]
+    : [];
+  const availableIncomingEvents = Math.max(
+    0,
+    CMS_LOCAL_WORKSPACE_LIMITS.maxEvents - current.events.length - mergeAudit.length
+  );
   const events = [
-    ...incoming.events.slice(0, Math.max(0, CMS_LOCAL_WORKSPACE_LIMITS.maxEvents - current.events.length)),
+    ...mergeAudit,
+    ...incoming.events.slice(0, availableIncomingEvents),
     ...current.events
   ].slice(0, CMS_LOCAL_WORKSPACE_LIMITS.maxEvents);
   const workspace = assertWorkspace({ documents, selectedId: current.selectedId, events, versionHistory });

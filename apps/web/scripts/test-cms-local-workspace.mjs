@@ -124,7 +124,8 @@ test("merges a validated backup without replacing current records or selection",
   assert.equal(result.workspace.documents[2].status, "draft");
   assert.equal(result.workspace.documents[2].version, 1);
   assert.equal(result.workspace.versionHistory["page-three"].length, 1);
-  assert.equal(result.workspace.events[0], "remote event");
+  assert.equal(result.workspace.events[0], "Backup merge: 1 imported, 1 duplicates skipped");
+  assert.equal(result.workspace.events[1], "remote event");
   assert.deepEqual(current, workspace());
 });
 
@@ -168,4 +169,53 @@ test("does not mistake cross-record ID and slug collisions for an exact duplicat
   assert.notEqual(result.workspace.documents[2].slug, "page-two");
   assert.equal(result.workspace.documents[0].slug, "page-one");
   assert.equal(result.workspace.documents[1].slug, "page-two");
+});
+
+
+test("records a local merge audit event and remaps imported version history", () => {
+  const current = workspace();
+  const imported = doc("page-one", "new-page-one");
+  const incoming = {
+    documents: [imported],
+    selectedId: imported.id,
+    events: ["source backup activity"],
+    versionHistory: { "page-one": [doc("page-one")] }
+  };
+  const result = mergeCmsWorkspaceBackup(current, serializeCmsWorkspaceBackup(incoming, date), date);
+  const added = result.workspace.documents[2];
+  assert.notEqual(added.id, "page-one");
+  assert.equal(result.workspace.versionHistory[added.id].length, 1);
+  assert.equal(result.workspace.versionHistory[added.id][0].id, added.id);
+  assert.equal(result.workspace.events[0], "Backup merge: 1 imported, 0 duplicates skipped");
+  assert.equal(result.workspace.events[1], "source backup activity");
+});
+
+test("does not add a merge audit event when a backup contains only exact duplicates", () => {
+  const current = workspace();
+  const incoming = {
+    documents: current.documents,
+    selectedId: current.selectedId,
+    events: ["backup activity"],
+    versionHistory: current.versionHistory
+  };
+  const result = mergeCmsWorkspaceBackup(current, serializeCmsWorkspaceBackup(incoming, date), date);
+  assert.equal(result.importedCount, 0);
+  assert.equal(result.skippedDuplicates, 2);
+  assert.deepEqual(result.workspace.events.slice(0, 2), ["backup activity", "page-one · saved"]);
+});
+
+test("reports UTF-8 byte size when persisting non-ASCII CMS workspaces", () => {
+  const adapter = storage();
+  const state = workspace({
+    documents: [{ ...doc("arabic"), translations: {
+      ar: { title: "عنوان", summary: "ملخص", body: "محتوى عربي" },
+      en: { title: "Title", summary: "Summary", body: "Body" }
+    } }],
+    selectedId: "arabic",
+    versionHistory: {}
+  });
+  const result = writeCmsLocalWorkspace(adapter, state, CMS_LOCAL_WORKSPACE_KEY, date);
+  const stored = adapter.values.get(CMS_LOCAL_WORKSPACE_KEY);
+  assert.equal(result.bytes, new TextEncoder().encode(stored).byteLength);
+  assert.ok(result.bytes > stored.length);
 });
