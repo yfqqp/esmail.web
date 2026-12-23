@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   createCmsStructuredData,
   createCmsStructuredDataScript,
+  createCmsPublicStructuredData,
+  createCmsPublicStructuredDataScript,
   serializeCmsStructuredData,
 } from "../lib/cms/cms-structured-data.mjs";
 
@@ -111,4 +113,27 @@ test("creates a safe serialized script payload from validated content", () => {
   const serialized = createCmsStructuredDataScript(doc, "en", "https://qamariya.example");
   assert.equal(JSON.parse(serialized)["@type"], "Article");
   assert.equal(JSON.parse(serialized).url, "https://qamariya.example/en/articles/robotics");
+});
+
+const publicDto = {
+  type: "article", slug: "robotics", locale: "en", title: "Robotics",
+  summary: "A robotics summary", seoTitle: "Robotics SEO", seoDescription: "Search description",
+  coverImage: "/media/robotics.webp", tags: ["AI"], publishedAt: "2026-12-20T10:00:00.000Z",
+  body: "Published body"
+};
+test("creates JSON-LD from the sanitized published public API DTO", () => {
+  const data = createCmsPublicStructuredData(publicDto, "en", "https://qamariya.example");
+  assert.equal(data["@type"], "Article");
+  assert.equal(data.url, "https://qamariya.example/en/articles/robotics");
+  assert.equal(data.name, "Robotics SEO");
+  assert.equal(data.description, "Search description");
+  assert.equal(data.image, "https://qamariya.example/media/robotics.webp");
+  assert.equal(data.author.name, "QAMARIYA");
+  assert.equal(data.datePublished, publicDto.publishedAt);
+  assert.equal(JSON.parse(createCmsPublicStructuredDataScript(publicDto, "en", "https://qamariya.example"))["@type"], "Article");
+});
+test("rejects unsafe and mismatched public CMS DTOs", () => {
+  assert.throws(() => createCmsPublicStructuredData({ ...publicDto, coverImage: "javascript:alert(1)" }, "en", "https://qamariya.example"), /Invalid published/);
+  assert.throws(() => createCmsPublicStructuredData({ ...publicDto, locale: "ar" }, "en", "https://qamariya.example"), /Invalid published/);
+  assert.throws(() => createCmsPublicStructuredData({ ...publicDto, slug: "../x" }, "en", "https://qamariya.example"), /Invalid published/);
 });
