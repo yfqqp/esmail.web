@@ -19,6 +19,8 @@ test("edits localized page content and supports undo and redo in the live previe
 
 test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
   await page.goto("/ar/editor-preview");
+  await page.waitForFunction(() => window.localStorage.getItem("qamariya:visual-editor:workspace:v1") !== null, undefined, { timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
   await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
   await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
   await page.waitForFunction((key) => {
