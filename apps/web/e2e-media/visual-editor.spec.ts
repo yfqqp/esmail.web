@@ -98,3 +98,22 @@ test("manages multiple local pages and restores each page independently", async 
   await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveCount(1);
   await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveText("/home");
 });
+
+
+test("localizes editor status, component tree and inspector controls in all supported languages", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await expect(page.getByText("وضع الاستعادة المحلية", { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("عنوان", { exact: true })).toBeVisible();
+
+  await page.getByLabel("لغة المعاينة").selectOption("en");
+  await expect(page.getByText("Local recovery mode", { exact: true })).toBeVisible();
+  await expect(page.getByText("Heading", { exact: true })).toBeVisible();
+  await expect(page.getByText("Heading level", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Move up" })).toBeVisible();
+
+  await page.getByLabel("Preview language").selectOption("ru");
+  await expect(page.getByText("Локальное восстановление", { exact: true })).toBeVisible();
+  await expect(page.getByText("Заголовок", { exact: true })).toBeVisible();
+  await expect(page.getByText("Уровень заголовка", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Переместить вверх" })).toBeVisible();
+});

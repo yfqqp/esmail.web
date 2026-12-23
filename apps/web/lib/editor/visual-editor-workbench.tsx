@@ -175,7 +175,7 @@ export function VisualEditorWorkbench() {
       gate.markReady(loadToken);
       setRemoteStatus(error instanceof EditorApiError && error.status === 403 ? "forbidden" : "offline");
       setRemoteReady(true);
-      setRemoteError(error instanceof Error ? error.message : "Remote editor unavailable.");
+      setRemoteError(error instanceof EditorApiError && error.status === 403 ? "forbidden" : "unavailable");
     });
     return () => {
       controller.abort();
