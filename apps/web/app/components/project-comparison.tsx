@@ -188,8 +188,17 @@ export default function ProjectComparison({
       )}
 
       {selected.length > 0 ? (
-        <button className={styles.reset} type="button" onClick={() => setSelectedNumbers([])}>{t.reset}</button>
+        <div className={styles.actions}>
+          <button className={styles.reset} type="button" onClick={() => setSelectedNumbers([])}>{t.reset}</button>
+          {selected.length >= 2 ? (
+            <>
+              <button className={styles.reset} type="button" onClick={copyComparisonLink}>{t.share}</button>
+              <button className={styles.reset} type="button" onClick={() => window.print()}>{t.print}</button>
+            </>
+          ) : null}
+        </div>
       ) : null}
+      {copyStatus ? <p className={styles.copyStatus} role="status">{copyStatus}</p> : null}
     </section>
   );
 }
