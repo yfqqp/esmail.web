@@ -6,7 +6,7 @@ function fakePool() {
   const calls = [];
   const query = async (sql, values = []) => {
       calls.push({ sql, values });
-      if (/SELECT count\\(\\*\\)/i.test(sql)) return { rows: [{ total: 0 }] };
+      if (/SELECT count\(\*\)/i.test(sql)) return { rows: [{ total: 0 }] };
       return { rows: [] };
     };
   return {
