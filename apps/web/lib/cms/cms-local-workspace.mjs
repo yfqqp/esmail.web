@@ -152,7 +152,7 @@ export function mergeCmsWorkspaceBackup(currentWorkspace, backupText, savedAt = 
     return candidate;
   };
   for (const [index, source] of incoming.documents.entries()) {
-    if (ids.has(source.id) && slugs.has(source.slug)) {
+    if (documents.some((existing) => existing.id === source.id && existing.slug === source.slug)) {
       skippedDuplicates += 1;
       continue;
     }
