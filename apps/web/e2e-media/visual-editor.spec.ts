@@ -102,8 +102,10 @@ test("manages multiple local pages and restores each page independently", async 
 
 test("localizes editor status, component tree and inspector controls in all supported languages", async ({ page }) => {
   await page.goto("/ar/editor-preview");
-  await expect(page.getByText("وضع الاستعادة المحلية", { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("وضع الاستعادة المحلي", { exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("عنوان", { exact: true })).toBeVisible();
+  await expect(page.getByText("مستوى العنوان", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "نقل لأعلى" })).toBeVisible();
 
   await page.getByLabel("لغة المعاينة").selectOption("en");
   await expect(page.getByText("Local recovery mode", { exact: true })).toBeVisible();
