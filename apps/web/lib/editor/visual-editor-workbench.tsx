@@ -415,6 +415,8 @@ export function VisualEditorWorkbench() {
       if (!active) throw new Error("The restored active page is missing.");
       setPageSlugs(result.workspace.slugs);
       setHistory(createEditorHistory(active.document));
+      setRevisions(readPageRevisions(window.localStorage, active.slug));
+      setSelectedRevisionId("");
       setSelectedId(active.document.nodes[0]?.id ?? "");
       setSaveStatus("saved");
       setNotice(t.workspaceImported);
