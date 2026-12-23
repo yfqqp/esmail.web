@@ -1,4 +1,4 @@
-import { CmsContentService } from "./content-service";
+import { CmsContentService } from "./content-service.ts";
 import { createCmsHttpHandler } from "./cms-http-handler.mjs";
 import { createCmsPublicHttpHandler } from "./cms-public-http-handler.mjs";
 import { createCmsRequestSecurity, type CmsRequestSecurityOptions } from "./cms-request-security.mjs";
