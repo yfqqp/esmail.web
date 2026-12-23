@@ -9,22 +9,22 @@ test.beforeEach(async ({ page }) => {
 test("edits localized page content and supports undo and redo in the live preview", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await expect(page.getByText("محرر قمرية المرئي", { exact: true })).toBeVisible();
-  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 
   await page.getByLabel("المحتوى").fill("عنوان قمرية الجديد");
-  await expect(page.getByText("عنوان قمرية الجديد")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "عنوان قمرية الجديد" })).toBeVisible();
 
   await page.getByRole("button", { name: "تراجع" }).click();
-  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 
   await page.getByRole("button", { name: "إعادة" }).click();
-  await expect(page.getByText("عنوان قمرية الجديد")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "عنوان قمرية الجديد" })).toBeVisible();
 });
 
 test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
-  await expect(page.getByText("مسودة محفوظة تلقائياً")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
   await expect.poll(async () => page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
     return raw ? JSON.parse(raw).document.nodes[0].children[0].content.ar : null;
@@ -32,7 +32,7 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
 
   await page.reload();
   await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
-  await expect(page.getByText("مسودة محفوظة تلقائياً")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" })).toBeVisible();
 });
 
 test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
@@ -60,7 +60,7 @@ test("exports a valid page document and imports a validated JSON document", asyn
     buffer: Buffer.from(JSON.stringify(imported))
   });
   await expect(page.getByText("تم استيراد الصفحة والتحقق منها.")).toBeVisible();
-  await expect(page.getByText("صفحة مستوردة")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
 });
 
 test("rejects unsafe imported markup and keeps the existing page intact", async ({ page }) => {
@@ -81,6 +81,6 @@ test("rejects unsafe imported markup and keeps the existing page intact", async 
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(invalid))
   });
-  await expect(page.getByRole("alert")).toContainText("Imported page document failed validation");
-  await expect(page.getByText("أفكار تتحوّل إلى أعمال لها معنى.")).toBeVisible();
+  await expect(page.locator(".qam-editor-error")).toContainText("Imported page document failed validation");
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 });
