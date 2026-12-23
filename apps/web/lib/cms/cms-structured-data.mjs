@@ -46,6 +46,7 @@ function assertPublishedDocument(document) {
 }
 
 export function createCmsStructuredData(document, locale, siteUrl) {
+  if (!LOCALES.includes(locale)) throw new TypeError("Unsupported structured-data locale.");
   assertPublishedDocument(document);
   const translation = document.translations[locale];
   if (!isRecord(translation)) throw new TypeError("The requested locale has no published translation.");

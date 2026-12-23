@@ -75,12 +75,12 @@ test("requires a secure canonical site origin", () => {
   assert.doesNotThrow(() => createCmsStructuredData(doc, "en", "http://localhost:3000"));
 });
 
-test("includes dateModified and omits optional image and publication fields when absent", () => {
-  const value = { ...doc, coverImage: undefined, publishedAt: undefined };
+test("includes publication timestamps and omits optional image metadata when absent", () => {
+  const value = { ...doc, coverImage: undefined };
   const data = createCmsStructuredData(value, "en", "https://qamariya.example");
   assert.equal(data.dateModified, doc.updatedAt);
+  assert.equal(data.datePublished, doc.publishedAt);
   assert.equal(data.image, undefined);
-  assert.equal(data.datePublished, undefined);
 });
 
 test("escapes HTML-significant characters and script-breaking separators", () => {
