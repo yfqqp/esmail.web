@@ -13,9 +13,47 @@ async function call(path, { method = "GET", body, signal } = {}) {
   return payload.data;
 }
 const encode = (value) => encodeURIComponent(value);
+const remotePages = new Map();
+const saveQueues = new Map();
+
+function remember(page) {
+  if (!page || typeof page.slug !== "string" || typeof page.id !== "string" || !Number.isSafeInteger(page.version) || page.version < 1) return page;
+  const previous = remotePages.get(page.slug);
+  if (!previous || page.version >= previous.version) remotePages.set(page.slug, { id: page.id, version: page.version });
+  return page;
+}
+
+function enqueueSave(slug, task) {
+  const key = String(slug || "");
+  if (!key) return Promise.reject(new TypeError("An editor page slug is required for serialized saves."));
+  const previous = saveQueues.get(key) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(task);
+  saveQueues.set(key, current.then(() => undefined, () => undefined));
+  return current;
+}
+
+async function persistPage(document, fallback) {
+  const known = remotePages.get(document.slug);
+  const saved = known
+    ? await call("", { method: "PUT", body: { id: known.id, document, expectedVersion: known.version } })
+    : fallback();
+  return remember(saved);
+}
+
 export const editorApi = Object.freeze({
-  list: ({ limit = 50, cursor = "0", search = "", signal } = {}) => call("?limit=" + limit + "&cursor=" + encode(cursor) + "&search=" + encode(search), { signal }),
-  get: (id, { signal } = {}) => call("?id=" + encode(id), { signal }),
-  create: (document, { signal } = {}) => call("", { method: "POST", body: { document }, signal }),
-  update: (id, document, expectedVersion, { signal } = {}) => call("", { method: "PUT", body: { id, document, expectedVersion }, signal })
+  list: async ({ limit = 50, cursor = "0", search = "", signal } = {}) => {
+    const result = await call("?limit=" + limit + "&cursor=" + encode(cursor) + "&search=" + encode(search), { signal });
+    if (Array.isArray(result?.items)) result.items.forEach(remember);
+    return result;
+  },
+  get: async (id, { signal } = {}) => remember(await call("?id=" + encode(id), { signal })),
+  create: (document, { signal } = {}) => enqueueSave(document?.slug, async () => {
+    const saved = await persistPage(document, () => call("", { method: "POST", body: { document }, signal }));
+    return saved;
+  }),
+  update: (id, document, expectedVersion, { signal } = {}) => enqueueSave(document?.slug, async () => {
+    const known = remotePages.get(document.slug);
+    const saved = await call("", { method: "PUT", body: { id: known?.id ?? id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
+    return remember(saved);
+  })
 });

@@ -27,18 +27,19 @@ test("lists using same-origin no-store and request IDs", async () => {
 test("creates and updates with explicit versioned payloads", async () => {
   const seen = [];
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
-  globalThis.fetch = async (_url, init) => { seen.push(init); return Response.json({ data: { id: "page-1", version: 2 } }, { status: init.method === "POST" ? 201 : 200 }); };
-  const doc = { id: "page-1", slug: "about", status: "draft", version: 1, nodes: [] };
+  globalThis.fetch = async (_url, init) => { seen.push(init); return Response.json({ data: { id: "page-1", slug: "api-basic-" + seen.length, version: 2 } }, { status: init.method === "POST" ? 201 : 200 }); };
+  const doc = { id: "page-1", slug: "api-basic-create", status: "draft", version: 1, nodes: [] };
   await editorApi.create(doc);
-  await editorApi.update("page-1", doc, 1);
+  const updateDoc = { ...doc, slug: "api-basic-update" };
+  await editorApi.update("page-1", updateDoc, 1);
   assert.deepEqual(JSON.parse(seen[0].body), { document: doc });
-  assert.deepEqual(JSON.parse(seen[1].body), { id: "page-1", document: doc, expectedVersion: 1 });
+  assert.deepEqual(JSON.parse(seen[1].body), { id: "page-1", document: updateDoc, expectedVersion: 1 });
 });
 
 test("retains structured optimistic-lock conflicts", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
   globalThis.fetch = async () => Response.json({ error: { code: "EDITOR_VERSION_CONFLICT", message: "Version conflict", actualVersion: 7 } }, { status: 409 });
-  await assert.rejects(editorApi.update("page-1", { id: "page-1" }, 4), (error) => error instanceof EditorApiError && error.status === 409 && error.code === "EDITOR_VERSION_CONFLICT" && error.actualVersion === 7);
+  await assert.rejects(editorApi.update("page-conflict", { id: "page-conflict", slug: "api-conflict", version: 1 }, 4), (error) => error instanceof EditorApiError && error.status === 409 && error.code === "EDITOR_VERSION_CONFLICT" && error.actualVersion === 7);
 });
 
 test("rejects malformed success payloads and missing secure request IDs", async () => {
@@ -47,4 +48,66 @@ test("rejects malformed success payloads and missing secure request IDs", async 
   await assert.rejects(editorApi.list(), { code: "EDITOR_INVALID_RESPONSE" });
   mockCrypto({});
   await assert.rejects(editorApi.list(), /Secure request IDs/);
+});
+
+test("serializes concurrent edits and advances the server version between writes", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const requests = [];
+  let version = 1;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    requests.push({ method: init.method, expectedVersion: body.expectedVersion, text: body.document.nodes[0].text });
+    await new Promise((resolve) => setTimeout(resolve, 8));
+    assert.equal(body.expectedVersion, version);
+    version += 1;
+    return Response.json({ data: { id: "page-serial", slug: "api-serial-queue", version, nodes: body.document.nodes } });
+  };
+  const first = { id: "page-serial", slug: "api-serial-queue", version: 1, nodes: [{ text: "first" }] };
+  const second = { ...first, nodes: [{ text: "second" }] };
+  const third = { ...first, nodes: [{ text: "third" }] };
+  const results = await Promise.all([
+    editorApi.update("page-serial", first, 1),
+    editorApi.update("page-serial", second, 1),
+    editorApi.update("page-serial", third, 1)
+  ]);
+  assert.deepEqual(requests.map((request) => request.expectedVersion), [1, 2, 3]);
+  assert.deepEqual(requests.map((request) => request.text), ["first", "second", "third"]);
+  assert.deepEqual(results.map((result) => result.version), [2, 3, 4]);
+});
+
+test("serializes initial creates so concurrent page initialization cannot create duplicate slugs", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const requests = [];
+  let version = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    requests.push(init.method);
+    await new Promise((resolve) => setTimeout(resolve, 8));
+    version += 1;
+    return Response.json({ data: { id: "page-create-queue", slug: body.document.slug, version, nodes: body.document.nodes } }, { status: init.method === "POST" ? 201 : 200 });
+  };
+  const one = { id: "local-one", slug: "api-create-queue", version: 1, nodes: [] };
+  const two = { ...one, nodes: [{ id: "new", type: "heading" }] };
+  const results = await Promise.all([editorApi.create(one), editorApi.create(two)]);
+  assert.deepEqual(requests, ["POST", "PUT"]);
+  assert.deepEqual(results.map((result) => result.version), [1, 2]);
+});
+
+test("keeps the newest known version when a stale list response arrives late", async () => {
+  const slug = "api-stale-list";
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  let mode = "list";
+  globalThis.fetch = async (_url, init) => {
+    if (mode === "list") return Response.json({ data: { items: [{ id: "page-stale", slug, version: 2 }], total: 1, nextCursor: null } });
+    const body = JSON.parse(init.body);
+    assert.equal(body.expectedVersion, 3);
+    return Response.json({ data: { id: "page-stale", slug, version: 4 } });
+  };
+  await editorApi.list({ search: slug });
+  await editorApi.update("page-stale", { id: "page-stale", slug, version: 2, nodes: [] }, 2);
+  mode = "list";
+  globalThis.fetch = async () => Response.json({ data: { items: [{ id: "page-stale", slug, version: 2 }], total: 1, nextCursor: null } });
+  await editorApi.list({ search: slug });
+  mode = "update";
+  await editorApi.update("page-stale", { id: "page-stale", slug, version: 2, nodes: [] }, 2);
 });
