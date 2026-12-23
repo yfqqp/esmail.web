@@ -90,7 +90,8 @@ function queryInteger(value, fallback, min, max, name) {
 export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPrincipal }) {
   if (!service || typeof service.list !== "function" || typeof service.createDraft !== "function" ||
       typeof service.importDrafts !== "function" || typeof service.saveDraft !== "function" ||
-      typeof service.getById !== "function" || typeof service.submitForReview !== "function" ||
+      typeof service.getById !== "function" || typeof service.listVersions !== "function" ||
+      typeof service.getAuditTrail !== "function" || typeof service.submitForReview !== "function" ||
       typeof service.withdrawFromReview !== "function" || typeof service.publish !== "function" ||
       typeof service.archive !== "function" || typeof service.restoreArchived !== "function" ||
       typeof service.restoreVersion !== "function" ||

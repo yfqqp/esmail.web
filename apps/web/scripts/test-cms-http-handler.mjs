@@ -180,10 +180,18 @@ test("rejects malformed lifecycle actions and unknown POST modes without service
 test("maps missing documents to 404 and requires the complete service surface", async () => {
   const missing = harness({ service: { async getById() { const error = new Error("missing"); error.code = "CMS_NOT_FOUND"; throw error; } } });
   assert.equal((await missing.handler(request("?mode=document&id=missing"))).status, 404);
-  assert.throws(() => createCmsHttpHandler({
-    service: { list() {}, createDraft() {}, importDrafts() {}, saveDraft() {} },
+  const requiredMethods = ["list", "getById", "listVersions", "getAuditTrail", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
+  for (const method of requiredMethods) {
+    const service = Object.fromEntries(requiredMethods.filter(name => name !== method).map(name => [name, () => {}]));
+    assert.throws(() => createCmsHttpHandler({
+      service,
+      verifyRequest: () => true, rateLimit: () => true, withPrincipal: (_request, callback) => callback()
+    }), /adapters are required/, method);
+  }
+  assert.doesNotThrow(() => createCmsHttpHandler({
+    service: Object.fromEntries(requiredMethods.map(name => [name, () => {}])),
     verifyRequest: () => true, rateLimit: () => true, withPrincipal: (_request, callback) => callback()
-  }), /adapters are required/);
+  }));
 });
 
 test("fails closed when the request-scoped identity adapter cannot establish context", async () => {
