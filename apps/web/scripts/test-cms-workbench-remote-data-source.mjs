@@ -49,7 +49,8 @@ test("loads every page using stable cursors and returns aggregate counts", async
 });
 
 test("stops pagination when the API repeats a cursor", async () => {
-  const { client } = fakeClient({ list: async () => ({ items: [document("a")], nextCursor: "1" }) });
+  let page = 0;
+  const { client } = fakeClient({ list: async () => ({ items: [document(page++ === 0 ? "a" : "b")], nextCursor: "1" }) });
   const source = new CmsWorkbenchRemoteDataSource({ client });
   await assert.rejects(() => source.listAll(), /cursor repeated/);
 });

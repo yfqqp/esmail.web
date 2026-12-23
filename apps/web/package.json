@@ -45,7 +45,8 @@
     "test:cms-postgres": "node --test scripts/test-cms-postgres-repository.mjs",
     "test:cms-api": "node --test scripts/test-cms-api-client.mjs",
     "test:cms-public": "node --test scripts/test-cms-public-http-handler.mjs",
-    "test:cms-workbench-remote": "node --test scripts/test-cms-workbench-remote-data-source.mjs"
+    "test:cms-workbench-remote": "node --test scripts/test-cms-workbench-remote-data-source.mjs",
+    "test:cms-workbench-session": "node --test scripts/test-cms-workbench-session.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

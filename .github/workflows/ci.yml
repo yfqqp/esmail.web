@@ -75,6 +75,8 @@ jobs:
         run: npm run test:cms-workbench --workspace @qamariya/web
       - name: Test remote CMS workbench data source and optimistic lifecycle
         run: npm run test:cms-workbench-remote --workspace @qamariya/web
+      - name: Test remote CMS workbench session and lifecycle orchestration
+        run: npm run test:cms-workbench-session --workspace @qamariya/web
       - name: Test CMS content import preflight and conflict handling
         run: npm run test:cms-import --workspace @qamariya/web
       - name: Test typed CMS browser API client
