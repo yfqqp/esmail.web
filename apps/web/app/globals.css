@@ -1232,3 +1232,21 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-quality-queue-findings span{max-width:100%;padding:.18rem .42rem;border:1px solid rgb(14 17 23 / 14%);border-radius:999px;background:#fff;color:var(--qam-muted);font-size:.58rem;line-height:1.45;overflow-wrap:anywhere}
 .qam-cms-quality-queue-findings span.is-duplicate{border-color:rgb(176 0 32 / 28%);background:rgb(176 0 32 / 6%);color:var(--qam-ruby);font-weight:700}
 @media(max-width:600px){.qam-cms-quality-queue-findings{gap:.25rem}}
+
+
+/* Authenticated AI generation workspace */
+.qam-ai-generation{display:grid;gap:.8rem;margin:1.2rem 0;padding:1.1rem;border:1px solid rgb(0 45 98 / 22%);background:rgb(255 255 255 / 62%)}
+.qam-ai-generation>p{margin:0;color:var(--qam-muted);font-size:.72rem;line-height:1.7}
+.qam-ai-generation-controls{display:grid;grid-template-columns:minmax(180px,.35fr) minmax(0,1fr);gap:.8rem}
+.qam-ai-generation-controls label{display:grid;align-content:start;gap:.4rem;font-size:.68rem;font-weight:650}
+.qam-ai-generation-controls select,.qam-ai-generation-controls textarea{width:100%;min-width:0;min-height:44px;padding:.65rem .75rem;border:1px solid rgb(14 17 23 / 20%);background:#fff;color:var(--qam-ink);font:400 .75rem/1.65 var(--font-body)}
+.qam-ai-generation-controls textarea{resize:vertical;min-height:130px}
+.qam-ai-generation-controls select:focus-visible,.qam-ai-generation-controls textarea:focus-visible,.qam-ai-generate-button:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-ai-generate-button{justify-self:start;min-height:44px;padding:.65rem 1rem;border:1px solid var(--qam-cobalt);background:var(--qam-cobalt);color:#fff;font:650 .7rem var(--font-body);cursor:pointer}
+.qam-ai-generate-button:disabled{opacity:.5;cursor:not-allowed}
+.qam-ai-generation-error{color:var(--qam-ruby)!important}
+.qam-ai-generation-result{display:grid;gap:.6rem;padding:.9rem;border:1px solid rgb(9 121 105 / 25%);background:rgb(9 121 105 / 4%)}
+.qam-ai-generation-result header{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;font-size:.68rem}
+.qam-ai-generation-result header span{color:var(--qam-muted);overflow-wrap:anywhere}
+.qam-ai-generation-result pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 .78rem/1.8 var(--font-body)}
+@media(max-width:620px){.qam-ai-generation{padding:.8rem}.qam-ai-generation-controls{grid-template-columns:1fr}.qam-ai-generate-button{width:100%}.qam-ai-generation-result header{display:grid}}

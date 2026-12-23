@@ -69,6 +69,10 @@ jobs:
         run: npm run test:ai-adapters --workspace @qamariya/web
       - name: Test authenticated AI generation HTTP boundary
         run: npm run test:ai-http --workspace @qamariya/web
+      - name: Test fail-closed AI route runtime resolver
+        run: npm run test:ai-runtime-provider --workspace @qamariya/web
+      - name: Test typed AI browser generation API client
+        run: npm run test:ai-generation-api --workspace @qamariya/web
       - name: Test CMS domain rules
         run: npm run test:cms --workspace @qamariya/web
       - name: Test CMS application service and audit contract

@@ -56,6 +56,8 @@
     "test:cms-postgres-runtime": "node --experimental-strip-types --test scripts/test-cms-postgres-runtime.mjs",
     "test:editor-workspace": "node --test scripts/test-page-workspace.mjs",
     "test:ai-http": "node --test scripts/test-ai-http-handler.mjs",
+    "test:ai-runtime-provider": "node --test scripts/test-ai-runtime-provider.mjs",
+    "test:ai-generation-api": "node --test scripts/test-ai-generation-api-client.mjs",
     "test:ai-rate-limit": "node --test scripts/test-ai-rate-limit.mjs",
     "test:ai-postgres-rate-limit": "node --test scripts/test-ai-postgres-rate-limit.mjs",
     "test:ai-postgres-runtime": "node --test scripts/test-ai-postgres-runtime.mjs",
