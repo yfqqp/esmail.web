@@ -1265,7 +1265,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-achievement-award{width:fit-content;margin:2rem 0 .75rem;padding:.45rem .8rem;border-radius:999px;color:var(--qam-cobalt);background:rgb(0 45 98 / 8%);font-size:.78rem;font-weight:700}
 .qam-achievement-card h2{margin:0;max-width:22ch;font:600 clamp(1.3rem,2vw,1.8rem)/1.25 var(--font-display)}.qam-achievement-card h2 a:hover,.qam-achievement-link:hover{color:var(--qam-emerald)}
 .qam-achievement-card>p:not(.qam-achievement-award){color:rgb(14 17 23 / 68%);line-height:1.8;font-size:.9rem}.qam-achievement-link{margin-top:auto;padding-top:1.25rem;color:var(--qam-cobalt);font-size:.82rem;font-weight:700}
-.qam-achievement-detail{width:min(100% - 2 * var(--page-gutter),1040px);margin:0 auto;padding:3rem 0 6rem}.qam-achievement-back{display:inline-flex;margin-bottom:3.5rem;color:var(--qam-cobalt);font-size:.85rem;font-weight:600}
+.qam-achievement-detail{width:min(1040px,calc(100% - var(--page-gutter) - var(--page-gutter)));margin:0 auto;padding:3rem 0 6rem}.qam-achievement-back{display:inline-flex;margin-bottom:3.5rem;color:var(--qam-cobalt);font-size:.85rem;font-weight:600}
 .qam-achievement-detail-heading{max-width:850px;padding-bottom:3rem;border-bottom:1px solid rgb(14 17 23 / 15%)}.qam-achievement-detail-heading .qam-achievement-award{margin-top:2rem}
 .qam-achievement-detail-heading h1{max-width:16ch;margin:.5rem 0 1rem;font:600 clamp(2.6rem,6vw,5.2rem)/1.05 var(--font-display);letter-spacing:-.035em}
 .qam-achievement-date{color:rgb(14 17 23 / 58%);font-size:.88rem}.qam-achievement-summary{max-width:62ch;margin-top:1.75rem;font-size:clamp(1.05rem,1.6vw,1.3rem);line-height:1.8}

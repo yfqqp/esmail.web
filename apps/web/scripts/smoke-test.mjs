@@ -35,7 +35,7 @@ try {
   await waitForServer();
 
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
-    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/articles`, `/${locale}/pages`, `/${locale}/achievements`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`, `/${locale}/projects/safe-home`, `/${locale}/projects/autonomous-navigation-robot`]) {
+    for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/articles`, `/${locale}/pages`, `/${locale}/achievements`, `/${locale}/achievements/national-virtual-robotics-ai-championship`, `/${locale}/achievements/aden-governorate-robotics-ai-award`, `/${locale}/achievements/school-creativity-award`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`, `/${locale}/projects/safe-home`, `/${locale}/projects/autonomous-navigation-robot`]) {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
@@ -112,7 +112,10 @@ try {
   }
 
   for (const locale of ["ar", "en", "ru"]) {
-    for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
+    for (const slug of ["national-virtual-robotics-ai-championship", "aden-governorate-robotics-ai-award", "school-creativity-award"]) {
+    for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/achievements/${slug}`), `sitemap should include ${locale} achievement ${slug}`);
+  }
+  for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
       const response = await fetch(new URL("/" + locale + "/projects/" + slug, origin));
       const html = await response.text();
       assert.equal(response.status, 200, "localized project case study should load: " + locale + "/" + slug);
@@ -172,7 +175,7 @@ try {
     assert.ok(sitemapXml.includes(`hreflang="${locale}"`), `sitemap should include ${locale} alternate links`);
   }
   assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
-  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 45, "sitemap should include all forty-five localized routes");
+  assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 54, "sitemap should include all fifty-four localized routes");
   for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
     for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/projects/${slug}`), `sitemap should include ${locale} ${slug}`);
   }
@@ -222,7 +225,7 @@ try {
   const missing = await fetch(new URL("/en/this-route-does-not-exist", origin));
   assert.equal(missing.status, 404, "unknown routes should return HTTP 404");
 
-  console.log("QAMARIYA smoke tests passed: 45 localized routes, five-project homepage, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and localized CMS outage handling.");
+  console.log("QAMARIYA smoke tests passed: 54 localized routes including nine achievement detail routes, five-project homepage, multilingual contact composer, sitemap, robots, 19 certificate assets, editor/CMS isolation and localized CMS outage handling.");
 } finally {
   server.kill("SIGTERM");
 }
