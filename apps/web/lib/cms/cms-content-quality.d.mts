@@ -12,3 +12,27 @@ export function filterCmsContentQualityQueue(queue: readonly CmsContentQualityQu
 export function summarizeCmsContentQualityQueue(queue: readonly CmsContentQualityQueueItem[]): CmsContentQualityQueueSummary;
 
 export function serializeCmsContentQualityQueueCsv(queue: readonly CmsContentQualityQueueItem[]): string;
+
+
+export interface CmsContentQualityAuditItem extends CmsContentQualityQueueItem {
+ type: string;
+ ready: boolean;
+ issues: readonly CmsContentQualityIssue[];
+}
+export interface CmsContentQualityDuplicateTitleGroup { type: string; locale: "ar" | "en" | "ru"; title: string; documentIds: readonly string[] }
+export interface CmsContentQualityAuditReport {
+ schemaVersion: 1;
+ locale: "ar" | "en" | "ru";
+ summary: Readonly<{
+  total: number; ready: number; blocked: number; warningsOnly: number; averageScore: number; readinessRate: number;
+  missingByLocale: Readonly<Record<"ar" | "en" | "ru", number>>;
+  byStatus: Readonly<Record<string, number>>;
+  byType: Readonly<Record<string, number>>;
+  duplicateTitleGroups: number;
+ }>;
+ topIssues: readonly { code: string; count: number }[];
+ duplicateTitleGroups: readonly CmsContentQualityDuplicateTitleGroup[];
+ items: readonly CmsContentQualityAuditItem[];
+}
+export function buildCmsContentQualityReport(documents: readonly { id: string; type?: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityAuditReport;
+export function serializeCmsContentQualityReport(report: CmsContentQualityAuditReport): string;
