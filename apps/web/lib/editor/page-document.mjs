@@ -65,6 +65,13 @@ const PROP_RULES = {
 const STYLE_KEYS = new Set(["color", "backgroundColor", "fontSize", "fontWeight", "lineHeight", "textAlign", "padding", "margin", "gap", "width", "maxWidth", "borderRadius", "aspectRatio"]);
 const STYLE_VALUE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,24}|-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vw|vh|fr)?|(?:left|right|center|start|end|justify)|(?:auto|none|cover|contain))$/;
 
+export function getLocalizedNodeText(node, locale) {
+  if (!node || !["ar", "en", "ru"].includes(locale)) throw new TypeError("A valid editor node and locale are required.");
+  const values = node.content ?? {};
+  const localized = values[locale] ?? values.en ?? values.ar ?? values.ru;
+  return localized ?? (node.type === "button" ? String(node.props?.label ?? "") : "");
+}
+
 function issue(errors, path, code, message) { errors.push({ path, code, message }); }
 function validateNode(node, path, errors, ids, depth) {
   if (!isRecord(node)) { issue(errors, path, "invalid_node", "Node must be an object."); return 0; }
