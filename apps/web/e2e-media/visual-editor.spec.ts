@@ -29,15 +29,20 @@ test("edits localized page content and supports undo and redo in the live previe
 test("autosaves a local draft and restores it after a browser reload", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("المحتوى").fill("مسودة محفوظة تلقائياً");
-  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }), { timeout: 15000 }).toBeVisible();
-  await expect.poll(async () => page.evaluate((key) => {
+  await page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction((key) => {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw).document.nodes[0].children[0].children[0].content.ar : null;
-  }, draftKey), { timeout: 15000 }).toBe("مسودة محفوظة تلقائياً");
+    if (!raw) return false;
+    try {
+      return JSON.parse(raw).document.nodes[0].children[0].children[0].content.ar === "مسودة محفوظة تلقائياً";
+    } catch {
+      return false;
+    }
+  }, draftKey, { timeout: 15000 });
 
   await page.reload();
   await expect(page.getByText("تمت استعادة المسودة المحلية السابقة.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }), { timeout: 15000 }).toBeVisible();
+  await page.getByRole("heading", { name: "مسودة محفوظة تلقائياً" }).waitFor({ state: "visible", timeout: 15000 });
 });
 
 test("exports a valid page document and imports a validated JSON document", async ({ page }) => {
