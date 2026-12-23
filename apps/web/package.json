@@ -65,7 +65,9 @@
     "test:editor-http": "node --test scripts/test-editor-http-handler.mjs",
     "test:editor-migration-security": "node --test scripts/test-editor-migration-security.mjs",
     "test:editor-postgres": "node --test scripts/test-editor-postgres-repository.mjs",
-    "test:editor-api": "node --test scripts/test-editor-api-client.mjs"
+    "test:editor-api": "node --test scripts/test-editor-api-client.mjs",
+    "test:media-http": "node --test scripts/test-media-upload-http-handler.mjs",
+    "test:media-runtime": "node --test scripts/test-media-runtime-provider.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
