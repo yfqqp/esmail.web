@@ -195,3 +195,40 @@ test("exports and atomically restores every page in a complete workspace backup"
   await page.getByRole("combobox", { name: "الصفحة", exact: true }).selectOption("about");
   await expect(page.getByRole("heading", { name: "نسخة صفحة عنّي" })).toBeVisible();
 });
+
+
+test("visual editor protects local drafts from cross-tab overwrites and offers explicit resolution", async ({ browser }) => {
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto("/ar/editor-preview");
+  const firstTitle = first.getByLabel("المحتوى");
+  await firstTitle.fill("نسخة التبويب الأول المحمية");
+  await expect(first.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
+  await first.getByRole("button", { name: "حفظ المسودة" }).click();
+
+  await second.goto("/ar/editor-preview");
+  const secondTitle = second.getByLabel("المحتوى");
+  await secondTitle.fill("نسخة التبويب الثاني المتعارضة");
+  await expect(second.getByRole("heading", { name: "نسخة التبويب الثاني المتعارضة" })).toBeVisible();
+  await second.getByRole("button", { name: "حفظ المسودة" }).click();
+
+  const conflict = first.locator(".qam-editor-conflict");
+  await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText("تم تعديل مسودة هذه الصفحة في تبويب آخر");
+  await expect(first.getByRole("button", { name: "حفظ المسودة" })).toBeEnabled();
+  await first.getByRole("button", { name: "الاحتفاظ بنسختي واستبدال الأخرى" }).click();
+  first.once("dialog", dialog => dialog.accept());
+  await expect(conflict).toHaveCount(0);
+  await second.reload();
+  await expect(second.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
+
+  await secondTitle.fill("نسخة خارجية أحدث");
+  await expect(second.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();
+  await second.getByRole("button", { name: "حفظ المسودة" }).click();
+  await expect(conflict).toBeVisible();
+  await conflict.getByRole("button", { name: "تحميل نسخة التبويب الآخر" }).click();
+  await expect(conflict).toHaveCount(0);
+  await expect(first.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();
+  await context.close();
+});
