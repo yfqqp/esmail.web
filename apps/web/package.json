@@ -56,7 +56,8 @@
     "test:cms-postgres-runtime": "node --experimental-strip-types --test scripts/test-cms-postgres-runtime.mjs",
     "test:editor-workspace": "node --test scripts/test-page-workspace.mjs",
     "test:ai-http": "node --test scripts/test-ai-http-handler.mjs",
-    "test:ai-rate-limit": "node --test scripts/test-ai-rate-limit.mjs"
+    "test:ai-rate-limit": "node --test scripts/test-ai-rate-limit.mjs",
+    "test:ai-postgres-rate-limit": "node --test scripts/test-ai-postgres-rate-limit.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",

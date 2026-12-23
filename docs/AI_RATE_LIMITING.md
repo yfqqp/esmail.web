@@ -15,3 +15,15 @@ A production store **must** implement `consume` atomically across all applicatio
 `createInMemoryAiRateLimitStore` exists only for deterministic tests and single-process local development. It has a bounded key count, prunes expired buckets, and fails closed at capacity. It is not a production persistence adapter and does not provide cross-instance protection.
 
 No database, Redis, Supabase project, secret, route, or provider connection is created by this module. The runtime composition must explicitly inject the production shared store before AI generation is exposed.
+
+## PostgreSQL implementation
+
+`createPostgresAiRateLimitStore(pool)` implements the shared-store contract with PostgreSQL transactions and transaction-scoped advisory locks. Decisions for the same authenticated actor and task are serialized across application instances. The store deletes expired events for the active bucket, counts the remaining sliding-window events, then inserts only when capacity remains.
+
+Apply `apps/web/db/migrations/202612230002_qamariya_ai_rate_limits.sql` through the separately approved database migration process before wiring this adapter into a production runtime. This repository change does not connect to a database or execute migrations.
+
+The table stores actor identifiers, task identifiers, and timestamps only; it never stores prompts or generated content. Keep actor IDs server-derived from the authenticated principal. Never accept actor IDs from request bodies.
+
+Inactive actors' expired rows are removed by bounded `pruneExpired({ before, batchSize })` maintenance calls. Schedule these from a trusted maintenance process with a retention cutoff at least as old as the maximum active rate-limit window. Each call deletes no more than 5,000 rows. Monitor table and index growth.
+
+No runtime pool, credentials, migration runner, scheduled job, or production route is created by this module. Production composition must inject a managed PostgreSQL pool and schedule bounded cleanup. Storage failures are sanitized and fail closed.
