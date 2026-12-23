@@ -17,13 +17,13 @@ const env = {
 };
 const payload = { locale: "ar", task: "draft-content", input: "اكتب وصفاً للمشروع" };
 
-function poolHarness({ count = 0, oldest = null, fail = false } = {}) {
+function poolHarness({ count = 0, oldest = null, failAt = null } = {}) {
   const calls = [];
   let releaseCount = 0;
   const client = {
     async query(sql, values = []) {
       calls.push({ sql, values });
-      if (fail) throw new Error("postgres://private-password");
+      if (failAt && sql.includes(failAt)) throw new Error("postgres://private-password");
       if (sql.startsWith("SELECT COUNT")) {
         return { rows: [{ event_count: count, oldest_event: oldest }] };
       }
@@ -40,7 +40,7 @@ function poolHarness({ count = 0, oldest = null, fail = false } = {}) {
 }
 
 function makeRuntime({ count = 0, oldest = null, fail = false, verified = true, principal = true } = {}) {
-  const pool = poolHarness({ count, oldest, fail });
+  const pool = poolHarness({ count, oldest, failAt: fail ? "COUNT" : null });
   const events = [];
   const adapters = {
     openai: {
@@ -98,7 +98,7 @@ test("composes request verifier, trusted principal, PostgreSQL limiter, provider
     data: { text: "تم إنشاء المسودة", provider: "openai", model: "configured-openai-model", usedFallback: false }
   });
   const sql = h.pool.calls.map((call) => call.sql);
-  assert.deepEqual(sql.map((value) => value === "BEGIN" ? "BEGIN" : value === "COMMIT" ? "COMMIT" : value.startsWith("SELECT") ? "SELECT" : value.startsWith("DELETE") ? "DELETE" : value.startsWith("INSERT") ? "INSERT" : "LOCK"),
+  assert.deepEqual(sql.map((value) => value === "BEGIN" ? "BEGIN" : value === "COMMIT" ? "COMMIT" : value.includes("pg_advisory_xact_lock") ? "LOCK" : value.startsWith("SELECT") ? "SELECT" : value.startsWith("DELETE") ? "DELETE" : value.startsWith("INSERT") ? "INSERT" : "UNKNOWN"),
     ["BEGIN", "LOCK", "DELETE", "SELECT", "INSERT", "COMMIT"]);
   const lock = h.pool.calls.find((call) => call.sql.includes("pg_advisory_xact_lock"));
   assert.deepEqual(lock.values, [JSON.stringify(["trusted-owner-id", "draft-content"])]);
