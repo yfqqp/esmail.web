@@ -83,3 +83,30 @@ test("storage failures propagate without returning a false success", () => {
   const adapter = { getItem() { return null; }, setItem() { throw new Error("quota exceeded"); } };
   assert.throws(() => writeCmsLocalWorkspace(adapter, workspace()), /quota exceeded/);
 });
+
+
+test("enforces the 5 MB backup limit using UTF-8 bytes, including Arabic text", () => {
+  const longArabicBody = "محتوى".repeat(2_000);
+  const documents = Array.from({ length: 250 }, (_, index) => ({
+    ...doc("arabic-" + index, "arabic-" + index),
+    translations: {
+      ar: { title: "عنوان", summary: "ملخص", body: longArabicBody },
+      en: { title: "Title", summary: "Summary", body: "Body" }
+    }
+  }));
+  const candidate = {
+    documents,
+    selectedId: documents[0].id,
+    events: [],
+    versionHistory: {}
+  };
+  const serialized = JSON.stringify({
+    schemaVersion: 1,
+    savedAt: date,
+    workspace: candidate
+  });
+  assert.ok(serialized.length < 5_000_000, "fixture should fit the old character-count limit");
+  assert.ok(new TextEncoder().encode(serialized).byteLength > 5_000_000);
+  assert.throws(() => serializeCmsWorkspaceBackup(candidate, date), /5 MB/);
+  assert.throws(() => parseCmsWorkspaceBackup(serialized), /exceeds 5 MB/);
+});

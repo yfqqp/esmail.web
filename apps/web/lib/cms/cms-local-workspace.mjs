@@ -11,6 +11,7 @@ export const CMS_LOCAL_WORKSPACE_LIMITS = Object.freeze({
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const clone = (value) => structuredClone(value);
+const utf8ByteLength = (value) => new TextEncoder().encode(value).byteLength;
 
 function assertWorkspace(workspace) {
   if (!isRecord(workspace)) throw new TypeError("CMS workspace must be an object.");
@@ -66,7 +67,7 @@ function serializeEnvelope(workspace, savedAt) {
     workspace: assertWorkspace(workspace)
   };
   const serialized = JSON.stringify(envelope);
-  if (serialized.length > CMS_LOCAL_WORKSPACE_LIMITS.maxBytes) {
+  if (utf8ByteLength(serialized) > CMS_LOCAL_WORKSPACE_LIMITS.maxBytes) {
     throw new RangeError("CMS workspace exceeds the 5 MB local backup limit.");
   }
   return serialized;
@@ -74,7 +75,7 @@ function serializeEnvelope(workspace, savedAt) {
 
 function parseEnvelope(serialized) {
   if (typeof serialized !== "string" || !serialized.trim() ||
-      serialized.length > CMS_LOCAL_WORKSPACE_LIMITS.maxBytes) {
+      utf8ByteLength(serialized) > CMS_LOCAL_WORKSPACE_LIMITS.maxBytes) {
     throw new RangeError("CMS workspace backup is empty or exceeds 5 MB.");
   }
   let envelope;
