@@ -26,6 +26,7 @@ test("persists an upload intent and authorization audit atomically before releas
   assert.equal(h.events[0].type, "rate");
   assert.equal(h.events[1].type, "intent-transaction");
   assert.equal(h.events[1].intent.publicId, result.publicId);
+  assert.equal(h.events[1].intent.id, result.publicId);
   assert.equal(h.events[1].intent.status, "authorized");
   assert.equal(h.events[1].intent.actorId, "editor-1");
   assert.equal(h.events[1].intent.expiresAt, result.timestamp + 3600);

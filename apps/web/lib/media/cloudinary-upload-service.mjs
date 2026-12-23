@@ -51,7 +51,7 @@ export class CloudinaryMediaUploadService {
       throw new MediaUploadRequestError("Cloudinary server credentials are not configured.");
     }
     const intent = Object.freeze({
-      id: "cloudinary:" + authorization.publicId,
+      id: authorization.publicId,
       publicId: authorization.publicId,
       actorId: principal.id,
       status: "authorized",
