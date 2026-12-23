@@ -15,14 +15,15 @@ import {
 } from "./page-document.mjs";
 import { VisualPageRenderer } from "./visual-page-renderer";
 import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
+import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, writePageWorkspace } from "./page-workspace.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
 
 const labels: Record<Locale, Record<string, string>> = {
-  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "مسودة محلية في هذا المتصفح · تُحفظ التغييرات تلقائياً على هذا الجهاز فقط.", saveLocal: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت على هذا الجهاز", saveError: "تعذّر الحفظ المحلي", restored: "تمت استعادة المسودة المحلية السابقة.", export: "تصدير JSON", import: "استيراد JSON", imported: "تم استيراد الصفحة والتحقق منها.", exported: "تم تجهيز ملف JSON للتنزيل.", width: "العرض", gap: "المسافة", columns: "عدد الأعمدة", tone: "النمط", padding: "الحشو", fit: "ملاءمة الصورة", ratio: "نسبة الصورة", variant: "شكل الزر", size: "الحجم", color: "لون النص", background: "لون الخلفية", fontSize: "حجم الخط", maxWidth: "أقصى عرض", radius: "استدارة الزوايا", textAlign: "محاذاة النص", margin: "الهامش", selectHint: "اضغط على عنصر في المعاينة لتحديده" },
-  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "Browser-local draft · changes autosave on this device only.", saveLocal: "Save draft", saving: "Saving…", saved: "Saved on this device", saveError: "Local save failed", restored: "Previous local draft restored.", export: "Export JSON", import: "Import JSON", imported: "Page imported and validated.", exported: "JSON file prepared for download.", width: "Width", gap: "Gap", columns: "Columns", tone: "Tone", padding: "Padding", fit: "Image fit", ratio: "Image ratio", variant: "Button style", size: "Size", color: "Text color", background: "Background", fontSize: "Font size", maxWidth: "Maximum width", radius: "Corner radius", textAlign: "Text alignment", margin: "Margin", selectHint: "Click a component in the preview to select it" },
-  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Локальный черновик браузера · изменения сохраняются только на этом устройстве.", saveLocal: "Сохранить черновик", saving: "Сохранение…", saved: "Сохранено на устройстве", saveError: "Не удалось сохранить", restored: "Предыдущий локальный черновик восстановлен.", export: "Экспорт JSON", import: "Импорт JSON", imported: "Страница импортирована и проверена.", exported: "Файл JSON подготовлен к загрузке.", width: "Ширина", gap: "Интервал", columns: "Колонки", tone: "Стиль", padding: "Отступ", fit: "Вписывание", ratio: "Пропорции", variant: "Стиль кнопки", size: "Размер", color: "Цвет текста", background: "Фон", fontSize: "Размер шрифта", maxWidth: "Макс. ширина", radius: "Скругление", textAlign: "Выравнивание", margin: "Внешний отступ", selectHint: "Нажмите на элемент в предпросмотре, чтобы выбрать его" }
+  ar: { title: "محرر قمرية المرئي", pages: "الصفحة", add: "إضافة عنصر", section: "قسم", container: "حاوية", grid: "شبكة", stack: "تكديس", heading: "عنوان", paragraph: "فقرة", image: "صورة", button: "زر", spacer: "مسافة", divider: "فاصل", properties: "الخصائص", content: "المحتوى", save: "حفظ محلي", undo: "تراجع", redo: "إعادة", preview: "معاينة", desktop: "أساسي", tablet: "لوحي", mobile: "جوال", remove: "حذف العنصر", empty: "اختر عنصراً من شجرة الصفحة لتعديل خصائصه.", status: "مسودة", locale: "لغة المعاينة", draftNotice: "مسودة محلية في هذا المتصفح · تُحفظ التغييرات تلقائياً على هذا الجهاز فقط.", saveLocal: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت على هذا الجهاز", saveError: "تعذّر الحفظ المحلي", restored: "تمت استعادة المسودة المحلية السابقة.", export: "تصدير JSON", import: "استيراد JSON", imported: "تم استيراد الصفحة والتحقق منها.", exported: "تم تجهيز ملف JSON للتنزيل.", width: "العرض", gap: "المسافة", columns: "عدد الأعمدة", tone: "النمط", padding: "الحشو", fit: "ملاءمة الصورة", ratio: "نسبة الصورة", variant: "شكل الزر", size: "الحجم", color: "لون النص", background: "لون الخلفية", fontSize: "حجم الخط", maxWidth: "أقصى عرض", radius: "استدارة الزوايا", textAlign: "محاذاة النص", margin: "الهامش", selectHint: "اضغط على عنصر في المعاينة لتحديده", pageAdd: "إنشاء", pageDuplicate: "نسخ الصفحة", pageDelete: "حذف الصفحة", pageSlug: "معرّف الصفحة", pagePlaceholder: "مثال: about", pageCreated: "تم إنشاء الصفحة المحلية.", pageDeleted: "تم حذف الصفحة المحلية.", pageConfirmDelete: "هل تريد حذف هذه الصفحة ومسودتها المحلية؟", pageInvalid: "استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطات فقط." },
+  en: { title: "QAMARIYA visual editor", pages: "Page", add: "Add component", section: "Section", container: "Container", grid: "Grid", stack: "Stack", heading: "Heading", paragraph: "Paragraph", image: "Image", button: "Button", spacer: "Spacer", divider: "Divider", properties: "Properties", content: "Content", save: "Local save", undo: "Undo", redo: "Redo", preview: "Preview", desktop: "Base", tablet: "Tablet", mobile: "Mobile", remove: "Remove component", empty: "Select a component in the page tree to edit its properties.", status: "Draft", locale: "Preview language", draftNotice: "Browser-local draft · changes autosave on this device only.", saveLocal: "Save draft", saving: "Saving…", saved: "Saved on this device", saveError: "Local save failed", restored: "Previous local draft restored.", export: "Export JSON", import: "Import JSON", imported: "Page imported and validated.", exported: "JSON file prepared for download.", width: "Width", gap: "Gap", columns: "Columns", tone: "Tone", padding: "Padding", fit: "Image fit", ratio: "Image ratio", variant: "Button style", size: "Size", color: "Text color", background: "Background", fontSize: "Font size", maxWidth: "Maximum width", radius: "Corner radius", textAlign: "Text alignment", margin: "Margin", selectHint: "Click a component in the preview to select it", pageAdd: "Create", pageDuplicate: "Duplicate page", pageDelete: "Delete page", pageSlug: "Page slug", pagePlaceholder: "e.g. about", pageCreated: "Local page created.", pageDeleted: "Local page deleted.", pageConfirmDelete: "Delete this page and its local draft?", pageInvalid: "Use lowercase English letters, numbers and hyphens only." },
+  ru: { title: "Визуальный редактор QAMARIYA", pages: "Страница", add: "Добавить блок", section: "Секция", container: "Контейнер", grid: "Сетка", stack: "Стек", heading: "Заголовок", paragraph: "Абзац", image: "Изображение", button: "Кнопка", spacer: "Отступ", divider: "Разделитель", properties: "Свойства", content: "Содержимое", save: "Локальное сохранение", undo: "Отменить", redo: "Повторить", preview: "Предпросмотр", desktop: "Базовый", tablet: "Планшет", mobile: "Телефон", remove: "Удалить блок", empty: "Выберите блок в дереве страницы для редактирования.", status: "Черновик", locale: "Язык предпросмотра", draftNotice: "Локальный черновик браузера · изменения сохраняются только на этом устройстве.", saveLocal: "Сохранить черновик", saving: "Сохранение…", saved: "Сохранено на устройстве", saveError: "Не удалось сохранить", restored: "Предыдущий локальный черновик восстановлен.", export: "Экспорт JSON", import: "Импорт JSON", imported: "Страница импортирована и проверена.", exported: "Файл JSON подготовлен к загрузке.", width: "Ширина", gap: "Интервал", columns: "Колонки", tone: "Стиль", padding: "Отступ", fit: "Вписывание", ratio: "Пропорции", variant: "Стиль кнопки", size: "Размер", color: "Цвет текста", background: "Фон", fontSize: "Размер шрифта", maxWidth: "Макс. ширина", radius: "Скругление", textAlign: "Выравнивание", margin: "Внешний отступ", selectHint: "Нажмите на элемент в предпросмотре, чтобы выбрать его", pageAdd: "Создать", pageDuplicate: "Дублировать страницу", pageDelete: "Удалить страницу", pageSlug: "Адрес страницы", pagePlaceholder: "например, about", pageCreated: "Локальная страница создана.", pageDeleted: "Локальная страница удалена.", pageConfirmDelete: "Удалить эту страницу и её локальный черновик?", pageInvalid: "Используйте строчные латинские буквы, цифры и дефисы." }
 };
 
 const initialDocument: VisualPageDocument = {
@@ -43,6 +44,11 @@ const initialDocument: VisualPageDocument = {
     ]
   }]
 };
+
+function makePageFromTemplate(slug: string, source: VisualPageDocument = initialDocument): VisualPageDocument {
+  const page = structuredClone(source);
+  return { ...page, id: `pg-${slug}`, slug, status: "draft", version: 1 };
+}
 
 function findNode(nodes: EditorNode[], id: string): EditorNode | undefined {
   for (const node of nodes) {
@@ -95,29 +101,37 @@ export function VisualEditorWorkbench() {
   const [selectedId, setSelectedId] = useState("hero-heading");
   const [notice, setNotice] = useState("");
   const [draftReady, setDraftReady] = useState(false);
+  const [pageSlugs, setPageSlugs] = useState<string[]>(["home"]);
+  const [newPageSlug, setNewPageSlug] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const document = history.present;
-  const draftKey = `qamariya:visual-editor:${document.slug}:v1`;
+  const draftKey = pageDraftStorageKey(document.slug);
   const t = labels[locale];
   const selected = useMemo(() => findNode(document.nodes, selectedId), [document, selectedId]);
 
   useEffect(() => {
     try {
-      const restored = readLocalDraft(window.localStorage, draftKey);
+      const workspace = readPageWorkspace(window.localStorage);
+      const slugs = workspace?.slugs ?? ["home"];
+      const activeSlug = workspace?.activeSlug ?? "home";
+      setPageSlugs(slugs);
+      const restored = readLocalDraft(window.localStorage, pageDraftStorageKey(activeSlug));
+      const nextDocument = restored?.document ?? makePageFromTemplate(activeSlug);
+      setHistory(createEditorHistory(nextDocument));
+      setSelectedId("hero-heading");
       if (restored) {
-        setHistory(createEditorHistory(restored.document));
-        setSelectedId(restored.document.nodes[0]?.id ?? "");
         setNotice(labels[locale].restored);
         setSaveStatus("saved");
+      } else if (!workspace) {
+        writePageWorkspace(window.localStorage, { slugs, activeSlug });
       }
       setDraftReady(true);
     } catch (error) {
-      // Preserve an unreadable recovery draft instead of overwriting it with starter content.
-      // The owner can still explicitly choose Save draft after reviewing the warning.
+      // Never replace a damaged workspace index or recovery draft with starter content.
       setNotice(error instanceof Error ? error.message : labels[locale].saveError);
       setSaveStatus("error");
     }
-  // The key is stable for this editor route; restoration runs once on mount.
+  // Workspace restoration intentionally runs once on mount.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -127,13 +141,86 @@ export function VisualEditorWorkbench() {
     const timeout = window.setTimeout(() => {
       try {
         writeLocalDraft(window.localStorage, draftKey, document);
+        writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug], activeSlug: document.slug });
         setSaveStatus("saved");
       } catch {
         setSaveStatus("error");
       }
     }, 450);
     return () => window.clearTimeout(timeout);
-  }, [draftReady, document, draftKey]);
+  }, [draftReady, document, draftKey, pageSlugs]);
+
+  function switchPage(slug: string) {
+    try {
+      writeLocalDraft(window.localStorage, draftKey, document);
+      writePageWorkspace(window.localStorage, { slugs: pageSlugs, activeSlug: slug });
+      const restored = readLocalDraft(window.localStorage, pageDraftStorageKey(slug));
+      setHistory(createEditorHistory(restored?.document ?? makePageFromTemplate(slug)));
+      setSelectedId("hero-heading");
+      setNotice(restored ? labels[locale].restored : "");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : labels[locale].saveError);
+    }
+  }
+
+  function createPage() {
+    const slug = newPageSlug.trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 60) {
+      setNotice(t.pageInvalid);
+      return;
+    }
+    try {
+      const workspace = addPageToWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, slug);
+      writeLocalDraft(window.localStorage, draftKey, document);
+      writePageWorkspace(window.localStorage, workspace);
+      setPageSlugs(workspace.slugs);
+      setHistory(createEditorHistory(makePageFromTemplate(slug)));
+      setSelectedId("hero-heading");
+      setNewPageSlug("");
+      setNotice(t.pageCreated);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.saveError);
+    }
+  }
+
+  function duplicatePage() {
+    let slug = `${document.slug}-copy`.slice(0, 60);
+    let suffix = 2;
+    while (pageSlugs.includes(slug)) {
+      const ending = `-${suffix++}`;
+      slug = `${document.slug.slice(0, 60 - ending.length)}${ending}`;
+    }
+    try {
+      const workspace = addPageToWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, slug);
+      writeLocalDraft(window.localStorage, draftKey, document);
+      const duplicate = makePageFromTemplate(slug, document);
+      writeLocalDraft(window.localStorage, pageDraftStorageKey(slug), duplicate);
+      writePageWorkspace(window.localStorage, workspace);
+      setPageSlugs(workspace.slugs);
+      setHistory(createEditorHistory(duplicate));
+      setSelectedId("hero-heading");
+      setNotice(t.pageCreated);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.saveError);
+    }
+  }
+
+  function deletePage() {
+    if (pageSlugs.length <= 1) return;
+    if (!window.confirm(t.pageConfirmDelete)) return;
+    try {
+      const workspace = removePageFromWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, document.slug);
+      window.localStorage.removeItem(draftKey);
+      writePageWorkspace(window.localStorage, workspace);
+      const restored = readLocalDraft(window.localStorage, pageDraftStorageKey(workspace.activeSlug));
+      setPageSlugs(workspace.slugs);
+      setHistory(createEditorHistory(restored?.document ?? makePageFromTemplate(workspace.activeSlug)));
+      setSelectedId("hero-heading");
+      setNotice(t.pageDeleted);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.saveError);
+    }
+  }
 
   function saveDraftNow() {
     try {
@@ -248,6 +335,11 @@ export function VisualEditorWorkbench() {
       <div><strong>{t.title}</strong><span>QAMARIYA / STUDIO</span></div>
       <div className="qam-editor-toolbar">
         <label>{t.locale}<select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+        <label>{t.pages}<select aria-label={t.pages} value={document.slug} onChange={(event) => switchPage(event.target.value)}>{pageSlugs.map((slug) => <option key={slug} value={slug}>/{slug}</option>)}</select></label>
+        <label className="qam-editor-page-slug">{t.pageSlug}<input aria-label={t.pageSlug} value={newPageSlug} onChange={(event) => setNewPageSlug(event.target.value)} placeholder={t.pagePlaceholder} maxLength={60} /></label>
+        <button type="button" onClick={createPage}>{t.pageAdd}</button>
+        <button type="button" onClick={duplicatePage}>{t.pageDuplicate}</button>
+        <button type="button" onClick={deletePage} disabled={pageSlugs.length <= 1}>{t.pageDelete}</button>
         <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
         <button type="button" onClick={() => setHistory((current) => redoEditorHistory(current, "local-editor-session"))} disabled={!history.future.length}>{t.redo}</button>
         <button type="button" className="qam-editor-save" onClick={saveDraftNow}>{t.saveLocal}</button><span className={`qam-editor-save-status is-${saveStatus}`} role="status" aria-live="polite">{saveStatus === "saving" ? t.saving : saveStatus === "saved" ? t.saved : saveStatus === "error" ? t.saveError : ""}</span><button type="button" onClick={exportPage}>{t.export}</button>
