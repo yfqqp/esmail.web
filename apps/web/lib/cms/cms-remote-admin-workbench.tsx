@@ -6,6 +6,8 @@ import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
 import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
 import { buildCmsContentQualityQueue, evaluateCmsContentQuality, filterCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, summarizeCmsContentQualityQueue } from "./cms-content-quality.mjs";
+import { applyCmsContentImport, prepareCmsContentImport } from "./cms-import-preview.mjs";
+import type { CmsImportPreview } from "./cms-import-preview.mjs";
 
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
@@ -32,7 +34,8 @@ const words = {
     working: "جارٍ تنفيذ العملية…", failed: "تعذر تنفيذ الطلب.", dirty: "تعديلات غير محفوظة",
     export: "تصدير JSON", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
     confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم",
-    qualityTitle: "جودة المحتوى", qualitySubtitle: "الأولويات التحريرية للمحتوى المحمّل", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة."
+    qualityTitle: "جودة المحتوى", qualitySubtitle: "الأولويات التحريرية للمحتوى المحمّل", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة.",
+    importPreview: "معاينة الاستيراد", importReady: "جاهز للاستيراد", importInvalid: "غير صالح", importConflicts: "تعارضات", importTotal: "إجمالي السجلات", importApply: "استيراد المحدد", importCancel: "إلغاء المعاينة", importIssues: "الملاحظات", importSelect: "تحديد السجل", importEmpty: "حدد سجلًا صالحًا واحدًا على الأقل."
   },
   en: {
     title: "Content management", subtitle: "Connected to the CMS API — no demo data",
@@ -49,7 +52,8 @@ const words = {
     working: "Working…", failed: "The request failed.", dirty: "Unsaved changes",
     export: "Export JSON", version: "Version", updated: "Last updated", selected: "Selected",
     confirmArchive: "Archive this content?", error: "Server error",
-    qualityTitle: "Editorial quality", qualitySubtitle: "Editorial priorities across the loaded content", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items."
+    qualityTitle: "Editorial quality", qualitySubtitle: "Editorial priorities across the loaded content", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items.",
+    importPreview: "Import preview", importReady: "Ready", importInvalid: "Invalid", importConflicts: "Conflicts", importTotal: "Total records", importApply: "Import selected", importCancel: "Cancel preview", importIssues: "Issues", importSelect: "Select record", importEmpty: "Select at least one valid record."
   },
   ru: {
     title: "Управление контентом", subtitle: "Подключено к CMS API — без демонстрационных данных",
@@ -66,7 +70,8 @@ const words = {
     working: "Выполняется…", failed: "Не удалось выполнить запрос.", dirty: "Есть несохранённые изменения",
     export: "Экспорт JSON", version: "Версия", updated: "Обновлено", selected: "Выбрано",
     confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера",
-    qualityTitle: "Качество контента", qualitySubtitle: "Редакционные приоритеты загруженных материалов", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний."
+    qualityTitle: "Качество контента", qualitySubtitle: "Редакционные приоритеты загруженных материалов", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний.",
+    importPreview: "Предпросмотр импорта", importReady: "Готово", importInvalid: "Ошибки", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать выбранное", importCancel: "Отменить предпросмотр", importIssues: "Замечания", importSelect: "Выбрать запись", importEmpty: "Выберите хотя бы одну корректную запись."
   }
 } as const;
 
@@ -109,6 +114,8 @@ export function CmsRemoteAdminWorkbench({
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings">("all");
   const [qualityQuery, setQualityQuery] = useState("");
+  const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
+  const [importSelection, setImportSelection] = useState<number[]>([]);
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),
     ...(type !== "all" ? { type } : {}),
@@ -168,11 +175,20 @@ export function CmsRemoteAdminWorkbench({
     if (!file) return;
     await run(async () => {
       if (file.size > 2 * 1024 * 1024) throw new RangeError("Import files cannot exceed 2 MB.");
-      const parsed: unknown = JSON.parse(await file.text());
-      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 50) {
-        throw new TypeError("Import must contain between 1 and 50 content documents.");
-      }
-      await session.importDrafts(parsed);
+      const preview = prepareCmsContentImport(await file.text(), documents);
+      setImportPreview(preview);
+      setImportSelection(preview.rows.filter((row) => row.ready).map((row) => row.index));
+      setNotice(t.importPreview + ": " + preview.counts.ready + " / " + preview.counts.total);
+    });
+  }
+
+  async function applyImport() {
+    if (!importPreview) return;
+    await run(async () => {
+      const additions = applyCmsContentImport(importPreview, documents, importSelection);
+      await session.importDrafts(additions);
+      setImportPreview(null);
+      setImportSelection([]);
     }, t.importDone);
   }
 
@@ -220,6 +236,19 @@ export function CmsRemoteAdminWorkbench({
         <article className="qam-cms-stat" key={value}><span>{statusLabel(value)}</span><strong>{snapshot.items.filter((item) => item.status === value).length}</strong></article>)}
       <article className="qam-cms-stat"><span>{t.selected}</span><strong>{snapshot.items.length}</strong></article>
     </section>
+
+    {importPreview && <section className="qam-cms-import-preview" aria-label={t.importPreview}>
+      <header><div><h2>{t.importPreview}</h2><p>{t.importTotal}: {importPreview.counts.total} · {t.importReady}: {importPreview.counts.ready} · {t.importInvalid}: {importPreview.counts.invalid} · {t.importConflicts}: {importPreview.counts.conflicts}</p></div>
+        <div><button type="button" className="qam-cms-secondary" onClick={() => { setImportPreview(null); setImportSelection([]); }}>{t.importCancel}</button><button type="button" className="qam-cms-primary" disabled={isBusy || importSelection.length === 0} onClick={() => void applyImport()}>{t.importApply} · {importSelection.length}</button></div>
+      </header>
+      <ul>{importPreview.rows.map((row) => <li key={row.index}>
+        <label><input type="checkbox" checked={importSelection.includes(row.index)} disabled={!row.ready || isBusy} onChange={(event) => setImportSelection((current) => event.target.checked ? [...current, row.index] : current.filter((value) => value !== row.index))} />
+          <span>{row.document?.translations?.[locale]?.title || row.document?.slug || `#${row.index + 1}`}</span>
+          <small>{row.ready ? t.importReady : row.issues.map((issue) => issue.message).join(" · ") || row.conflict || t.importIssues}</small>
+        </label>
+      </li>)}</ul>
+      {importSelection.length === 0 && <p role="status">{t.importEmpty}</p>}
+    </section>}
 
     <section className="qam-cms-quality-queue" aria-label={t.qualityTitle}>
       <header><div><h2>{t.qualityTitle}</h2><p>{t.qualitySubtitle}</p></div><strong>{qualitySummary.total}</strong></header>
