@@ -217,8 +217,8 @@ test("visual editor protects local drafts from cross-tab overwrites and offers e
   await expect(conflict).toBeVisible();
   await expect(conflict).toContainText("تم تعديل مسودة هذه الصفحة في تبويب آخر");
   await expect(first.getByRole("button", { name: "حفظ المسودة" })).toBeEnabled();
-  await first.getByRole("button", { name: "الاحتفاظ بنسختي واستبدال الأخرى" }).click();
   first.once("dialog", dialog => dialog.accept());
+  await first.getByRole("button", { name: "الاحتفاظ بنسختي واستبدال الأخرى" }).click();
   await expect(conflict).toHaveCount(0);
   await second.reload();
   await expect(second.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();

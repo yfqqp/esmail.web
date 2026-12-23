@@ -207,8 +207,7 @@ export function VisualEditorWorkbench() {
       try {
         const external = readLocalDraft({
           getItem: () => event.newValue,
-          setItem: () => undefined,
-          removeItem: () => undefined
+          setItem: () => undefined
         }, draftKey);
         if (!external) return;
         if (serializePageDocument(external.document) === serializePageDocument(document)) return;
@@ -476,6 +475,7 @@ export function VisualEditorWorkbench() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    if (localConflict) { setNotice(t.resolveConflictFirst); input.value = ""; return; }
     try {
       if (file.size > 5 * 1024 * 1024) throw new RangeError("Workspace backup files must not exceed 5 MB.");
       const backup = parsePageWorkspaceBackup(await file.text());
@@ -592,7 +592,7 @@ export function VisualEditorWorkbench() {
         <button type="button" onClick={deletePage} disabled={pageSlugs.length <= 1}>{t.pageDelete}</button>
         <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
         <button type="button" onClick={() => setHistory((current) => redoEditorHistory(current, "local-editor-session"))} disabled={!history.future.length}>{t.redo}</button>
-        <button type="button" className="qam-editor-save" onClick={saveDraftNow}>{t.saveLocal}</button><span className={`qam-editor-save-status is-${saveStatus}`} role="status" aria-live="polite">{saveStatus === "saving" ? t.saving : saveStatus === "saved" ? t.saved : saveStatus === "error" ? t.saveError : ""}</span><label className="qam-editor-revision-picker">{t.revisions}<select aria-label={t.revisions} value={selectedRevisionId} onChange={(event) => setSelectedRevisionId(event.target.value)}><option value="">{revisions.length ? t.revisions : t.revisionNone}</option>{revisions.map((revision) => <option key={revision.id} value={revision.id}>{new Date(revision.savedAt).toLocaleString(locale === "ar" ? "ar" : locale === "ru" ? "ru-RU" : "en-GB")} · v{revision.document.version}</option>)}</select></label><button type="button" onClick={restoreSelectedRevision} disabled={!selectedRevisionId}>{t.revisionRestore}</button><button type="button" onClick={exportPage}>{t.export}</button><button type="button" onClick={exportWorkspace}>{t.workspaceExport}</button><label className="qam-editor-file-import">{t.workspaceImport}<input aria-label={t.workspaceImportLabel} type="file" accept="application/json,.json" onChange={importWorkspace} /></label>
+        <button type="button" className="qam-editor-save" onClick={saveDraftNow} disabled={Boolean(localConflict)}>{t.saveLocal}</button><span className={`qam-editor-save-status is-${saveStatus}`} role="status" aria-live="polite">{saveStatus === "saving" ? t.saving : saveStatus === "saved" ? t.saved : saveStatus === "error" ? t.saveError : ""}</span><label className="qam-editor-revision-picker">{t.revisions}<select aria-label={t.revisions} value={selectedRevisionId} onChange={(event) => setSelectedRevisionId(event.target.value)}><option value="">{revisions.length ? t.revisions : t.revisionNone}</option>{revisions.map((revision) => <option key={revision.id} value={revision.id}>{new Date(revision.savedAt).toLocaleString(locale === "ar" ? "ar" : locale === "ru" ? "ru-RU" : "en-GB")} · v{revision.document.version}</option>)}</select></label><button type="button" onClick={restoreSelectedRevision} disabled={!selectedRevisionId}>{t.revisionRestore}</button><button type="button" onClick={exportPage}>{t.export}</button><button type="button" onClick={exportWorkspace}>{t.workspaceExport}</button><label className="qam-editor-file-import">{t.workspaceImport}<input aria-label={t.workspaceImportLabel} type="file" accept="application/json,.json" onChange={importWorkspace} /></label>
         <label className="qam-editor-file-import">{t.import}<input type="file" accept="application/json,.json" onChange={importPage} /></label>
       </div>
     </header>
