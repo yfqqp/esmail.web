@@ -142,7 +142,7 @@ test("CMS unavailable states preserve language, direction, and useful navigation
     await expect(page.locator("html")).toHaveAttribute("dir", item.direction);
     await expect(page.getByRole("status")).toContainText(item.unavailable);
     await expect(page.getByRole("link", { name: item.back })).toHaveAttribute("href", "/" + item.locale + "/projects");
-    await expect(page.getByRole("navigation", { name: item.locale === "ar" ? "تغيير اللغة" : item.locale === "ru" ? "Выбор языка" : "Choose language" }).getByRole("link")).toHaveCount(3);
+    await expect(page.getByRole("group", { name: item.locale === "ar" ? "اختيار اللغة" : item.locale === "ru" ? "Выбор языка" : "Choose language" }).getByRole("button")).toHaveCount(3);
   }
 });
 
