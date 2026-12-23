@@ -106,6 +106,7 @@ export function VisualEditorWorkbench() {
   const [newPageSlug, setNewPageSlug] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [remoteStatus, setRemoteStatus] = useState<"offline" | "loading" | "synced" | "saving" | "conflict" | "forbidden">("offline");
+  const [remoteReady, setRemoteReady] = useState(false);
   const remoteIdRef = useRef<string | null>(null);
   const remoteVersionRef = useRef<number | null>(null);
   const [remoteError, setRemoteError] = useState("");
@@ -156,10 +157,12 @@ export function VisualEditorWorkbench() {
         }
       }
       setRemoteStatus(match ? "synced" : "offline");
+      setRemoteReady(true);
       setRemoteError("");
     }).catch((error) => {
       if (controller.signal.aborted) return;
       setRemoteStatus(error instanceof EditorApiError && error.status === 403 ? "forbidden" : "offline");
+      setRemoteReady(true);
       setRemoteError(error instanceof Error ? error.message : "Remote editor unavailable.");
     });
     return () => controller.abort();
@@ -168,7 +171,7 @@ export function VisualEditorWorkbench() {
   }, [draftReady, document.slug]);
 
   useEffect(() => {
-    if (!draftReady) return;
+    if (!draftReady || !remoteReady) return;
     setSaveStatus("saving");
     const timeout = window.setTimeout(() => {
       try {
@@ -202,7 +205,7 @@ export function VisualEditorWorkbench() {
       }
     }, 700);
     return () => window.clearTimeout(timeout);
-  }, [draftReady, document, draftKey, pageSlugs]);
+  }, [draftReady, remoteReady, document, draftKey, pageSlugs]);
 
   function switchPage(slug: string) {
     try {
