@@ -8,6 +8,7 @@ import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
 import { buildCmsContentQualityQueue, evaluateCmsContentQuality, filterCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, summarizeCmsContentQualityQueue } from "./cms-content-quality.mjs";
 import { applyCmsContentImport, prepareCmsContentImport } from "./cms-import-preview.mjs";
 import type { CmsImportPreview } from "./cms-import-preview.mjs";
+import { compareCmsVersions } from "./cms-version-diff.mjs";
 
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
@@ -35,7 +36,7 @@ const words = {
     export: "تصدير JSON", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
     confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم",
     qualityTitle: "جودة المحتوى", qualitySubtitle: "الأولويات التحريرية للمحتوى المحمّل", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة.",
-    importPreview: "معاينة الاستيراد", importReady: "جاهز للاستيراد", importInvalid: "غير صالح", importConflicts: "تعارضات", importTotal: "إجمالي السجلات", importApply: "استيراد المحدد", importCancel: "إلغاء المعاينة", importIssues: "الملاحظات", importSelect: "تحديد السجل", importEmpty: "حدد سجلًا صالحًا واحدًا على الأقل."
+    importPreview: "معاينة الاستيراد", importReady: "جاهز للاستيراد", importInvalid: "غير صالح", importConflicts: "تعارضات", importTotal: "إجمالي السجلات", importApply: "استيراد المحدد", importCancel: "إلغاء المعاينة", importIssues: "الملاحظات", importSelect: "تحديد السجل", importEmpty: "حدد سجلًا صالحًا واحدًا على الأقل.", compare: "مقارنة", compareWith: "مقارنة مع الإصدار", changes: "التغييرات", noChanges: "لا توجد تغييرات بين الإصدارين.", added: "أُضيف", removed: "حُذف", changed: "تغيّر"
   },
   en: {
     title: "Content management", subtitle: "Connected to the CMS API — no demo data",
@@ -53,7 +54,7 @@ const words = {
     export: "Export JSON", version: "Version", updated: "Last updated", selected: "Selected",
     confirmArchive: "Archive this content?", error: "Server error",
     qualityTitle: "Editorial quality", qualitySubtitle: "Editorial priorities across the loaded content", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items.",
-    importPreview: "Import preview", importReady: "Ready", importInvalid: "Invalid", importConflicts: "Conflicts", importTotal: "Total records", importApply: "Import selected", importCancel: "Cancel preview", importIssues: "Issues", importSelect: "Select record", importEmpty: "Select at least one valid record."
+    importPreview: "Import preview", importReady: "Ready", importInvalid: "Invalid", importConflicts: "Conflicts", importTotal: "Total records", importApply: "Import selected", importCancel: "Cancel preview", importIssues: "Issues", importSelect: "Select record", importEmpty: "Select at least one valid record.", compare: "Compare", compareWith: "Compare with version", changes: "Changes", noChanges: "No changes between these versions.", added: "Added", removed: "Removed", changed: "Changed"
   },
   ru: {
     title: "Управление контентом", subtitle: "Подключено к CMS API — без демонстрационных данных",
@@ -71,7 +72,7 @@ const words = {
     export: "Экспорт JSON", version: "Версия", updated: "Обновлено", selected: "Выбрано",
     confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера",
     qualityTitle: "Качество контента", qualitySubtitle: "Редакционные приоритеты загруженных материалов", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний.",
-    importPreview: "Предпросмотр импорта", importReady: "Готово", importInvalid: "Ошибки", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать выбранное", importCancel: "Отменить предпросмотр", importIssues: "Замечания", importSelect: "Выбрать запись", importEmpty: "Выберите хотя бы одну корректную запись."
+    importPreview: "Предпросмотр импорта", importReady: "Готово", importInvalid: "Ошибки", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать выбранное", importCancel: "Отменить предпросмотр", importIssues: "Замечания", importSelect: "Выбрать запись", importEmpty: "Выберите хотя бы одну корректную запись.", compare: "Сравнить", compareWith: "Сравнить с версией", changes: "Изменения", noChanges: "Между версиями нет изменений.", added: "Добавлено", removed: "Удалено", changed: "Изменено"
   }
 } as const;
 
@@ -116,6 +117,7 @@ export function CmsRemoteAdminWorkbench({
   const [qualityQuery, setQualityQuery] = useState("");
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
+  const [compareVersion, setCompareVersion] = useState<number | null>(null);
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),
     ...(type !== "all" ? { type } : {}),
@@ -136,11 +138,18 @@ export function CmsRemoteAdminWorkbench({
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
   const qualityDocument = selected && dirty ? { ...selected, translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } } } : selected;
   const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Parameters<typeof evaluateCmsContentQuality>[0]) : null;
+  const compareEntry = snapshot.detail?.versions.find((entry) => {
+    const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
+    return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
+  }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
+  const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
+  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
   const isBusy = busy || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
     setForm({});
     setNotice("");
+    setCompareVersion(null);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
 
   async function run(action: () => Promise<unknown>, success?: string) {
@@ -337,13 +346,23 @@ export function CmsRemoteAdminWorkbench({
                 const value = entry as { version?: number; createdAt?: string; created_at?: string; snapshot?: CmsContentDocument; document?: CmsContentDocument };
                 const version = value.version ?? value.snapshot?.version ?? value.document?.version;
                 return <li key={version ?? index}><span>v{version ?? "—"} · {value.createdAt ?? value.created_at ?? ""}</span>
-                  {version && <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => void run(() => session.restoreVersion(version))}>{t.restoreVersion}</button>}</li>;
+                  {version && <div className="qam-cms-history-actions">
+                    <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => void run(() => session.restoreVersion(version))}>{t.restoreVersion}</button>
+                    {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
+                  </div>}</li>;
               })}</ol> : <p>{t.noHistory}</p>}
             </section>
             <section><h3>{t.audit}</h3>
               {snapshot.detail?.audit.length ? <ol>{snapshot.detail.audit.map((entry, index) => <li key={index}><pre>{JSON.stringify(entry, null, 2)}</pre></li>)}</ol> : <p>{t.noHistory}</p>}
             </section>
           </div>
+          {compareVersion !== null && compareDocument && <section className="qam-cms-version-diff" aria-label={t.compareWith}>
+            <div className="qam-cms-version-diff-heading"><h3>{t.compareWith} v{compareVersion}</h3><span>{versionChanges.length} {t.changes}</span></div>
+            {versionChanges.length ? <ol>{versionChanges.map((change) => <li key={change.path} className={"is-" + change.kind}>
+              <strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span>
+              <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
+            </li>)}</ol> : <p>{t.noChanges}</p>}
+          </section>}
         </> : <p className="qam-cms-empty">{snapshot.status === "loading" ? t.loading : t.noSelection}</p>}
       </section>
     </div>
