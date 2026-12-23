@@ -93,7 +93,10 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
         const mode = url.searchParams.get("mode");
         const id = url.searchParams.get("id");
         if (mode === "document") {
-          if (!id) throw Object.assign(new Error("A content id is required."), { code: "CMS_INVALID_REQUEST" });
+          for (const key of url.searchParams.keys()) {
+            if (!["mode", "id"].includes(key)) throw Object.assign(new Error("Unsupported document query parameter."), { code: "CMS_INVALID_REQUEST" });
+          }
+          if (!id || id.length > 128) throw Object.assign(new Error("A valid content id is required."), { code: "CMS_INVALID_REQUEST" });
           return json({ data: await service.getById(id) }, 200, requestId);
         }
         if (mode === "versions" || mode === "audit") {
@@ -174,6 +177,11 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
       return errorResponse(error, requestId);
     }
     };
-    return withPrincipal(request, execute);
+    try {
+      return await withPrincipal(request, execute);
+    } catch {
+      // Session resolver failures are intentionally redacted at this boundary.
+      return json({ error: { code: "CMS_REQUEST_CONTEXT_FAILED", message: "The CMS request context could not be established." } }, 500, "unassigned");
+    }
   };
 }
