@@ -4,7 +4,7 @@ export interface CmsContentQualityLocaleReport { locale: "ar" | "en" | "ru"; sco
 export interface CmsContentQualityReport { ready: boolean; locales: readonly CmsContentQualityLocaleReport[]; issues: readonly CmsContentQualityIssue[]; blockerCount: number; warningCount: number }
 export interface CmsContentQualityQueueItem { type: string; documentId: string; slug: string; title: string; status: string; blockerCount: number; warningCount: number; averageScore: number; missingLocales: readonly ("ar" | "en" | "ru")[]; issueCodes: readonly string[]; updatedAt: string }
 export function evaluateCmsContentQuality(document: unknown): CmsContentQualityReport;
-export function buildCmsContentQualityQueue(documents: readonly { id: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityQueueItem[];
+export function buildCmsContentQualityQueue(documents: readonly { id: string; type?: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityQueueItem[];
 
 export type CmsContentQualityQueueFilter = "all" | "blocked" | "warnings" | "duplicates";
 export interface CmsContentQualityQueueSummary { total: number; blocked: number; warningsOnly: number; averageScore: number; missingByLocale: Readonly<Record<"ar" | "en" | "ru", number>> }
