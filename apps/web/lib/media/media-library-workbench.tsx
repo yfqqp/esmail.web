@@ -17,7 +17,7 @@ const messages = {
     preview: "مساحة عمل محلية — لا يتم رفع الملفات أو إرسالها إلى Cloudinary",
     choose: "اختر صوراً", drop: "أفلت الصور هنا أو اخترها من جهازك", selected: "تفاصيل الصورة",
     noFile: "لم تتم إضافة صور بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى لكل صورة",
-    upload: "رفع الصور", blocked: "الرفع متوقف حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
+    upload: "رفع الصور", blocked: "الرفع متوقف حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
     valid: "مطابقة للسياسة", invalid: "غير مقبولة", reset: "إزالة الصورة", name: "اسم الملف",
     type: "الصيغة", size: "الحجم", dimensions: "الأبعاد", alt: "النص البديل للصورة",
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
@@ -37,7 +37,7 @@ const messages = {
     preview: "Local workspace — files are not uploaded or sent to Cloudinary",
     choose: "Choose images", drop: "Drop images here or browse your device", selected: "Image details",
     noFile: "No images added yet", accepted: "Accepted formats", limit: "Maximum per image",
-    upload: "Upload images", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploadFailed: "The image could not be uploaded or verified.",
+    upload: "Upload images", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
     valid: "Policy compliant", invalid: "Rejected", reset: "Remove image", name: "File name",
     type: "Format", size: "Size", dimensions: "Dimensions", alt: "Image alternative text",
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
@@ -57,7 +57,7 @@ const messages = {
     preview: "Локальная рабочая область — файлы не отправляются в Cloudinary",
     choose: "Выбрать изображения", drop: "Перетащите изображения сюда или выберите на устройстве", selected: "Сведения об изображении",
     noFile: "Изображения ещё не добавлены", accepted: "Поддерживаемые форматы", limit: "Максимум для одного файла",
-    upload: "Загрузить изображения", blocked: "Загрузка отключена до подключения серверных прав, ограничений частоты и аудита.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploadFailed: "Не удалось загрузить или проверить изображение.",
+    upload: "Загрузить изображения", blocked: "Загрузка отключена до подключения серверных прав, ограничений частоты и аудита.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
     valid: "Соответствует требованиям", invalid: "Отклонено", reset: "Удалить изображение", name: "Имя файла",
     type: "Формат", size: "Размер", dimensions: "Размеры", alt: "Альтернативный текст",
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
@@ -94,6 +94,9 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const backupInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const sourceFiles = useRef(new Map<string, File>());
+  const activeIdRef = useRef<string | null>(null);
+  const uploadedIds = useRef(new Set<string>());
+  const [uploadedVersion, setUploadedVersion] = useState(0);
   const assetsRef = useRef<MediaDraft[]>([]);
   const nextId = useRef(0);
   const [assets, setAssets] = useState<MediaDraft[]>([]);
@@ -126,6 +129,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
         assetsRef.current = restored;
         setAssets(restored);
         setActiveId(restored[0]?.id ?? null);
+        activeIdRef.current = restored[0]?.id ?? null;
         const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
         nextId.current = Math.max(0, ...numericIds);
         setWorkspaceStatus("restored");
@@ -164,6 +168,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const totalBytes = summary.totalBytes;
   const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
 
+  function selectActive(id: string | null) {
+    activeIdRef.current = id;
+    setActiveId(id);
+    setUploadStatus("idle");
+    setUploadMessage("");
+  }
+
   function replaceAssets(next: MediaDraft[]) {
     assetsRef.current = next;
     setAssets(next);
@@ -183,13 +194,16 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       return previewUrl ? createMediaDraft(file, id, previewUrl) : draft;
     });
     if (incoming.length > room) setLimitMessage(t.maxItems);
-    if (!activeId && accepted.length) setActiveId(accepted[0].id);
+    if (!activeId && accepted.length) selectActive(accepted[0].id);
     if (accepted.length) replaceAssets([...currentAssets, ...accepted]);
     if (inputRef.current) inputRef.current.value = "";
   }
 
   function removeOne(id: string) {
+    if (uploadStatus === "uploading") return;
     sourceFiles.current.delete(id);
+    uploadedIds.current.delete(id);
+    setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     const target = assets.find((asset) => asset.id === id);
     if (target?.previewUrl) {
@@ -198,7 +212,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     }
     const next = removeMediaDraft(assetsRef.current, id);
     replaceAssets(next);
-    if (activeId === id) setActiveId(next[0]?.id ?? null);
+    if (activeId === id) selectActive(next[0]?.id ?? null);
     setSelectedIds((current) => current.filter((item) => item !== id));
   }
 
@@ -220,10 +234,9 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   function removeSelected() {
     const selected = new Set(selectedIds);
-    if (!selected.size) return;
-    selected.forEach((id) => sourceFiles.current.delete(id));
-    setUploadStatus("idle"); setUploadMessage("");
-    selected.forEach((id) => sourceFiles.current.delete(id));
+    if (!selected.size || uploadStatus === "uploading") return;
+    selected.forEach((id) => { sourceFiles.current.delete(id); uploadedIds.current.delete(id); });
+    setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assetsRef.current.filter((asset) => selected.has(asset.id)).forEach((asset) => {
       if (asset.previewUrl) {
@@ -238,7 +251,10 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function clearAll() {
+    if (uploadStatus === "uploading") return;
     sourceFiles.current.clear();
+    uploadedIds.current.clear();
+    setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assets.forEach((asset) => {
       if (asset.previewUrl) {
@@ -247,7 +263,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       }
     });
     replaceAssets([]);
-    setActiveId(null);
+    selectActive(null);
     setSelectedIds([]);
     setQuery("");
     setFilter("all");
@@ -284,12 +300,15 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     if (!file) return;
     try {
       const restored = parseMediaWorkspaceBackup(await file.text());
+      if (uploadStatus === "uploading") return;
       sourceFiles.current.clear();
+      uploadedIds.current.clear();
+      setUploadedVersion((value) => value + 1);
       setUploadStatus("idle"); setUploadMessage("");
       objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
       objectUrls.current.clear();
       replaceAssets(restored);
-      setActiveId(restored[0]?.id ?? null);
+      selectActive(restored[0]?.id ?? null);
       setSelectedIds([]);
       setQuery("");
       setFilter("all");
@@ -357,16 +376,21 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   async function uploadActive() {
-    if (!uploadClient || !active?.valid || uploadStatus === "uploading") return;
+    if (!uploadClient || !active?.valid || uploadStatus === "uploading" || uploadedIds.current.has(active.id)) return;
+    const uploadId = active.id;
     const file = sourceFiles.current.get(active.id);
     if (!file) { setUploadStatus("error"); setUploadMessage(t.uploadUnavailable); return; }
     setUploadStatus("uploading"); setUploadMessage(t.uploading);
     try {
       await uploadClient.upload(file);
-      setUploadStatus("success"); setUploadMessage(t.uploadSuccess);
+      uploadedIds.current.add(uploadId);
+      setUploadedVersion((value) => value + 1);
+      if (activeIdRef.current === uploadId) { setUploadStatus("success"); setUploadMessage(t.uploadSuccess); }
     } catch (error) {
-      setUploadStatus("error");
-      setUploadMessage(error instanceof Error ? error.message.slice(0, 240) : t.uploadFailed);
+      if (activeIdRef.current === uploadId) {
+        setUploadStatus("error");
+        setUploadMessage(error instanceof Error ? error.message.slice(0, 240) : t.uploadFailed);
+      }
     }
   }
 
@@ -441,7 +465,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           <div className="qam-media-grid" aria-live="polite">
             {visibleAssets.length ? visibleAssets.map((asset) => <article key={asset.id} className={"qam-media-tile" + (activeId === asset.id ? " is-active" : "")}>
               <label className="qam-media-select"><input type="checkbox" checked={selectedIds.includes(asset.id)} onChange={(event) => toggleSelected(asset.id, event.target.checked)} aria-label={t.select + " " + asset.name} /><span>{t.select}</span></label>
-              <button type="button" className="qam-media-tile-select" onClick={() => setActiveId(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
+              <button type="button" className="qam-media-tile-select" onClick={() => selectActive(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
                 <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
                 <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small className="qam-media-tile-filename" title={asset.name}>{asset.name}</small><small className="qam-media-tile-size">{formatBytes(asset.sizeBytes, locale)} · {asset.folder || DEFAULT_MEDIA_FOLDER}</small>{asset.tags?.length ? <small className="qam-media-tile-tags">{asset.tags.join(" · ")}</small> : null}</span>
                 <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
@@ -488,9 +512,9 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <small>{t.tagsHint}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
-          <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadStatus === "uploading"} onClick={() => void uploadActive()}>{uploadStatus === "uploading" ? t.uploading : t.upload}</button>
+          <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadStatus === "uploading" || uploadedIds.current.has(active.id)} onClick={() => void uploadActive()}>{uploadStatus === "uploading" ? t.uploading : uploadedIds.current.has(active.id) ? t.uploaded : t.upload}</button>
           <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.blocked : t.uploadUnavailable) : t.blocked)}</p>
-          <button type="button" className="qam-media-reset" onClick={() => removeOne(active.id)}>{t.reset}</button>
+          <button type="button" className="qam-media-reset" disabled={uploadStatus === "uploading"} onClick={() => removeOne(active.id)}>{t.reset}</button>
         </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small><button type="button" className="qam-media-upload" disabled>{t.upload}</button><p className="qam-media-blocked">{t.blocked}</p></div>}
       </aside>
     </section>
