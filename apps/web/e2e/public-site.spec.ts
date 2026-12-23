@@ -420,6 +420,19 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
   page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
   page.on("request", request => { if (request.url().includes("/api/")) observedRequests.push(request.method() + " " + request.url()); });
   page.on("requestfailed", request => observedRequests.push("FAILED " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText ?? "unknown")));
+  await page.addInitScript(() => {
+    const diagnostics = {
+      fetchType: typeof window.fetch,
+      abortControllerType: typeof window.AbortController,
+      fetchCalls: [] as string[]
+    };
+    (window as unknown as { __qamDiagnostics?: typeof diagnostics }).__qamDiagnostics = diagnostics;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      diagnostics.fetchCalls.push(input instanceof Request ? input.url : String(input));
+      return nativeFetch(input, init);
+    };
+  });
   for (const item of cases) {
     const calls: string[] = [];
     browserErrors.length = 0;
@@ -445,7 +458,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
     try {
       await expect.poll(() => calls.length, { message: "Expected the public CMS request to reach the browser route." }).toBe(1);
     } catch (error) {
-      await test.info().attach("cms-browser-diagnostics-" + item.locale, { body: JSON.stringify({ browserErrors, observedRequests }, null, 2), contentType: "application/json" });
+      await test.info().attach("cms-browser-diagnostics-" + item.locale, { body: JSON.stringify({ browserErrors, observedRequests, pageDiagnostics: await page.evaluate(() => (window as unknown as { __qamDiagnostics?: { fetchType: string; abortControllerType: string; fetchCalls: string[] } }).__qamDiagnostics ?? null) }, null, 2), contentType: "application/json" });
       throw error;
     }
     const searchbox = page.getByRole("searchbox", { name: item.search });
@@ -481,6 +494,19 @@ test("public CMS explorer retries a failed request without losing the localized 
   page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
   page.on("request", request => { if (request.url().includes("/api/")) observedRequests.push(request.method() + " " + request.url()); });
   page.on("requestfailed", request => observedRequests.push("FAILED " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText ?? "unknown")));
+  await page.addInitScript(() => {
+    const diagnostics = {
+      fetchType: typeof window.fetch,
+      abortControllerType: typeof window.AbortController,
+      fetchCalls: [] as string[]
+    };
+    (window as unknown as { __qamDiagnostics?: typeof diagnostics }).__qamDiagnostics = diagnostics;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      diagnostics.fetchCalls.push(input instanceof Request ? input.url : String(input));
+      return nativeFetch(input, init);
+    };
+  });
   await page.route(/\/api\/content(?:\?.*)?$/, async route => {
     calls += 1;
     if (calls === 1) {
@@ -505,7 +531,7 @@ test("public CMS explorer retries a failed request without losing the localized 
   try {
     await expect.poll(() => calls, { message: "Expected the public CMS retry request to reach the browser route." }).toBe(1);
   } catch (error) {
-    await test.info().attach("cms-retry-browser-diagnostics", { body: JSON.stringify({ browserErrors, observedRequests }, null, 2), contentType: "application/json" });
+    await test.info().attach("cms-retry-browser-diagnostics", { body: JSON.stringify({ browserErrors, observedRequests, pageDiagnostics: await page.evaluate(() => (window as unknown as { __qamDiagnostics?: { fetchType: string; abortControllerType: string; fetchCalls: string[] } }).__qamDiagnostics ?? null) }, null, 2), contentType: "application/json" });
     throw error;
   }
   await expect(page.locator(".qam-cms-state-error")).toContainText("Published content is temporarily unavailable.");
