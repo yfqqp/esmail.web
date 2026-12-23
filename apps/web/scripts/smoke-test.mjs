@@ -39,6 +39,15 @@ try {
       const response = await fetch(new URL(path, origin));
       assert.equal(response.status, 200, `${path} should return HTTP 200`);
       const html = await response.text();
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff", `${path} should disable MIME sniffing`);
+      assert.equal(response.headers.get("x-dns-prefetch-control"), "off", `${path} should disable DNS prefetching`);
+      assert.equal(response.headers.get("x-frame-options"), "DENY", `${path} should not be embeddable in frames`);
+      assert.equal(response.headers.get("x-permitted-cross-domain-policies"), "none", `${path} should disable legacy cross-domain policies`);
+      assert.equal(response.headers.get("x-download-options"), "noopen", `${path} should harden downloaded HTML in legacy browsers`);
+      assert.equal(response.headers.get("origin-agent-cluster"), "?1", `${path} should request origin-keyed agent isolation`);
+      assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin", `${path} should limit cross-origin referrer disclosure`);
+      assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin", `${path} should isolate its browsing context group`);
+      assert.match(response.headers.get("permissions-policy") ?? "", /camera=\(\), microphone=\(\), geolocation=\(\), payment=\(\)/, `${path} should disable unused powerful browser features`);
       assert.match(html, new RegExp(`<html[^>]*lang="${locale}"[^>]*dir="${direction}"`, "i"), `${path} should expose language and direction on the document root`);
       assert.match(html, /hrefLang="ar"/i, `${path} should expose Arabic alternate metadata`);
       assert.match(html, /hrefLang="en"/i, `${path} should expose English alternate metadata`);

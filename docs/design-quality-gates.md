@@ -36,6 +36,7 @@ This is the project-wide design and interaction review standard. It applies to t
 - [ ] Forms have persistent labels, clear validation, helpful error recovery, and preserve entered values after recoverable errors.
 - [ ] Loading, empty, success, and failure states are designed rather than left to browser defaults.
 - [ ] Contrast is checked for text, controls, borders, and focus indicators.
+- [ ] Every application response includes MIME-sniffing, framing, referrer, opener, permissions, and legacy cross-domain hardening headers; production HTTPS responses additionally include HSTS.
 - [ ] No hover-only interaction is required; touch and keyboard have equivalent access.
 - [ ] Images have appropriate dimensions, responsive delivery, meaningful alt text, and stable aspect ratios.
 
@@ -48,6 +49,7 @@ Review each meaningful screen at these representative viewport widths: 320, 375,
 - The public home and About routes expose a main landmark target and localized skip-navigation label.
 - The mobile navigation has an accessible name, expanded state, Escape handling, focus return, and initial focus on the first disclosed link.
 - The active-page marker is not incorrectly applied to same-page section anchors.
+- Application-wide response headers disable MIME sniffing, framing, DNS prefetching, legacy cross-domain policies, and unused powerful browser features; production adds HSTS.
 - Header touch targets are at least 44 × 44 CSS px in the compact layout; navigation links have minimum 44 px height.
 - Focus indicators are explicit and reduced-motion behavior is respected.
 
