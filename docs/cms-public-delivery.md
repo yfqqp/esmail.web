@@ -1,34 +1,35 @@
-# CMS public delivery contract
+# CMS public delivery API
 
-## Purpose
+The read-only public endpoint is implemented as an injectable HTTP boundary. It is intentionally not mounted as a Next.js route until production database, session and public rate-limit adapters have been configured and reviewed.
 
-The public site needs a read path that does not require an editor session. This contract exposes one narrowly scoped lookup: a content record by its content type, canonical slug and requested locale.
+## Listing
 
-## Service boundary
+`GET /api/cms/public?locale=en&type=project&search=tank&limit=20&cursor=0`
 
-Use `CmsContentService.getPublishedBySlug(type, slug, locale)` for public delivery.
+- `locale` is required (`ar`, `en`, `ru`).
+- `type` is optional and restricted to CMS content types.
+- `search` is optional and limited to 100 characters.
+- `limit` defaults to 20 and is capped at 50.
+- `cursor` is an opaque numeric offset cursor supplied by the repository.
 
-- The method does not resolve an editor principal and does not require CMS read permissions.
-- Type and locale must be one of the CMS-supported values.
-- Slugs must be lowercase, URL-safe CMS slugs and no longer than 120 characters.
-- The repository lookup is expected to return published content only.
-- The service independently verifies the returned status, type, slug and requested translation. Any mismatch or missing translation returns `null`.
-- Invalid route keys raise the normal `CMS_INVALID_REQUEST` service error.
-- The method never falls back to drafts, review records, archived content, another locale or a fuzzy slug match.
+Listing responses contain localized cards (title, summary, SEO metadata, cover image, tags and publication date) but omit body text and all internal identifiers, audit fields and editor metadata.
 
-## Repository and route responsibilities
+## Detail
 
-Repository adapters must implement `getPublishedBySlug` as a parameterized exact-match query with `status = 'published'`. The service guard is defense in depth, not a substitute for repository filtering.
+`GET /api/cms/public?type=project&slug=smart-tank&locale=en`
 
-A future Next.js public route should:
-1. Parse and validate the route parameters.
-2. Call this service method.
-3. Return a not-found response for `null`.
-4. Apply an appropriate public cache policy only after the content invalidation strategy is implemented.
-5. Never expose audit history, internal request identifiers or unpublished records.
+Returns the selected localized content body. The endpoint returns 404 for absent, unpublished, archived or locale-incomplete content. It never falls back to another locale.
 
-This contract does not create or enable an HTTP route, database connection, authentication provider or production cache. Those integrations remain separate release-gated work.
+## Security and release gates
 
-## Verification
+- GET-only; all mutations are rejected.
+- An explicit public rate-limit adapter is mandatory.
+- Query allowlist, duplicate-key rejection and strict bounds.
+- No CORS headers and no credentials are required.
+- Responses are `no-store` until a verified publication invalidation strategy exists.
+- Unknown service errors are redacted.
+- Public DTOs never include document IDs, versions, publisher/editor identifiers or audit history.
 
-The in-memory integration suite verifies anonymous published reads, locale selection, rejection of malformed route keys and fail-closed behavior when a repository adapter returns an unpublished record.
+## Runtime integration not included
+
+This work adds the public service query and HTTP boundary, but does not create a fake database connection or mount a production route. A production route requires the approved PostgreSQL pool, trusted rate-limit adapter, migrations and backup/restore readiness.

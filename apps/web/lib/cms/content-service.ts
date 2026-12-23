@@ -105,6 +105,37 @@ export class CmsContentService {
     return this.repository.list(input);
   }
 
+  /** Public listing. The repository applies the published filter; this layer rechecks every row. */
+  async listPublished(input: {
+    type?: CmsContentDocument["type"];
+    locale: CmsLocale;
+    search?: string;
+    limit?: number;
+    cursor?: string;
+  }) {
+    if (!input || !cmsContentConstants.LOCALES.includes(input.locale) ||
+        (input.type !== undefined && !cmsContentConstants.CONTENT_TYPES.includes(input.type)) ||
+        (input.search !== undefined && (typeof input.search !== "string" || input.search.length > 100)) ||
+        (input.limit !== undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) ||
+        (input.cursor !== undefined && (typeof input.cursor !== "string" || !/^(0|[1-9]\\d{0,8})$/.test(input.cursor)))) {
+      throw new CmsRequestError("Invalid public content listing filters.");
+    }
+    const page = await this.repository.list({
+      status: "published",
+      type: input.type,
+      locale: input.locale,
+      search: input.search?.trim() || undefined,
+      limit: input.limit ?? 20,
+      cursor: input.cursor
+    });
+    const items = page.items.filter(document =>
+      document.status === "published" &&
+      (!input.type || document.type === input.type) &&
+      Boolean(document.translations?.[input.locale])
+    );
+    return { items, nextCursor: page.nextCursor, total: page.total };
+  }
+
   /** Public delivery read: the repository contract must return published records only. */
   async getPublishedBySlug(
     type: CmsContentDocument["type"],

@@ -75,3 +75,24 @@ test("public delivery rejects malformed route keys and fails closed on a reposit
  const guarded=new CmsContentService(unsafeRepository,{async resolvePrincipal(){return null;}});
  assert.equal(await guarded.getPublishedBySlug("project","valid-slug","en"),null);
 });
+
+test("public listing and detail API serve published translations only through the real CMS service",async()=>{
+ const {repository,service}=setup();
+ const {createCmsPublicHttpHandler}=await import("../lib/cms/cms-public-http-handler.mjs");
+ const handler=createCmsPublicHttpHandler({service,rateLimit:async()=>true});
+ const created=await service.createDraft(newDraft("project-public-api","public-api-project"),"public-api-create-01");
+ assert.equal((await handler(new Request("https://site.test/api/cms/public?type=project&locale=en"))).status,200);
+ await service.submitForReview(created.id,1,"public-api-review-01");
+ await service.publish(created.id,2,"public-api-publish-01");
+ const listing=await handler(new Request("https://site.test/api/cms/public?type=project&locale=ru"));
+ const listed=await listing.json();
+ assert.equal(listed.data.total,1);
+ assert.equal(listed.data.items[0].title,"Умный бак");
+ assert.equal("body" in listed.data.items[0],false);
+ const detail=await handler(new Request("https://site.test/api/cms/public?type=project&slug=public-api-project&locale=ar"));
+ const detailed=await detail.json();
+ assert.equal(detailed.data.body,"تفاصيل المشروع.");
+ assert.equal("updatedBy" in detailed.data,false);
+ await service.archive(created.id,3,"public-api-archive-01");
+ assert.equal((await handler(new Request("https://site.test/api/cms/public?type=project&slug=public-api-project&locale=en"))).status,404);
+});

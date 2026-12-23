@@ -43,7 +43,8 @@
     "test:cms-http": "node --test scripts/test-cms-http-handler.mjs",
     "test:cms-security": "node --test scripts/test-cms-request-security.mjs",
     "test:cms-postgres": "node --test scripts/test-cms-postgres-repository.mjs",
-    "test:cms-api": "node --test scripts/test-cms-api-client.mjs"
+    "test:cms-api": "node --test scripts/test-cms-api-client.mjs",
+    "test:cms-public": "node --test scripts/test-cms-public-http-handler.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
