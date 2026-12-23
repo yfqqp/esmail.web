@@ -8,7 +8,7 @@ const cloudinaryResponse={public_id:"asset-123e4567-e89b-12d3-a456-426614174000"
 const response=(data,status=200)=>Response.json({data},{status});
 const file=()=>new File([new Uint8Array([1,2,3,4])],"portrait.webp",{type:"image/webp"});
 test("authorizes, uploads directly to Cloudinary without cookies, then verifies a minimal provider response",async()=>{
- const calls=[];const client=new MediaUploadApiClient({getCsrfToken:()=>"csrf-token",requestIdFactory:requestId,fetchImpl:async(url,init)=>{calls.push({url,init});if(url==="/api/media/upload"&&calls.length===1)return response(authorization);if(url===authorization.uploadUrl)return response(cloudinaryResponse);return response({publicId:authorization.publicId,secureUrl:cloudinaryResponse.secure_url});}});
+ const calls=[];const client=new MediaUploadApiClient({getCsrfToken:()=>"csrf-token",requestIdFactory:requestId,fetchImpl:async(url,init)=>{calls.push({url,init});if(url==="/api/media/upload"&&calls.length===1)return response(authorization);if(url===authorization.uploadUrl)return Response.json(cloudinaryResponse);return response({publicId:authorization.publicId,secureUrl:cloudinaryResponse.secure_url});}});
  const asset=await client.upload(file());assert.equal(asset.publicId,authorization.publicId);assert.equal(calls.length,3);
  assert.equal(calls[0].init.credentials,"same-origin");assert.equal(calls[0].init.headers["x-csrf-token"],"csrf-token");
  assert.deepEqual(JSON.parse(calls[0].init.body),{action:"authorize",mimeType:"image/webp",sizeBytes:4});
