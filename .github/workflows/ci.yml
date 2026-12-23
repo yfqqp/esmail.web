@@ -99,6 +99,8 @@ jobs:
         run: npm run test:cms-seo --workspace @qamariya/web
       - name: Test published CMS sitemap generation
         run: npm run test:cms-sitemap --workspace @qamariya/web
+      - name: Test published CMS structured data and safe JSON-LD serialization
+        run: npm run test:cms-structured-data --workspace @qamariya/web
       - name: Test visual editor document and operations
         run: npm run test:editor --workspace @qamariya/web
       - name: Test recoverable local editor drafts
