@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { PostgresCmsRepository } from "../lib/cms/postgres-repository.mjs";
+
+const now = new Date("2026-12-23T12:00:00.000Z");
+const doc = (overrides = {}) => ({
+  id: "page-home", type: "page", slug: "home", status: "draft", version: 1,
+  translations: { en: { title: "Home", summary: "Summary", body: "Body" } },
+  updatedAt: now.toISOString(), updatedBy: "editor-1", ...overrides
+});
+const audit = (overrides = {}) => ({
+  actorId: "editor-1", action: "created", resourceType: "content", resourceId: "page-home",
+  previousVersion: 0, nextVersion: 1, requestId: "request-0001", ...overrides
+});
+const context = (overrides = {}) => ({ actorId: "editor-1", requestId: "request-0001", expectedVersion: null, ...overrides });
+
+class FakePgPool {
+  statements = [];
+  idempotency = null;
+  document = null;
+  failDocumentInsertAt = Infinity;
+  documentInsertCount = 0;
+  failAudit = false;
+  constructor() {}
+  async query(sql, values = []) {
+    this.statements.push({ sql, values });
+    if (sql.includes("SELECT document FROM qamariya_cms_documents") && sql.includes("WHERE id = $1")) {
+      return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
+    }
+    if (sql.includes("SELECT document FROM qamariya_cms_documents")) {
+      return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
+    }
+    if (sql.includes("count(*)::int")) return { rows: [{ total: 1 }], rowCount: 1 };
+    return { rows: [], rowCount: 1 };
+  }
+  async connect() {
+    const snapshot = () => ({ document: structuredClone(this.document), idempotency: structuredClone(this.idempotency), documentInsertCount: this.documentInsertCount });
+    let before;
+    return {
+      query: async (sql, values = []) => {
+        this.statements.push({ sql, values });
+        if (sql === "BEGIN") { before = snapshot(); return { rows: [], rowCount: null }; }
+        if (sql === "COMMIT") return { rows: [], rowCount: null };
+        if (sql === "ROLLBACK") {
+          if (before) {
+            this.document = before.document; this.idempotency = before.idempotency;
+            this.documentInsertCount = before.documentInsertCount;
+          }
+          return { rows: [], rowCount: null };
+        }
+        if (sql.includes("INSERT INTO qamariya_cms_idempotency")) {
+          if (!this.idempotency) this.idempotency = { actor: values[0], operation: values[1], request: values[2], fingerprint: values[3], result: null };
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes("SELECT payload_fingerprint, result")) {
+          if (!this.idempotency) return { rows: [], rowCount: 0 };
+          return { rows: [{ payload_fingerprint: this.idempotency.fingerprint, result: this.idempotency.result }], rowCount: 1 };
+        }
+        if (sql.includes("UPDATE qamariya_cms_idempotency")) {
+          this.idempotency.result = JSON.parse(values[3]);
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes("SELECT document FROM qamariya_cms_documents")) {
+          return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
+        }
+        if (sql.includes("INSERT INTO qamariya_cms_documents")) {
+          this.documentInsertCount++;
+          if (this.documentInsertCount === this.failDocumentInsertAt) {
+            const error = new Error("unique violation"); error.code = "23505"; error.constraint = "qamariya_cms_documents_type_slug_unique"; throw error;
+          }
+          this.document = JSON.parse(values[4]);
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes("UPDATE qamariya_cms_documents")) {
+          this.document = JSON.parse(values[5]);
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes("INSERT INTO qamariya_cms_audit") && this.failAudit) throw new Error("audit write failed");
+        return { rows: [], rowCount: 1 };
+      },
+      release: () => { this.released = true; }
+    };
+  }
+}
+function createRepository(pool) {
+  let id = 0;
+  return new PostgresCmsRepository(pool, { idFactory: () => "generated-" + (++id), now: () => now });
+}
+
+test("requires a transaction-capable PostgreSQL pool", () => {
+  assert.throws(() => new PostgresCmsRepository({ query: async () => ({ rows: [] }) }), /connect/);
+});
+
+test("validates list filters and uses parameterized SQL with stable pagination", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const page = await repo.list({ type: "page", status: "draft", locale: "en", search: "home", limit: 10, cursor: "20" });
+  assert.equal(page.total, 1);
+  assert.equal(pool.statements.length, 2);
+  assert.ok(pool.statements.every(item => !item.sql.includes("home")));
+  assert.deepEqual(pool.statements[0].values, ["page", "draft", "en", "%home%", 10, 20]);
+  await assert.rejects(() => repo.list({ type: "unknown" }), /Unsupported CMS content type/);
+});
+
+test("creates document, first version, audit event and idempotency result in one transaction", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const saved = await repo.createWithAudit(doc(), context(), audit());
+  assert.equal(saved.version, 1);
+  assert.equal(pool.document.id, "page-home");
+  const sql = pool.statements.map(item => item.sql);
+  assert.equal(sql[0], "BEGIN");
+  assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_versions")));
+  assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_audit")));
+  assert.ok(sql.some(value => value.includes("UPDATE qamariya_cms_idempotency")));
+  assert.equal(sql.at(-1), "COMMIT");
+  assert.equal(pool.released, true);
+});
+
+test("replays identical idempotent writes and rejects request ID reuse with a changed payload", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const first = await repo.createWithAudit(doc(), context(), audit());
+  const before = pool.statements.length;
+  const replay = await repo.createWithAudit(doc(), context(), audit());
+  assert.deepEqual(replay, first);
+  assert.equal(pool.statements.slice(before).some(item => item.sql.includes("INSERT INTO qamariya_cms_documents")), false);
+  await assert.rejects(
+    () => repo.createWithAudit(doc({ slug: "changed" }), context(), audit()),
+    error => error.code === "CMS_IDEMPOTENCY_CONFLICT"
+  );
+});
+
+test("rolls back a document write if its audit record cannot be committed", async () => {
+  const pool = new FakePgPool();
+  pool.failAudit = true;
+  const repo = createRepository(pool);
+  await assert.rejects(() => repo.createWithAudit(doc(), context(), audit()), /audit write failed/);
+  assert.equal(pool.document, null);
+  assert.equal(pool.idempotency, null);
+  assert.ok(pool.statements.some(item => item.sql === "ROLLBACK"));
+  assert.equal(pool.released, true);
+});
+
+test("bulk creation rolls back all earlier inserts when a later row violates uniqueness", async () => {
+  const pool = new FakePgPool();
+  pool.failDocumentInsertAt = 2;
+  const repo = createRepository(pool);
+  const docs = [doc(), doc({ id: "page-about", slug: "about" })];
+  const audits = [audit(), audit({ resourceId: "page-about" })];
+  await assert.rejects(() => repo.createManyWithAudit(docs, context(), audits), error => error.code === "CMS_VALIDATION_FAILED");
+  assert.equal(pool.document, null);
+  assert.ok(pool.statements.some(item => item.sql === "ROLLBACK"));
+});
+
+test("uses row locks and optimistic version checks before recording an update", async () => {
+  const pool = new FakePgPool();
+  pool.document = doc({ updatedAt: now.toISOString() });
+  const repo = createRepository(pool);
+  const updated = await repo.updateWithAudit("page-home", { status: "review" },
+    context({ requestId: "request-0002", expectedVersion: 1 }),
+    audit({ requestId: "request-0002", action: "submitted_for_review", previousVersion: 1, nextVersion: 2 }));
+  assert.equal(updated.version, 2);
+  assert.equal(updated.status, "review");
+  assert.ok(pool.statements.some(item => item.sql.includes("FOR UPDATE")));
+  assert.ok(pool.statements.some(item => item.sql.includes("WHERE id = $1 AND version = $10")));
+  assert.ok(pool.statements.some(item => item.sql.includes("INSERT INTO qamariya_cms_audit")));
+});
+
+test("rejects stale updates and leaves the persisted document unchanged", async () => {
+  const pool = new FakePgPool();
+  pool.document = doc({ version: 3 });
+  const repo = createRepository(pool);
+  await assert.rejects(
+    () => repo.update("page-home", { status: "review" }, context({ expectedVersion: 2 })),
+    error => error.code === "CMS_VERSION_CONFLICT" && error.actualVersion === 3
+  );
+  assert.equal(pool.document.version, 3);
+  assert.ok(pool.statements.some(item => item.sql === "ROLLBACK"));
+});
+
+test("normalizes unique slug errors and releases transaction clients", async () => {
+  const pool = new FakePgPool();
+  pool.failDocumentInsertAt = 1;
+  const repo = createRepository(pool);
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), audit()),
+    error => error.code === "CMS_VALIDATION_FAILED" && error.issues[0].path === "slug"
+  );
+  assert.equal(pool.released, true);
+});
