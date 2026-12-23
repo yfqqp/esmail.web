@@ -5,6 +5,7 @@ import LegalFooterLinks from "../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 import { siteUrl } from "../../../lib/site";
 import CertificateGallery from "../../components/certificate-gallery";
+import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -46,7 +47,7 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       <h1>{t.experience.title}</h1>
       <p>{t.experience.intro}</p>
     </section>
-    <section className="qam-timeline-section">
+    <section className="qam-cms-public-section" aria-labelledby="published-experience-heading">\n      <div className="qam-section-heading"><span>Q / PUBLISHED</span><h2 id="published-experience-heading">{locale === "ar" ? "محطات منشورة" : locale === "ru" ? "Опубликованные материалы об опыте" : "Published experience"}</h2></div>\n      <CmsPublicExplorer locale={locale} type="experience" />\n    </section>\n    <section className="qam-timeline-section">
       <div className="qam-section-heading"><span>Q / JOURNEY</span><h2>{locale === "ar" ? "محطات بارزة" : locale === "ru" ? "Основные этапы" : "Selected milestones"}</h2></div>
       <ol className="qam-timeline">
         {t.experience.timeline.map((item, index) => <li key={item.date + item.title}>

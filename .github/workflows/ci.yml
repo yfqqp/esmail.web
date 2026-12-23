@@ -157,7 +157,7 @@ jobs:
       - run: npm run lint
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
-      - name: Test local media library and CMS workspace interactions
+      - name: Test local media library, CMS workspace and published-content discovery interactions
         run: npm run test:media-e2e --workspace @qamariya/web
       - run: npm run build
       - name: Run Playwright end-to-end tests

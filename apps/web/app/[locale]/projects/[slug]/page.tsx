@@ -4,6 +4,8 @@ import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
 import ProjectCaseStudyNavigation from "../../../components/project-case-study-navigation";
 import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
+import { CmsPublicDetail } from "../../../../lib/cms/cms-public-detail";
+import { getCmsPublicMetadata } from "../../../../lib/cms/cms-public-metadata";
 
 const slugs = ["smart-tank","smart-farm","doctor-assistant-robot","safe-home","autonomous-navigation-robot"] as const;
 type ProjectSlug = (typeof slugs)[number];
@@ -38,7 +40,11 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  if (!Object.hasOwn(portfolio, locale) || !slugs.includes(slug as ProjectSlug)) return {};
+  if (!Object.hasOwn(portfolio, locale) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return {};
+  if (!slugs.includes(slug as ProjectSlug)) {
+    const fallbackTitle = locale === "ar" ? "مشروع منشور" : locale === "ru" ? "Опубликованный проект" : "Published project";
+    return getCmsPublicMetadata({ locale: locale as "ar" | "en" | "ru", type: "project", slug, fallbackTitle });
+  }
   const language = locale as PortfolioLocale;
   const index = slugs.indexOf(slug as ProjectSlug);
   const project = portfolio[language].projects.items[index];
@@ -56,8 +62,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params;
-  if (!Object.hasOwn(portfolio, rawLocale) || !slugs.includes(slug as ProjectSlug)) notFound();
+  if (!Object.hasOwn(portfolio, rawLocale) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) notFound();
   const locale = rawLocale as PortfolioLocale;
+  if (!slugs.includes(slug as ProjectSlug)) {
+    const nav = [[portfolio[locale].nav.home, "/" + locale], [portfolio[locale].nav.about, "/" + locale + "/about"], [portfolio[locale].nav.projects, "/" + locale + "/projects"], [portfolio[locale].nav.contact, "/" + locale + "/contact"]] as const;
+    return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
+      <SiteHeader locale={locale} nav={nav} />
+      <CmsPublicDetail locale={locale} type="project" slug={slug} />
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><span>Q / PROJECT</span></footer>
+    </main>;
+  }
   const index = slugs.indexOf(slug as ProjectSlug);
   const project = portfolio[locale].projects.items[index];
   const t = copy[locale];
