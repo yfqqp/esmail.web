@@ -87,6 +87,8 @@ jobs:
         run: npm run test:cms-public --workspace @qamariya/web
       - name: Test request-scoped CMS session, origin, CSRF and rate-limit adapter
         run: npm run test:cms-security --workspace @qamariya/web
+      - name: Test Next.js CMS route adapter and fail-closed runtime composition
+        run: npm run test:cms-next-route --workspace @qamariya/web
       - name: Test recoverable CMS local workspace and backups
         run: npm run test:cms-workspace --workspace @qamariya/web
       - name: Test CMS version comparison model
