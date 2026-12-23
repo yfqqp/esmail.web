@@ -82,11 +82,13 @@ test("builds a complete multilingual audit with duplicate-title, workflow and is
  const archived=doc();archived.id="audit-archived";archived.status="archived";
  const before=structuredClone([a,b,c,archived]);
  const report=buildCmsContentQualityReport([a,b,c,archived],"en");
- assert.deepEqual([report.summary.total,report.summary.ready,report.summary.blocked,report.summary.warningsOnly],[3,2,1,0]);
+ assert.deepEqual([report.summary.total,report.summary.ready,report.summary.blocked,report.summary.warningsOnly],[3,2,1,2]);
  assert.equal(report.summary.readinessRate,67);
  assert.deepEqual(report.summary.byStatus,{published:1,draft:1,review:1});
  assert.deepEqual(report.summary.byType,{article:2,project:1});
  assert.equal(report.summary.duplicateTitleGroups,1);
+ assert.equal(report.duplicateTitleGroups[0].documentIds.length,2);
+ assert.equal(report.items.filter(item=>item.issues.some(issue=>issue.code==="duplicate_title")).length,2);
  assert.ok(report.duplicateTitleGroups[0].documentIds.includes("audit-a"));
  assert.ok(report.items.find(item=>item.documentId==="audit-b").issues.some(item=>item.code==="duplicate_title"&&item.locale==="en"));
  assert.ok(report.topIssues.some(item=>item.code==="duplicate_title"&&item.count===2));

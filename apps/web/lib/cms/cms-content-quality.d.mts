@@ -14,10 +14,11 @@ export function summarizeCmsContentQualityQueue(queue: readonly CmsContentQualit
 export function serializeCmsContentQualityQueueCsv(queue: readonly CmsContentQualityQueueItem[]): string;
 
 
-export interface CmsContentQualityAuditItem extends CmsContentQualityQueueItem {
- type: string;
- ready: boolean;
- issues: readonly CmsContentQualityIssue[];
+export interface CmsContentQualityAuditItem {
+ documentId: string; type: string; slug: string; title: string; status: string; ready: boolean;
+ blockerCount: number; warningCount: number; averageScore: number;
+ missingLocales: readonly ("ar" | "en" | "ru")[];
+ issues: readonly CmsContentQualityIssue[]; updatedAt: string;
 }
 export interface CmsContentQualityDuplicateTitleGroup { type: string; locale: "ar" | "en" | "ru"; title: string; documentIds: readonly string[] }
 export interface CmsContentQualityAuditReport {
