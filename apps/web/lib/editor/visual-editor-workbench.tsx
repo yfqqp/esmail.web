@@ -16,6 +16,7 @@ import {
 import { VisualPageRenderer } from "./visual-page-renderer";
 import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
 import { editorApi, EditorApiError } from "./editor-api-client.mjs";
+import { createEditorSyncGate } from "./editor-sync-gate.mjs";
 import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, writePageWorkspace } from "./page-workspace.mjs";
 
 type Locale = "ar" | "en" | "ru";
@@ -109,6 +110,8 @@ export function VisualEditorWorkbench() {
   const [remoteReady, setRemoteReady] = useState(false);
   const remoteIdRef = useRef<string | null>(null);
   const remoteVersionRef = useRef<number | null>(null);
+  const remoteGateRef = useRef<ReturnType<typeof createEditorSyncGate> | null>(null);
+  if (!remoteGateRef.current) remoteGateRef.current = createEditorSyncGate();
   const [remoteError, setRemoteError] = useState("");
   const document = history.present;
   const draftKey = pageDraftStorageKey(document.slug);
@@ -144,42 +147,56 @@ export function VisualEditorWorkbench() {
   useEffect(() => {
     if (!draftReady) return;
     const controller = new AbortController();
+    const gate = remoteGateRef.current!;
+    const slug = document.slug;
+    const loadToken = gate.begin(slug);
     setRemoteReady(false);
     remoteIdRef.current = null;
     remoteVersionRef.current = null;
     setRemoteStatus("loading");
-    editorApi.list({ limit: 100, search: document.slug, signal: controller.signal }).then((result) => {
-      const match = result.items.find((item) => item.slug === document.slug);
+    editorApi.list({ limit: 100, search: slug, signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted || !gate.isCurrent(slug, loadToken)) return;
+      const match = result.items.find((item) => item.slug === slug);
       remoteIdRef.current = match?.id ?? null;
       remoteVersionRef.current = match?.version ?? null;
       if (match) {
-        const localRecovery = readLocalDraft(window.localStorage, pageDraftStorageKey(document.slug));
+        const localRecovery = readLocalDraft(window.localStorage, pageDraftStorageKey(slug));
         if (!localRecovery) {
           setHistory(createEditorHistory(match as unknown as VisualPageDocument));
           setSelectedId((match as unknown as VisualPageDocument).nodes[0]?.id ?? "");
         }
       }
+      gate.markReady(loadToken);
       setRemoteStatus(match ? "synced" : "offline");
       setRemoteReady(true);
       setRemoteError("");
     }).catch((error) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !gate.isCurrent(slug, loadToken)) return;
+      gate.markReady(loadToken);
       setRemoteStatus(error instanceof EditorApiError && error.status === 403 ? "forbidden" : "offline");
       setRemoteReady(true);
       setRemoteError(error instanceof Error ? error.message : "Remote editor unavailable.");
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      gate.invalidateIfCurrent(slug, loadToken);
+    };
   // Reconcile on page changes only; local drafts remain the recovery source.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftReady, document.slug]);
 
   useEffect(() => {
     if (!draftReady || !remoteReady) return;
+    const slug = document.slug;
+    const gate = remoteGateRef.current!;
+    const saveToken = gate.capture(slug);
+    if (saveToken === null) return;
     setSaveStatus("saving");
     const timeout = window.setTimeout(() => {
+      if (!gate.isCurrent(slug, saveToken) || !gate.isReady(slug)) return;
       try {
         writeLocalDraft(window.localStorage, draftKey, document);
-        writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug], activeSlug: document.slug });
+        writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(slug) ? pageSlugs : [...pageSlugs, slug], activeSlug: slug });
         setSaveStatus("saved");
         setRemoteStatus("saving");
         const snapshot = structuredClone(document);
@@ -187,11 +204,13 @@ export function VisualEditorWorkbench() {
         const currentRemoteVersion = remoteVersionRef.current;
         const pending = currentRemoteId && currentRemoteVersion !== null ? editorApi.update(currentRemoteId, snapshot, currentRemoteVersion) : editorApi.create(snapshot);
         pending.then((saved) => {
+          if (!gate.isCurrent(slug, saveToken)) return;
           remoteIdRef.current = saved.id;
           remoteVersionRef.current = saved.version;
           setRemoteStatus("synced");
           setRemoteError("");
         }).catch((error) => {
+          if (!gate.isCurrent(slug, saveToken)) return;
           if (error instanceof EditorApiError && error.code === "EDITOR_VERSION_CONFLICT") {
             setRemoteStatus("conflict");
             setRemoteError("The server page changed (version " + (error.actualVersion ?? "unknown") + "). Your local recovery draft is preserved. Reload the server version before saving again.");
@@ -204,7 +223,7 @@ export function VisualEditorWorkbench() {
           }
         });
       } catch {
-        setSaveStatus("error");
+        if (gate.isCurrent(slug, saveToken)) setSaveStatus("error");
       }
     }, 700);
     return () => window.clearTimeout(timeout);

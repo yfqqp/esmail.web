@@ -133,3 +133,47 @@ test("serializes different pages independently", async () => {
   ]);
   assert.deepEqual(overlaps, []);
 });
+
+import { createEditorSyncGate } from "../lib/editor/editor-sync-gate.mjs";
+
+test("does not allow a page to autosave before its remote lookup completes", () => {
+  const gate = createEditorSyncGate();
+  const token = gate.begin("about");
+  assert.equal(gate.capture("about"), null);
+  assert.equal(gate.isReady("about"), false);
+  assert.equal(gate.markReady(token), true);
+  assert.equal(gate.capture("about"), token);
+});
+
+test("ignores stale remote lookups after switching pages", () => {
+  const gate = createEditorSyncGate();
+  const oldToken = gate.begin("about");
+  const newToken = gate.begin("projects");
+  assert.equal(gate.markReady(oldToken), false);
+  assert.equal(gate.isCurrent("about", oldToken), false);
+  assert.equal(gate.isReady("projects"), false);
+  assert.equal(gate.markReady(newToken), true);
+  assert.equal(gate.capture("projects"), newToken);
+});
+
+test("invalidates old save callbacks when the active page changes", () => {
+  const gate = createEditorSyncGate();
+  const oldToken = gate.begin("about");
+  gate.markReady(oldToken);
+  assert.equal(gate.isCurrent("about", oldToken), true);
+  const newToken = gate.begin("contact");
+  assert.equal(gate.isCurrent("about", oldToken), false);
+  assert.equal(gate.isReady("contact"), false);
+  gate.markReady(newToken);
+  assert.equal(gate.isCurrent("contact", newToken), true);
+});
+
+test("only the matching effect cleanup can invalidate its own page generation", () => {
+  const gate = createEditorSyncGate();
+  const stale = gate.begin("home");
+  const current = gate.begin("home");
+  assert.equal(gate.invalidateIfCurrent("home", stale), false);
+  assert.equal(gate.isCurrent("home", current), true);
+  assert.equal(gate.invalidateIfCurrent("home", current), true);
+  assert.equal(gate.capture("home"), null);
+});
