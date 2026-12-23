@@ -61,6 +61,8 @@ jobs:
         run: npm run test:ai-rate-limit --workspace @qamariya/web
       - name: Test transactional PostgreSQL AI rate-limit store
         run: npm run test:ai-postgres-rate-limit --workspace @qamariya/web
+      - name: Test PostgreSQL AI runtime composition and request-scoped authorization
+        run: npm run test:ai-postgres-runtime --workspace @qamariya/web
       - name: Test fail-closed server AI task policy
         run: npm run test:ai-policy --workspace @qamariya/web
       - name: Test server-side AI provider HTTP adapters

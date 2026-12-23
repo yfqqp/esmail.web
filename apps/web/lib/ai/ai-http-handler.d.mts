@@ -5,7 +5,7 @@ export interface AiHttpGenerationResult {
   usedFallback?: boolean;
 }
 export interface AiHttpGenerationService {
-  generate(input: unknown, options?: { allowFallback?: boolean }): Promise<AiHttpGenerationResult>;
+  generate(input: unknown, options?: { allowFallback?: boolean; request?: Request }): Promise<AiHttpGenerationResult>;
 }
 export function createAiHttpHandler(input: {
   service: AiHttpGenerationService;

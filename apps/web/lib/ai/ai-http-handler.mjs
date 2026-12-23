@@ -45,6 +45,7 @@ function mapError(error) {
     case "AI_INVALID_REQUEST": return { status: 400, code: error.code, message: "The AI request is invalid or not authorized." };
     case "AI_TASK_DISABLED": return { status: 403, code: error.code, message: "This AI task is currently disabled." };
     case "AI_TASK_POLICY_UNAVAILABLE": return { status: 503, code: error.code, message: "AI generation is temporarily unavailable." };
+    case "AI_RATE_LIMIT_UNAVAILABLE": return { status: 503, code: error.code, message: "AI generation is temporarily unavailable." };
     case "AI_AUDIT_FAILED": return { status: 503, code: error.code, message: "AI generation is temporarily unavailable." };
     case "AI_GENERATION_FAILED": return { status: 502, code: error.code, message: "The AI providers could not complete this request." };
     case "AI_RATE_LIMITED": return { status: 429, code: error.code, message: "The AI request limit has been reached.", retryAfterSeconds: error.retryAfterSeconds };
@@ -92,7 +93,7 @@ export function createAiHttpHandler({ service, verifyRequest, maxBodyBytes = MAX
 
       try {
         // Fallback remains a server-side decision; callers cannot enable it.
-        const result = await service.generate(body, { allowFallback: false });
+        const result = await service.generate(body, { allowFallback: false, request });
         return json(200, {
           data: {
             text: result.text,

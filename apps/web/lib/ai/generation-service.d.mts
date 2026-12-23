@@ -38,7 +38,7 @@ export interface AiGenerationAuditEvent {
 export class AiGenerationService {
   constructor(input: {
     env?: Record<string, string | undefined>;
-    authorizer: { resolvePrincipal(): Promise<import("../cms/permissions.mjs").CmsPrincipal | null> };
+    authorizer: { resolvePrincipal(input: { request?: Request }): Promise<import("../cms/permissions.mjs").CmsPrincipal | null> };
     adapters: Partial<Record<AiProviderId, AiProviderAdapter>>;
     rateLimiter: { consume(input: { actorId: string; task: string }): Promise<void> };
     audit: { record(event: AiGenerationAuditEvent): Promise<void> };
@@ -47,7 +47,7 @@ export class AiGenerationService {
     };
     timeoutMs?: number;
   });
-  generate(input: Omit<AiGenerationRequest, "provider" | "model">, options?: { allowFallback?: boolean }): Promise<{
+  generate(input: Omit<AiGenerationRequest, "provider" | "model">, options?: { allowFallback?: boolean; request?: Request }): Promise<{
     text: string;
     provider: AiProviderId;
     model: string;
