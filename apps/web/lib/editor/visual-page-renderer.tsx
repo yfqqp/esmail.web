@@ -1,17 +1,12 @@
 import Image from "next/image";
 import type { MouseEvent, ReactNode } from "react";
 import type { EditorNode, VisualPageDocument } from "./page-document.mjs";
-import { validatePageDocument } from "./page-document.mjs";
+import { getLocalizedNodeText, validatePageDocument } from "./page-document.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type StyleKey = "color" | "backgroundColor" | "fontSize" | "fontWeight" | "lineHeight" | "textAlign" | "padding" | "margin" | "gap" | "width" | "maxWidth" | "borderRadius" | "aspectRatio";
 const STYLE_KEYS: readonly StyleKey[] = ["color", "backgroundColor", "fontSize", "fontWeight", "lineHeight", "textAlign", "padding", "margin", "gap", "width", "maxWidth", "borderRadius", "aspectRatio"];
 const BREAKPOINTS = { tablet: "(max-width: 1024px)", mobile: "(max-width: 640px)" } as const;
-
-function localizedText(node: EditorNode, locale: Locale): string {
-  const values = node.content ?? {};
-  return values[locale] ?? values.en ?? values.ar ?? values.ru ?? "";
-}
 
 function safeStyleEntries(styles: Record<string, string> | undefined): string {
   if (!styles) return "";
@@ -38,7 +33,7 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
   const children = (node.children ?? []).map((child) => renderNode(child, locale, rules, counter, selectedId, onSelect));
   const selectNode = (event: MouseEvent<HTMLElement>) => { event.preventDefault(); event.stopPropagation(); onSelect?.(node.id); };
   const selectedAttribute = selectedId === node.id ? { "data-editor-selected": "true" } : {};
-  const copy = localizedText(node, locale);
+  const copy = getLocalizedNodeText(node, locale);
   const props = node.props;
 
   switch (node.type) {
@@ -69,7 +64,7 @@ function renderNode(node: EditorNode, locale: Locale, rules: string[], counter: 
       const href = String(props.href);
       const external = /^https?:\/\//i.test(href);
       return <div key={node.id} className={className} data-editor-node={node.id} {...selectedAttribute} onClick={selectNode}>
-        <a className={`qam-editor-button qam-editor-button-${String(props.variant ?? "primary")}`} href={href} onClick={(event) => { event.preventDefault(); selectNode(event); }} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{String(props.label)}</a>
+        <a className={`qam-editor-button qam-editor-button-${String(props.variant ?? "primary")}`} href={href} onClick={(event) => { event.preventDefault(); selectNode(event); }} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{copy}</a>
       </div>;
     }
     case "spacer":
