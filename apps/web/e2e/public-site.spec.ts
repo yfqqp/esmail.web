@@ -416,9 +416,8 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
   ];
   for (const item of cases) {
     const calls: string[] = [];
-    await page.route("**/*", async route => {
+    await page.route(/\/api\/content(?:\?.*)?$/, async route => {
       const url = new URL(route.request().url());
-      if (!url.pathname.startsWith("/api/content")) return route.continue();
       const search = url.searchParams.get("search") ?? "";
       const cursor = url.searchParams.get("cursor") ?? "";
       calls.push(search + "|" + cursor);
@@ -463,9 +462,7 @@ test("public CMS explorer searches, paginates, repeats the same query, and clear
 
 test("public CMS explorer retries a failed request without losing the localized page", async ({ page }) => {
   let calls = 0;
-  await page.route("**/*", async route => {
-    const url = new URL(route.request().url());
-    if (!url.pathname.startsWith("/api/content")) return route.continue();
+  await page.route(/\/api\/content(?:\?.*)?$/, async route => {
     calls += 1;
     if (calls === 1) {
       await route.fulfill({
