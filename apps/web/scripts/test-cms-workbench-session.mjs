@@ -4,22 +4,38 @@ import { CmsWorkbenchSession } from "../lib/cms/cms-workbench-session.mjs";
 
 const doc = (id, version = 1, status = "draft") => ({ id, version, status });
 function source(overrides = {}) {
-  const calls = [];
+  const store = new Map([["a", doc("a")], ["b", doc("b")]]);
   const data = {
-    listAll: async () => ({ items: [doc("a"), doc("b")], total: 2, loaded: 2 }),
-    loadDetail: async (id) => ({ document: doc(id, 1), versions: [], audit: [] }),
-    createDraft: async (value) => doc(value.id),
-    importDrafts: async (values) => ({ imported: values.length }),
-    saveDraft: async (current) => doc(current.id, current.version + 1),
-    submitForReview: async (current) => doc(current.id, current.version + 1, "review"),
-    withdrawFromReview: async (current) => doc(current.id, current.version + 1),
-    publish: async (current) => doc(current.id, current.version + 1, "published"),
-    archive: async (current) => doc(current.id, current.version + 1, "archived"),
-    restoreArchived: async (current) => doc(current.id, current.version + 1),
-    restoreVersion: async (current) => doc(current.id, current.version + 1),
+    listAll: async () => ({ items: [...store.values()], total: store.size, loaded: store.size }),
+    loadDetail: async (id) => {
+      const document = store.get(id);
+      if (!document) throw new Error("not found");
+      return { document, versions: [], audit: [] };
+    },
+    createDraft: async (value) => {
+      const created = doc(value.id);
+      store.set(created.id, created);
+      return created;
+    },
+    importDrafts: async (values) => {
+      for (const value of values) store.set(value.id, doc(value.id));
+      return { imported: values.length };
+    },
+    saveDraft: async (current) => persist(current, current.status),
+    submitForReview: async (current) => persist(current, "review"),
+    withdrawFromReview: async (current) => persist(current, "draft"),
+    publish: async (current) => persist(current, "published"),
+    archive: async (current) => persist(current, "archived"),
+    restoreArchived: async (current) => persist(current, "draft"),
+    restoreVersion: async (current) => persist(current, "draft"),
     ...overrides
   };
-  return { data, calls };
+  function persist(current, status) {
+    const updated = doc(current.id, current.version + 1, status);
+    store.set(updated.id, updated);
+    return updated;
+  }
+  return { data, store };
 }
 
 test("requires a complete remote source and exposes immutable snapshots", async () => {
@@ -53,7 +69,7 @@ test("loads selection and updates list/detail after optimistic save", async () =
   const saved = await session.saveDraft({ translations: { ar: { title: "عنوان" } } });
   assert.equal(saved.version, 2);
   assert.equal(session.getSnapshot().detail.document.version, 2);
-  assert.equal(session.getSnapshot().items[0].version, 2);
+  assert.equal(session.getSnapshot().items.find(item => item.id === "a").version, 2);
 });
 
 test("routes every lifecycle action through the remote data source", async () => {
@@ -112,4 +128,15 @@ test("ignores stale list responses and stale detail responses", async () => {
   releaseFirstList();
   await oldLoad;
   assert.equal(session.getSnapshot().items[0].id, "new");
+});
+
+test("keeps the selected detail and collection coherent after a mutation", async () => {
+  const { data } = source();
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  await session.publish();
+  const snapshot = session.getSnapshot();
+  assert.equal(snapshot.detail.document.status, "published");
+  assert.equal(snapshot.items.find(item => item.id === snapshot.selectedId).status, "published");
+  assert.equal(snapshot.detail.document.version, 2);
 });
