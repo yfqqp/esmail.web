@@ -1,7 +1,7 @@
 const MAX_BODY_BYTES = 64 * 1024;
 const REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
 
-function json(status, body, requestId) {
+function json(status, body, requestId, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -10,7 +10,8 @@ function json(status, body, requestId) {
       "Pragma": "no-cache",
       "X-Content-Type-Options": "nosniff",
       "Vary": "Origin",
-      "X-Request-Id": requestId
+      "X-Request-Id": requestId,
+      ...extraHeaders
     }
   });
 }
@@ -46,6 +47,7 @@ function mapError(error) {
     case "AI_TASK_POLICY_UNAVAILABLE": return { status: 503, code: error.code, message: "AI generation is temporarily unavailable." };
     case "AI_AUDIT_FAILED": return { status: 503, code: error.code, message: "AI generation is temporarily unavailable." };
     case "AI_GENERATION_FAILED": return { status: 502, code: error.code, message: "The AI providers could not complete this request." };
+    case "AI_RATE_LIMITED": return { status: 429, code: error.code, message: "The AI request limit has been reached.", retryAfterSeconds: error.retryAfterSeconds };
     default: return { status: 500, code: "AI_INTERNAL_ERROR", message: "AI generation is temporarily unavailable." };
   }
 }
@@ -101,7 +103,8 @@ export function createAiHttpHandler({ service, verifyRequest, maxBodyBytes = MAX
         }, requestId);
       } catch (error) {
         const mapped = mapError(error);
-        return json(mapped.status, { error: mapped.code, message: mapped.message }, requestId);
+        return json(mapped.status, { error: mapped.code, message: mapped.message }, requestId,
+          mapped.retryAfterSeconds ? { "Retry-After": String(mapped.retryAfterSeconds) } : {});
       }
     },
     async handle(request) {
