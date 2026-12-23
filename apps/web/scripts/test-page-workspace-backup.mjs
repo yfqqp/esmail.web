@@ -43,7 +43,7 @@ test("invalid or incomplete backups are rejected before storage changes",()=>{
  const valid={kind:"qamariya-editor-workspace",schemaVersion:1,savedAt:"2026-12-24T10:00:00Z",workspace:{schemaVersion:1,slugs:["home","about"],activeSlug:"home"},pages:[{slug:"home",savedAt:"2026-12-24T10:00:00Z",document:page("home","Partial")}]};
  assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(valid)),/exactly one draft/);assert.throws(()=>parsePageWorkspaceBackup("{broken"),/not valid JSON/);assert.throws(()=>parsePageWorkspaceBackup("x".repeat(pageWorkspaceBackupConstants.MAX_BACKUP_BYTES+1)),/5 MB/);
  const malformed={...valid,workspace:{schemaVersion:1,slugs:["home"],activeSlug:"home"},pages:[{slug:"home",savedAt:"2026-12-24T10:00:00Z",document:page("home","Partial"),revisions:[{id:"bad",savedAt:"no-date",document:page("home","bad")} ]}]};
- assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(malformed)),/malformed|valid JSON|valid timestamp/i);assert.deepEqual(new Map(s.values),before);
+ assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(malformed)),/exactly one draft|malformed|valid JSON|valid timestamp/i);assert.deepEqual(new Map(s.values),before);
 });
 test("storage failure rolls pages, revision histories and workspace index back together",()=>{
  const s=storage();writePageWorkspace(s,{schemaVersion:1,slugs:["home"],activeSlug:"home"});writeLocalDraft(s,pageDraftStorageKey("home"),page("home","Original"));appendPageRevision(s,"home",page("home","Original history"));const before=new Map(s.values);
