@@ -25,7 +25,7 @@ function assertDocument(document, label = "CMS API") {
 }
 function assertPage(page) {
   if (!page || typeof page !== "object" || !Array.isArray(page.items) ||
-      (page.nextCursor !== null && page.nextCursor !== undefined && (typeof page.nextCursor !== "string" || !/^(0|[1-9]\\d{0,8})$/.test(page.nextCursor))) ||
+      (page.nextCursor !== null && page.nextCursor !== undefined && (typeof page.nextCursor !== "string" || !/^(0|[1-9]\d{0,8})$/.test(page.nextCursor))) ||
       (page.total !== undefined && (!Number.isSafeInteger(page.total) || page.total < 0))) {
     throw new TypeError("CMS API returned a malformed content page.");
   }
