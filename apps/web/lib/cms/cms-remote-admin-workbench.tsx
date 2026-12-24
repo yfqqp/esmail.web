@@ -231,7 +231,7 @@ export function CmsRemoteAdminWorkbench({
       ...(Object.keys(form).length > 0 ? { translations: { [activeLocale]: nextTranslation } } : {}),
       ...(slugDraft !== null ? { slug: slugDraft } : {}),
       ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
-      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } : {})
+      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
     };
     await run(() => session.saveDraft(patch), t.saved);
   }
