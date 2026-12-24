@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const onePixelPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5sAAAAASUVORK5CYII=",
@@ -124,6 +125,13 @@ test("media queue exports a metadata manifest for the selected images", async ({
   await page.getByRole("button", { name: "Export selected (1)" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("qamariya-media-metadata.json");
+  const downloadPath = await download.path();
+  expect(downloadPath).toBeTruthy();
+  const manifest = JSON.parse(await readFile(downloadPath!, "utf8"));
+  expect(manifest.schemaVersion).toBe(1);
+  expect(manifest.count).toBe(1);
+  expect(manifest.assets[0].fileName).toBe("hero.png");
+  expect(manifest.assets[0].needsAltText).toBe(true);
 });
 
 
