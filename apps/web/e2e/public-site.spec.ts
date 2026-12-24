@@ -733,7 +733,7 @@ test("language selector exposes the active locale as a pressed, keyboard-operabl
 
   await arabic.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\\/ar\\/projects$/);
+  await expect(page).toHaveURL(/\/ar\/projects$/);
   const arabicGroup = page.getByRole("group", { name: "اختيار اللغة" });
   await expect(arabicGroup.getByRole("button", { name: "العربية" })).toHaveAttribute("aria-pressed", "true");
   await expect(arabicGroup.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false");
@@ -745,6 +745,6 @@ test("choosing the current locale is a safe no-op", async ({ page }) => {
   const russian = group.getByRole("button", { name: "Русский" });
   await expect(russian).toHaveAttribute("aria-pressed", "true");
   await russian.click();
-  await expect(page).toHaveURL(/\\/ru\\/experience\\?source=language-test$/);
+  await expect(page).toHaveURL(/\/ru\/experience\?source=language-test$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 });
