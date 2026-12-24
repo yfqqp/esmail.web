@@ -27,7 +27,14 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   }
   const qualityCsvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
-  expect((await qualityCsvDownload).suggestedFilename()).toBe("qamariya-editorial-quality-queue.csv");
+  const qualityCsv = await qualityCsvDownload;
+  expect(qualityCsv.suggestedFilename()).toBe("qamariya-editorial-quality-queue.csv");
+  const qualityCsvPath = await qualityCsv.path();
+  expect(qualityCsvPath).toBeTruthy();
+  const qualityCsvText = await readFile(qualityCsvPath!, "utf8");
+  expect(qualityCsvText.startsWith("\\uFEFF")).toBe(true);
+  expect(qualityCsvText).toContain('"documentId"');
+  expect(qualityCsvText).toContain('"title"');
   const duplicateFilter = page.getByRole("button", { name: "Duplicate titles only" });
   await duplicateFilter.click();
   await expect(duplicateFilter).toHaveAttribute("aria-pressed", "true");
@@ -39,7 +46,14 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   await page.getByRole("button", { name: "All", exact: true }).click();
   const auditJsonDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export audit JSON" }).click();
-  expect((await auditJsonDownload).suggestedFilename()).toBe("qamariya-cms-quality-audit.json");
+  const auditJson = await auditJsonDownload;
+  expect(auditJson.suggestedFilename()).toBe("qamariya-cms-quality-audit.json");
+  const auditJsonPath = await auditJson.path();
+  expect(auditJsonPath).toBeTruthy();
+  const auditReport = JSON.parse(await readFile(auditJsonPath!, "utf8"));
+  expect(auditReport.schemaVersion).toBe(1);
+  expect(Array.isArray(auditReport.items)).toBe(true);
+  expect(auditReport.items.length).toBeGreaterThan(0);
   const localeQualityCards = page.locator(".qam-cms-quality-locales").last();
   await expect(localeQualityCards).toContainText("AR");
   await expect(localeQualityCards).toContainText("EN");
