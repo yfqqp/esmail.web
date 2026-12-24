@@ -335,7 +335,15 @@ test("public listing rechecks publication, type and requested locale even if a r
   });
   const result = await h.service.listPublished({ locale: "ar", type: "project" });
   assert.deepEqual(result.items.map(item => item.id), ["project-smart-tank"]);
-  assert.equal(result.total, 4);
+  assert.equal(result.total, 1, "unfiltered repository totals must not leak rejected draft or malformed rows");
+  h.repository.list = async () => ({ items: [valid], total: 25, nextCursor: "2" });
+  assert.equal((await h.service.listPublished({ locale: "ar", type: "project" })).total, 25);
+  h.repository.list = async () => ({ items: "not-an-array", total: 1, nextCursor: null });
+  await assert.rejects(() => h.service.listPublished({ locale: "ar" }), /malformed public content page/);
+  h.repository.list = async () => ({ items: [valid], total: 1, nextCursor: "../private" });
+  await assert.rejects(() => h.service.listPublished({ locale: "ar" }), /malformed public content page/);
+  h.repository.list = async () => ({ items: [null], total: 1, nextCursor: null });
+  assert.deepEqual((await h.service.listPublished({ locale: "ar" })).items, []);
 });
 
 test("public slug lookup never returns a repository record that violates its requested identity or locale", async () => {
@@ -350,6 +358,19 @@ test("public slug lookup never returns a repository record that violates its req
   });
   assert.equal(await h.service.getPublishedBySlug("project", "smart-tank", "en"), null);
   await assert.rejects(() => h.service.getPublishedBySlug("project", "../private", "en"), CmsRequestError);
+});
+
+test("public slug delivery rejects structurally invalid published documents", async () => {
+  const h = harness();
+  h.repository.getPublishedBySlug = async () => ({
+    ...fixture(), status: "published", publishedAt: "2026-12-23T12:00:00.000Z",
+    publishedBy: "publisher-1", translations: { en: translations.en }
+  });
+  assert.equal(await h.service.getPublishedBySlug("project", "smart-tank", "en"), null);
+  h.repository.getPublishedBySlug = async () => ({
+    ...fixture(), status: "published", publishedAt: "not-a-date", publishedBy: "publisher-1"
+  });
+  assert.equal(await h.service.getPublishedBySlug("project", "smart-tank", "en"), null);
 });
 
 test("CMS capability matrix is deny-by-default and enforces AAL2 for privileged actions", () => {
