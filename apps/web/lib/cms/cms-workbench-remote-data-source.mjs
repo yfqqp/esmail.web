@@ -126,17 +126,29 @@ export class CmsWorkbenchRemoteDataSource {
       this.client.get(id), this.client.versions(id, historyLimit), this.client.audit(id, auditLimit)
     ]);
     const current = assertDocument(document);
+    if (current.id !== id) throw new TypeError("CMS API returned a document for a different content identifier.");
     if (!Array.isArray(versions) || !Array.isArray(audit) ||
         versions.length > historyLimit || audit.length > auditLimit) {
       throw new TypeError("CMS API returned malformed or oversized version and audit history.");
     }
     const seenVersions = new Set();
+    const seenVersionIds = new Set();
     for (const record of versions) {
       assertVersionRecord(record, id);
-      if (seenVersions.has(record.version)) throw new TypeError("CMS API returned duplicate content version numbers.");
+      if (record.version > current.version || seenVersions.has(record.version) || seenVersionIds.has(record.id)) {
+        throw new TypeError("CMS API returned duplicate or out-of-range content version records.");
+      }
       seenVersions.add(record.version);
+      seenVersionIds.add(record.id);
     }
-    for (const record of audit) assertAuditRecord(record, id);
+    const seenAuditIds = new Set();
+    for (const record of audit) {
+      assertAuditRecord(record, id);
+      if (record.nextVersion > current.version || seenAuditIds.has(record.id)) {
+        throw new TypeError("CMS API returned duplicate or out-of-range content audit records.");
+      }
+      seenAuditIds.add(record.id);
+    }
     return Object.freeze({ document: current, versions: Object.freeze([...versions]), audit: Object.freeze([...audit]) });
   }
 
