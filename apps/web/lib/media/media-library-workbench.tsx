@@ -24,7 +24,7 @@ const messages = {
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
     notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
-    localOnly: "تُحفظ البيانات الوصفية في هذا المتصفح فقط؛ ملفات الصور الأصلية تحتاج إعادة اختيارها بعد إعادة التحميل.", bytes: "بايت",
+    localOnly: "تُحفظ البيانات الوصفية في هذا المتصفح فقط؛ ملفات الصور الأصلية تحتاج إعادة اختيارها بعد إعادة التحميل.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
@@ -44,7 +44,7 @@ const messages = {
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
     titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
     notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
-    localOnly: "Metadata is saved in this browser only; original image files must be selected again after reload.", bytes: "bytes",
+    localOnly: "Metadata is saved in this browser only; original image files must be selected again after reload.", storageRecovery: "Reset the corrupted local workspace", storageRecovered: "The local workspace has been initialized again.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
     all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
     oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
@@ -64,7 +64,7 @@ const messages = {
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
     titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
     notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
-    localOnly: "Метаданные сохраняются только в этом браузере; исходные файлы нужно выбрать повторно после перезагрузки.", bytes: "байт",
+    localOnly: "Метаданные сохраняются только в этом браузере; исходные файлы нужно выбрать повторно после перезагрузки.", storageRecovery: "Сбросить повреждённую рабочую область", storageRecovered: "Локальная рабочая область создана заново.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
     all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
     oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
@@ -118,6 +118,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [storageReady, setStorageReady] = useState(false);
   const [storageWritable, setStorageWritable] = useState(false);
+  const [storageRecoveryRequired, setStorageRecoveryRequired] = useState(false);
+  const backupImportRef = useRef(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "merged" | "error" | "">("");
   const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "success" | "error">("idle");
@@ -139,6 +141,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       setStorageWritable(true);
     } catch {
       setWorkspaceStatus("error");
+      setStorageRecoveryRequired(true);
     } finally {
       setStorageReady(true);
     }
@@ -271,6 +274,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     setQuery("");
     setFilter("all");
     setFolderFilter("all");
+    setTagFilter("all");
+    setFolderRename("");
+    setFolderManagerMessage("");
+    setTagRename("");
+    setTagManagerMessage("");
+    setBulkFolder("");
+    setBulkTags("");
     setLimitMessage("");
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -300,9 +310,10 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   async function importWorkspaceBackup(file: File | undefined, mode: "replace" | "merge" = "replace") {
-    if (!file) return;
+    if (!file || backupImportRef.current) return;
+    if (uploadSession.current.isBusy()) return;
+    backupImportRef.current = true;
     try {
-      if (uploadSession.current.isBusy()) return;
       if (file.size > MEDIA_WORKSPACE_MAX_BYTES) throw new TypeError("Backup file is too large.");
       const backupText = await file.text();
       if (uploadSession.current.isBusy()) return;
@@ -341,7 +352,27 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       setWorkspaceFeedback("");
       setWorkspaceStatus("error");
     } finally {
+      backupImportRef.current = false;
       if (backupInputRef.current) backupInputRef.current.value = "";
+    }
+  }
+
+  function recoverCorruptedWorkspace() {
+    try {
+      window.localStorage.removeItem(MEDIA_WORKSPACE_STORAGE_KEY);
+      sourceFiles.current.clear();
+      uploadSession.current.clear();
+      objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.current.clear();
+      replaceAssets([]);
+      selectActive(null);
+      setSelectedIds([]);
+      setStorageWritable(true);
+      setStorageRecoveryRequired(false);
+      setWorkspaceStatus("saved");
+      setWorkspaceFeedback(t.storageRecovered);
+    } catch {
+      setWorkspaceStatus("error");
     }
   }
 
@@ -433,6 +464,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     </header>
     <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceFeedback || (workspaceStatus === "saved" ? t.saved : t.backupHelp)}</p>
+    {storageRecoveryRequired && <button type="button" className="qam-media-backup-button" onClick={recoverCorruptedWorkspace}>{t.storageRecovery}</button>}
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
         <div className={"qam-media-drop" + (dragging ? " is-dragging" : "")}
