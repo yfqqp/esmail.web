@@ -515,3 +515,44 @@ test("remote CMS activity log renders localized, readable audit events without r
   await expect(history.locator("pre")).toHaveCount(0);
   await expect(history).not.toContainText("requestId");
 });
+
+
+test("remote CMS clears dirty state when every edited field is reverted to its saved value", async ({ page }) => {
+  const metadata = seedDocument();
+  metadata.id = "remote-reverted-draft";
+  metadata.slug = "remote-reverted-draft";
+  metadata.coverImage = {
+    url: "https://cdn.example.test/reverted-cover.webp",
+    alt: "Original cover description",
+    width: 1200,
+    height: 630,
+    mimeType: "image/webp"
+  };
+  const api = await installRemoteApi(page, [metadata]);
+  await page.goto("/en/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Remote CMS article/ }).click();
+
+  const save = page.getByRole("button", { name: "Save to server" });
+  await page.getByLabel("Title", { exact: true }).fill("Temporary title");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Title", { exact: true }).fill("Remote CMS article");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("URL slug", { exact: true }).fill("temporary-slug");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("URL slug", { exact: true }).fill("remote-reverted-draft");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("Tags", { exact: true }).fill("cms, remote, temporary");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Tags", { exact: true }).fill("cms, remote");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("Cover image alt text", { exact: true }).fill("Temporary cover description");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Cover image alt text", { exact: true }).fill("Original cover description");
+  await expect(save).toBeDisabled();
+
+  await expect(page.locator(".qam-cms-workspace-status")).toHaveCount(0);
+  expect(api.documents.get("remote-reverted-draft")?.version).toBe(1);
+});

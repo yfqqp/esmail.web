@@ -278,7 +278,13 @@ export function CmsRemoteAdminWorkbench({
   }
 
   function edit(field: Field, value: string) {
-    setForm((current) => ({ ...current, [field]: value }));
+    const original = translation?.[field] ?? "";
+    setForm((current) => {
+      const next = { ...current };
+      if (value === original) delete next[field];
+      else next[field] = value;
+      return next;
+    });
     setNotice("");
   }
 
@@ -458,7 +464,7 @@ export function CmsRemoteAdminWorkbench({
           </header>
           <label className="qam-cms-field">
             <span>{t.slugField}</span>
-            <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value === selected.slug ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small>{t.slugHint}</small>
           </label>
           {fields.map((field) => <label className="qam-cms-field" key={field}>
@@ -468,12 +474,12 @@ export function CmsRemoteAdminWorkbench({
           </label>)}
           <label className="qam-cms-field">
             <span>{t.tags}</span>
-            <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => setTagsDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-tags-hint">{t.tagsHint}</small>
           </label>
           {selected.coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
-            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === selected.coverImage?.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small>
           </label>}
           {metadataIssues.length > 0 && <ul className="qam-cms-metadata-errors" role="alert">{metadataIssues.map((message) => <li key={message}>{message}</li>)}</ul>}
