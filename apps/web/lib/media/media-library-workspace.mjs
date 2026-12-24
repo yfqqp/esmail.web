@@ -26,7 +26,7 @@ export function createMediaWorkspaceSnapshot(items, savedAt = new Date().toISOSt
   const assets = items.map((item) => {
     if (!item || !validPortableId(item.id) || ids.has(item.id) ||
         !validPortableFileName(item.name) ||
-        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(item.mimeType) ||
+        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\x00-\x1f\x7f]/.test(item.mimeType) ||
         typeof item.sizeBytes !== "number" || !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
         typeof item.lastModified !== "number" || !Number.isSafeInteger(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
@@ -62,7 +62,7 @@ export function restoreMediaWorkspaceSnapshot(snapshot) {
   return snapshot.assets.map((item) => {
     if (!item || !validPortableId(item.id) || ids.has(item.id) ||
         !validPortableFileName(item.name) ||
-        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(item.mimeType) ||
+        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\x00-\x1f\x7f]/.test(item.mimeType) ||
         !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
         !Number.isSafeInteger(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
