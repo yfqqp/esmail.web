@@ -48,19 +48,8 @@ export default function SiteHeader({
         return;
       }
 
-      if (event.key !== "Tab") return;
-      const links = Array.from(navRef.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []);
-      if (links.length === 0) return;
-      const first = links[0];
-      const last = links[links.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      // This is a disclosure menu, not a modal: keep the natural tab order
+      // so users can reach the language switcher and continue through the page.
     }
 
     function handlePointerDown(event: PointerEvent) {
@@ -101,7 +90,8 @@ export default function SiteHeader({
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
         {navigation.map(([label, href]) => {
-          const isCurrentPage = !href.includes("#") && (pathname === href || pathname.startsWith(href + "/"));
+          const isLocaleHome = href === "/" + locale;
+          const isCurrentPage = !href.includes("#") && (pathname === href || (!isLocaleHome && pathname.startsWith(href + "/")));
           return (
             <Link
               key={href}

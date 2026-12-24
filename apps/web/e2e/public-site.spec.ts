@@ -249,19 +249,31 @@ test("experience page presents all twelve original achievement documents", async
 });
 
 
-test("contact composer creates a prefilled email draft without submitting data to the site", async ({ page }) => {
-  await page.goto("/en/contact");
-  await page.getByLabel("Your name").fill("Test Visitor");
-  await page.getByLabel("Your email").fill("visitor@example.com");
-  await page.getByLabel("What would you like to discuss?").selectOption("Technical collaboration");
-  await page.getByLabel("Message").fill("I would like to discuss a small robotics project.");
-  await page.getByRole("button", { name: "Prepare email" }).click();
-  const draft = page.getByRole("link", { name: "Open email draft" });
-  const href = await draft.getAttribute("href");
-  expect(href?.startsWith("mailto:esmailll.safwan@gmail.com?subject=")).toBe(true);
-  expect(href).toContain("Test%20Visitor");
-  expect(href).toContain("visitor%40example.com");
-  await expect(page.getByText(/Nothing is submitted to or stored/)).toBeVisible();
+test("contact composer creates localized email drafts without submitting data to the site", async ({ page }) => {
+  const cases = [
+    { locale: "en", name: "Your name", email: "Your email", topic: "What would you like to discuss?", message: "Message", submit: "Prepare email", open: "Open email draft", topicValue: "Technical collaboration", bodyName: "Name:", bodyEmail: "Email:", bodyTopic: "Topic:", privacy: /Nothing is submitted to or stored/ },
+    { locale: "ar", name: "اسمك", email: "بريدك الإلكتروني", topic: "موضوع التواصل", message: "تفاصيل الرسالة", submit: "تجهيز الرسالة", open: "فتح مسودة البريد", topicValue: "تعاون تقني", bodyName: "الاسم:", bodyEmail: "البريد الإلكتروني:", bodyTopic: "الموضوع:", privacy: /لا يوجد إرسال تلقائي أو تخزين/ },
+    { locale: "ru", name: "Ваше имя", email: "Ваш адрес электронной почты", topic: "Тема обращения", message: "Сообщение", submit: "Подготовить письмо", open: "Открыть черновик письма", topicValue: "Техническое сотрудничество", bodyName: "Имя:", bodyEmail: "Электронная почта:", bodyTopic: "Тема:", privacy: /Сайт ничего не отправляет автоматически и не хранит/ }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/contact");
+    await page.getByLabel(item.name).fill("Test Visitor");
+    await page.getByLabel(item.email).fill("visitor@example.com");
+    await page.getByLabel(item.topic).selectOption(item.topicValue);
+    await page.getByLabel(item.message).fill("I would like to discuss a small robotics project.");
+    await page.getByRole("button", { name: item.submit }).click();
+    const status = page.getByRole("status");
+    const draft = status.getByRole("link", { name: item.open });
+    const href = await draft.getAttribute("href");
+    expect(href?.startsWith("mailto:esmailll.safwan@gmail.com?subject=")).toBe(true);
+    const decoded = decodeURIComponent(href ?? "");
+    expect(decoded).toContain(item.bodyName);
+    expect(decoded).toContain(item.bodyEmail);
+    expect(decoded).toContain(item.bodyTopic);
+    expect(decoded).toContain("Test Visitor");
+    expect(decoded).toContain("visitor@example.com");
+    await expect(page.getByText(item.privacy)).toBeVisible();
+  }
 });
 
 
@@ -637,6 +649,30 @@ test("mobile navigation closes after choosing a destination", async ({ page }) =
   await page.locator("#qam-primary-navigation").getByRole("link", { name: "Projects", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/projects$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("mobile navigation keeps the natural tab order and exposes the language switcher", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/projects");
+  const toggle = page.locator(".qam-menu-toggle");
+  await toggle.click();
+  const links = page.locator("#qam-primary-navigation a");
+  await links.last().focus();
+  await page.keyboard.press("Tab");
+  const arabicButton = page.getByRole("group", { name: "Choose language" }).getByRole("button", { name: "العربية" });
+  await expect(arabicButton).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(links.last()).toBeFocused();
+});
+
+test("primary navigation marks only the active section and not the locale home", async ({ page }) => {
+  await page.goto("/en/projects");
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await page.goto("/en/projects/smart-tank");
+  await expect(nav.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 });
 
 test("language switching preserves shareable project comparison state", async ({ page }) => {
