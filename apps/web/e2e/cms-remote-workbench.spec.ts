@@ -133,6 +133,22 @@ async function installRemoteApi(page: Page) {
       return respond(route, 200, { data: copy(updated) });
     }
 
+    if (request.method() === "POST" && mode === "import") {
+      const body = request.postDataJSON() as { documents: DocumentRecord[] };
+      const imported = body.documents.map(document => ({
+        ...copy(document),
+        status: "draft" as const,
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        updatedBy: "playwright-import"
+      }));
+      for (const document of imported) {
+        documents.set(document.id, document);
+        record(document, "created", null, requestId);
+      }
+      return respond(route, 201, { data: { count: imported.length, items: copy(imported) } });
+    }
+
     if (request.method() === "POST" && mode) {
       const body = request.postDataJSON() as { id: string; expectedVersion: number };
       const current = documents.get(body.id);
@@ -192,6 +208,15 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Published");
 
+  const history = page.locator(".qam-cms-remote-history");
+  const versionHistory = history.locator("section").first();
+  await expect(versionHistory).toContainText("v4");
+  await expect(history.locator("section").nth(1)).toContainText("published");
+  const versionTwo = versionHistory.locator("li").filter({ hasText: "v2" });
+  await versionTwo.getByRole("button", { name: "Compare" }).click();
+  await expect(page.locator(".qam-cms-version-diff")).toContainText("Compare with version v2");
+  await expect(page.locator(".qam-cms-version-diff")).toContainText("Edited through the remote CMS UI");
+
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Archive" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Archived");
@@ -234,4 +259,73 @@ test("remote CMS screen preserves Arabic right-to-left presentation", async ({ p
   await expect(page.locator(".qam-cms-remote")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "إدارة المحتوى" })).toBeVisible();
   await expect(page.locator(".qam-cms-list")).toContainText("مقال من الخادم");
+});
+
+
+test("remote CMS screen previews safe imports, applies only valid drafts and exports server content", async ({ page }) => {
+  await installRemoteApi(page);
+  await page.goto("/en/cms-remote-preview");
+
+  const initialExport = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const exported = await initialExport;
+  expect(exported.suggestedFilename()).toBe("qamariya-cms-export.json");
+  const exportedPath = await exported.path();
+  expect(exportedPath).toBeTruthy();
+  const exportedDocuments = JSON.parse(await readFile(exportedPath!, "utf8")) as DocumentRecord[];
+  expect(exportedDocuments.some(document => document.id === "remote-seed")).toBe(true);
+
+  const valid: DocumentRecord = {
+    id: "remote-import-valid",
+    type: "article",
+    slug: "remote-import-valid",
+    status: "published",
+    version: 1,
+    translations: {
+      ar: { title: "مقال مستورد", summary: "ملخص عربي صالح", body: "نص عربي مستورد صالح للاختبار." },
+      en: { title: "Imported remote article", summary: "A valid imported summary", body: "A valid imported body used by the remote CMS browser test." },
+      ru: { title: "Импортированная статья", summary: "Корректное описание", body: "Корректный текст для проверки импорта." }
+    },
+    tags: ["import", "remote"],
+    updatedAt: "2026-12-24T10:00:00.000Z",
+    updatedBy: "previous-owner"
+  };
+  const conflict = { ...valid, id: "remote-seed", slug: "conflicting-remote-seed" };
+  const invalid = {
+    ...valid,
+    id: "remote-import-invalid",
+    slug: "remote-import-invalid",
+    translations: { en: { title: "", summary: "", body: "" } }
+  };
+
+  await page.getByLabel("Import drafts").setInputFiles({
+    name: "remote-cms-import.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, documents: [valid, conflict, invalid] }))
+  });
+
+  const preview = page.locator(".qam-cms-import-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Total records: 3");
+  await expect(preview).toContainText("Ready: 1");
+  await expect(preview).toContainText("Invalid: 1");
+  await expect(preview).toContainText("Conflicts: 1");
+  await expect(preview).toContainText("Imported remote article");
+  await expect(preview.locator('input[type="checkbox"]:checked')).toHaveCount(1);
+
+  await preview.getByRole("button", { name: /Import selected/ }).click();
+  await expect(page.locator(".qam-cms-notice")).toContainText("Import completed.");
+  await expect(page.locator(".qam-cms-list")).toContainText("Imported remote article");
+  const importedRow = page.locator(".qam-cms-list").getByRole("button", { name: /Imported remote article/ });
+  await expect(importedRow).toContainText("Draft");
+
+  const finalExport = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const finalDownload = await finalExport;
+  const finalPath = await finalDownload.path();
+  expect(finalPath).toBeTruthy();
+  const finalDocuments = JSON.parse(await readFile(finalPath!, "utf8")) as DocumentRecord[];
+  const importedRecord = finalDocuments.find(document => document.id === "remote-import-valid");
+  expect(importedRecord?.status).toBe("draft");
+  expect(importedRecord?.translations.en.title).toBe("Imported remote article");
 });
