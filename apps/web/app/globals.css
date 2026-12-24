@@ -122,8 +122,6 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-nav a { color: rgb(14 17 23 / 67%); font-size: .78rem; transition: color .2s ease; }
 .qam-nav a:hover { color: var(--qam-ruby); }
 .qam-languages { display: flex; gap: .2rem; padding: .25rem; border: 1px solid rgb(14 17 23 / 13%); border-radius: 999px; }
-.qam-languages a { min-width: 32px; height: 30px; display: grid; place-items: center; border-radius: 999px; font-size: .68rem; }
-.qam-languages a[aria-current="page"] { color: white; background: var(--qam-ink); }
 .qam-hero {
   min-height: min(790px, calc(100svh - 140px));
   display: grid;
@@ -213,7 +211,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 }
 
 .qam-languages button { min-width: 32px; height: 30px; display: grid; place-items: center; padding: 0 .45rem; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .68rem; cursor: pointer; }
-.qam-languages button[aria-current="page"] { color: white; background: var(--qam-ink); }
+.qam-languages button[aria-pressed="true"] { color: white; background: var(--qam-ink); }
 .qam-languages button:focus-visible { outline: 2px solid var(--qam-ruby); outline-offset: 3px; }
 @media (max-width: 520px) { .qam-languages button { min-width: 29px; } }
 

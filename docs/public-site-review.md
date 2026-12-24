@@ -8,3 +8,8 @@ The experience page uses a shared, localized certificate gallery for the 12 achi
 ## Shareable project discovery
 
 The featured-project explorer stores its search term and selected category in the page URL. Existing unrelated query parameters are preserved, unknown category values fail closed to the unfiltered category, and query input is bounded to 120 characters. Reloads and browser history navigation restore the visible filters. The result list itself is not a live region; the concise result count is announced instead, avoiding repeated screen-reader announcements of every project card.
+
+
+## Language selector semantics
+
+The locale selector is a three-choice control group. The active language remains keyboard-focusable and exposes its selected state through `aria-pressed`; inactive choices expose `aria-pressed=false`. Selecting the current locale is a no-op, while changing locale preserves the current route and shareable query/hash state. Automated browser coverage verifies the selected state, keyboard activation, and no-op behavior in the supported locales.

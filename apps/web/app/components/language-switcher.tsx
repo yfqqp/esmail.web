@@ -19,6 +19,7 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
   const pathname = usePathname();
 
   function selectLanguage(nextLocale: (typeof locales)[number]["code"]) {
+    if (nextLocale === locale) return;
     document.cookie = `qamariya-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
     const localizedPath = pathname.replace(/^\/(ar|en|ru)(?=\/|$)/, `/${nextLocale}`);
     router.push(localizedPath + window.location.search + window.location.hash);
@@ -32,8 +33,7 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
           key={item.code}
           type="button"
           aria-label={item.name}
-          aria-current={locale === item.code ? "page" : undefined}
-          disabled={locale === item.code}
+          aria-pressed={locale === item.code}
           onClick={() => selectLanguage(item.code)}
         >
           {item.label}

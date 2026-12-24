@@ -717,3 +717,34 @@ test("project search and category filters are shareable, restorable and preserve
   await expect(page.locator(".qam-project-card")).toHaveCount(1);
   await expect(page.locator(".qam-project-card")).toContainText("Smart Tank");
 });
+
+
+test("language selector exposes the active locale as a pressed, keyboard-operable choice", async ({ page }) => {
+  await page.goto("/en/projects");
+  const group = page.getByRole("group", { name: "Choose language" });
+  const english = group.getByRole("button", { name: "English" });
+  const arabic = group.getByRole("button", { name: "العربية" });
+  const russian = group.getByRole("button", { name: "Русский" });
+
+  await expect(english).toHaveAttribute("aria-pressed", "true");
+  await expect(arabic).toHaveAttribute("aria-pressed", "false");
+  await expect(russian).toHaveAttribute("aria-pressed", "false");
+  await expect(english).toBeEnabled();
+
+  await arabic.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\\/ar\\/projects$/);
+  const arabicGroup = page.getByRole("group", { name: "اختيار اللغة" });
+  await expect(arabicGroup.getByRole("button", { name: "العربية" })).toHaveAttribute("aria-pressed", "true");
+  await expect(arabicGroup.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("choosing the current locale is a safe no-op", async ({ page }) => {
+  await page.goto("/ru/experience?source=language-test");
+  const group = page.getByRole("group", { name: "Выбор языка" });
+  const russian = group.getByRole("button", { name: "Русский" });
+  await expect(russian).toHaveAttribute("aria-pressed", "true");
+  await russian.click();
+  await expect(page).toHaveURL(/\\/ru\\/experience\\?source=language-test$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+});
