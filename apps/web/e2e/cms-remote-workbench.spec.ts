@@ -199,16 +199,16 @@ test("remote CMS creates a valid localized starter draft that can be edited and 
 
   const editor = page.locator(".qam-cms-editor-panel");
   await expect(editor).toBeVisible();
-  await expect(editor.getByLabel("Title")).toHaveValue("Untitled draft");
+  await expect(editor.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Untitled draft");
   await expect(editor.getByLabel("Summary")).toHaveValue("Add a clear summary explaining what this content is about.");
 
-  await editor.getByLabel("Title").fill("A real CMS draft");
+  await editor.getByRole("textbox", { name: "Title", exact: true }).fill("A real CMS draft");
   await editor.getByLabel("Summary").fill("A useful summary for the new QAMARIYA content item.");
   await editor.getByLabel("Body").fill("This draft was created through the remote CMS workbench and then edited before being saved to the server.");
   await page.getByRole("button", { name: "Save to server" }).click();
 
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
-  await expect(editor.getByLabel("Title")).toHaveValue("A real CMS draft");
+  await expect(editor.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("A real CMS draft");
   await expect(editor.locator(".qam-cms-editor-heading p")).toContainText("v2");
 });
 
