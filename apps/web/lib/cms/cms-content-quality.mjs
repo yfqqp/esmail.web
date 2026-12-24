@@ -3,7 +3,7 @@ const REQUIRED=Object.freeze(["title","summary","body"]);
 const OPTIONAL=Object.freeze(["seoTitle","seoDescription"]);
 const asText=value=>typeof value==="string"?value.trim():"";
 const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
-const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("NFC").replace(/\\s+/gu," ").trim();
+const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("NFC").replace(/\s+/gu," ").trim();
 const issue=(code,field,severity,locale)=>Object.freeze({code,field,severity,locale});
 function assertCmsDocument(document){
  if(!isRecord(document)||typeof document.id!=="string"||!document.id.trim()||document.id.length>128||!isRecord(document.translations))throw new TypeError("A CMS document with a valid ID and localized translations is required.");
