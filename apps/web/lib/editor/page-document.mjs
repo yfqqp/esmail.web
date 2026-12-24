@@ -62,6 +62,19 @@ const PROP_RULES = {
   divider: ["tone"]
 };
 
+const ENUM_PROP_RULES = Object.freeze({
+  section: { tone: ["light", "dark", "accent"], width: ["wide", "full", "narrow"], padding: ["small", "medium", "large"] },
+  container: { width: ["wide", "full", "narrow"], align: ["start", "center", "end"], gap: ["small", "medium", "large"] },
+  grid: { gap: ["small", "medium", "large"] },
+  stack: { align: ["start", "center", "end"], gap: ["small", "medium", "large"] },
+  heading: { align: ["start", "center", "end"], tone: ["light", "dark", "accent"] },
+  paragraph: { align: ["start", "center", "end"], tone: ["light", "dark", "accent"] },
+  image: { fit: ["cover", "contain"], ratio: ["auto", "16/9", "4/3", "1/1"] },
+  button: { variant: ["primary", "secondary", "outline"] },
+  spacer: { size: ["small", "medium", "large"] },
+  divider: { tone: ["subtle"] }
+});
+
 const STYLE_KEYS = new Set(["color", "backgroundColor", "fontSize", "fontWeight", "lineHeight", "textAlign", "padding", "margin", "gap", "width", "maxWidth", "borderRadius", "aspectRatio"]);
 const STYLE_VALUE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,24}|-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vw|vh|fr)?|(?:left|right|center|start|end|justify)|(?:auto|none|cover|contain))$/;
 
@@ -84,6 +97,14 @@ function validateNode(node, path, errors, ids, depth) {
   if (!isRecord(node.props)) issue(errors, path + ".props", "invalid_props", "Node props must be an object.");
   else {
     for (const key of Object.keys(node.props)) if (!allowed.includes(key)) issue(errors, path + ".props." + key, "unknown_prop", "This property is not supported for the component.");
+    for (const [key, values] of Object.entries(ENUM_PROP_RULES[node.type] ?? {})) {
+      if (node.props[key] !== undefined && !values.includes(node.props[key])) {
+        issue(errors, path + ".props." + key, "invalid_prop_value", "This component property has an unsupported value.");
+      }
+    }
+    if (node.type === "grid" && node.props.columns !== undefined && (!Number.isInteger(node.props.columns) || node.props.columns < 1 || node.props.columns > 4)) {
+      issue(errors, path + ".props.columns", "invalid_columns", "Grid columns must be an integer between 1 and 4.");
+    }
     if (node.type === "heading" && ![1,2,3,4].includes(node.props.level)) issue(errors, path + ".props.level", "invalid_heading_level", "Heading level must be between 1 and 4.");
     if (node.type === "image" && (!isSafeImageSrc(node.props.src) || !isText(node.props.alt, 240) || !node.props.alt.trim())) issue(errors, path + ".props", "invalid_image", "Images need a safe source and meaningful alternative text.");
     if (node.type === "button" && (!isSafeHref(node.props.href) || !isText(node.props.label, 120) || !node.props.label.trim())) issue(errors, path + ".props", "invalid_button", "Buttons need a safe destination and accessible label.");

@@ -252,3 +252,43 @@ test("bounds deeply nested imported trees without unbounded recursive traversal"
   const issues = validatePageDocument({ ...page, nodes: [node] });
   assert.ok(issues.some((issue) => issue.code === "max_depth"));
 });
+
+
+test("validates component property enums and numeric bounds before rendering", () => {
+  const cases = [
+    { type: "section", props: { tone: "neon", width: "viewport", padding: "huge" } },
+    { type: "container", props: { width: "screen", align: "middle", gap: "giant" } },
+    { type: "grid", props: { columns: 99, gap: "giant" } },
+    { type: "stack", props: { align: "middle", gap: "giant" } },
+    { type: "heading", props: { level: 1, align: "middle", tone: "neon" } },
+    { type: "paragraph", props: { align: "middle", tone: "neon" } },
+    { type: "image", props: { src: "/assets/profile.webp", alt: "Profile", fit: "stretch", ratio: "7/3" } },
+    { type: "button", props: { href: "/projects", label: "Projects", variant: "danger" } },
+    { type: "spacer", props: { size: "huge" } },
+    { type: "divider", props: { tone: "neon" } }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const invalid = { ...page, nodes: [{ id: "invalid-" + index, ...item }] };
+    assert.ok(validatePageDocument(invalid).some((issue) => issue.code === "invalid_prop_value" || issue.code === "invalid_columns"));
+  }
+  for (const columns of [0, -1, 1.5, 5, "2"]) {
+    const invalid = { ...page, nodes: [{ id: "grid-invalid", type: "grid", props: { columns } }] };
+    assert.ok(validatePageDocument(invalid).some((issue) => issue.code === "invalid_columns"));
+  }
+});
+
+test("accepts every supported component property value at its documented boundary", () => {
+  const nodes = [
+    { id: "section-valid", type: "section", props: { tone: "accent", width: "full", padding: "large" }, children: [] },
+    { id: "container-valid", type: "container", props: { width: "narrow", align: "center", gap: "small" }, children: [] },
+    { id: "grid-valid", type: "grid", props: { columns: 4, gap: "large" }, children: [] },
+    { id: "stack-valid", type: "stack", props: { align: "end", gap: "medium" }, children: [] },
+    { id: "heading-valid", type: "heading", props: { level: 4, align: "end", tone: "dark" } },
+    { id: "paragraph-valid", type: "paragraph", props: { align: "center", tone: "light" } },
+    { id: "image-valid", type: "image", props: { src: "/assets/profile.webp", alt: "Profile", fit: "contain", ratio: "1/1" } },
+    { id: "button-valid", type: "button", props: { href: "/projects", label: "Projects", variant: "outline" } },
+    { id: "spacer-valid", type: "spacer", props: { size: "large" } },
+    { id: "divider-valid", type: "divider", props: { tone: "subtle" } }
+  ];
+  assert.deepEqual(validatePageDocument({ ...page, nodes }), []);
+});
