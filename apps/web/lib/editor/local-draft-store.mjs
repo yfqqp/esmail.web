@@ -2,10 +2,26 @@ import { parsePageDocument, serializePageDocument } from "./page-document.mjs";
 
 const MAX_DRAFT_BYTES = 1_000_000;
 const ENVELOPE_VERSION = 1;
+const EDITOR_DRAFT_KEY = /^qamariya:visual-editor:([a-z0-9]+(?:-[a-z0-9]+)*):v1$/;
 const utf8ByteLength = (value) => new TextEncoder().encode(value).byteLength;
 
 function isStorage(storage) {
   return storage && typeof storage.getItem === "function" && typeof storage.setItem === "function";
+}
+
+function assertDraftKey(key) {
+  if (typeof key !== "string" || !key.trim() || key.length > 160 || /[\u0000-\u001f\u007f]/.test(key)) {
+    throw new TypeError("A valid draft storage key is required.");
+  }
+}
+
+function normalizeDraftForKey(document, key) {
+  const normalized = parsePageDocument(serializePageDocument(document));
+  const match = EDITOR_DRAFT_KEY.exec(key);
+  if (match && normalized.slug !== match[1]) {
+    throw new TypeError("The page draft slug must match its storage key.");
+  }
+  return normalized;
 }
 
 export function createLocalDraftEnvelope(document, savedAt = new Date().toISOString()) {
@@ -20,9 +36,8 @@ export function createLocalDraftEnvelope(document, savedAt = new Date().toISOStr
 }
 
 export function readLocalDraft(storage, key) {
-  if (!isStorage(storage) || typeof key !== "string" || !key.trim()) {
-    throw new TypeError("A storage adapter and draft key are required.");
-  }
+  if (!isStorage(storage)) throw new TypeError("A storage adapter and draft key are required.");
+  assertDraftKey(key);
   const serialized = storage.getItem(key);
   if (serialized === null) return null;
   if (typeof serialized !== "string" || utf8ByteLength(serialized) > MAX_DRAFT_BYTES) {
@@ -41,16 +56,16 @@ export function readLocalDraft(storage, key) {
     throw new TypeError("Stored draft envelope is not supported.");
   }
   return {
-    document: parsePageDocument(JSON.stringify(envelope.document)),
+    document: normalizeDraftForKey(envelope.document, key),
     savedAt: envelope.savedAt
   };
 }
 
 export function writeLocalDraft(storage, key, document, savedAt = new Date().toISOString()) {
-  if (!isStorage(storage) || typeof key !== "string" || !key.trim()) {
-    throw new TypeError("A storage adapter and draft key are required.");
-  }
-  const serialized = createLocalDraftEnvelope(document, savedAt);
+  if (!isStorage(storage)) throw new TypeError("A storage adapter and draft key are required.");
+  assertDraftKey(key);
+  const normalized = normalizeDraftForKey(document, key);
+  const serialized = createLocalDraftEnvelope(normalized, savedAt);
   storage.setItem(key, serialized);
   return { savedAt, bytes: utf8ByteLength(serialized) };
 }

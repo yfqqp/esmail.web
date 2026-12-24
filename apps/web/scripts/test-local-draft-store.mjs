@@ -81,3 +81,26 @@ test("measures local draft limits in UTF-8 bytes for Arabic and other multibyte 
   assert.throws(() => writeLocalDraft(storage, "arabic-large", oversized), /1 MB/);
   assert.equal(storage.values.has("arabic-large"), false);
 });
+
+
+test("binds editor draft keys to their page slug on reads and writes", () => {
+  const storage = memoryStorage();
+  const homeKey = "qamariya:visual-editor:home:v1";
+  const aboutKey = "qamariya:visual-editor:about:v1";
+  assert.throws(() => writeLocalDraft(storage, homeKey, { ...document, slug: "about" }), /slug must match its storage key/);
+  assert.equal(storage.values.has(homeKey), false);
+
+  writeLocalDraft(storage, homeKey, document);
+  const valid = storage.getItem(homeKey);
+  storage.setItem(aboutKey, valid);
+  assert.throws(() => readLocalDraft(storage, aboutKey), /slug must match its storage key/);
+  assert.equal(readLocalDraft(storage, homeKey).document.slug, "home");
+});
+
+test("rejects malformed storage keys while preserving generic legacy draft keys", () => {
+  const storage = memoryStorage();
+  assert.throws(() => readLocalDraft(storage, "bad\\nkey"), /valid draft storage key/);
+  assert.throws(() => writeLocalDraft(storage, "x".repeat(161), document), /valid draft storage key/);
+  writeLocalDraft(storage, "qamariya:home", document);
+  assert.equal(readLocalDraft(storage, "qamariya:home").document.slug, "home");
+});
