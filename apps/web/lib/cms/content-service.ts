@@ -131,7 +131,7 @@ export class CmsContentService {
     });
     if (!page || typeof page !== "object" || Array.isArray(page) || !Array.isArray(page.items) ||
         !Number.isSafeInteger(page.total) || page.total < 0 ||
-        !(page.nextCursor === null || (typeof page.nextCursor === "string" && /^(0|[1-9]\\d{0,8})$/.test(page.nextCursor)))) {
+        !(page.nextCursor === null || (typeof page.nextCursor === "string" && /^(0|[1-9]\d{0,8})$/.test(page.nextCursor)))) {
       throw new TypeError("CMS repository returned a malformed public content page.");
     }
     const items = page.items.filter(document =>
