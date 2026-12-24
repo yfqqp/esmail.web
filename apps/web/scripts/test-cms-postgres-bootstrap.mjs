@@ -2,15 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { configurePostgresCmsRuntime } from "../lib/cms/cms-postgres-runtime-bootstrap.ts";
 import { createConfiguredCmsRouteAdapter } from "../lib/cms/cms-runtime-provider.mjs";
+
 function fakePool() {
   const calls = [];
   const query = async (sql, values = []) => {
     calls.push({ sql, values });
-    if (/SELECT count\(\*\)/i.test(sql)) return { rows: [{ total: 0 }] };
+    if (/SELECT count\\(\\*\\)/i.test(sql)) return { rows: [{ total: 0 }] };
     return { rows: [] };
   };
-  return { calls, async connect() { return { query, release() {} }; } };
+  return {
+    calls,
+    query,
+    async connect() {
+      return { query, release() {} };
+    }
+  };
 }
+
 test("PostgreSQL bootstrap installs reusable admin and public handlers without eager database access", async () => {
   const pool = fakePool();
   let sessions = 0;
