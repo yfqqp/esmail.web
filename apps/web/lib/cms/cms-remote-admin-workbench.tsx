@@ -25,7 +25,7 @@ const words = {
     search: "ابحث في المحتوى…", all: "الكل", create: "مسودة جديدة", reload: "تحديث",
     type: "النوع", status: "الحالة", locale: "اللغة", list: "المحتوى", edit: "تحرير",
     noSelection: "اختر محتوى من القائمة.", noItems: "لا توجد نتائج.", loading: "جارٍ التحميل…",
-    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", discard: "تجاهل التعديلات",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", discard: "تجاهل التعديلات",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
     versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.",
@@ -43,7 +43,7 @@ const words = {
     search: "Search content…", all: "All", create: "New draft", reload: "Refresh",
     type: "Type", status: "Status", locale: "Language", list: "Content", edit: "Edit",
     noSelection: "Choose an item from the list.", noItems: "No matching content.", loading: "Loading…",
-    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", discard: "Discard changes",
+    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", discard: "Discard changes",
     save: "Save to server", review: "Submit for review", withdraw: "Return to draft",
     publish: "Publish", archive: "Archive", restore: "Restore", restoreVersion: "Restore version",
     versions: "Version history", audit: "Activity log", noHistory: "No history available.",
@@ -61,7 +61,7 @@ const words = {
     search: "Поиск контента…", all: "Все", create: "Новый черновик", reload: "Обновить",
     type: "Тип", status: "Статус", locale: "Язык", list: "Контент", edit: "Редактирование",
     noSelection: "Выберите материал из списка.", noItems: "Ничего не найдено.", loading: "Загрузка…",
-    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", discard: "Отменить изменения",
+    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", discard: "Отменить изменения",
     save: "Сохранить на сервере", review: "Отправить на проверку", withdraw: "Вернуть в черновики",
     publish: "Опубликовать", archive: "В архив", restore: "Восстановить", restoreVersion: "Восстановить версию",
     versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.",
@@ -117,6 +117,7 @@ export function CmsRemoteAdminWorkbench({
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [tagsDraft, setTagsDraft] = useState<string | null>(null);
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
+  const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
@@ -138,13 +139,14 @@ export function CmsRemoteAdminWorkbench({
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
-  const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null;
+  const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null;
   const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
   const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
   const qualityAudit = useMemo(() => buildCmsContentQualityReport(documents, locale), [documents, locale]);
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
   const qualityDocument = selected && dirty ? {
     ...selected,
+    ...(slugDraft !== null ? { slug: slugDraft } : {}),
     ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
     ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {}),
     translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } }
@@ -167,6 +169,7 @@ export function CmsRemoteAdminWorkbench({
   useEffect(() => {
     setTagsDraft(null);
     setCoverAltDraft(null);
+    setSlugDraft(null);
   }, [snapshot.selectedId, selected?.version]);
 
   async function run(action: () => Promise<unknown>, success?: string) {
@@ -178,6 +181,7 @@ export function CmsRemoteAdminWorkbench({
       setForm({});
       setTagsDraft(null);
       setCoverAltDraft(null);
+      setSlugDraft(null);
       if (success) setNotice(success);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.failed);
@@ -225,8 +229,9 @@ export function CmsRemoteAdminWorkbench({
     const nextTranslation = { ...translation, ...form };
     const patch = {
       ...(Object.keys(form).length > 0 ? { translations: { [activeLocale]: nextTranslation } } : {}),
+      ...(slugDraft !== null ? { slug: slugDraft } : {}),
       ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
-      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
+      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } : {})
     };
     await run(() => session.saveDraft(patch), t.saved);
   }
@@ -363,6 +368,11 @@ export function CmsRemoteAdminWorkbench({
             <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p></div>
             <select aria-label={t.locale} value={activeLocale} onChange={(event) => setActiveLocale(event.target.value as CmsLocale)}>{locales.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select>
           </header>
+          <label className="qam-cms-field">
+            <span>{t.slugField}</span>
+            <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <small>{t.slugHint}</small>
+          </label>
           {fields.map((field) => <label className="qam-cms-field" key={field}>
             <span>{t[field === "title" ? "titleField" : field]}</span>
             {field === "body" ? <textarea rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} /> :
@@ -389,7 +399,7 @@ export function CmsRemoteAdminWorkbench({
           </section>}
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty} onClick={() => void save()}>{t.save}</button>}
-            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setNotice(""); }}>{t.discard}</button>}
+            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setNotice(""); }}>{t.discard}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => void run(() => session.withdrawFromReview())}>{t.withdraw}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void run(() => session.publish())}>{t.publish}</button>}

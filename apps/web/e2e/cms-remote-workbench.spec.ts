@@ -346,7 +346,7 @@ test("remote CMS quality dashboard reports duplicate slugs and labels their find
   collision.translations.en.title = "A separate article title";
   collision.translations.ru.title = "Отдельный заголовок статьи";
 
-  await installRemoteApi(page, [collision]);
+  const api = await installRemoteApi(page, [collision]);
   await page.goto("/en/cms-remote-preview");
 
   const summary = page.locator(".qam-cms-quality-queue-summary");
@@ -358,6 +358,13 @@ test("remote CMS quality dashboard reports duplicate slugs and labels their find
   await expect(collisionCard.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug groups");
   await page.getByRole("button", { name: "Duplicate titles or slugs" }).click();
   await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(2);
+
+  await collisionCard.getByRole("button", { name: "Open editor" }).click();
+  await page.getByLabel("URL slug", { exact: true }).fill("remote-seed-collision-fixed");
+  await page.getByRole("button", { name: "Save to server" }).click();
+  await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
+  expect(api.documents.get("remote-seed-slug-collision")?.slug).toBe("remote-seed-collision-fixed");
+  await expect(summary.locator("article").filter({ hasText: "Duplicate slug groups" }).locator("strong")).toHaveText("0");
 });
 
 
