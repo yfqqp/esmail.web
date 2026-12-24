@@ -245,3 +245,84 @@ test("rejects external selection and reload while a mutation is in flight withou
   assert.equal(snapshot.detail.document.version, 2);
   assert.equal(snapshot.items.find((item) => item.id === "a").status, "published");
 });
+
+
+test("deep-freezes nested document, version and audit snapshots", async () => {
+  const { data } = source();
+  data.loadDetail = async (id) => ({
+    document: { ...doc(id), translations: { en: { title: "Original" } } },
+    versions: [{ version: 1, snapshot: { translations: { en: { title: "Original" } } } }],
+    audit: [{ action: "created", metadata: { source: "test" } }]
+  });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  const detail = session.getSnapshot().detail;
+  assert.ok(Object.isFrozen(detail.document.translations.en));
+  assert.ok(Object.isFrozen(detail.versions[0].snapshot.translations.en));
+  assert.ok(Object.isFrozen(detail.audit[0].metadata));
+  assert.throws(() => { detail.audit[0].metadata.source = "changed"; }, TypeError);
+});
+
+test("isolates subscriber exceptions so they cannot interrupt state commits", async () => {
+  const { data } = source();
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  let notified = 0;
+  session.subscribe(() => { throw new Error("broken observer"); });
+  session.subscribe(() => { notified += 1; });
+  await session.load();
+  assert.ok(notified > 0);
+  assert.equal(session.getSnapshot().status, "ready");
+});
+
+test("keeps a confirmed server mutation visible when the follow-up detail refresh fails", async () => {
+  const store = new Map([["a", doc("a")]]);
+  let detailCalls = 0;
+  const { data } = source({
+    loadDetail: async (id) => {
+      detailCalls += 1;
+      if (detailCalls > 1) throw new Error("history service unavailable");
+      return { document: store.get(id), versions: [{ version: 1 }], audit: [{ action: "created" }] };
+    },
+    publish: async (current) => {
+      const updated = doc(current.id, current.version + 1, "published");
+      store.set(updated.id, updated);
+      return updated;
+    }
+  });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  const published = await session.publish();
+  const snapshot = session.getSnapshot();
+  assert.equal(published.status, "published");
+  assert.equal(snapshot.items.find(item => item.id === "a").status, "published");
+  assert.equal(snapshot.detail.document.status, "published");
+  assert.equal(snapshot.detail.document.version, 2);
+  assert.equal(snapshot.detail.versions.length, 1);
+  assert.match(snapshot.error.message, /history service unavailable/);
+  assert.equal(snapshot.busyAction, null);
+});
+
+test("rejects malformed detail payloads and mismatched document identities", async () => {
+  const malformed = source({ loadDetail: async () => ({ document: doc("a"), versions: null, audit: [] }) });
+  const session = new CmsWorkbenchSession({ dataSource: malformed.data });
+  await assert.rejects(() => session.load(), /malformed document history/);
+  const mismatch = source({ loadDetail: async () => ({ document: doc("other"), versions: [], audit: [] }) });
+  const other = new CmsWorkbenchSession({ dataSource: mismatch.data });
+  await assert.rejects(() => other.select("a"), /different document/);
+});
+
+test("rejects duplicate documents in a remote collection before exposing an ambiguous list", async () => {
+  const { data } = source({ listAll: async () => ({ items: [doc("a"), doc("a")], total: 2, loaded: 2 }) });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await assert.rejects(() => session.load(), /duplicate content identifiers/);
+  assert.equal(session.getSnapshot().status, "error");
+});
+
+test("rejects mutation responses that change identity or fail to advance version", async () => {
+  const { data } = source({ publish: async () => doc("other", 2, "published") });
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  await assert.rejects(() => session.publish(), /invalid document identity or version/);
+  assert.equal(session.getSnapshot().detail.document.id, "a");
+  assert.equal(session.getSnapshot().busyAction, null);
+});

@@ -1,12 +1,16 @@
+function deepFreeze(value, seen = new WeakSet()) {
+  if (!value || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  for (const child of Object.values(value)) deepFreeze(child, seen);
+  return Object.freeze(value);
+}
+
 function freezeState(state) {
-  return Object.freeze({
+  return deepFreeze({
     ...state,
-    items: Object.freeze([...state.items]),
-    detail: state.detail ? Object.freeze({
-      ...state.detail,
-      versions: Object.freeze([...state.detail.versions]),
-      audit: Object.freeze([...state.detail.audit])
-    }) : null
+    items: [...state.items],
+    detail: state.detail ? { ...state.detail, versions: [...state.detail.versions], audit: [...state.detail.audit] } : null,
+    filters: { ...state.filters }
   });
 }
 
@@ -16,6 +20,16 @@ function assertDocument(document) {
     throw new TypeError("CMS workbench received an invalid document.");
   }
   return document;
+}
+
+function assertDetail(detail, expectedId) {
+  if (!detail || typeof detail !== "object" || Array.isArray(detail) ||
+      !Array.isArray(detail.versions) || !Array.isArray(detail.audit)) {
+    throw new TypeError("CMS workbench received malformed document history.");
+  }
+  const document = assertDocument(detail.document);
+  if (document.id !== expectedId) throw new TypeError("CMS workbench returned a detail for a different document.");
+  return detail;
 }
 
 /**
@@ -51,7 +65,10 @@ export class CmsWorkbenchSession {
 
   #commit(patch) {
     this.#state = freezeState({ ...this.#state, ...patch });
-    for (const listener of this.#listeners) listener();
+    // Keep a faulty observer from interrupting state transitions or other subscribers.
+    for (const listener of this.#listeners) {
+      try { listener(); } catch { /* isolate external-store subscribers */ }
+    }
     return this.#state;
   }
 
@@ -63,14 +80,26 @@ export class CmsWorkbenchSession {
     if (this.#state.busyAction && !allowDuringMutation) {
       throw new Error("A CMS workbench operation is already in progress.");
     }
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+      throw new TypeError("CMS workbench filters must be an object.");
+    }
     const request = ++this.#listRequest;
     this.#commit({ status: "loading", error: null, filters: { ...filters } });
     try {
       const result = await this.#source.listAll(filters);
       if (request !== this.#listRequest) return this.#state;
-      const selectedId = this.#state.selectedId && result.items.some((item) => item.id === this.#state.selectedId)
-        ? this.#state.selectedId : result.items[0]?.id ?? null;
-      this.#commit({ status: "ready", items: result.items.map(assertDocument), selectedId, detail: null, error: null });
+      if (!result || typeof result !== "object" || !Array.isArray(result.items)) {
+        throw new TypeError("CMS workbench received a malformed content list.");
+      }
+      const items = result.items.map(assertDocument);
+      const ids = new Set();
+      for (const item of items) {
+        if (ids.has(item.id)) throw new TypeError("CMS workbench received duplicate content identifiers.");
+        ids.add(item.id);
+      }
+      const selectedId = this.#state.selectedId && items.some((item) => item.id === this.#state.selectedId)
+        ? this.#state.selectedId : items[0]?.id ?? null;
+      this.#commit({ status: "ready", items, selectedId, detail: null, error: null });
       if (selectedId) await this.#select(selectedId, true);
       return this.#state;
     } catch (error) {
@@ -83,7 +112,7 @@ export class CmsWorkbenchSession {
     return this.#select(id, false);
   }
 
-  async #select(id, allowDuringMutation) {
+  async #select(id, allowDuringMutation, { preserveDetail = false } = {}) {
     if (this.#state.busyAction && !allowDuringMutation) {
       throw new Error("A CMS workbench operation is already in progress.");
     }
@@ -92,11 +121,11 @@ export class CmsWorkbenchSession {
     // Otherwise an older filter response could replace the list underneath the new selection.
     this.#listRequest += 1;
     const request = ++this.#detailRequest;
-    this.#commit({ selectedId: id, detail: null, error: null });
+    const retainedDetail = preserveDetail && this.#state.detail?.document?.id === id ? this.#state.detail : null;
+    this.#commit({ selectedId: id, detail: retainedDetail, error: null });
     try {
-      const detail = await this.#source.loadDetail(id);
+      const detail = assertDetail(await this.#source.loadDetail(id), id);
       if (request !== this.#detailRequest || this.#state.selectedId !== id) return this.#state;
-      assertDocument(detail.document);
       this.#commit({ detail, error: null });
       return this.#state;
     } catch (error) {
@@ -136,9 +165,22 @@ export class CmsWorkbenchSession {
     if (!current) throw new Error("Select a document before changing CMS content.");
     return this.#mutate(action, async () => {
       const updated = assertDocument(await this.#source[method](current, ...args));
+      if (updated.id !== current.id || updated.version <= current.version) {
+        throw new TypeError("CMS mutation returned an invalid document identity or version.");
+      }
       const items = this.#state.items.map((item) => item.id === updated.id ? updated : item);
-      this.#commit({ items, detail: null });
-      await this.#select(updated.id, true);
+      const priorDetail = this.#state.detail;
+      // The write is confirmed remotely. Keep it visible even if refreshing history fails.
+      this.#commit({
+        items,
+        selectedId: updated.id,
+        detail: priorDetail ? { ...priorDetail, document: updated } : { document: updated, versions: [], audit: [] }
+      });
+      try {
+        await this.#select(updated.id, true, { preserveDetail: true });
+      } catch {
+        // The confirmed document remains visible; the refresh error is retained in state.
+      }
       return updated;
     });
   }
