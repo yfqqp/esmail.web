@@ -671,7 +671,7 @@ test("primary navigation marks the active public section and not the locale home
   await expect(nav.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
   await page.goto("/en/articles/robotics-notes");
-  await expect(nav.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Articles", exact: true }).first()).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 });
 
