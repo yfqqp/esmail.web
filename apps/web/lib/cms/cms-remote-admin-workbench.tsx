@@ -279,7 +279,7 @@ export function CmsRemoteAdminWorkbench({
         <article><span>{t.qualityAverage}</span><strong>{qualitySummary.averageScore}%</strong></article>
         <article><span>{t.qualityReadiness}</span><strong>{qualityAudit.summary.readinessRate}%</strong></article>
         <article><span>{t.qualityDuplicateTitles}</span><strong>{qualityAudit.summary.duplicateTitleGroups}</strong></article>
-        <article><span>{t.qualityDuplicateSlugs}</span><strong>{qualityAudit.summary.duplicateSlugGroups}</strong></article>
+        <article><span>{t.qualityDuplicateSlugs}</span><strong>{qualityAudit.duplicateSlugGroups.length}</strong></article>
       </div>
       <div className="qam-cms-quality-queue-locales" aria-label={t.qualityGaps}>
         <span>{t.qualityGaps}</span><strong>AR {qualitySummary.missingByLocale.ar}</strong><strong>EN {qualitySummary.missingByLocale.en}</strong><strong>RU {qualitySummary.missingByLocale.ru}</strong>
