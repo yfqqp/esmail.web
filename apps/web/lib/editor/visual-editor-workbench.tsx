@@ -555,7 +555,7 @@ export function VisualEditorWorkbench() {
         throw new Error(t.workspaceLimit);
       }
       const nextSlugs = pageSlugs.includes(imported.slug) ? pageSlugs : [...pageSlugs, imported.slug];
-      const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [document.slug, imported.slug], () => {
+      const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [...new Set([document.slug, imported.slug])], () => {
         writeLocalDraft(window.localStorage, draftKey, document);
         writeLocalDraft(window.localStorage, pageDraftStorageKey(imported.slug), imported);
         const revisions = appendPageRevision(window.localStorage, imported.slug, imported);
