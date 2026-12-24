@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const successfulResponse = {
   data: { text: "Generated sample content", provider: "openai", model: "test-model", usedFallback: false }
 };
 
-async function installCsrf(page) {
+async function installCsrf(page: Page) {
   await page.addInitScript(() => {
     const meta = document.createElement("meta");
     meta.name = "csrf-token";
@@ -16,7 +16,7 @@ async function installCsrf(page) {
 test("AI generation is localized, cancellable, copyable and invalidates stale output", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await installCsrf(page);
-  const requests = [];
+  const requests: Array<{ locale: string; task: string; input: string }> = [];
   await page.route("**/api/ai/generate", async (route) => {
     requests.push(JSON.parse(route.request().postData() || "{}"));
     await route.fulfill({
@@ -54,8 +54,8 @@ test("AI generation is localized, cancellable, copyable and invalidates stale ou
 
 test("AI generation cancellation aborts the request and shows localized feedback", async ({ page }) => {
   await installCsrf(page);
-  let requestStarted;
-  const started = new Promise((resolve) => { requestStarted = resolve; });
+  let requestStarted: () => void = () => {};
+  const started = new Promise<void>((resolve) => { requestStarted = resolve; });
   await page.route("**/api/ai/generate", async (route) => {
     requestStarted();
     await new Promise((resolve) => setTimeout(resolve, 600));
