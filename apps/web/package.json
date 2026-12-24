@@ -56,6 +56,7 @@
     "test:cms-runtime": "node --test scripts/test-cms-runtime-provider.mjs",
     "test:cms-postgres-runtime": "node --experimental-strip-types --test scripts/test-cms-postgres-runtime.mjs",
     "test:editor-workspace": "node --test scripts/test-page-workspace.mjs",
+    "test:editor-workspace-transaction": "node --test scripts/test-page-workspace-transaction.mjs",
     "test:ai-http": "node --test scripts/test-ai-http-handler.mjs",
     "test:ai-runtime-provider": "node --test scripts/test-ai-runtime-provider.mjs",
     "test:ai-generation-api": "node --test scripts/test-ai-generation-api-client.mjs",

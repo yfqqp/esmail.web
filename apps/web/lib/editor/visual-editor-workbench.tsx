@@ -21,6 +21,7 @@ import { createEditorSyncGate } from "./editor-sync-gate.mjs";
 import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, writePageWorkspace } from "./page-workspace.mjs";
 import { createEditorNodeId } from "./editor-node-id.mjs";
 import { createPageWorkspaceBackup, parsePageWorkspaceBackup, restorePageWorkspaceBackup } from "./page-workspace-backup.mjs";
+import { createPageWorkspaceTransaction } from "./page-workspace-transaction.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type Breakpoint = "base" | "tablet" | "mobile";
@@ -233,9 +234,11 @@ export function VisualEditorWorkbench() {
     const timeout = window.setTimeout(() => {
       if (!gate.isCurrent(slug, saveToken) || !gate.isReady(slug)) return;
       try {
-        writeLocalDraft(window.localStorage, draftKey, document);
-        setRevisions(appendPageRevision(window.localStorage, slug, document));
-        writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(slug) ? pageSlugs : [...pageSlugs, slug], activeSlug: slug });
+        createPageWorkspaceTransaction(window.localStorage, [slug], () => {
+          writeLocalDraft(window.localStorage, draftKey, document);
+          setRevisions(appendPageRevision(window.localStorage, slug, document));
+          writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(slug) ? pageSlugs : [...pageSlugs, slug], activeSlug: slug });
+        });
         setSaveStatus("saved");
         setRemoteStatus("saving");
         const snapshot = structuredClone(document);
@@ -274,10 +277,12 @@ export function VisualEditorWorkbench() {
     if (!draftReady || localConflict) return;
     const persistRecoveryDraft = () => {
       try {
-        writeLocalDraft(window.localStorage, draftKey, document);
-        writePageWorkspace(window.localStorage, {
-          slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
-          activeSlug: document.slug
+        createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+          writeLocalDraft(window.localStorage, draftKey, document);
+          writePageWorkspace(window.localStorage, {
+            slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
+            activeSlug: document.slug
+          });
         });
       } catch {
         setSaveStatus("error");
@@ -297,9 +302,11 @@ export function VisualEditorWorkbench() {
   function switchPage(slug: string) {
     if (localConflict) { setNotice(t.resolveConflictFirst); return; }
     try {
-      writeLocalDraft(window.localStorage, draftKey, document);
-      writePageWorkspace(window.localStorage, { slugs: pageSlugs, activeSlug: slug });
       const restored = readLocalDraft(window.localStorage, pageDraftStorageKey(slug));
+      createPageWorkspaceTransaction(window.localStorage, [document.slug, slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        writePageWorkspace(window.localStorage, { slugs: pageSlugs, activeSlug: slug });
+      });
       setHistory(createEditorHistory(restored?.document ?? makePageFromTemplate(slug)));
       setRevisions(readPageRevisions(window.localStorage, slug));
       setSelectedRevisionId("");
@@ -319,10 +326,14 @@ export function VisualEditorWorkbench() {
     }
     try {
       const workspace = addPageToWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, slug);
-      writeLocalDraft(window.localStorage, draftKey, document);
-      writePageWorkspace(window.localStorage, workspace);
+      const nextDocument = makePageFromTemplate(slug);
+      createPageWorkspaceTransaction(window.localStorage, [document.slug, slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        writeLocalDraft(window.localStorage, pageDraftStorageKey(slug), nextDocument);
+        writePageWorkspace(window.localStorage, workspace);
+      });
       setPageSlugs(workspace.slugs);
-      setHistory(createEditorHistory(makePageFromTemplate(slug)));
+      setHistory(createEditorHistory(nextDocument));
       setRevisions(readPageRevisions(window.localStorage, slug));
       setSelectedRevisionId("");
       setSelectedId("hero-heading");
@@ -343,10 +354,12 @@ export function VisualEditorWorkbench() {
     }
     try {
       const workspace = addPageToWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, slug);
-      writeLocalDraft(window.localStorage, draftKey, document);
       const duplicate = makePageFromTemplate(slug, document);
-      writeLocalDraft(window.localStorage, pageDraftStorageKey(slug), duplicate);
-      writePageWorkspace(window.localStorage, workspace);
+      createPageWorkspaceTransaction(window.localStorage, [document.slug, slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        writeLocalDraft(window.localStorage, pageDraftStorageKey(slug), duplicate);
+        writePageWorkspace(window.localStorage, workspace);
+      });
       setPageSlugs(workspace.slugs);
       setHistory(createEditorHistory(duplicate));
       setRevisions(readPageRevisions(window.localStorage, slug));
@@ -364,10 +377,12 @@ export function VisualEditorWorkbench() {
     if (!window.confirm(t.pageConfirmDelete)) return;
     try {
       const workspace = removePageFromWorkspace({ schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, document.slug);
-      window.localStorage.removeItem(draftKey);
-      clearPageRevisions(window.localStorage, document.slug);
-      writePageWorkspace(window.localStorage, workspace);
       const restored = readLocalDraft(window.localStorage, pageDraftStorageKey(workspace.activeSlug));
+      createPageWorkspaceTransaction(window.localStorage, [document.slug, workspace.activeSlug], () => {
+        window.localStorage.removeItem(draftKey);
+        clearPageRevisions(window.localStorage, document.slug);
+        writePageWorkspace(window.localStorage, workspace);
+      });
       setPageSlugs(workspace.slugs);
       setHistory(createEditorHistory(restored?.document ?? makePageFromTemplate(workspace.activeSlug)));
       setRevisions(readPageRevisions(window.localStorage, workspace.activeSlug));
@@ -383,10 +398,14 @@ export function VisualEditorWorkbench() {
     if (localConflict) { setNotice(t.resolveConflictFirst); return; }
     if (!selectedRevisionId) return;
     try {
-      writeLocalDraft(window.localStorage, draftKey, document);
-      appendPageRevision(window.localStorage, document.slug, document);
-      const restored = restorePageRevision(window.localStorage, document.slug, selectedRevisionId);
-      if (!restored) throw new Error("The selected revision is no longer available.");
+      let restored;
+      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        appendPageRevision(window.localStorage, document.slug, document);
+        restored = restorePageRevision(window.localStorage, document.slug, selectedRevisionId);
+        if (!restored) throw new Error("The selected revision is no longer available.");
+        writeLocalDraft(window.localStorage, draftKey, restored.document);
+      });
       setHistory(createEditorHistory(restored.document));
       setSelectedId(restored.document.nodes[0]?.id ?? "");
       setRevisions(readPageRevisions(window.localStorage, document.slug));
@@ -413,11 +432,13 @@ export function VisualEditorWorkbench() {
   function keepMyVersion() {
     if (!localConflict || !window.confirm(t.overwriteConfirm)) return;
     try {
-      writeLocalDraft(window.localStorage, draftKey, document);
-      setRevisions(appendPageRevision(window.localStorage, document.slug, document));
-      writePageWorkspace(window.localStorage, {
-        slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
-        activeSlug: document.slug
+      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        setRevisions(appendPageRevision(window.localStorage, document.slug, document));
+        writePageWorkspace(window.localStorage, {
+          slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
+          activeSlug: document.slug
+        });
       });
       setLocalConflict(null);
       setSaveStatus("saved");
@@ -431,8 +452,10 @@ export function VisualEditorWorkbench() {
   function saveDraftNow() {
     if (localConflict) { setNotice(t.resolveConflictFirst); return; }
     try {
-      writeLocalDraft(window.localStorage, draftKey, document);
-      setRevisions(appendPageRevision(window.localStorage, document.slug, document));
+      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+        writeLocalDraft(window.localStorage, draftKey, document);
+        setRevisions(appendPageRevision(window.localStorage, document.slug, document));
+      });
       setSaveStatus("saved");
       setNotice(labels[locale].saved);
     } catch (error) {

@@ -171,6 +171,8 @@ jobs:
         run: npm run test:editor-workspace --workspace @qamariya/web
       - name: Test complete visual editor workspace backup and restore
         run: npm run test:editor-workspace-backup --workspace @qamariya/web
+      - name: Test atomic visual editor workspace mutations
+        run: npm run test:editor-workspace-transaction --workspace @qamariya/web
       - run: npm run typecheck
       - run: npm run lint
       - name: Install Chromium for browser tests
