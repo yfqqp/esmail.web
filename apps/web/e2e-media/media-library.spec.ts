@@ -317,14 +317,20 @@ test("merge backup preserves the active local file, remaps collisions and skips 
   await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await expect(page.getByRole("status").filter({ hasText: "Backup metadata merged without removing your current workspace" })).toContainText("1 duplicates skipped");
+
+  await page.getByRole("button", { name: "Import workspace backup" }).click();
+  await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
+  await expect(page.locator(".qam-media-tile")).toHaveCount(1);
+  await expect(page.locator(".qam-media-tile")).toContainText("Imported campaign");
+  await expect(page.locator(".qam-media-tile")).not.toContainText("local-original.png");
 });
 
 test("media library explains browser-only metadata persistence and original file recovery", async ({ page }) => {
   await page.goto("/en/media-preview");
-  await expect(page.getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+  await expect(page.locator(".qam-media-footer").getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
   await page.locator("#qam-media-files").setInputFiles([{ name: "persisted.png", mimeType: "image/png", buffer: onePixelPng }]);
   await page.reload();
   await expect(page.locator(".qam-media-tile")).toContainText("persisted.png");
   await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
-  await expect(page.getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+  await expect(page.locator(".qam-media-footer").getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
 });
