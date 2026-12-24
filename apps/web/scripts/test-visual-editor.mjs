@@ -215,6 +215,20 @@ test("intercepts page navigation only while the visual editor is selecting nodes
 });
 
 
+test("rejects malformed or excessively nested documents before recursive editor operations", () => {
+  let node = { id: "deep-leaf", type: "divider", props: {} };
+  for (let index = 0; index < 40; index += 1) node = { id: "deep-section-" + index, type: "section", props: {}, children: [node] };
+  const malformed = { ...page, nodes: [node] };
+  assert.throws(
+    () => applyEditorOperation(malformed, { type: "set-content", nodeId: "deep-leaf", locale: "en", value: "Unsafe traversal" }, "editor-1"),
+    (error) => error.code === "EDITOR_DOCUMENT_INVALID" && error.issues.some(issue => issue.code === "max_depth")
+  );
+});
+test("rejects malformed localized editor content instead of returning non-text values", async () => {
+  const { getLocalizedNodeText } = await import("../lib/editor/page-document.mjs");
+  assert.throws(() => getLocalizedNodeText({ type: "heading", content: [] }, "en"), /content must be an object/);
+  assert.throws(() => getLocalizedNodeText({ type: "heading", content: { en: { text: "bad" } } }, "en"), /text must be a string/);
+});
 test("rejects child components on leaf nodes instead of silently hiding imported content", () => {
   const hidden = {
     ...page,

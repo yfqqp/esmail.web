@@ -80,9 +80,11 @@ const STYLE_KEYS = new Set(["color", "backgroundColor", "fontSize", "fontWeight"
 const STYLE_VALUE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,24}|-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|%|vw|vh|fr)?|(?:left|right|center|start|end|justify)|(?:auto|none|cover|contain))$/;
 
 export function getLocalizedNodeText(node, locale) {
-  if (!node || !["ar", "en", "ru"].includes(locale)) throw new TypeError("A valid editor node and locale are required.");
+  if (!isRecord(node) || !["ar", "en", "ru"].includes(locale)) throw new TypeError("A valid editor node and locale are required.");
+  if (node.content !== undefined && !isRecord(node.content)) throw new TypeError("Localized editor content must be an object.");
   const values = node.content ?? {};
   const localized = values[locale] ?? values.en ?? values.ar ?? values.ru;
+  if (localized !== undefined && typeof localized !== "string") throw new TypeError("Localized editor text must be a string.");
   return localized ?? (node.type === "button" ? String(node.props?.label ?? "") : "");
 }
 
@@ -248,6 +250,13 @@ function hasDescendant(node, id) { return (node.children ?? []).some((child) => 
 
 export function applyEditorOperation(document, operation, actor) {
   if (!isRecord(document) || !isRecord(operation) || !isText(actor, 120) || !actor.trim()) throw new TypeError("A document, operation and authenticated actor are required.");
+  const initialIssues = validatePageDocument(document);
+  if (initialIssues.length) {
+    const error = new TypeError("Cannot edit an invalid page document.");
+    error.code = "EDITOR_DOCUMENT_INVALID";
+    error.issues = initialIssues;
+    throw error;
+  }
   const next = clone(document);
   if (operation.type === "add") {
     if (!isRecord(operation.node)) throw new TypeError("A component object is required.");
