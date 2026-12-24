@@ -160,7 +160,7 @@ test("media workspace restores metadata after reload and imports portable backup
   ]);
   await page.getByLabel("Image alternative text").fill("A saved hero image");
   await page.getByLabel("Internal title").fill("Saved hero");
-  await expect(page.getByText("Saved automatically")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("qamariya.media-library.workspace.v1"))).toContain("recovered.png");
   await page.reload();
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile")).toContainText("Saved hero");
