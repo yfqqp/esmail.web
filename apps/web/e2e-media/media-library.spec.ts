@@ -334,3 +334,36 @@ test("media library explains browser-only metadata persistence and original file
   await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
   await expect(page.locator(".qam-media-footer").getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
 });
+
+
+test("recovers a corrupt local media workspace without silently discarding it", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("qamariya.media-library.workspace.v1", "{broken-json");
+  });
+  await page.goto("/en/media-preview");
+  await expect(page.getByRole("button", { name: "Reset the corrupted local workspace" })).toBeVisible();
+  await page.getByRole("button", { name: "Reset the corrupted local workspace" }).click();
+  await expect(page.getByText("The local workspace has been initialized again.")).toBeVisible();
+  await page.locator("#qam-media-files").setInputFiles([{ name: "recovered.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await expect(page.locator(".qam-media-tile")).toContainText("recovered.png");
+  await page.reload();
+  await expect(page.locator(".qam-media-tile")).toContainText("recovered.png");
+  await expect(page.getByRole("button", { name: "Reset the corrupted local workspace" })).toHaveCount(0);
+});
+
+test("clearing the media queue resets folder, tag and bulk-edit filters", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([{ name: "organized.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.getByLabel("Folder", { exact: true }).fill("Campaign");
+  await page.getByLabel("Tags", { exact: true }).fill("hero");
+  await page.getByLabel("Tags", { exact: true }).press("Tab");
+  await page.getByLabel("All folders").selectOption("Campaign");
+  await page.getByLabel("All tags").selectOption("hero");
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await expect(page.getByLabel("All folders")).toHaveValue("all");
+  await expect(page.getByLabel("All tags")).toHaveValue("all");
+  await page.locator("#qam-media-files").setInputFiles([{ name: "fresh.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await expect(page.locator(".qam-media-tile")).toContainText("fresh.png");
+  await expect(page.getByLabel("All folders")).toHaveValue("all");
+  await expect(page.getByLabel("All tags")).toHaveValue("all");
+});
