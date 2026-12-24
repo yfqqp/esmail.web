@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
+import { canNavigateAwayFromCmsDraft } from "./cms-workbench-navigation.mjs";
 import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
 import { buildCmsContentQualityQueue, buildCmsContentQualityReport, evaluateCmsContentQuality, filterCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, serializeCmsContentQualityReport, summarizeCmsContentQualityQueue } from "./cms-content-quality.mjs";
 import { applyCmsContentImport, prepareCmsContentImport } from "./cms-import-preview.mjs";
@@ -33,7 +34,7 @@ const words = {
     draft: "مسودة", reviewStatus: "مراجعة", published: "منشور", archived: "مؤرشف",
     saved: "تم الحفظ على الخادم.", created: "تم إنشاء المسودة على الخادم.",
     exported: "تم تصدير المحتوى.", import: "استيراد مسودات", importDone: "اكتمل الاستيراد.",
-    working: "جارٍ تنفيذ العملية…", failed: "تعذر تنفيذ الطلب.", dirty: "تعديلات غير محفوظة",
+    working: "جارٍ تنفيذ العملية…", failed: "تعذر تنفيذ الطلب.", dirty: "تعديلات غير محفوظة", confirmDiscard: "لديك تعديلات غير محفوظة. هل تريد تجاهلها والمتابعة؟",
     export: "تصدير JSON", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
     confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم",
     qualityTitle: "جودة المحتوى", qualitySubtitle: "تدقيق المحتوى المحمّل فقط؛ تكرار العناوين والروابط تنبيه تحريري", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة.", qualityAuditExport: "تصدير تقرير التدقيق JSON", qualityDuplicateTitles: "مجموعات العناوين المكررة", qualityDuplicateSlugs: "مجموعات الروابط المكررة", qualityReadiness: "نسبة الجاهزية", qualityDuplicatesOnly: "العناوين أو الروابط المكررة", qualityMoreFindings: "ملاحظات إضافية",
@@ -51,7 +52,7 @@ const words = {
     draft: "Draft", reviewStatus: "In review", published: "Published", archived: "Archived",
     saved: "Saved on the server.", created: "Draft created on the server.",
     exported: "Content exported.", import: "Import drafts", importDone: "Import completed.",
-    working: "Working…", failed: "The request failed.", dirty: "Unsaved changes",
+    working: "Working…", failed: "The request failed.", dirty: "Unsaved changes", confirmDiscard: "You have unsaved changes. Discard them and continue?",
     export: "Export JSON", version: "Version", updated: "Last updated", selected: "Selected",
     confirmArchive: "Archive this content?", error: "Server error",
     qualityTitle: "Editorial quality", qualitySubtitle: "Loaded content only; duplicate titles and slugs are advisory findings", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items.", qualityAuditExport: "Export audit JSON", qualityDuplicateTitles: "Duplicate title groups", qualityDuplicateSlugs: "Duplicate slug groups", qualityReadiness: "Readiness rate", qualityDuplicatesOnly: "Duplicate titles or slugs", qualityMoreFindings: "more findings",
@@ -69,7 +70,7 @@ const words = {
     draft: "Черновик", reviewStatus: "Проверка", published: "Опубликовано", archived: "Архив",
     saved: "Сохранено на сервере.", created: "Черновик создан на сервере.",
     exported: "Контент экспортирован.", import: "Импорт черновиков", importDone: "Импорт завершён.",
-    working: "Выполняется…", failed: "Не удалось выполнить запрос.", dirty: "Есть несохранённые изменения",
+    working: "Выполняется…", failed: "Не удалось выполнить запрос.", dirty: "Есть несохранённые изменения", confirmDiscard: "Есть несохранённые изменения. Отменить их и продолжить?",
     export: "Экспорт JSON", version: "Версия", updated: "Обновлено", selected: "Выбрано",
     confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера",
     qualityTitle: "Качество контента", qualitySubtitle: "Только загруженные материалы; повторы заголовков и адресов — рекомендации", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний.", qualityAuditExport: "Экспорт JSON-аудита", qualityDuplicateTitles: "Группы повторяющихся заголовков", qualityDuplicateSlugs: "Группы повторяющихся адресов", qualityReadiness: "Готовность", qualityDuplicatesOnly: "Повторяющиеся заголовки или адреса", qualityMoreFindings: "ещё замечаний",
@@ -259,6 +260,24 @@ export function CmsRemoteAdminWorkbench({
     setSlugDraft(null);
   }, [snapshot.selectedId, selected?.version]);
 
+  function discardDraftEdits() {
+    setForm({});
+    setTagsDraft(null);
+    setCoverAltDraft(null);
+    setSlugDraft(null);
+    setNotice("");
+  }
+
+  function navigateAway(action: () => void) {
+    if (isBusy) return;
+    if (!canNavigateAwayFromCmsDraft({
+      dirty,
+      confirmDiscard: () => window.confirm(t.confirmDiscard)
+    })) return;
+    if (dirty) discardDraftEdits();
+    action();
+  }
+
   async function run(action: () => Promise<unknown>, success?: string) {
     if (busy) return;
     setBusy(true);
@@ -309,6 +328,8 @@ export function CmsRemoteAdminWorkbench({
 
   async function applyImport() {
     if (!importPreview) return;
+    if (!canNavigateAwayFromCmsDraft({ dirty, confirmDiscard: () => window.confirm(t.confirmDiscard) })) return;
+    if (dirty) discardDraftEdits();
     await run(async () => {
       const additions = applyCmsContentImport(importPreview, documents, importSelection);
       await session.importDrafts(additions);
@@ -364,10 +385,10 @@ export function CmsRemoteAdminWorkbench({
     <header className="qam-cms-header">
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-cms-header-actions">
-        <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => run(() => session.load(filters))}>{t.reload}</button>
+        <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => navigateAway(() => { void run(() => session.load(filters)); })}>{t.reload}</button>
         <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={() => downloadJson(snapshot.items, "qamariya-cms-export.json")}>{t.export}</button>
         <label className="qam-cms-secondary" aria-disabled={isBusy}>{t.import}<input type="file" accept="application/json,.json" disabled={isBusy} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void importFile(file); }} /></label>
-        <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void createDraft()}>＋ {t.create}</button>
+        <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => navigateAway(() => { void createDraft(); })}>＋ {t.create}</button>
       </div>
     </header>
 
@@ -427,15 +448,15 @@ export function CmsRemoteAdminWorkbench({
           </div>
         </div>
         <div className="qam-cms-quality-queue-metrics"><span className={item.blockerCount ? "has-blockers" : ""}>{item.blockerCount} {t.qualityBlockers}</span><span>{item.warningCount} {t.qualityWarningsCount}</span><span>{item.averageScore}% {t.qualityScore}</span></div>
-        <button type="button" disabled={isBusy} onClick={() => { setActiveLocale(locale); setForm({}); void run(() => session.select(item.documentId)); }}>{t.qualityOpen}</button>
+        <button type="button" disabled={isBusy} onClick={() => navigateAway(() => { setActiveLocale(locale); void run(() => session.select(item.documentId)); })}>{t.qualityOpen}</button>
       </article>)}</div> : <p className="qam-cms-quality-queue-empty">{qualityQueue.length ? t.qualityEmpty : t.qualityNoQueue}</p>}
     </section>
 
     <section className="qam-cms-toolbar" aria-label={t.list}>
-      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
-      <label><span>{t.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
-      <label><span>{t.type}</span><select value={type} onChange={(event) => setType(event.target.value as TypeFilter)}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : value}</option>)}</select></label>
-      <label><span>{t.locale}</span><select value={localeFilter} onChange={(event) => setLocaleFilter(event.target.value as CmsLocale | "all")}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} onChange={(event) => navigateAway(() => setQuery(event.target.value))} placeholder={t.search} /></label>
+      <label><span>{t.status}</span><select value={status} onChange={(event) => navigateAway(() => setStatus(event.target.value as StatusFilter))}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
+      <label><span>{t.type}</span><select value={type} onChange={(event) => navigateAway(() => setType(event.target.value as TypeFilter))}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : value}</option>)}</select></label>
+      <label><span>{t.locale}</span><select value={localeFilter} onChange={(event) => navigateAway(() => setLocaleFilter(event.target.value as CmsLocale | "all"))}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
     </section>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
@@ -447,7 +468,7 @@ export function CmsRemoteAdminWorkbench({
         <h2>{t.list} · {snapshot.items.length}</h2>
         {snapshot.items.length ? <ul className="qam-cms-list">
           {documents.map((item) => <li key={item.id}>
-            <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => run(() => session.select(item.id))}>
+            <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => navigateAway(() => { void run(() => session.select(item.id)); })}>
               <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
               <small>v{item.version} · {item.type}</small>
@@ -460,7 +481,7 @@ export function CmsRemoteAdminWorkbench({
         {selected ? <>
           <header className="qam-cms-editor-heading">
             <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p></div>
-            <select aria-label={t.locale} value={activeLocale} onChange={(event) => setActiveLocale(event.target.value as CmsLocale)}>{locales.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select>
+            <select aria-label={t.locale} value={activeLocale} onChange={(event) => navigateAway(() => setActiveLocale(event.target.value as CmsLocale))}>{locales.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select>
           </header>
           <label className="qam-cms-field">
             <span>{t.slugField}</span>

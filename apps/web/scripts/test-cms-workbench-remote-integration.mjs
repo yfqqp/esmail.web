@@ -1,3 +1,4 @@
+import { canNavigateAwayFromCmsDraft } from "../lib/cms/cms-workbench-navigation.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CmsWorkbenchRemoteDataSource } from "../lib/cms/cms-workbench-remote-data-source.mjs";
@@ -153,4 +154,14 @@ test("confirmed remote writes remain visible when the follow-up history read fai
  await session.select("history-failure");
  assert.equal(session.getSnapshot().detail.document.slug,"confirmed");
  assert.equal(session.getSnapshot().error,null);
+});
+
+test("remote CMS navigation preserves clean drafts and requires explicit discard confirmation",()=>{
+ assert.equal(canNavigateAwayFromCmsDraft({dirty:false}),true);
+ let prompts=0;
+ assert.equal(canNavigateAwayFromCmsDraft({dirty:true,confirmDiscard:()=>{prompts++;return false;}}),false);
+ assert.equal(canNavigateAwayFromCmsDraft({dirty:true,confirmDiscard:()=>{prompts++;return true;}}),true);
+ assert.equal(prompts,2);
+ assert.equal(canNavigateAwayFromCmsDraft({dirty:true}),false);
+ assert.throws(()=>canNavigateAwayFromCmsDraft({dirty:"false"}),/dirty state must be explicit/);
 });
