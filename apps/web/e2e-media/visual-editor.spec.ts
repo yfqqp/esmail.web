@@ -49,6 +49,7 @@ test("autosaves a local draft and restores it after a browser reload", async ({ 
 
 test("flushes the latest recovery draft immediately on pagehide before the debounce expires", async ({ page }) => {
   await page.goto("/ar/editor-preview");
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
   await page.getByLabel("المحتوى").fill("حفظ فوري عند إغلاق الصفحة");
   await expect(page.getByRole("heading", { name: "حفظ فوري عند إغلاق الصفحة" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
@@ -260,6 +261,7 @@ test("visual editor protects local drafts from cross-tab overwrites and offers e
   await secondConflict.getByRole("button", { name: "تحميل نسخة التبويب الآخر" }).click();
   await expect(secondConflict).toHaveCount(0);
   await expect(second.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
+  await expect(second.getByLabel("المحتوى")).toHaveValue("نسخة التبويب الأول المحمية");
 
   await secondTitle.fill("نسخة خارجية أحدث");
   await expect(second.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();

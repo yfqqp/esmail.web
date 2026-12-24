@@ -22,3 +22,10 @@ The client-side workbench provides a local, non-persistent editing sandbox aroun
 ## Cross-tab draft conflict resolution
 
 The browser-level conflict test now exercises both directions without reloading away the second tab's state: when one tab explicitly keeps its local version, the other tab must detect the external write and resolve it through the visible conflict controls; a subsequent edit in that tab must then be detected by the first tab. This verifies the actual storage-event flow and both explicit resolution paths rather than relying on a page reload to mask stale-tab state.
+
+
+## Editor hydration and conflict selection
+
+The editor keeps its controls unavailable until the local workspace and active draft have been restored. This prevents a user edit made during initial hydration from being overwritten by the asynchronous restore effect. If restoration fails, the loading surface becomes an explicit alert instead of presenting starter content as if it were editable.
+
+When a user resolves a local cross-tab or remote server conflict by loading the other version, the editor preserves the currently selected node when that node exists in the incoming document. It falls back to the first node only when the previous selection is no longer present. This keeps the inspector context stable and avoids dropping users into a non-editable container after conflict resolution.
