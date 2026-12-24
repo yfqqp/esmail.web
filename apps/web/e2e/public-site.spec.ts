@@ -118,6 +118,7 @@ test("achievement catalogue and all detail records are complete in Arabic, Engli
     await expect(page.getByRole("heading", { level: 1, name: locale === "ar" ? "الإنجازات" : locale === "ru" ? "Достижения" : "Achievements" })).toBeVisible();
     await expect(page.locator(".qam-achievement-card")).toHaveCount(3);
     for (const [recordIndex, record] of records.entries()) {
+      if (recordIndex > 0) await page.goto("/" + locale + "/achievements");
       const card = page.locator(".qam-achievement-card").nth(recordIndex);
       await expect(card).toBeVisible();
       await expect(card).toContainText(record.titles[localeIndex]);
@@ -129,7 +130,7 @@ test("achievement catalogue and all detail records are complete in Arabic, Engli
       await expect(page.getByRole("heading", { level: 1, name: record.titles[localeIndex] })).toBeVisible();
       await expect(page.locator(".qam-achievement-award")).toContainText(record.awards[localeIndex]);
       await expect(page.locator(".qam-achievement-facts li").first()).toBeVisible();
-      await expect(page.locator(".qam-achievement-facts li").count()).resolves.toBeGreaterThanOrEqual(3);
+      expect(await page.locator(".qam-achievement-facts li").count()).toBeGreaterThanOrEqual(3);
       await expect(page.getByRole("link", { name: locale === "ar" ? /الإنجازات/ : locale === "ru" ? /Достижения/ : /Achievements/ }).first()).toHaveAttribute("href", "/" + locale + "/achievements");
       await expect(page.getByRole("link", { name: locale === "ar" ? "عرض الشهادات والوثائق ↗" : locale === "ru" ? "Сертификаты и документы ↗" : "View certificates and documents ↗" })).toHaveAttribute("href", "/" + locale + "/experience#achievement-documents");
       const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
