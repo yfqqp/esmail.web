@@ -39,8 +39,13 @@ export function filterProjects(items, options = {}) {
 
 const PROJECT_QUERY_MAX_LENGTH = 120;
 
+function createSearchParams(search) {
+  const value = String(search ?? "");
+  return new URLSearchParams(value.startsWith("?") ? value.slice(1) : value);
+}
+
 export function parseProjectSearchState(search, allowedCategories = []) {
-  const params = new URLSearchParams(String(search ?? "").replace(/^\\?/, ""));
+  const params = createSearchParams(search);
   const query = String(params.get("q") ?? "").trim().slice(0, PROJECT_QUERY_MAX_LENGTH);
   const requestedCategory = params.get("category") ?? "all";
   const category = requestedCategory === "all" || !allowedCategories.includes(requestedCategory)
@@ -50,7 +55,7 @@ export function parseProjectSearchState(search, allowedCategories = []) {
 }
 
 export function serializeProjectSearchState(query, category = "all", currentSearch = "") {
-  const params = new URLSearchParams(String(currentSearch ?? "").replace(/^\\?/, ""));
+  const params = createSearchParams(currentSearch);
   params.delete("q");
   params.delete("category");
   const normalizedQuery = String(query ?? "").trim().slice(0, PROJECT_QUERY_MAX_LENGTH);

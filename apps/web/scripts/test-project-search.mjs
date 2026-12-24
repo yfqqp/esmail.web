@@ -41,6 +41,7 @@ test("project search state restores valid localized filters and rejects unknown 
   query:"arduino",category:"all"
  });
  assert.deepEqual(parseProjectSearchState("?q=%20%20%20",["Robotics · Sensing"]),{query:"",category:"all"});
+ assert.deepEqual(parseProjectSearchState("q=robotics",["Robotics · Sensing"]),{query:"robotics",category:"all"});
 });
 
 test("project search URL serialization preserves unrelated parameters and removes defaults",()=>{
@@ -55,5 +56,5 @@ test("project search URL serialization preserves unrelated parameters and remove
 test("project search URL state bounds untrusted query length",()=>{
  const longQuery="x".repeat(500);
  assert.equal(parseProjectSearchState("?q="+longQuery).query.length,120);
- assert.equal(serializeProjectSearchState(longQuery).length,122);
+ assert.equal(serializeProjectSearchState(longQuery).length,123);
 });
