@@ -125,8 +125,8 @@ test("limits remote image sources to canonical HTTPS Cloudinary delivery URLs", 
   }
 });
 
-test("rejects encoded traversal and encoded path separators in local image paths", () => {
-  for (const src of ["/assets/%2e%2e/private.webp", "/assets%2fprivate.webp", "/assets%5cprivate.webp"]) {
+test("rejects encoded traversal, double-encoded traversal and encoded path separators in local image paths", () => {
+  for (const src of ["/assets/%2e%2e/private.webp", "/assets%252e%252e/private.webp", "/assets%2fprivate.webp", "/assets%252fprivate.webp", "/assets%5cprivate.webp", "/assets%2525/private.webp"]) {
     assert.throws(() => applyEditorOperation(page, {
       type: "add",
       node: { id: "encoded-path", type: "image", props: { src, alt: "Image" } }

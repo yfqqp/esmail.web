@@ -8,16 +8,17 @@ const isRecord = (value) => value !== null && typeof value === "object" && !Arra
 const isText = (value, max = MAX_TEXT) => typeof value === "string" && value.length <= max;
 const hasUnsafeUrlCharacters = (value) => /[\\\u0000-\u0020\u007f]/.test(value) || value.trim() !== value;
 const isSafeLocalPath = (value) => {
-  if (!value.startsWith("/") || value.startsWith("//") || hasUnsafeUrlCharacters(value) || /%(?:2f|5c)/i.test(value)) return false;
+  if (value.length > 2048 || !value.startsWith("/") || value.startsWith("//") || hasUnsafeUrlCharacters(value) || /%(?:2f|5c)/i.test(value)) return false;
   try {
     const decoded = decodeURIComponent(value);
-    return !decoded.split("/").some((segment) => segment === "." || segment === "..");
+    return !decoded.includes("%") && !decoded.includes("\\") &&
+      !decoded.split("/").some((segment) => segment === "." || segment === "..");
   } catch {
     return false;
   }
 };
 const isSafeWebUrl = (value) => {
-  if (hasUnsafeUrlCharacters(value)) return false;
+  if (value.length > 2048 || hasUnsafeUrlCharacters(value)) return false;
   try {
     const url = new URL(value);
     return (url.protocol === "https:" || url.protocol === "http:") && Boolean(url.hostname) && !url.username && !url.password;
@@ -42,7 +43,7 @@ const isSafeImageSrc = (value) => {
       /^[a-z0-9][a-z0-9_-]{1,63}$/i.test(segments[0]) &&
       segments[1] === "image" &&
       segments[2] === "upload" &&
-      segments.slice(3).every((segment) => segment !== "." && segment !== "..");
+      segments.slice(3).every((segment) => segment !== "." && segment !== ".." && !/%(?:2e|2f|5c|25)/i.test(segment));
   } catch {
     return false;
   }
