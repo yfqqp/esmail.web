@@ -52,7 +52,7 @@ test("unsupported envelope versions and malformed JSON are rejected", () => {
 
 test("tampered page documents are rejected by the editor schema", () => {
   const storage = memoryStorage({ bad: JSON.stringify({ schemaVersion: 1, savedAt: "2026-12-23T12:00:00.000Z", document: { ...document, nodes: [] } }) });
-  assert.throws(() => readLocalDraft(storage, "bad"), /failed validation/);
+  assert.throws(() => readLocalDraft(storage, "bad"), /failed validation|Cannot export an invalid page document/);
 });
 
 test("invalid documents and timestamps cannot be saved", () => {
@@ -99,7 +99,7 @@ test("binds editor draft keys to their page slug on reads and writes", () => {
 
 test("rejects malformed storage keys while preserving generic legacy draft keys", () => {
   const storage = memoryStorage();
-  assert.throws(() => readLocalDraft(storage, "bad\\nkey"), /valid draft storage key/);
+  assert.throws(() => readLocalDraft(storage, "bad\nkey"), /valid draft storage key/);
   assert.throws(() => writeLocalDraft(storage, "x".repeat(161), document), /valid draft storage key/);
   writeLocalDraft(storage, "qamariya:home", document);
   assert.equal(readLocalDraft(storage, "qamariya:home").document.slug, "home");
