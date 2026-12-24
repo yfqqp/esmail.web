@@ -56,7 +56,7 @@ function findDuplicateSlugGroups(documents) {
   const slug = asText(document.slug);
   if (!slug) continue;
   const type = typeof document.type === "string" ? document.type : "unknown";
-  const normalized = slug.normalize("NFKC").replace(/\\s+/gu, "-").toLocaleLowerCase("en");
+  const normalized = slug.normalize("NFKC").replace(/\s+/gu, "-").toLocaleLowerCase("en");
   const key = JSON.stringify([type, normalized]);
   const group = groups.get(key) ?? { type, slug, documentIds: [] };
   group.documentIds.push(document.id);

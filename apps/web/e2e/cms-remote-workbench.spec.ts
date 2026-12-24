@@ -33,8 +33,9 @@ function seedDocument(): DocumentRecord {
   };
 }
 
-async function installRemoteApi(page: Page) {
-  const documents = new Map<string, DocumentRecord>([["remote-seed", seedDocument()]]);
+async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[] = []) {
+  const documents = new Map<string, DocumentRecord>();
+  for (const document of [seedDocument(), ...additionalDocuments]) documents.set(document.id, structuredClone(document));
   const versions = new Map<string, Array<Record<string, unknown>>>();
   const audit = new Map<string, Array<Record<string, unknown>>>();
   let denyNextMutation = false;
@@ -333,4 +334,24 @@ test("remote CMS screen previews safe imports, applies only valid drafts and exp
   const importedRecord = finalDocuments.find(document => document.id === "remote-import-valid");
   expect(importedRecord?.status).toBe("draft");
   expect(importedRecord?.translations.en.title).toBe("Imported remote article");
+});
+
+
+test("remote CMS quality dashboard reports duplicate slugs and labels their findings", async ({ page }) => {
+  const collision = seedDocument();
+  collision.id = "remote-seed-slug-collision";
+  collision.slug = " REMOTE \\t SEED ";
+  collision.translations.ar.title = "عنوان مستقل للمقال الثاني";
+  collision.translations.en.title = "A separate article title";
+  collision.translations.ru.title = "Отдельный заголовок статьи";
+
+  await installRemoteApi(page, [collision]);
+  await page.goto("/en/cms-remote-preview");
+
+  const summary = page.locator(".qam-cms-quality-queue-summary");
+  await expect(summary).toContainText("Duplicate title groups");
+  await expect(summary).toContainText("Duplicate slug groups");
+  await expect(summary).toContainText("1");
+  await expect(page.locator(".qam-cms-quality-queue-controls")).toContainText("Duplicate titles or slugs");
+  await expect(page.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug");
 });
