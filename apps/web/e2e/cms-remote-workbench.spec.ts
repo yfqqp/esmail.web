@@ -465,3 +465,35 @@ test("remote CMS metadata validation messages follow Arabic and Russian editor l
   await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Используйте строчные латинские буквы, цифры и одиночные дефисы.");
   expect(api.documents.get("remote-localized-metadata")?.version).toBe(1);
 });
+
+
+test("remote CMS import preview localizes validation findings in Arabic and Russian", async ({ page }) => {
+  const api = await installRemoteApi(page);
+  const invalid = {
+    ...seedDocument(),
+    id: "remote-import-localized-invalid",
+    slug: "remote-import-localized-invalid",
+    translations: { en: { title: "", summary: "", body: "" } }
+  };
+
+  await page.goto("/ar/cms-remote-preview");
+  await page.getByLabel("استيراد مسودات").setInputFiles({
+    name: "invalid-ar.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, documents: [invalid] }))
+  });
+  const arabicPreview = page.locator(".qam-cms-import-preview");
+  await expect(arabicPreview).toContainText("حقل مطلوب مفقود أو فارغ.");
+  await expect(arabicPreview).not.toContainText("is required");
+
+  await page.goto("/ru/cms-remote-preview");
+  await page.getByLabel("Импорт черновиков").setInputFiles({
+    name: "invalid-ru.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, documents: [invalid] }))
+  });
+  const russianPreview = page.locator(".qam-cms-import-preview");
+  await expect(russianPreview).toContainText("Обязательное поле отсутствует или пусто.");
+  await expect(russianPreview).not.toContainText("is required");
+  expect(api.documents.has("remote-import-localized-invalid")).toBe(false);
+});

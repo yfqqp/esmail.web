@@ -76,6 +76,59 @@ const words = {
   }
 } as const;
 
+const importIssueMessages: Record<CmsLocale, Record<string, string>> = {
+  ar: {
+    invalid_record: "بنية السجل غير صالحة.", unknown_field: "يحتوي السجل على حقل غير مدعوم.",
+    required: "حقل مطلوب مفقود أو فارغ.", too_long: "تجاوزت القيمة الحد الأقصى للطول.",
+    invalid_seo_title: "عنوان SEO غير صالح.", invalid_seo_description: "وصف SEO غير صالح.",
+    missing_translation: "الترجمة المطلوبة مفقودة.", unsupported_locale: "لغة غير مدعومة.",
+    invalid_type: "نوع المحتوى غير صالح.", invalid_slug: "الرابط المختصر غير صالح.",
+    invalid_status: "حالة النشر غير صالحة.", invalid_version: "رقم الإصدار غير صالح.",
+    invalid_date: "التاريخ غير صالح.", invalid_asset: "بيانات الصورة غير صالحة.",
+    invalid_asset_url: "رابط الصورة غير آمن أو غير صالح.", missing_alt: "النص البديل للصورة مطلوب.",
+    invalid_dimension: "أبعاد الصورة غير صالحة.", invalid_mime_type: "صيغة الصورة غير مدعومة.",
+    publish_date_required: "تاريخ النشر مطلوب.", publisher_required: "بيانات الناشر مطلوبة.",
+    invalid_tags: "قائمة الوسوم غير صالحة.", duplicate_tags: "توجد وسوم مكررة.",
+    duplicate_id: "يوجد محتوى آخر بالمعرّف نفسه.", duplicate_slug: "يوجد محتوى آخر من النوع نفسه بالرابط نفسه.",
+    fallback: "تعذر التحقق من بيانات هذا السجل."
+  },
+  en: {
+    invalid_record: "The record structure is invalid.", unknown_field: "The record contains an unsupported field.",
+    required: "A required field is missing or empty.", too_long: "The value exceeds the allowed length.",
+    invalid_seo_title: "The SEO title is invalid.", invalid_seo_description: "The SEO description is invalid.",
+    missing_translation: "A required translation is missing.", unsupported_locale: "The language is not supported.",
+    invalid_type: "The content type is invalid.", invalid_slug: "The URL slug is invalid.",
+    invalid_status: "The publishing status is invalid.", invalid_version: "The version number is invalid.",
+    invalid_date: "The date is invalid.", invalid_asset: "The image metadata is invalid.",
+    invalid_asset_url: "The image URL is unsafe or invalid.", missing_alt: "Image alternative text is required.",
+    invalid_dimension: "The image dimensions are invalid.", invalid_mime_type: "The image format is not supported.",
+    publish_date_required: "A publication date is required.", publisher_required: "Publisher information is required.",
+    invalid_tags: "The tag list is invalid.", duplicate_tags: "Duplicate tags were found.",
+    duplicate_id: "Another item already uses this ID.", duplicate_slug: "Another item of this type already uses this slug.",
+    fallback: "This record did not pass content validation."
+  },
+  ru: {
+    invalid_record: "Структура записи некорректна.", unknown_field: "Запись содержит неподдерживаемое поле.",
+    required: "Обязательное поле отсутствует или пусто.", too_long: "Значение превышает допустимую длину.",
+    invalid_seo_title: "SEO-заголовок некорректен.", invalid_seo_description: "SEO-описание некорректно.",
+    missing_translation: "Отсутствует обязательный перевод.", unsupported_locale: "Язык не поддерживается.",
+    invalid_type: "Тип контента некорректен.", invalid_slug: "Короткий адрес некорректен.",
+    invalid_status: "Статус публикации некорректен.", invalid_version: "Номер версии некорректен.",
+    invalid_date: "Дата некорректна.", invalid_asset: "Метаданные изображения некорректны.",
+    invalid_asset_url: "URL изображения небезопасен или некорректен.", missing_alt: "Требуется альтернативный текст изображения.",
+    invalid_dimension: "Размеры изображения некорректны.", invalid_mime_type: "Формат изображения не поддерживается.",
+    publish_date_required: "Требуется дата публикации.", publisher_required: "Требуются сведения об авторе публикации.",
+    invalid_tags: "Список тегов некорректен.", duplicate_tags: "Обнаружены повторяющиеся теги.",
+    duplicate_id: "Материал с таким идентификатором уже существует.", duplicate_slug: "Материал этого типа с таким адресом уже существует.",
+    fallback: "Запись не прошла проверку контента."
+  }
+};
+
+function formatImportIssue(issue: CmsImportPreview["rows"][number]["issues"][number], locale: CmsLocale) {
+  const message = importIssueMessages[locale][issue.code] ?? importIssueMessages[locale].fallback;
+  return issue.path ? issue.path + ": " + message : message;
+}
+
 function documentTitle(document: CmsContentDocument, locale: CmsLocale) {
   return document.translations[locale]?.title || document.translations.en?.title ||
     document.translations.ar?.title || document.slug;
@@ -310,7 +363,7 @@ export function CmsRemoteAdminWorkbench({
       <ul>{importPreview.rows.map((row) => <li key={row.index}>
         <label><input type="checkbox" checked={importSelection.includes(row.index)} disabled={!row.ready || isBusy} onChange={(event) => setImportSelection((current) => event.target.checked ? [...current, row.index] : current.filter((value) => value !== row.index))} />
           <span>{row.document?.translations?.[locale]?.title || row.document?.slug || `#${row.index + 1}`}</span>
-          <small>{row.ready ? t.importReady : row.issues.map((issue) => issue.message).join(" · ") || row.conflict || t.importIssues}</small>
+          <small>{row.ready ? t.importReady : row.issues.map((issue) => formatImportIssue(issue, locale)).join(" · ") || row.conflict || t.importIssues}</small>
         </label>
       </li>)}</ul>
       {importSelection.length === 0 && <p role="status">{t.importEmpty}</p>}
