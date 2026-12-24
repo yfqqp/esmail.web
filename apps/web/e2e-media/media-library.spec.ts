@@ -160,7 +160,7 @@ test("media workspace restores metadata after reload and imports portable backup
   ]);
   await page.getByLabel("Image alternative text").fill("A saved hero image");
   await page.getByLabel("Internal title").fill("Saved hero");
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("qamariya.media-library.workspace.v1"))).toContain("recovered.png");
+  await expect(page.getByText("Saved automatically")).toBeVisible();
   await page.reload();
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile")).toContainText("Saved hero");
@@ -346,7 +346,7 @@ test("recovers a corrupt local media workspace without silently discarding it", 
   await expect(page.getByText("The local workspace has been initialized again.")).toBeVisible();
   await page.locator("#qam-media-files").setInputFiles([{ name: "recovered.png", mimeType: "image/png", buffer: onePixelPng }]);
   await expect(page.locator(".qam-media-tile")).toContainText("recovered.png");
-  await expect(page.getByText("Saved automatically")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("qamariya.media-library.workspace.v1"))).toContain("recovered.png");
   await page.reload();
   await expect(page.locator(".qam-media-tile")).toContainText("recovered.png");
   await expect(page.getByRole("button", { name: "Reset the corrupted local workspace" })).toHaveCount(0);
