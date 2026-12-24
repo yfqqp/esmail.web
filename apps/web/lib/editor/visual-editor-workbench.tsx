@@ -398,16 +398,14 @@ export function VisualEditorWorkbench() {
     if (localConflict) { setNotice(t.resolveConflictFirst); return; }
     if (!selectedRevisionId) return;
     try {
-      let restored: ReturnType<typeof restorePageRevision> = null;
-      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+      const restored = createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
         writeLocalDraft(window.localStorage, draftKey, document);
         appendPageRevision(window.localStorage, document.slug, document);
         const selected = restorePageRevision(window.localStorage, document.slug, selectedRevisionId);
         if (!selected) throw new Error("The selected revision is no longer available.");
-        restored = selected;
         writeLocalDraft(window.localStorage, draftKey, selected.document);
+        return selected;
       });
-      if (!restored) throw new Error("The selected revision is no longer available.");
       setHistory(createEditorHistory(restored.document));
       setSelectedId(restored.document.nodes[0]?.id ?? "");
       setRevisions(readPageRevisions(window.localStorage, document.slug));
