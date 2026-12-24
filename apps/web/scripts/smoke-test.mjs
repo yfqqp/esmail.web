@@ -36,6 +36,10 @@ async function waitForServer() {
 try {
   await waitForServer();
 
+  const testOnlyCmsPreview = await fetch(new URL("/en/cms-remote-preview", origin));
+  assert.equal(testOnlyCmsPreview.status, 404, "test-only remote CMS preview must remain unavailable in production");
+
+
   for (const [locale, direction] of [["ar", "rtl"], ["en", "ltr"], ["ru", "ltr"]]) {
     for (const path of [`/${locale}`, `/${locale}/about`, `/${locale}/projects`, `/${locale}/experience`, `/${locale}/contact`, `/${locale}/legal/privacy`, `/${locale}/legal/terms`, `/${locale}/articles`, `/${locale}/pages`, `/${locale}/achievements`, `/${locale}/achievements/national-virtual-robotics-ai-championship`, `/${locale}/achievements/aden-governorate-robotics-ai-award`, `/${locale}/achievements/school-creativity-award`, `/${locale}/projects/smart-tank`, `/${locale}/projects/smart-farm`, `/${locale}/projects/doctor-assistant-robot`, `/${locale}/projects/safe-home`, `/${locale}/projects/autonomous-navigation-robot`]) {
       const response = await fetch(new URL(path, origin));
