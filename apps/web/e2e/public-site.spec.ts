@@ -117,10 +117,11 @@ test("achievement catalogue and all detail records are complete in Arabic, Engli
     await page.goto("/" + locale + "/achievements");
     await expect(page.getByRole("heading", { level: 1, name: locale === "ar" ? "الإنجازات" : locale === "ru" ? "Достижения" : "Achievements" })).toBeVisible();
     await expect(page.locator(".qam-achievement-card")).toHaveCount(3);
-    for (const record of records) {
-      const card = page.locator('.qam-achievement-card a[href="/' + locale + '/achievements/' + record.slug + '"]').first();
+    for (const [recordIndex, record] of records.entries()) {
+      const card = page.locator(".qam-achievement-card").nth(recordIndex);
       await expect(card).toBeVisible();
       await expect(card).toContainText(record.titles[localeIndex]);
+      await expect(card.locator('a[href$="' + record.slug + '"]').first()).toBeVisible();
       await page.goto("/" + locale + "/achievements/" + record.slug);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
