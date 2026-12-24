@@ -81,10 +81,20 @@ export default function ProjectComparison({
   const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("compare")?.split(",") ?? [];
-    const valid = requested.filter((number, index) => items.some((item) => item.number === number) && requested.indexOf(number) === index).slice(0, 3);
-    setSelectedNumbers(valid);
+    function restoreSelectionFromUrl() {
+      const requested = new URLSearchParams(window.location.search).get("compare")?.split(",") ?? [];
+      const valid = requested.filter(
+        (number, index) =>
+          items.some((item) => item.number === number) &&
+          requested.indexOf(number) === index
+      ).slice(0, 3);
+      setSelectedNumbers(valid);
+    }
+
+    restoreSelectionFromUrl();
     setHydrated(true);
+    window.addEventListener("popstate", restoreSelectionFromUrl);
+    return () => window.removeEventListener("popstate", restoreSelectionFromUrl);
   }, [items]);
 
   useEffect(() => {
@@ -92,7 +102,7 @@ export default function ProjectComparison({
     const url = new URL(window.location.href);
     if (selectedNumbers.length > 0) url.searchParams.set("compare", selectedNumbers.join(","));
     else url.searchParams.delete("compare");
-    window.history.replaceState(null, "", url);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   }, [hydrated, selectedNumbers]);
   const selected = useMemo(
     () => selectedNumbers.map((number) => items.find((item) => item.number === number)).filter((item): item is SearchableProject => Boolean(item)),

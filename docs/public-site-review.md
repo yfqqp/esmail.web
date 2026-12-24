@@ -13,3 +13,8 @@ The featured-project explorer stores its search term and selected category in th
 ## Language selector semantics
 
 The locale selector is a three-choice control group. The active language remains keyboard-focusable and exposes its selected state through `aria-pressed`; inactive choices expose `aria-pressed=false`. Selecting the current locale is a no-op, while changing locale preserves the current route and shareable query/hash state. Automated browser coverage verifies the selected state, keyboard activation, and no-op behavior in the supported locales.
+
+
+## Project comparison URL and print behavior
+
+Project comparison restores only known, unique project identifiers from the `compare` query parameter and caps the selection at three projects. Selection changes preserve unrelated query parameters, the URL hash, and the framework-owned browser history state. Browser back/forward navigation and other history-driven URL changes are reflected in the selected controls. Print output isolates the comparison report so the surrounding site navigation and page content are not included.

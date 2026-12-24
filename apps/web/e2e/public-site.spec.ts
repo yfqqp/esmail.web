@@ -611,6 +611,36 @@ test("project comparison restores shareable selections from the URL and cleans t
   await expect(page.getByRole("table", { name: "Project comparison table" })).toHaveCount(0);
 });
 
+test("project comparison preserves framework history state and restores selections after browser navigation", async ({ page }) => {
+  await page.goto("/en/projects?utm_source=portfolio");
+  await page.evaluate(() => {
+    history.replaceState({ ...history.state, qamariyaSentinel: "preserved" }, "", location.href);
+  });
+
+  await page.getByRole("button", { name: "Add to comparison Smart Tank" }).click();
+  await expect(page).toHaveURL(/utm_source=portfolio.*compare=01|compare=01.*utm_source=portfolio/);
+  expect(await page.evaluate(() => history.state.qamariyaSentinel)).toBe("preserved");
+
+  await page.evaluate(() => {
+    history.pushState(history.state, "", "?utm_source=portfolio&compare=02,03");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByRole("button", { name: "Remove from comparison Smart Farm" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Remove from comparison Doctor Assistant Robot" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Add to comparison Smart Tank" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page).toHaveURL(/compare=02%2C03|compare=02,03/);
+});
+
+test("project comparison sanitizes duplicate, unknown and excess URL selections", async ({ page }) => {
+  await page.goto("/en/projects?compare=01,01,unknown,02,03,04");
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove from comparison Smart Tank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Remove from comparison Smart Farm" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Remove from comparison Doctor Assistant Robot" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Add to comparison Safe Home" })).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => new URLSearchParams(location.search).get("compare"))).toBe("01,02,03");
+});
+
 test("project comparison provides a print action for the selected report", async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => { document.documentElement.dataset.printRequested = "true"; };
