@@ -255,13 +255,17 @@ test("visual editor protects local drafts from cross-tab overwrites and offers e
   first.once("dialog", dialog => dialog.accept());
   await first.getByRole("button", { name: "الاحتفاظ بنسختي واستبدال الأخرى" }).click();
   await expect(conflict).toHaveCount(0);
-  await second.reload();
+  const secondConflict = second.locator(".qam-editor-conflict");
+  await expect(secondConflict).toBeVisible();
+  await secondConflict.getByRole("button", { name: "تحميل نسخة التبويب الآخر" }).click();
+  await expect(secondConflict).toHaveCount(0);
   await expect(second.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
 
   await secondTitle.fill("نسخة خارجية أحدث");
   await expect(second.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();
   await second.getByRole("button", { name: "حفظ المسودة" }).click();
   await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText("تم تعديل مسودة هذه الصفحة في تبويب آخر");
   await conflict.getByRole("button", { name: "تحميل نسخة التبويب الآخر" }).click();
   await expect(conflict).toHaveCount(0);
   await expect(first.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();

@@ -782,7 +782,7 @@ test("choosing the current locale is a safe no-op", async ({ page }) => {
 
 test("contact composer creates a reviewable email draft in every supported locale without submitting form data", async ({ page }) => {
   const cases = [
-    { locale: "ar", name: "إعداد الرسالة", open: "فتح مسودة البريد", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
+    { locale: "ar", name: "تجهيز الرسالة", open: "فتح مسودة البريد", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
     { locale: "en", name: "Prepare email", open: "Open email draft", topic: "Technical collaboration", message: "I would like to discuss a robotics project idea." },
     { locale: "ru", name: "Подготовить письмо", open: "Открыть черновик письма", topic: "Техническое сотрудничество", message: "Я хотел бы обсудить идею проекта по робототехнике." }
   ];

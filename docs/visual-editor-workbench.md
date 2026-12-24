@@ -17,3 +17,8 @@ The client-side workbench provides a local, non-persistent editing sandbox aroun
 - It uses a local session actor only; it is not an authentication boundary.
 - No database adapter, Supabase activation, storage writes, content import or deployment is performed.
 - Before production use, mount it behind authenticated server routes, enforce permissions and AAL2 for privileged actions, add concurrency-safe persistence and transactional audit logging, and add server-side draft recovery.
+
+
+## Cross-tab draft conflict resolution
+
+The browser-level conflict test now exercises both directions without reloading away the second tab's state: when one tab explicitly keeps its local version, the other tab must detect the external write and resolve it through the visible conflict controls; a subsequent edit in that tab must then be detected by the first tab. This verifies the actual storage-event flow and both explicit resolution paths rather than relying on a page reload to mask stale-tab state.
