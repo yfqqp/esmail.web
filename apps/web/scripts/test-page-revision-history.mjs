@@ -8,3 +8,17 @@ test("bounds history to the newest configured revision count",()=>{const s=store
 test("rejects malformed history, unsafe slugs, mismatched documents and unknown IDs",()=>{const s=store({[pageRevisionHistoryConstants.KEY_PREFIX+"home"]:"{bad"});assert.throws(()=>readPageRevisions(s,"home"),/valid JSON/);assert.throws(()=>appendPageRevision(store(),"../home",page("x")));assert.throws(()=>appendPageRevision(store(),"about",page("x")));assert.equal(restorePageRevision(store(),"home","missing"),null);});
 test("clearing history leaves the recoverable page draft untouched",()=>{const s=store();appendPageRevision(s,"home",page("x"));s.setItem("qamariya:visual-editor:home:v1","draft");clearPageRevisions(s,"home");assert.deepEqual(readPageRevisions(s,"home"),[]);assert.equal(s.getItem("qamariya:visual-editor:home:v1"),"draft");});
 test("storage quota errors propagate",()=>{const s={getItem:()=>null,setItem:()=>{throw Error("quota exceeded");},removeItem(){}};assert.throws(()=>appendPageRevision(s,"home",page("x")),/quota exceeded/);});
+
+test("writes a complete validated revision history for a renamed page", async () => {
+  const { writePageRevisions } = await import("../lib/editor/page-revision-history.mjs");
+  const source = store();
+  const first = appendPageRevision(source, "home", page("first"), "2026-12-24T10:00:00Z")[0];
+  const second = appendPageRevision(source, "home", page("second", 2), "2026-12-24T10:01:00Z")[0];
+  const renamed = [second, first].map((revision) => ({ ...revision, document: { ...revision.document, slug: "profile" } }));
+  const target = store();
+  assert.equal(writePageRevisions(target, "profile", renamed).length, 2);
+  assert.deepEqual(readPageRevisions(target, "profile").map((revision) => revision.document.slug), ["profile", "profile"]);
+  assert.throws(() => writePageRevisions(target, "profile", [renamed[0], renamed[0]]), /identifiers must be unique/);
+  assert.throws(() => writePageRevisions(target, "profile", [{ ...renamed[0], document: page("home") }]), /different page/);
+  assert.deepEqual(readPageRevisions(target, "profile").map((revision) => revision.id), renamed.map((revision) => revision.id));
+});
