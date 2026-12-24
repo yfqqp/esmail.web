@@ -110,7 +110,7 @@ test("published CMS explorer retries initial failures and recovers", async ({ pa
   });
 
   await page.goto("/en/projects");
-  await expect(page.getByRole("alert")).toContainText("Published content is temporarily unavailable.");
+  await expect(page.locator(".qam-cms-state-error")).toContainText("Published content is temporarily unavailable.");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Published CMS project" })).toBeVisible();
   expect(attempts).toBe(2);
