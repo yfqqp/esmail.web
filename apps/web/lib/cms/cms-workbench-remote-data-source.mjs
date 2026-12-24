@@ -23,6 +23,42 @@ function assertDocument(document, label = "CMS API") {
   }
   return document;
 }
+const AUDIT_ACTIONS = new Set(["created", "updated", "submitted_for_review", "published", "archived", "restored"]);
+
+function assertVersionRecord(record, resourceId) {
+  if (!record || typeof record !== "object" || Array.isArray(record) ||
+      typeof record.id !== "string" || !record.id.trim() || record.id.length > 128 ||
+      record.resourceId !== resourceId ||
+      !Number.isSafeInteger(record.version) || record.version < 1 ||
+      !record.snapshot || typeof record.snapshot !== "object" || Array.isArray(record.snapshot) ||
+      record.snapshot.id !== resourceId || record.snapshot.version !== record.version ||
+      typeof record.createdAt !== "string" || !Number.isFinite(Date.parse(record.createdAt)) ||
+      typeof record.createdBy !== "string" || !record.createdBy.trim() || record.createdBy.length > 128) {
+    throw new TypeError("CMS API returned a malformed or mismatched content version record.");
+  }
+  assertDocument(record.snapshot, "CMS version snapshot");
+  return record;
+}
+
+function assertAuditRecord(record, resourceId) {
+  if (!record || typeof record !== "object" || Array.isArray(record) ||
+      typeof record.id !== "string" || !record.id.trim() || record.id.length > 128 ||
+      typeof record.actorId !== "string" || !record.actorId.trim() || record.actorId.length > 128 ||
+      !AUDIT_ACTIONS.has(record.action) || record.resourceType !== "content" ||
+      record.resourceId !== resourceId ||
+      !(record.previousVersion === null || (Number.isSafeInteger(record.previousVersion) && record.previousVersion >= 1)) ||
+      !Number.isSafeInteger(record.nextVersion) || record.nextVersion < 1 ||
+      (record.previousVersion !== null && record.nextVersion <= record.previousVersion) ||
+      typeof record.occurredAt !== "string" || !Number.isFinite(Date.parse(record.occurredAt)) ||
+      typeof record.requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(record.requestId) ||
+      (record.metadata !== undefined && (!record.metadata || typeof record.metadata !== "object" || Array.isArray(record.metadata) ||
+        Object.entries(record.metadata).some(([key, value]) => !key.trim() || !["string", "number", "boolean"].includes(typeof value) ||
+          (typeof value === "number" && !Number.isFinite(value)) || (typeof value === "string" && value.length > 500))))) {
+    throw new TypeError("CMS API returned a malformed or mismatched content audit record.");
+  }
+  return record;
+}
+
 function assertPage(page) {
   if (!page || typeof page !== "object" || !Array.isArray(page.items) ||
       (page.nextCursor !== null && page.nextCursor !== undefined && (typeof page.nextCursor !== "string" || !/^(0|[1-9]\d{0,8})$/.test(page.nextCursor))) ||
@@ -89,8 +125,19 @@ export class CmsWorkbenchRemoteDataSource {
     const [document, versions, audit] = await Promise.all([
       this.client.get(id), this.client.versions(id, historyLimit), this.client.audit(id, auditLimit)
     ]);
-    if (!Array.isArray(versions) || !Array.isArray(audit)) throw new TypeError("CMS API returned malformed version or audit history.");
-    return Object.freeze({ document: assertDocument(document), versions, audit });
+    const current = assertDocument(document);
+    if (!Array.isArray(versions) || !Array.isArray(audit) ||
+        versions.length > historyLimit || audit.length > auditLimit) {
+      throw new TypeError("CMS API returned malformed or oversized version and audit history.");
+    }
+    const seenVersions = new Set();
+    for (const record of versions) {
+      assertVersionRecord(record, id);
+      if (seenVersions.has(record.version)) throw new TypeError("CMS API returned duplicate content version numbers.");
+      seenVersions.add(record.version);
+    }
+    for (const record of audit) assertAuditRecord(record, id);
+    return Object.freeze({ document: current, versions: Object.freeze([...versions]), audit: Object.freeze([...audit]) });
   }
 
   async createDraft(document, options) {
