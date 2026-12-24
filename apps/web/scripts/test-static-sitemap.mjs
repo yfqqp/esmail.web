@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { achievementSlugs } from "../lib/achievements.mjs";
 import { createStaticSitemapEntries, serializeStaticSitemapXml } from "../lib/static-sitemap.mjs";
 
@@ -45,4 +48,11 @@ test("rejects insecure or ambiguous sitemap origins", () => {
     assert.throws(() => createStaticSitemapEntries(url, achievementSlugs));
   }
   assert.doesNotThrow(() => createStaticSitemapEntries("http://localhost:3000", []));
+});
+
+test("checked-in root sitemap is reproducible from the canonical route catalogue", async () => {
+  const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+  const repositoryRoot = path.resolve(scriptDirectory, "../../..");
+  const checkedIn = await readFile(path.join(repositoryRoot, "sitemap.xml"), "utf8");
+  assert.equal(checkedIn, serializeStaticSitemapXml(base, achievementSlugs));
 });
