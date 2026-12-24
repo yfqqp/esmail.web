@@ -114,3 +114,10 @@ test("merge validates current metadata and distinguishes same-name files with di
   assert.equal(merged.items.length, 2);
   assert.throws(() => mergeMediaWorkspaceBackup([{ id: "broken" }], backup), /invalid asset metadata/);
 });
+
+
+test("portable backup validation treats Unicode compatibility-equivalent tags as duplicates", () => {
+  const snapshot = createMediaWorkspaceSnapshot(drafts);
+  snapshot.assets[0].tags = ["Hero", "Ｈｅｒｏ"];
+  assert.throws(() => restoreMediaWorkspaceSnapshot(snapshot), /invalid asset metadata/);
+});

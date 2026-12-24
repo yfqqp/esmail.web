@@ -108,3 +108,14 @@ test("normalizes folder and tag metadata and merges tags case-insensitively", ()
   assert.throws(() => mergeMediaTags([], ["x".repeat(33)]), /32 characters/);
   assert.throws(() => updateMediaDraft(files, "a", { tags: [" Hero ", "hero"] }), /unique/);
 });
+
+
+test("normalizes compatibility Unicode and whitespace consistently for tags and search", () => {
+  const merged = mergeMediaTags(["Hero", "Ｃａｍｐａｉｇｎ"], ["hero", "Campaign", "  Ｌａｕｎｃｈ  "]);
+  assert.deepEqual(merged, ["Hero", "Campaign", "Launch"]);
+  const edited = updateMediaDraft(files, "a", { tags: ["Ｃａｍｐａｉｇｎ"], folder: "  Ｂｒａｎｄ  " });
+  assert.equal(edited[1].folder, "Brand");
+  assert.deepEqual(filterMediaDrafts(edited, { query: "brand" }).map((item) => item.id), ["a"]);
+  assert.deepEqual(filterMediaDrafts(edited, { query: "CAMPAIGN" }).map((item) => item.id), ["a"]);
+  assert.throws(() => updateMediaDraft(files, "a", { tags: ["Hero", "Ｈｅｒｏ"] }), /unique/);
+});
