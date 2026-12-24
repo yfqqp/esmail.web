@@ -205,9 +205,13 @@ test("visual editor protects local drafts from cross-tab overwrites and offers e
   const firstTitle = first.getByLabel("المحتوى");
   await firstTitle.fill("نسخة التبويب الأول المحمية");
   await expect(first.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
+  // Let the first tab's debounced autosave finish before opening the second tab.
+  // Otherwise its still-pending write can legitimately conflict with the second tab mid-edit.
+  await expect(first.locator(".qam-editor-save-status")).toHaveText("حُفظت على هذا الجهاز", { timeout: 10000 });
   await first.getByRole("button", { name: "حفظ المسودة" }).click();
 
   await second.goto("/ar/editor-preview");
+  await expect(second.getByRole("heading", { name: "نسخة التبويب الأول المحمية" })).toBeVisible();
   const secondTitle = second.getByLabel("المحتوى");
   await secondTitle.fill("نسخة التبويب الثاني المتعارضة");
   await expect(second.getByRole("heading", { name: "نسخة التبويب الثاني المتعارضة" })).toBeVisible();
