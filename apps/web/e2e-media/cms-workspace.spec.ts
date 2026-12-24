@@ -105,7 +105,14 @@ test("CMS content import previews conflicts and invalid rows before adding valid
   await page.goto("/en/cms-preview");
   const exportDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export content JSON" }).click();
-  expect((await exportDownload).suggestedFilename()).toBe("qamariya-content-export.json");
+  const contentDownload = await exportDownload;
+  expect(contentDownload.suggestedFilename()).toBe("qamariya-content-export.json");
+  const contentPath = await contentDownload.path();
+  expect(contentPath).toBeTruthy();
+  const contentExport = JSON.parse(await readFile(contentPath!, "utf8"));
+  expect(contentExport.schemaVersion).toBe(1);
+  expect(Array.isArray(contentExport.documents)).toBe(true);
+  expect(contentExport.documents.length).toBeGreaterThan(0);
   const valid = {
     id: "imported-preview-project", type: "project", slug: "imported-preview-project", status: "published",
     translations: {
