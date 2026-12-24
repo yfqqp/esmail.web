@@ -340,7 +340,7 @@ test("remote CMS screen previews safe imports, applies only valid drafts and exp
 test("remote CMS quality dashboard reports duplicate slugs and labels their findings", async ({ page }) => {
   const collision = seedDocument();
   collision.id = "remote-seed-slug-collision";
-  collision.slug = " REMOTE \\t SEED ";
+  collision.slug = " REMOTE \t SEED ";
   collision.translations.ar.title = "عنوان مستقل للمقال الثاني";
   collision.translations.en.title = "A separate article title";
   collision.translations.ru.title = "Отдельный заголовок статьи";
@@ -351,7 +351,7 @@ test("remote CMS quality dashboard reports duplicate slugs and labels their find
   const summary = page.locator(".qam-cms-quality-queue-summary");
   await expect(summary).toContainText("Duplicate title groups");
   await expect(summary).toContainText("Duplicate slug groups");
-  await expect(summary).toContainText("1");
+  await expect(summary.locator("article").filter({ hasText: "Duplicate slug groups" }).locator("strong")).toHaveText("1");
   await expect(page.locator(".qam-cms-quality-queue-controls")).toContainText("Duplicate titles or slugs");
   await expect(page.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug");
 });
