@@ -35,7 +35,23 @@ function harness(role = "owner") {
     versions: async (id, limit) => (versions.get(id) ?? []).slice(0,limit).map(copy),
     audit: async (id, limit) => (audit.get(id) ?? []).slice(0,limit).map(copy),
     createDraft: async input => { write(); const doc={...copy(input), id:input.id ?? "draft-1", version:1, status:"draft"}; docs.set(doc.id,doc); return record(doc,"created",null); },
-    importDrafts: async () => { write(); return { imported:0 }; },
+    importDrafts: async (inputs) => {
+      write();
+      const ids = new Set();
+      for (const input of inputs) {
+        const id = input.id;
+        if (typeof id !== "string" || !id || ids.has(id) || docs.has(id)) {
+          throw Object.assign(new Error("CMS import contains a duplicate or invalid ID"), { status: 409, code: "CMS_IMPORT_CONFLICT" });
+        }
+        ids.add(id);
+      }
+      for (const input of inputs) {
+        const doc = { ...copy(input), version: 1, status: "draft" };
+        docs.set(doc.id, doc);
+        record(doc, "created", null);
+      }
+      return { imported: inputs.length };
+    },
     saveDraft: async (id,patch,v) => update(id,v,"updated",patch),
     submitForReview: async (id,v) => update(id,v,"submitted_for_review",{},"review"),
     withdrawFromReview: async (id,v) => update(id,v,"updated",{},"draft"),
@@ -53,14 +69,21 @@ test("remote API lifecycle persists create, edit, review, publish, archive and r
  assert.equal(created.status,"draft");
  assert.equal((await session.saveDraft({translations:{en:{title:"Edited"}}})).version,2);
  assert.equal((await session.submitForReview()).status,"review");
+ assert.equal((await session.withdrawFromReview()).status,"draft");
+ assert.equal((await session.saveDraft({translations:{en:{title:"Latest edit"}}})).version,5);
  assert.equal((await session.publish()).status,"published");
  assert.equal((await session.archive()).status,"archived");
  assert.equal((await session.restoreArchived()).status,"draft");
- assert.equal(session.getSnapshot().detail.document.version,6);
+ assert.equal((await session.restoreVersion(2)).version,9);
+ assert.equal(session.getSnapshot().detail.document.translations.en.title,"Edited");
+ assert.equal(session.getSnapshot().detail.document.status,"draft");
+ assert.equal(session.getSnapshot().detail.document.version,9);
  assert.ok(session.getSnapshot().detail.audit.some(x=>x.action==="published"));
+ assert.ok(session.getSnapshot().detail.audit.some(x=>x.action==="restored"));
  const reloaded=new CmsWorkbenchSession({dataSource:h.source}); await reloaded.load();
  assert.equal(reloaded.getSnapshot().detail.document.id,created.id);
  assert.equal(reloaded.getSnapshot().detail.document.translations.en.title,"Edited");
+ assert.equal(reloaded.getSnapshot().detail.document.version,9);
 });
 
 test("optimistic conflict is surfaced and explicit reload adopts server state", async()=>{
@@ -88,5 +111,46 @@ test("failed action can be retried after authorization is restored", async()=>{
  await assert.rejects(()=>session.submitForReview(),/permission denied/);
  h.setRole("editor");
  assert.equal((await session.submitForReview()).status,"review");
+ assert.equal(session.getSnapshot().error,null);
+});
+
+test("remote bulk import creates persistent drafts and rejects duplicate IDs atomically", async()=>{
+ const h=harness(), session=new CmsWorkbenchSession({dataSource:h.source}); await session.load();
+ const result=await session.importDrafts([
+  {id:"import-a",slug:"import-a",translations:{en:{title:"Imported A"}}},
+  {id:"import-b",slug:"import-b",translations:{en:{title:"Imported B"}}}
+ ]);
+ assert.deepEqual(result,{imported:2});
+ assert.deepEqual(session.getSnapshot().items.map(item=>item.id).sort(),["import-a","import-b"]);
+ const before=session.getSnapshot().items.length;
+ await assert.rejects(()=>session.importDrafts([
+  {id:"import-c",slug:"import-c"},
+  {id:"import-a",slug:"duplicate"}
+ ]),error=>error.status===409&&error.code==="CMS_IMPORT_CONFLICT");
+ assert.equal(session.getSnapshot().items.length,before);
+ const reloaded=new CmsWorkbenchSession({dataSource:h.source}); await reloaded.load();
+ assert.equal(reloaded.getSnapshot().items.length,2);
+ assert.ok(reloaded.getSnapshot().items.every(item=>item.status==="draft"));
+});
+
+test("confirmed remote writes remain visible when the follow-up history read fails", async()=>{
+ let failHistory=false;
+ const h=harness();
+ const client=h.source.client;
+ const wrapped={...client,versions:async(...args)=>{
+  if(failHistory){failHistory=false;throw Object.assign(new Error("history temporarily unavailable"),{status:503});}
+  return client.versions(...args);
+ }};
+ const source=new CmsWorkbenchRemoteDataSource({client:wrapped});
+ const session=new CmsWorkbenchSession({dataSource:source}); await session.load();
+ await session.createDraft({id:"history-failure",slug:"before"});
+ failHistory=true;
+ const saved=await session.saveDraft({slug:"confirmed"});
+ assert.equal(saved.version,2);
+ assert.equal(session.getSnapshot().detail.document.slug,"confirmed");
+ assert.equal(session.getSnapshot().error.message,"history temporarily unavailable");
+ assert.equal(session.getSnapshot().busyAction,null);
+ await session.select("history-failure");
+ assert.equal(session.getSnapshot().detail.document.slug,"confirmed");
  assert.equal(session.getSnapshot().error,null);
 });
