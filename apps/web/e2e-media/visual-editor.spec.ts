@@ -396,6 +396,34 @@ test("recovers a remote version conflict without losing the local snapshot", asy
   expect(preserved).toContain("نسخة الخادم القديمة");
 });
 
+
+test("duplicates a page with an independent editable draft and safely deletes the copy", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("المحتوى").fill("المحتوى الأصلي قبل النسخ");
+  await expect(page.getByRole("heading", { name: "المحتوى الأصلي قبل النسخ" })).toBeVisible();
+
+  await page.getByRole("button", { name: "نسخ الصفحة" }).click();
+  const picker = page.getByRole("combobox", { name: "الصفحة", exact: true });
+  await expect(picker.locator("option:checked")).toHaveText("/home-copy");
+  await expect(page.getByRole("heading", { name: "المحتوى الأصلي قبل النسخ" })).toBeVisible();
+
+  await page.getByLabel("المحتوى").fill("محتوى مستقل للنسخة");
+  await expect(page.getByRole("heading", { name: "محتوى مستقل للنسخة" })).toBeVisible();
+  await picker.selectOption("home");
+  await expect(page.getByRole("heading", { name: "المحتوى الأصلي قبل النسخ" })).toBeVisible();
+  await picker.selectOption("home-copy");
+  await expect(page.getByRole("heading", { name: "محتوى مستقل للنسخة" })).toBeVisible();
+
+  await page.reload();
+  await picker.selectOption("home-copy");
+  await expect(page.getByRole("heading", { name: "محتوى مستقل للنسخة" })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "حذف الصفحة" }).click();
+  await expect(picker.locator("option")).toHaveCount(1);
+  await expect(picker.locator("option")).toHaveText("/home");
+  await expect(page.getByRole("heading", { name: "المحتوى الأصلي قبل النسخ" })).toBeVisible();
+});
+
 test("renames the active page and migrates its draft and version history", async ({ page }) => {
   await page.goto("/ar/editor-preview");
   await page.getByLabel("المحتوى").fill("محتوى قبل إعادة التسمية");

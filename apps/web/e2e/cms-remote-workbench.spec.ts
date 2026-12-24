@@ -152,6 +152,28 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
       return respond(route, 201, { data: { count: imported.length, items: copy(imported) } });
     }
 
+    if (request.method() === "POST" && mode === "restore-version") {
+      const body = request.postDataJSON() as { id: string; sourceVersion: number; expectedVersion: number };
+      const current = documents.get(body.id);
+      if (!current) return respond(route, 404, { error: { code: "CMS_NOT_FOUND", message: "Content not found." } });
+      if (current.version !== body.expectedVersion) return respond(route, 409, { error: { code: "CMS_VERSION_CONFLICT", message: "Content version conflict." } });
+      const historical = (versions.get(body.id) ?? []).find(entry => entry.version === body.sourceVersion);
+      const snapshot = historical?.snapshot as DocumentRecord | undefined;
+      if (!snapshot) return respond(route, 404, { error: { code: "CMS_NOT_FOUND", message: "Source version not found." } });
+      const updated: DocumentRecord = {
+        ...copy(snapshot),
+        status: "draft",
+        version: current.version + 1,
+        updatedAt: new Date().toISOString(),
+        updatedBy: "playwright-editor",
+        publishedAt: undefined,
+        publishedBy: undefined
+      };
+      documents.set(updated.id, updated);
+      record(updated, "updated", current.version, requestId);
+      return respond(route, 200, { data: copy(updated) });
+    }
+
     if (request.method() === "POST" && mode) {
       const body = request.postDataJSON() as { id: string; expectedVersion: number };
       const current = documents.get(body.id);
@@ -243,6 +265,13 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(versionDiff).toContainText("Changes");
   await expect(versionDiff).toContainText("draft");
   await expect(versionDiff).toContainText("published");
+
+  const initialVersion = versionHistory.locator("li").filter({ hasText: "v1 ·" });
+  await expect(initialVersion).toBeVisible();
+  await initialVersion.getByRole("button", { name: "Restore version" }).click();
+  await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Draft");
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
+  await expect(page.locator(".qam-cms-editor-heading p")).toContainText("v5");
 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Archive" }).click();
