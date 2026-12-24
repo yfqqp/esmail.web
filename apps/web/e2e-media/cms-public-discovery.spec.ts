@@ -49,3 +49,106 @@ test("published CMS project and experience detail routes fail closed without a p
   await page.goto("/en/experience/not-yet-published-experience");
   await expect(page.locator(".qam-cms-state-error")).toContainText("This content is unavailable or is no longer published.");
 });
+
+
+test("published CMS explorer searches, clears and deduplicates paginated results", async ({ page }) => {
+  const first = { ...publishedItem("project"), slug: "first-published-project", title: "First published project" };
+  const second = { ...publishedItem("project"), slug: "second-published-project", title: "Second published project" };
+  const third = { ...publishedItem("project"), slug: "third-published-project", title: "Third published project" };
+  const searchResult = { ...publishedItem("project"), slug: "tank-search-result", title: "Smart Tank search result" };
+  const requests: URL[] = [];
+
+  await page.route("**/api/content?*", async route => {
+    const url = new URL(route.request().url());
+    requests.push(url);
+    const search = url.searchParams.get("search");
+    const cursor = url.searchParams.get("cursor");
+    const data = search
+      ? { items: [searchResult], total: 1, nextCursor: null }
+      : cursor
+        ? { items: [second, third], total: 3, nextCursor: null }
+        : { items: [first, second], total: 3, nextCursor: "12" };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data }) });
+  });
+
+  await page.goto("/en/projects");
+  const explorer = page.locator(".qam-cms-public-explorer");
+  await expect(explorer.getByRole("heading", { name: "First published project" })).toBeVisible();
+  await expect(explorer.locator(".qam-cms-card")).toHaveCount(2);
+
+  await explorer.getByRole("button", { name: "Load more" }).click();
+  await expect(explorer.getByRole("heading", { name: "Third published project" })).toBeVisible();
+  await expect(explorer.locator(".qam-cms-card")).toHaveCount(3);
+  expect(requests.at(-1)?.searchParams.get("cursor")).toBe("12");
+
+  await explorer.getByLabel("Search published content").fill("tank");
+  await explorer.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(explorer.getByRole("heading", { name: "Smart Tank search result" })).toBeVisible();
+  expect(requests.at(-1)?.searchParams.get("search")).toBe("tank");
+  await expect(explorer.locator(".qam-cms-card")).toHaveCount(1);
+
+  await explorer.getByRole("button", { name: "Clear search" }).click();
+  await expect(explorer.getByRole("heading", { name: "First published project" })).toBeVisible();
+  expect(requests.at(-1)?.searchParams.has("search")).toBe(false);
+  expect(requests.at(-1)?.searchParams.has("cursor")).toBe(false);
+  await expect(explorer.locator(".qam-cms-card")).toHaveCount(2);
+});
+
+test("published CMS explorer retries initial failures and recovers", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/content?*", async route => {
+    attempts += 1;
+    if (attempts === 1) {
+      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "TEMPORARY" } }) });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { items: [publishedItem("project")], total: 1, nextCursor: null } })
+    });
+  });
+
+  await page.goto("/en/projects");
+  await expect(page.getByRole("alert")).toContainText("Published content is temporarily unavailable.");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Published CMS project" })).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
+test("published CMS explorer retries a failed next page without losing the current page", async ({ page }) => {
+  let nextPageAttempts = 0;
+  const second = { ...publishedItem("project"), slug: "next-page-project", title: "Next page project" };
+  await page.route("**/api/content?*", async route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has("cursor")) {
+      nextPageAttempts += 1;
+      if (nextPageAttempts === 1) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "TEMPORARY" } }) });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { items: [second], total: 2, nextCursor: null } })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { items: [publishedItem("project")], total: 2, nextCursor: "12" } })
+    });
+  });
+
+  await page.goto("/en/projects");
+  const explorer = page.locator(".qam-cms-public-explorer");
+  await expect(explorer.getByRole("heading", { name: "Published CMS project" })).toBeVisible();
+  await explorer.getByRole("button", { name: "Load more" }).click();
+  await expect(explorer.getByRole("alert")).toContainText("Published content is temporarily unavailable.");
+  await expect(explorer.getByRole("heading", { name: "Published CMS project" })).toBeVisible();
+  await explorer.getByRole("button", { name: "Try again" }).click();
+  await expect(explorer.getByRole("heading", { name: "Next page project" })).toBeVisible();
+  await expect(explorer.locator(".qam-cms-card")).toHaveCount(2);
+  expect(nextPageAttempts).toBe(2);
+});
