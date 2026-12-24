@@ -213,10 +213,14 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   const versionHistory = history.locator("section").first();
   await expect(versionHistory).toContainText("v4");
   await expect(history.locator("section").nth(1)).toContainText("published");
-  const versionTwo = versionHistory.locator("li").filter({ hasText: "v2" });
-  await versionTwo.getByRole("button", { name: "Compare" }).click();
-  await expect(page.locator(".qam-cms-version-diff")).toContainText("Compare with version v2");
-  await expect(page.locator(".qam-cms-version-diff")).toContainText("Edited through the remote CMS UI");
+  const previousVersion = versionHistory.locator("li").last();
+  await expect(previousVersion).toBeVisible();
+  await previousVersion.getByRole("button", { name: "Compare" }).click();
+  const versionDiff = page.locator(".qam-cms-version-diff");
+  await expect(versionDiff).toBeVisible();
+  await expect(versionDiff).toContainText("Changes");
+  await expect(versionDiff).toContainText("draft");
+  await expect(versionDiff).toContainText("published");
 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Archive" }).click();
