@@ -12,7 +12,7 @@ function mediaLabelKey(value) {
 }
 
 function normalizeSearchText(value) {
-  return String(value ?? "").normalize("NFKC").toLowerCase();
+  return String(value ?? "").normalize("NFKC").normalize("NFC").toLowerCase();
 }
 
 export function createMediaDraft(file, id, previewUrl = null) {
@@ -43,8 +43,9 @@ export function mergeMediaTags(existing, additions) {
   const merged = [];
   const seen = new Set();
   for (const raw of [...existing, ...additions]) {
-    if (typeof raw !== "string" || raw.trim().length > 32) throw new TypeError("Media tags must be strings of 32 characters or fewer.");
+    if (typeof raw !== "string") throw new TypeError("Media tags must be strings of 32 characters or fewer.");
     const tag = normalizeMediaLabel(raw);
+    if (tag.length > 32) throw new TypeError("Media tags must be strings of 32 characters or fewer.");
     const key = mediaLabelKey(tag);
     if (!tag || seen.has(key) || merged.length >= 12) continue;
     seen.add(key);
@@ -61,8 +62,8 @@ export function updateMediaDraft(items, id, patch) {
   if (keys.some((key) => !EDITABLE_FIELDS.has(key))) throw new TypeError("The media draft patch contains a protected field.");
   if ("title" in patch && (typeof patch.title !== "string" || patch.title.length > 120)) throw new TypeError("Media title must be a string up to 120 characters.");
   if ("altText" in patch && (typeof patch.altText !== "string" || patch.altText.length > 300)) throw new TypeError("Alternative text must be a string up to 300 characters.");
-  if ("folder" in patch && (typeof patch.folder !== "string" || !patch.folder.trim() || patch.folder.trim().length > 60)) throw new TypeError("Media folder must be a non-empty name up to 60 characters.");
-  if ("tags" in patch && (!Array.isArray(patch.tags) || patch.tags.length > 12 || patch.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.trim().length > 32) || new Set(patch.tags.map(mediaLabelKey)).size !== patch.tags.length)) throw new TypeError("Media tags must be up to 12 unique names of 32 characters or fewer.");
+  if ("folder" in patch && (typeof patch.folder !== "string" || !normalizeMediaLabel(patch.folder) || normalizeMediaLabel(patch.folder).length > 60)) throw new TypeError("Media folder must be a non-empty name up to 60 characters.");
+  if ("tags" in patch && (!Array.isArray(patch.tags) || patch.tags.length > 12 || patch.tags.some((tag) => typeof tag !== "string" || !normalizeMediaLabel(tag) || normalizeMediaLabel(tag).length > 32) || new Set(patch.tags.map(mediaLabelKey)).size !== patch.tags.length)) throw new TypeError("Media tags must be up to 12 unique names of 32 characters or fewer.");
   if ("previewFailed" in patch && typeof patch.previewFailed !== "boolean") throw new TypeError("Preview failure state must be boolean.");
   if ("dimensions" in patch && patch.dimensions !== null && (!patch.dimensions || !Number.isSafeInteger(patch.dimensions.width) || !Number.isSafeInteger(patch.dimensions.height) || patch.dimensions.width < 1 || patch.dimensions.height < 1)) {
     throw new TypeError("Image dimensions must be positive safe integers.");

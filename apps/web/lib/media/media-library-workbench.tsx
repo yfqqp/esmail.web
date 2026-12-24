@@ -11,7 +11,7 @@ type MediaDraft = ReturnType<typeof createMediaDraft>;
 type MediaFilter = "all" | "valid" | "invalid" | "missing-alt";
 type MediaSort = "newest" | "oldest" | "name" | "largest";
 const DEFAULT_MEDIA_FOLDER = "Unsorted";
-function parseTags(value: string) { const seen = new Set<string>(); return value.split(",").map((tag) => tag.trim().normalize("NFC").slice(0, 32)).filter((tag) => { const key = tag.toLowerCase(); if (!tag || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12); }
+function parseTags(value: string) { const seen = new Set<string>(); return value.split(",").map((tag) => tag.trim().normalize("NFKC").normalize("NFC").slice(0, 32)).filter((tag) => { const key = tag.normalize("NFKC").normalize("NFC").toLowerCase(); if (!tag || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12); }
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
@@ -378,7 +378,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   function renameSelectedFolder() {
     if (folderFilter === "all" || !folderOptions.includes(folderFilter)) { setFolderManagerMessage(t.folderRenameError); return; }
-    const nextName = folderRename.trim().normalize("NFC").slice(0, 60);
+    const nextName = folderRename.trim().normalize("NFKC").normalize("NFC").slice(0, 60);
     if (!nextName) { setFolderManagerMessage(t.folderRenameError); return; }
     replaceAssets(assetsRef.current.map((asset) => (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter ? { ...asset, folder: nextName } : asset));
     setFolderFilter(nextName);
@@ -395,12 +395,12 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function renameSelectedTag() {
-    const nextName = tagRename.trim().normalize("NFC").slice(0, 32);
+    const nextName = tagRename.trim().normalize("NFKC").normalize("NFC").slice(0, 32);
     if (tagFilter === "all" || !tagOptions.includes(tagFilter) || !nextName) { setTagManagerMessage(t.tagRenameError); return; }
     replaceAssets(assetsRef.current.map((asset) => {
       if (!(asset.tags || []).includes(tagFilter)) return asset;
       const tags: string[] = []; const seen = new Set<string>();
-      for (const raw of asset.tags || []) { const value = (raw === tagFilter ? nextName : raw).normalize("NFC").trim(); const key = value.toLowerCase(); if (value && !seen.has(key) && tags.length < 12) { seen.add(key); tags.push(value); } }
+      for (const raw of asset.tags || []) { const value = (raw === tagFilter ? nextName : raw).normalize("NFKC").normalize("NFC").trim(); const key = value.toLowerCase(); if (value && !seen.has(key) && tags.length < 12) { seen.add(key); tags.push(value); } }
       return { ...asset, tags };
     }));
     setTagFilter(nextName); setTagRename(""); setTagManagerMessage("");
@@ -414,7 +414,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   function applyBulkMetadata() {
     const selected = new Set(selectedIds);
     if (!selected.size) return;
-    const folder = bulkFolder.trim().slice(0, 60);
+    const folder = bulkFolder.trim().normalize("NFKC").normalize("NFC").slice(0, 60);
     const additions = parseTags(bulkTags);
     if (!folder && !additions.length) return;
     const next = assetsRef.current.map((asset) => {
@@ -561,7 +561,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <small>{t.titleHint}</small>
             <label>{t.alt}<textarea value={active.altText} maxLength={300} rows={3} onChange={(event) => updateActive({ altText: event.target.value })} /></label>
             <small>{t.altHint}</small>
-            <label>{t.folder}<input value={active.folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : active.folder || t.unsorted} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value || DEFAULT_MEDIA_FOLDER })} /></label>
+            <label>{t.folder}<input value={active.folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : active.folder || t.unsorted} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value.normalize("NFKC").normalize("NFC").slice(0, 60) || DEFAULT_MEDIA_FOLDER })} /></label>
             <small>{t.folderHint}</small>
             <label>{t.tags}<input key={active.id} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
             <small>{t.tagsHint}</small>

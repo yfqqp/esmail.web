@@ -118,4 +118,7 @@ test("normalizes compatibility Unicode and whitespace consistently for tags and 
   assert.deepEqual(filterMediaDrafts(edited, { query: "brand" }).map((item) => item.id), ["a"]);
   assert.deepEqual(filterMediaDrafts(edited, { query: "CAMPAIGN" }).map((item) => item.id), ["a"]);
   assert.throws(() => updateMediaDraft(files, "a", { tags: ["Hero", "Ｈｅｒｏ"] }), /unique/);
+  assert.throws(() => updateMediaDraft(files, "a", { folder: "ﬃ".repeat(21) }), /folder/);
+  assert.throws(() => updateMediaDraft(files, "a", { tags: ["ﬃ".repeat(11)] }), /unique/);
+  assert.throws(() => mergeMediaTags([], ["ﬃ".repeat(11)]), /32 characters/);
 });
