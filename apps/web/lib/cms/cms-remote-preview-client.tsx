@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { CmsApiClient } from "../../lib/cms/cms-api-client.mjs";
-import { CmsRemoteAdminWorkbench } from "../../lib/cms/cms-remote-admin-workbench";
-import { CmsWorkbenchRemoteDataSource } from "../../lib/cms/cms-workbench-remote-data-source.mjs";
+import { CmsApiClient } from "./cms-api-client.mjs";
+import { CmsRemoteAdminWorkbench } from "./cms-remote-admin-workbench";
+import { CmsWorkbenchRemoteDataSource } from "./cms-workbench-remote-data-source.mjs";
 
 export function CmsRemotePreviewClient({ locale }: { locale: "ar" | "en" | "ru" }) {
   const dataSource = useMemo(() => {
