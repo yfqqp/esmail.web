@@ -292,3 +292,32 @@ test("accepts every supported component property value at its documented boundar
   ];
   assert.deepEqual(validatePageDocument({ ...page, nodes }), []);
 });
+
+
+test("rejects insertion indices beyond the destination without silently appending", () => {
+  const component = { id: "new-cta", type: "button", props: { href: "/projects", label: "Projects", variant: "primary" } };
+  assert.throws(() => applyEditorOperation(page, { type: "add", node: component, index: page.nodes.length + 1 }, "editor-1"), /cannot exceed the page root length/);
+  assert.throws(() => applyEditorOperation(page, { type: "add", parentId: "hero-section", node: component, index: 3 }, "editor-1"), /cannot exceed the target list length/);
+  const appended = applyEditorOperation(page, { type: "add", node: component, index: page.nodes.length }, "editor-1");
+  assert.equal(appended.nodes.at(-1).id, "new-cta");
+  assert.equal(page.nodes.length, 1);
+});
+
+test("rejects out-of-range move indices while preserving valid reorder semantics", () => {
+  assert.throws(() => applyEditorOperation(page, { type: "move", nodeId: "hero-title", parentId: "hero-section", index: 4 }, "editor-1"), /cannot exceed the target list length/);
+  const moved = applyEditorOperation(page, { type: "move", nodeId: "hero-title", parentId: "hero-section", index: 1 }, "editor-1");
+  assert.equal(moved.nodes[0].children[1].id, "hero-title");
+  assert.equal(page.nodes[0].children[0].id, "hero-title");
+});
+
+test("aborts an invalid multi-operation batch atomically without mutating its input", () => {
+  const operations = [
+    { type: "set-content", nodeId: "hero-title", locale: "en", value: "A valid first edit" },
+    { type: "add", node: { id: "batch-button", type: "button", props: { href: "/projects", label: "Projects", variant: "primary" } }, index: 99 }
+  ];
+  assert.throws(() => applyEditorOperations(page, operations, "editor-1"), (error) =>
+    error.code === "EDITOR_BATCH_ABORTED" && error.operationIndex === 1
+  );
+  assert.equal(page.nodes[0].children[0].content.en, "Welcome");
+  assert.equal(page.version, 3);
+});

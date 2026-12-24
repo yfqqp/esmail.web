@@ -248,8 +248,14 @@ export function applyEditorOperation(document, operation, actor) {
       const parent = findNode(next.nodes, operation.parentId);
       if (!parent || !["section","container","grid","stack"].includes(parent.node.type)) throw new Error("Target parent cannot contain components.");
       parent.node.children ??= [];
-      parent.node.children.splice(operation.index ?? parent.node.children.length, 0, node);
-    } else next.nodes.splice(operation.index ?? next.nodes.length, 0, node);
+      const insertionIndex = operation.index ?? parent.node.children.length;
+      if (insertionIndex > parent.node.children.length) throw new RangeError("Component insertion index cannot exceed the target list length.");
+      parent.node.children.splice(insertionIndex, 0, node);
+    } else {
+      const insertionIndex = operation.index ?? next.nodes.length;
+      if (insertionIndex > next.nodes.length) throw new RangeError("Component insertion index cannot exceed the page root length.");
+      next.nodes.splice(insertionIndex, 0, node);
+    }
   } else if (operation.type === "remove") {
     const found = findNode(next.nodes, operation.nodeId);
     if (!found) throw new Error("Component not found.");
@@ -264,7 +270,8 @@ export function applyEditorOperation(document, operation, actor) {
     if (target && (target.node.id === source.node.id || hasDescendant(source.node, target.node.id))) throw new Error("A component cannot be moved inside itself or its descendants.");
     source.siblings.splice(source.index, 1);
     const destination = target ? (target.node.children ??= []) : next.nodes;
-    const index = Math.max(0, Math.min(Number.isInteger(operation.index) ? operation.index : destination.length, destination.length));
+    const index = operation.index ?? destination.length;
+    if (index > destination.length) throw new RangeError("Component move index cannot exceed the target list length.");
     destination.splice(index, 0, source.node);
   } else if (operation.type === "set-props") {
     const found = findNode(next.nodes, operation.nodeId);
