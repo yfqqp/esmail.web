@@ -181,7 +181,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(page.locator(".qam-cms-header")).toContainText("Connected to the CMS API — no demo data");
   await expect(page.locator(".qam-cms-list")).toContainText("Remote CMS article");
 
-  const title = page.locator(".qam-cms-field").filter({ hasText: "Title" }).locator("input");
+  const title = page.getByLabel("Title", { exact: true });
   await title.fill("Edited through the remote CMS UI");
   await page.getByRole("button", { name: "Save to server" }).click();
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
@@ -202,11 +202,11 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
 test("remote CMS screen surfaces optimistic conflicts and reloads the authoritative version", async ({ page }) => {
   const api = await installRemoteApi(page);
   await page.goto("/en/cms-remote-preview");
-  const title = page.locator(".qam-cms-field").filter({ hasText: "Title" }).locator("input");
+  const title = page.getByLabel("Title", { exact: true });
   api.conflictNextSave();
   await title.fill("Stale browser edit");
   await page.getByRole("button", { name: "Save to server" }).click();
-  await expect(page.getByRole("alert")).toContainText("Content changed on the server");
+  await expect(page.locator('.qam-cms-notice[role="alert"]')).toContainText("Content changed on the server");
   await expect(title).toHaveValue("Stale browser edit");
 
   await page.getByRole("button", { name: "Refresh" }).click();
@@ -219,7 +219,7 @@ test("remote CMS screen recovers after an authorization denial without fake succ
   await page.goto("/en/cms-remote-preview");
   api.denyNextMutation();
   await page.getByRole("button", { name: /New draft/ }).click();
-  await expect(page.getByRole("alert")).toContainText("CMS permission denied");
+  await expect(page.locator('.qam-cms-notice[role="alert"]')).toContainText("CMS permission denied");
   await expect(page.locator(".qam-cms-list")).not.toContainText("untitled-");
 
   await page.getByRole("button", { name: /New draft/ }).click();
