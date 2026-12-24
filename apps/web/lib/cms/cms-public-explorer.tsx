@@ -31,7 +31,7 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
  },[locale,type]);
  useEffect(()=>{let active=true;setLoading(true);setError(false);
   new CmsPublicApiClient().listPublished({locale,type,search:appliedQuery||undefined,limit:12,cursor})
-   .then(result=>{if(!active)return;setPage(result);setItems(previous=>cursor?mergePublishedItems(previous,result.items):result.items);setLoading(false);})
+   .then(result=>{if(!active)return;setPage(result);setItems(previous=>mergePublishedItems(cursor?previous:[],result.items));setLoading(false);})
    .catch(()=>{if(!active)return;setError(true);setLoading(false);});
   return()=>{active=false;};
  },[locale,type,appliedQuery,cursor,attempt]);
