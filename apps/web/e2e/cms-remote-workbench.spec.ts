@@ -420,25 +420,25 @@ test("remote CMS blocks invalid slug, tags and cover alt text before sending a s
 
   const save = page.getByRole("button", { name: "Save to server" });
   await page.getByLabel("URL slug", { exact: true }).fill("Not a valid slug");
-  await expect(page.getByRole("alert")).toContainText("Use lowercase letters, numbers and single hyphens only.");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Use lowercase letters, numbers and single hyphens only.");
   await expect(save).toBeDisabled();
 
   await page.getByLabel("URL slug", { exact: true }).fill("remote-invalid-metadata");
   await page.getByLabel("Tags", { exact: true }).fill("Robot, robot");
-  await expect(page.getByRole("alert")).toContainText("Tags must be unique");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Tags must be unique");
   await expect(save).toBeDisabled();
 
   await page.getByLabel("Tags", { exact: true }).fill(Array.from({ length: 31 }, (_, index) => "tag" + index).join(", "));
-  await expect(page.getByRole("alert")).toContainText("Use no more than 30 tags.");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Use no more than 30 tags.");
   await expect(save).toBeDisabled();
 
   await page.getByLabel("Tags", { exact: true }).fill("a".repeat(41));
-  await expect(page.getByRole("alert")).toContainText("Each tag must contain 40 characters or fewer.");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Each tag must contain 40 characters or fewer.");
   await expect(save).toBeDisabled();
 
   await page.getByLabel("Tags", { exact: true }).fill("robotics");
   await page.getByLabel("Cover image alt text", { exact: true }).fill("   ");
-  await expect(page.getByRole("alert")).toContainText("Alternative text is required");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Alternative text is required");
   await expect(save).toBeDisabled();
 
   expect(api.documents.get("remote-invalid-metadata")?.version).toBe(1);
@@ -456,12 +456,12 @@ test("remote CMS metadata validation messages follow Arabic and Russian editor l
   await page.goto("/ar/cms-remote-preview");
   await page.locator(".qam-cms-list").getByRole("button").first().click();
   await page.getByLabel("الرابط المختصر", { exact: true }).fill("Invalid slug");
-  await expect(page.getByRole("alert")).toContainText("استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.");
   await expect(page.locator("main.qam-cms")).toHaveAttribute("dir", "rtl");
 
   await page.goto("/ru/cms-remote-preview");
   await page.locator(".qam-cms-list").getByRole("button").first().click();
   await page.getByLabel("Короткий адрес", { exact: true }).fill("Invalid slug");
-  await expect(page.getByRole("alert")).toContainText("Используйте строчные латинские буквы, цифры и одиночные дефисы.");
+  await expect(page.locator(".qam-cms-metadata-errors")).toContainText("Используйте строчные латинские буквы, цифры и одиночные дефисы.");
   expect(api.documents.get("remote-localized-metadata")?.version).toBe(1);
 });
