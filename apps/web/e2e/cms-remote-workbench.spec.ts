@@ -379,7 +379,7 @@ test("remote CMS editor saves tags and cover-image alternative text as one draft
   await page.goto("/en/cms-remote-preview");
   await page.locator(".qam-cms-list").getByRole("button", { name: /Global metadata article/ }).click();
 
-  await page.getByLabel("Tags", { exact: true }).fill("robotics, mechatronics\\nqamariya");
+  await page.getByLabel("Tags", { exact: true }).fill("robotics, mechatronics\nqamariya");
   await page.getByLabel("Cover image alt text", { exact: true }).fill("A robotics prototype displayed on a workbench");
   await expect(page.locator(".qam-cms-quality")).toContainText("Content is ready");
 

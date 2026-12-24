@@ -82,7 +82,7 @@ function documentTitle(document: CmsContentDocument, locale: CmsLocale) {
 }
 
 function parseTags(value: string) {
-  return value.split(/[,\\n]/u).map((tag) => tag.trim()).filter(Boolean);
+  return value.split(/[,\r\n]/u).map((tag) => tag.trim()).filter(Boolean);
 }
 
 function downloadJson(value: unknown, filename: string) {
@@ -370,13 +370,13 @@ export function CmsRemoteAdminWorkbench({
           </label>)}
           <label className="qam-cms-field">
             <span>{t.tags}</span>
-            <textarea rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => setTagsDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
-            <small>{t.tagsHint}</small>
+            <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => setTagsDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <small id="qam-cms-tags-hint">{t.tagsHint}</small>
           </label>
           {selected.coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
-            <textarea rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
-            <small>{t.coverAltHint}</small>
+            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small>
           </label>}
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
           {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
