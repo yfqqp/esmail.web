@@ -399,3 +399,69 @@ test("remote CMS editor saves tags and cover-image alternative text as one draft
   expect(saved?.coverImage?.alt).toBe("A robotics prototype displayed on a workbench");
   expect(saved?.coverImage?.url).toBe("https://cdn.example.test/qamariya-cover.webp");
 });
+
+
+test("remote CMS blocks invalid slug, tags and cover alt text before sending a save", async ({ page }) => {
+  const metadata = seedDocument();
+  metadata.id = "remote-invalid-metadata";
+  metadata.slug = "remote-invalid-metadata";
+  metadata.translations.en.title = "Metadata validation article";
+  metadata.tags = ["robotics"];
+  metadata.coverImage = {
+    url: "https://cdn.example.test/qamariya-cover.webp",
+    alt: "Existing image description",
+    width: 1200,
+    height: 630,
+    mimeType: "image/webp"
+  };
+  const api = await installRemoteApi(page, [metadata]);
+  await page.goto("/en/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Metadata validation article/ }).click();
+
+  const save = page.getByRole("button", { name: "Save to server" });
+  await page.getByLabel("URL slug", { exact: true }).fill("Not a valid slug");
+  await expect(page.getByRole("alert")).toContainText("Use lowercase letters, numbers and single hyphens only.");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("URL slug", { exact: true }).fill("remote-invalid-metadata");
+  await page.getByLabel("Tags", { exact: true }).fill("Robot, robot");
+  await expect(page.getByRole("alert")).toContainText("Tags must be unique");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("Tags", { exact: true }).fill(Array.from({ length: 31 }, (_, index) => "tag" + index).join(", "));
+  await expect(page.getByRole("alert")).toContainText("Use no more than 30 tags.");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("Tags", { exact: true }).fill("a".repeat(41));
+  await expect(page.getByRole("alert")).toContainText("Each tag must contain 40 characters or fewer.");
+  await expect(save).toBeDisabled();
+
+  await page.getByLabel("Tags", { exact: true }).fill("robotics");
+  await page.getByLabel("Cover image alt text", { exact: true }).fill("   ");
+  await expect(page.getByRole("alert")).toContainText("Alternative text is required");
+  await expect(save).toBeDisabled();
+
+  expect(api.documents.get("remote-invalid-metadata")?.version).toBe(1);
+  expect(api.documents.get("remote-invalid-metadata")?.slug).toBe("remote-invalid-metadata");
+  expect(api.documents.get("remote-invalid-metadata")?.tags).toEqual(["robotics"]);
+  expect(api.documents.get("remote-invalid-metadata")?.coverImage?.alt).toBe("Existing image description");
+});
+
+test("remote CMS metadata validation messages follow Arabic and Russian editor locales", async ({ page }) => {
+  const metadata = seedDocument();
+  metadata.id = "remote-localized-metadata";
+  metadata.slug = "remote-localized-metadata";
+  const api = await installRemoteApi(page, [metadata]);
+
+  await page.goto("/ar/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button").first().click();
+  await page.getByLabel("الرابط المختصر", { exact: true }).fill("Invalid slug");
+  await expect(page.getByRole("alert")).toContainText("استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.");
+  await expect(page.locator("main.qam-cms")).toHaveAttribute("dir", "rtl");
+
+  await page.goto("/ru/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button").first().click();
+  await page.getByLabel("Короткий адрес", { exact: true }).fill("Invalid slug");
+  await expect(page.getByRole("alert")).toContainText("Используйте строчные латинские буквы, цифры и одиночные дефисы.");
+  expect(api.documents.get("remote-localized-metadata")?.version).toBe(1);
+});
