@@ -66,12 +66,16 @@ export function restoreMediaWorkspaceSnapshot(snapshot) {
         !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
         !Number.isSafeInteger(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
-        typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
+        typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().normalize("NFKC").normalize("NFC").toLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
       throw new TypeError("The media workspace backup contains invalid asset metadata.");
     }
     ids.add(item.id);
     const draft = createMediaDraft({ name: item.name, type: item.mimeType, size: item.sizeBytes, lastModified: item.lastModified }, item.id);
-    return updateMediaDraft([draft], item.id, { title: item.title, altText: item.altText, folder: item.folder || "Unsorted", tags: item.tags || [], dimensions: item.dimensions })[0];
+    try {
+      return updateMediaDraft([draft], item.id, { title: item.title, altText: item.altText, folder: item.folder || "Unsorted", tags: item.tags || [], dimensions: item.dimensions })[0];
+    } catch (error) {
+      throw new TypeError("The media workspace backup contains invalid asset metadata.", { cause: error });
+    }
   });
 }
 
