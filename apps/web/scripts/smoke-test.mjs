@@ -113,9 +113,12 @@ try {
 
   for (const locale of ["ar", "en", "ru"]) {
     for (const slug of ["national-virtual-robotics-ai-championship", "aden-governorate-robotics-ai-award", "school-creativity-award"]) {
-    for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/achievements/${slug}`), `sitemap should include ${locale} achievement ${slug}`);
-  }
-  for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
+      const response = await fetch(new URL("/" + locale + "/achievements/" + slug, origin));
+      const html = await response.text();
+      assert.equal(response.status, 200, "localized achievement detail should load: " + locale + "/" + slug);
+      assert.match(html, /qam-achievement-detail/, "achievement detail should render its dedicated layout");
+    }
+    for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
       const response = await fetch(new URL("/" + locale + "/projects/" + slug, origin));
       const html = await response.text();
       assert.equal(response.status, 200, "localized project case study should load: " + locale + "/" + slug);
@@ -176,6 +179,9 @@ try {
   }
   assert.ok(sitemapXml.includes('hreflang="x-default"'), "sitemap should include x-default alternates");
   assert.equal((sitemapXml.match(/<url>/g) ?? []).length, 54, "sitemap should include all fifty-four localized routes");
+  for (const slug of ["national-virtual-robotics-ai-championship", "aden-governorate-robotics-ai-award", "school-creativity-award"]) {
+    for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/achievements/${slug}`), `sitemap should include ${locale} achievement ${slug}`);
+  }
   for (const slug of ["smart-tank", "smart-farm", "doctor-assistant-robot", "safe-home", "autonomous-navigation-robot"]) {
     for (const locale of ["ar", "en", "ru"]) assert.ok(sitemapXml.includes(`/${locale}/projects/${slug}`), `sitemap should include ${locale} ${slug}`);
   }
