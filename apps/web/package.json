@@ -86,7 +86,8 @@
     "test:achievements": "node --test scripts/test-achievements.mjs",
     "generate:static-sitemap": "node scripts/generate-static-sitemap.mjs",
     "test:indexing": "node --test scripts/test-indexing-policy.mjs",
-    "test:static-sitemap": "node --test scripts/test-static-sitemap.mjs"
+    "test:static-sitemap": "node --test scripts/test-static-sitemap.mjs",
+    "test:cms-workbench-remote-integration": "node --test scripts/test-cms-workbench-remote-integration.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
