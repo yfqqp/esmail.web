@@ -107,13 +107,31 @@ test("rejects foreign, duplicate or malformed CMS version records", async () => 
     id: "version-" + version, resourceId: "a", version: 2, snapshot: document("a", 2),
     createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
   })) });
-  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: duplicate.client }).loadDetail("a"), /duplicate content version/);
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: duplicate.client }).loadDetail("a"), /duplicate or out-of-range content version/);
 
   const invalidSnapshot = fakeClient({ versions: async () => [{
     id: "version-1", resourceId: "a", version: 1, snapshot: document("other", 1),
     createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
   }] });
   await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: invalidSnapshot.client }).loadDetail("a"), /mismatched content version/);
+});
+
+test("rejects a mismatched current document and future version or audit entries", async () => {
+  const wrongDocument = fakeClient({ get: async () => document("other", 3) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: wrongDocument.client }).loadDetail("a"), /different content identifier/);
+
+  const futureVersion = fakeClient({ versions: async () => [{
+    id: "version-4", resourceId: "a", version: 4, snapshot: document("a", 4),
+    createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: futureVersion.client }).loadDetail("a"), /duplicate or out-of-range content version/);
+
+  const futureAudit = fakeClient({ audit: async () => [{
+    id: "audit-4", actorId: "editor", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 3, nextVersion: 4,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-1234"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: futureAudit.client }).loadDetail("a"), /duplicate or out-of-range content audit/);
 });
 
 test("rejects foreign or malformed CMS audit records and oversized history", async () => {
