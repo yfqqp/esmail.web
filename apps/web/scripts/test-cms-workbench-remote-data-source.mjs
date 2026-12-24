@@ -86,14 +86,14 @@ test("loads document, version history and audit trail concurrently", async () =>
   const result = await source.loadDetail("a", { historyLimit: 12, auditLimit: 70 });
   assert.equal(result.document.version, 3);
   assert.equal(result.versions[0].version, 2);
-  assert.equal(result.audit[0].action, "saved");
+  assert.equal(result.audit[0].action, "updated");
   assert.deepEqual(calls.map((call) => call[0]).sort(), ["audit", "get", "versions"]);
   await assert.rejects(() => source.loadDetail("a", { historyLimit: 51 }), /historyLimit/);
 });
 
 test("rejects malformed remote history payloads", async () => {
   const { client } = fakeClient({ versions: async () => ({ items: [] }) });
-  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /malformed version or audit history/);
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /malformed or oversized version and audit history/);
 });
 
 test("rejects foreign, duplicate or malformed CMS version records", async () => {
