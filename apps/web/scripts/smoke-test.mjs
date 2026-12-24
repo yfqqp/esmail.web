@@ -9,7 +9,7 @@ const nextCli = require.resolve("next/dist/bin/next");
 
 const port = Number(process.env.SMOKE_PORT ?? 4173);
 const origin = `http://127.0.0.1:${port}`;
-const smokeEnvironment = { ...process.env, NODE_ENV: "production" };
+const smokeEnvironment = { ...process.env, NODE_ENV: "production", QAMARIYA_ENABLE_TEST_ROUTES: "false" };
 const server = spawn(process.execPath, [nextCli, "start", "-p", String(port)], {
   cwd: process.cwd(),
   env: { ...smokeEnvironment, HOSTNAME: "127.0.0.1", PORT: String(port) },
