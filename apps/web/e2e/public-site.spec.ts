@@ -782,9 +782,9 @@ test("choosing the current locale is a safe no-op", async ({ page }) => {
 
 test("contact composer creates a reviewable email draft in every supported locale without submitting form data", async ({ page }) => {
   const cases = [
-    { locale: "ar", name: "تجهيز الرسالة", open: "فتح مسودة البريد", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
-    { locale: "en", name: "Prepare email", open: "Open email draft", topic: "Technical collaboration", message: "I would like to discuss a robotics project idea." },
-    { locale: "ru", name: "Подготовить письмо", open: "Открыть черновик письма", topic: "Техническое сотрудничество", message: "Я хотел бы обсудить идею проекта по робототехнике." }
+    { locale: "ar", name: "تجهيز الرسالة", open: "فتح مسودة البريد", subjectPrefix: "قمرية", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
+    { locale: "en", name: "Prepare email", open: "Open email draft", subjectPrefix: "QAMARIYA", topic: "Technical collaboration", message: "I would like to discuss a robotics project idea." },
+    { locale: "ru", name: "Подготовить письмо", open: "Открыть черновик письма", subjectPrefix: "QAMARIYA", topic: "Техническое сотрудничество", message: "Я хотел бы обсудить идею проекта по робототехнике." }
   ];
 
   for (const item of cases) {
@@ -802,7 +802,7 @@ test("contact composer creates a reviewable email draft in every supported local
     const href = await draft.getAttribute("href");
     expect(href).toMatch(/^mailto:esmailll\.safwan@gmail\.com\?/);
     const decoded = decodeURIComponent(href ?? "");
-    expect(decoded).toContain("QAMARIYA");
+    expect(decoded).toContain(item.subjectPrefix);
     expect(decoded).toContain("sender@example.com");
     expect(decoded).toContain("Test Sender");
     expect(decoded).toContain(item.message);
