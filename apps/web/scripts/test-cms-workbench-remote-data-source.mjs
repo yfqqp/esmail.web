@@ -8,8 +8,15 @@ function fakeClient(overrides = {}) {
   const client = {
     list: async (filters) => { calls.push(["list", filters]); return { items: [document("a")], nextCursor: null, total: 1 }; },
     get: async (id) => { calls.push(["get", id]); return document(id, 3); },
-    versions: async (id, limit) => { calls.push(["versions", id, limit]); return [{ version: 2 }]; },
-    audit: async (id, limit) => { calls.push(["audit", id, limit]); return [{ action: "saved" }]; },
+    versions: async (id, limit) => { calls.push(["versions", id, limit]); return [{
+      id: "version-a-2", resourceId: id, version: 2, snapshot: document(id, 2),
+      createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor-1"
+    }]; },
+    audit: async (id, limit) => { calls.push(["audit", id, limit]); return [{
+      id: "audit-a-2", actorId: "editor-1", action: "updated", resourceType: "content",
+      resourceId: id, previousVersion: 1, nextVersion: 2, occurredAt: "2026-12-20T10:00:00.000Z",
+      requestId: "request-1234", metadata: { field: "title", approved: true }
+    }]; },
     createDraft: async (value, options) => { calls.push(["createDraft", value, options]); return document("created"); },
     importDrafts: async (value, options) => { calls.push(["importDrafts", value, options]); return { imported: value.length }; },
     saveDraft: async (...args) => { calls.push(["saveDraft", ...args]); return document("a", 4); },
@@ -87,6 +94,48 @@ test("loads document, version history and audit trail concurrently", async () =>
 test("rejects malformed remote history payloads", async () => {
   const { client } = fakeClient({ versions: async () => ({ items: [] }) });
   await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /malformed version or audit history/);
+});
+
+test("rejects foreign, duplicate or malformed CMS version records", async () => {
+  const foreign = fakeClient({ versions: async () => [{
+    id: "version-1", resourceId: "other", version: 1, snapshot: document("other"),
+    createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: foreign.client }).loadDetail("a"), /mismatched content version/);
+
+  const duplicate = fakeClient({ versions: async () => [1, 2].map(version => ({
+    id: "version-" + version, resourceId: "a", version: 2, snapshot: document("a", 2),
+    createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
+  })) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: duplicate.client }).loadDetail("a"), /duplicate content version/);
+
+  const invalidSnapshot = fakeClient({ versions: async () => [{
+    id: "version-1", resourceId: "a", version: 1, snapshot: document("other", 1),
+    createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: invalidSnapshot.client }).loadDetail("a"), /mismatched content version/);
+});
+
+test("rejects foreign or malformed CMS audit records and oversized history", async () => {
+  const foreign = fakeClient({ audit: async () => [{
+    id: "audit-1", actorId: "editor", action: "published", resourceType: "content",
+    resourceId: "other", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-1234"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: foreign.client }).loadDetail("a"), /mismatched content audit/);
+
+  const invalidMetadata = fakeClient({ audit: async () => [{
+    id: "audit-1", actorId: "editor", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-1234", metadata: { nested: { unsafe: true } }
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: invalidMetadata.client }).loadDetail("a"), /mismatched content audit/);
+
+  const oversized = fakeClient({ versions: async () => Array.from({ length: 3 }, (_, index) => ({
+    id: "version-" + index, resourceId: "a", version: index + 1, snapshot: document("a", index + 1),
+    createdAt: "2026-12-20T10:00:00.000Z", createdBy: "editor"
+  })) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: oversized.client }).loadDetail("a", { historyLimit: 2 }), /oversized version and audit history/);
 });
 
 test("passes optimistic versions to every lifecycle mutation", async () => {
