@@ -577,3 +577,58 @@ test("remote CMS clears dirty state when every edited field is reverted to its s
   await expect(page.locator(".qam-cms-workspace-status")).toHaveCount(0);
   expect(api.documents.get("remote-reverted-draft")?.version).toBe(1);
 });
+
+
+test("remote CMS protects dirty drafts when changing filters or selecting another record", async ({ page }) => {
+  const second = seedDocument();
+  second.id = "remote-second-record";
+  second.slug = "remote-second-record";
+  second.translations.en.title = "Second remote article";
+  second.translations.ru.title = "Вторая удалённая статья";
+  const api = await installRemoteApi(page, [second]);
+  await page.goto("/en/cms-remote-preview");
+
+  const title = page.getByLabel("Title", { exact: true });
+  const search = page.locator(".qam-cms-search input");
+  await title.fill("Unsaved title before filtering");
+  page.once("dialog", dialog => dialog.dismiss());
+  await search.fill("no-result-matches");
+  await expect(title).toHaveValue("Unsaved title before filtering");
+  await expect(search).toHaveValue("");
+
+  page.once("dialog", dialog => dialog.accept());
+  await search.fill("no-result-matches");
+  await expect(page.locator(".qam-cms-list li")).toHaveCount(0);
+  expect(api.documents.get("remote-seed")?.translations.en.title).toBe("Remote CMS article");
+
+  await search.fill("");
+  await expect(page.locator(".qam-cms-list li")).toHaveCount(2);
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Remote CMS article/ }).click();
+  await title.fill("Unsaved title before record switch");
+  const secondRow = page.locator(".qam-cms-list").getByRole("button", { name: /Second remote article/ });
+  page.once("dialog", dialog => dialog.dismiss());
+  await secondRow.click();
+  await expect(title).toHaveValue("Unsaved title before record switch");
+
+  page.once("dialog", dialog => dialog.accept());
+  await secondRow.click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Second remote article");
+});
+
+test("remote CMS protects dirty translations when switching the editor locale", async ({ page }) => {
+  await installRemoteApi(page);
+  await page.goto("/en/cms-remote-preview");
+  const title = page.getByLabel("Title", { exact: true });
+  const locale = page.locator(".qam-cms-editor-heading select");
+
+  await title.fill("Unsaved English translation");
+  page.once("dialog", dialog => dialog.dismiss());
+  await locale.selectOption("ru");
+  await expect(locale).toHaveValue("en");
+  await expect(title).toHaveValue("Unsaved English translation");
+
+  page.once("dialog", dialog => dialog.accept());
+  await locale.selectOption("ru");
+  await expect(locale).toHaveValue("ru");
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Статья CMS");
+});
