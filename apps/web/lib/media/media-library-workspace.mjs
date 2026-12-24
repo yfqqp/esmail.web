@@ -10,12 +10,12 @@ function validDimensions(value) {
 
 function validPortableId(value) {
   return typeof value === "string" && value.length > 0 && value.length <= 180 &&
-    !/[\\u0000-\\u001f\\u007f]/.test(value);
+    !/[\x00-\x1f\x7f]/.test(value);
 }
 
 function validPortableFileName(value) {
   return typeof value === "string" && value.length > 0 && value.length <= 255 &&
-    value !== "." && value !== ".." && !/[\\u0000-\\u001f\\u007f/\\\\]/.test(value);
+    value !== "." && value !== ".." && !/[\x00-\x1f\x7f/\\]/.test(value);
 }
 
 /** Metadata-only snapshot: browser File objects and object URLs are intentionally excluded. */
