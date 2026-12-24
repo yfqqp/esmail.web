@@ -57,7 +57,7 @@ function findDuplicateTitleGroups(documents) {
   for (const language of LOCALES) {
    const title = asText(document.translations?.[language]?.title);
    if (!title) continue;
-   const normalized = title.normalize("NFKC").replace(/\s+/gu, " ").trim().toLocaleLowerCase(language);
+   const normalized = normalizeEditorialText(title).toLocaleLowerCase(language);
    const key = JSON.stringify([type, language, normalized]);
    const group = groups.get(key) ?? { type, locale: language, title, documentIds: [] };
    group.documentIds.push(document.id);
@@ -78,7 +78,7 @@ function findDuplicateSlugGroups(documents) {
   const slug = asText(document.slug);
   if (!slug) continue;
   const type = typeof document.type === "string" ? document.type : "unknown";
-  const normalized = slug.normalize("NFKC").replace(/\s+/gu, "-").toLocaleLowerCase("en");
+  const normalized = normalizeEditorialText(slug).replace(/\s+/gu, "-").toLocaleLowerCase("en");
   const key = JSON.stringify([type, normalized]);
   const group = groups.get(key) ?? { type, slug, documentIds: [] };
   group.documentIds.push(document.id);
@@ -232,14 +232,24 @@ export function serializeCmsContentQualityReport(report) {
  return JSON.stringify(report, null, 2);
 }
 
+const csvCell=value=>{
+ const raw=Array.isArray(value)?value.join("; "):String(value??"");
+ const safe=/^\s*[=+\-@]/.test(raw)?"'"+raw:raw;
+ return '"'+safe.replace(/"/g,'""')+'"';
+};
 /** Serialize the editorial queue as spreadsheet-safe UTF-8 CSV. */
 export function serializeCmsContentQualityQueueCsv(queue) {
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
  const columns=["documentId","type","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
- const cell=value=>{
-  const raw=Array.isArray(value)?value.join("; "):String(value??"");
-  const safe=/^\s*[=+\-@]/.test(raw)?"'"+raw:raw;
-  return '"'+safe.replace(/"/g,'""')+'"';
- };
- return "\uFEFF"+[columns.map(cell).join(","),...queue.map(item=>columns.map(key=>cell(item[key])).join(","))].join("\r\n")+"\r\n";
+ return "\uFEFF"+[columns.map(csvCell).join(","),...queue.map(item=>columns.map(key=>csvCell(item[key])).join(","))].join("\r\n")+"\r\n";
+}
+/** Export the full audit, including readiness and issue codes, as spreadsheet-safe CSV. */
+export function serializeCmsContentQualityReportCsv(report) {
+ if(!report||report.schemaVersion!==1||!Array.isArray(report.items))throw new TypeError("A valid CMS content quality report is required.");
+ const columns=["documentId","type","slug","title","status","ready","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
+ const rows=report.items.map(item=>[
+  item.documentId,item.type,item.slug,item.title,item.status,item.ready,item.blockerCount,item.warningCount,item.averageScore,
+  item.missingLocales,[...new Set((item.issues??[]).map(finding=>finding.code))],item.updatedAt
+ ]);
+ return "\uFEFF"+[columns.map(csvCell).join(","),...rows.map(row=>row.map(csvCell).join(","))].join("\r\n")+"\r\n";
 }

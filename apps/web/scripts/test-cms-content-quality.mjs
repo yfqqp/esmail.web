@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {evaluateCmsContentQuality,buildCmsContentQualityQueue,filterCmsContentQualityQueue,summarizeCmsContentQualityQueue,serializeCmsContentQualityQueueCsv,buildCmsContentQualityReport,serializeCmsContentQualityReport} from "../lib/cms/cms-content-quality.mjs";
+import {evaluateCmsContentQuality,buildCmsContentQualityQueue,filterCmsContentQualityQueue,summarizeCmsContentQualityQueue,serializeCmsContentQualityQueueCsv,buildCmsContentQualityReport,serializeCmsContentQualityReport,serializeCmsContentQualityReportCsv} from "../lib/cms/cms-content-quality.mjs";
 const translation=(title="A well formed title",summary="A sufficiently detailed summary that gives readers useful context.",body="This is a longer body with enough detail to explain the content and provide useful information to readers.",seoTitle="A dedicated search title",seoDescription="A dedicated search description for this content.")=>({title,summary,body,seoTitle,seoDescription});
 const doc=()=>({id:"quality-case",translations:{ar:translation("عنوان واضح","هذا ملخص مفصل يقدم سياقا مفيدا للقارئ.","هذا محتوى أطول يتضمن تفاصيل كافية لشرح الموضوع وتقديم معلومات مفيدة للقارئ مع أمثلة إضافية."),en:translation(),ru:translation("Подробный заголовок","Это достаточно подробное описание, которое дает читателю полезный контекст.","Это более длинный текст с достаточным количеством подробностей и полезной информации для читателя.")},tags:["engineering"]});
 test("reports a fully prepared three-language document as ready",()=>{const r=evaluateCmsContentQuality(doc());assert.equal(r.ready,true);assert.equal(r.blockerCount,0);assert.equal(r.locales.length,3);assert.ok(r.locales.every(x=>x.score===100));});
@@ -127,12 +127,21 @@ test("validates malformed and normalized duplicate tags without mutating source"
 });
 test("editorial duplicate matching normalizes composed Unicode and whitespace consistently",()=>{
  const a=doc();a.id="unicode-a";a.type="article";a.slug="café guide";
- const b=doc();b.id="unicode-b";b.type="article";b.slug="cafe\\u0301   guide";
- b.translations.en.title="Cafe\\u0301 guide";
+ const b=doc();b.id="unicode-b";b.type="article";b.slug="cafe\u0301   guide";
+ b.translations.en.title="Cafe\u0301 guide";
  a.translations.en.title="Café guide";
  const report=buildCmsContentQualityReport([a,b],"en");
  assert.equal(report.duplicateSlugGroups.length,1);
  assert.ok(report.duplicateTitleGroups.some(group=>group.locale==="en"&&group.documentIds.length===2));
+});
+test("exports full CMS quality audits as formula-safe CSV",()=>{
+ const d=doc();d.id="csv-audit";d.translations.en.title='=HYPERLINK("https://example.com")';
+ const report=buildCmsContentQualityReport([d],"en");
+ const csv=serializeCmsContentQualityReportCsv(report);
+ assert.equal(csv.charCodeAt(0),0xfeff);
+ assert.match(csv,/'=HYPERLINK\(""https:\/\/example.com""\)/);
+ assert.match(csv,/documentId.*issueCodes/s);
+ assert.throws(()=>serializeCmsContentQualityReportCsv({}),/valid CMS content quality report/);
 });
 test("quality audit is stable for empty workspaces and rejects malformed inputs",()=>{
  const report=buildCmsContentQualityReport([],"ar");

@@ -40,3 +40,5 @@ export interface CmsContentQualityAuditReport {
 }
 export function buildCmsContentQualityReport(documents: readonly { id: string; type?: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityAuditReport;
 export function serializeCmsContentQualityReport(report: CmsContentQualityAuditReport): string;
+
+export function serializeCmsContentQualityReportCsv(report: CmsContentQualityAuditReport): string;
