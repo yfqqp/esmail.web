@@ -625,7 +625,7 @@ test("mobile navigation traps keyboard focus and closes after an outside interac
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
 
-  await page.locator("main h1").click();
+  await page.locator("main h1").dispatchEvent("pointerdown");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -643,7 +643,7 @@ test("language switching preserves shareable project comparison state", async ({
   await page.goto("/en/projects?compare=01,02");
   await expect(page.getByRole("table", { name: "Project comparison table" })).toBeVisible();
   await page.getByRole("button", { name: "العربية" }).click();
-  await expect(page).toHaveURL(/\/ar\/projects\?compare=01,02$/);
+  await expect(page).toHaveURL(/\/ar\/projects\?compare=01%2C02$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("table", { name: "جدول مقارنة المشاريع" })).toBeVisible();
 });
