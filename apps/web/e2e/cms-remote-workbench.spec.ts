@@ -497,3 +497,21 @@ test("remote CMS import preview localizes validation findings in Arabic and Russ
   await expect(russianPreview).not.toContainText("is required");
   expect(api.documents.has("remote-import-localized-invalid")).toBe(false);
 });
+
+
+test("remote CMS activity log renders localized, readable audit events without raw JSON", async ({ page }) => {
+  await installRemoteApi(page);
+  await page.goto("/en/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Remote CMS article/ }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Updated remote CMS article title");
+  await page.getByRole("button", { name: "Save to server" }).click();
+  await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
+
+  const history = page.locator(".qam-cms-remote-history section").nth(1);
+  await expect(history).toContainText("Content updated");
+  await expect(history).toContainText("Version: v1 → v2");
+  await expect(history).toContainText("playwright-editor");
+  await expect(history.locator("time")).toHaveCount(1);
+  await expect(history.locator("pre")).toHaveCount(0);
+  await expect(history).not.toContainText("requestId");
+});

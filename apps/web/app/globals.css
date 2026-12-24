@@ -1289,3 +1289,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 /* Inline metadata validation stays adjacent to the fields it protects. */
 .qam-cms-metadata-errors{display:grid;gap:.3rem;margin:.75rem 0;padding:.75rem 1rem;border-inline-start:3px solid var(--qam-ruby);background:rgb(176 0 32 / 5%);color:var(--qam-ruby);font-size:.68rem;line-height:1.6}
 .qam-cms-metadata-errors li{margin-inline-start:1rem}
+
+
+/* CMS audit trail: readable, localized event timeline with no raw JSON dump. */
+.qam-cms-audit-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none}
+.qam-cms-audit-item{display:grid;gap:.3rem;padding:.7rem .8rem;border:1px solid rgb(14 17 23 / 12%);background:rgb(255 255 255 / 62%)}
+.qam-cms-audit-item-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.qam-cms-audit-item-heading strong{color:var(--qam-ink);font-size:.7rem}
+.qam-cms-audit-item-heading span,.qam-cms-audit-item time,.qam-cms-audit-item small{color:var(--qam-muted);font-size:.62rem;line-height:1.55}
+.qam-cms-audit-item time{font-variant-numeric:tabular-nums}

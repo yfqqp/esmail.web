@@ -12,6 +12,7 @@ import { compareCmsVersions } from "./cms-version-diff.mjs";
 
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
+type CmsAuditEntry = { id?: string; actorId?: string; action?: string; resourceId?: string; previousVersion?: number | null; nextVersion?: number; occurredAt?: string; metadata?: Record<string, unknown> };
 type TypeFilter = CmsContentType | "all";
 
 const locales: CmsLocale[] = ["ar", "en", "ru"];
@@ -28,7 +29,7 @@ const words = {
     titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
-    versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.",
+    versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.", auditCreated: "إنشاء مسودة", auditUpdated: "تحديث المحتوى", auditSubmitted: "إرسال للمراجعة", auditPublished: "نشر المحتوى", auditArchived: "أرشفة المحتوى", auditRestored: "استعادة المحتوى", auditVersion: "الإصدار", auditActor: "المنفّذ", auditInitial: "البداية", auditUnknownActor: "مستخدم غير معروف", auditUnknownAction: "عملية غير معروفة", auditSource: "المصدر", auditBulkImport: "استيراد جماعي", auditImportedAt: "وقت الاستيراد",
     draft: "مسودة", reviewStatus: "مراجعة", published: "منشور", archived: "مؤرشف",
     saved: "تم الحفظ على الخادم.", created: "تم إنشاء المسودة على الخادم.",
     exported: "تم تصدير المحتوى.", import: "استيراد مسودات", importDone: "اكتمل الاستيراد.",
@@ -46,7 +47,7 @@ const words = {
     titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", discard: "Discard changes", invalidSlug: "Use lowercase letters, numbers and single hyphens only.", invalidTagsCount: "Use no more than 30 tags.", invalidTag: "Each tag must contain 40 characters or fewer.", duplicateTags: "Tags must be unique, ignoring letter case.", invalidCoverAlt: "Alternative text is required and must be 300 characters or fewer.",
     save: "Save to server", review: "Submit for review", withdraw: "Return to draft",
     publish: "Publish", archive: "Archive", restore: "Restore", restoreVersion: "Restore version",
-    versions: "Version history", audit: "Activity log", noHistory: "No history available.",
+    versions: "Version history", audit: "Activity log", noHistory: "No history available.", auditCreated: "Draft created", auditUpdated: "Content updated", auditSubmitted: "Submitted for review", auditPublished: "Content published", auditArchived: "Content archived", auditRestored: "Content restored", auditVersion: "Version", auditActor: "By", auditInitial: "Initial", auditUnknownActor: "Unknown user", auditUnknownAction: "Unknown action", auditSource: "Source", auditBulkImport: "Bulk import", auditImportedAt: "Imported at",
     draft: "Draft", reviewStatus: "In review", published: "Published", archived: "Archived",
     saved: "Saved on the server.", created: "Draft created on the server.",
     exported: "Content exported.", import: "Import drafts", importDone: "Import completed.",
@@ -64,7 +65,7 @@ const words = {
     titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", discard: "Отменить изменения", invalidSlug: "Используйте строчные латинские буквы, цифры и одиночные дефисы.", invalidTagsCount: "Не более 30 тегов.", invalidTag: "Длина каждого тега — не более 40 символов.", duplicateTags: "Теги не должны повторяться с учётом регистра.", invalidCoverAlt: "Альтернативный текст обязателен и не должен превышать 300 символов.",
     save: "Сохранить на сервере", review: "Отправить на проверку", withdraw: "Вернуть в черновики",
     publish: "Опубликовать", archive: "В архив", restore: "Восстановить", restoreVersion: "Восстановить версию",
-    versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.",
+    versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.", auditCreated: "Создан черновик", auditUpdated: "Контент обновлён", auditSubmitted: "Отправлено на проверку", auditPublished: "Контент опубликован", auditArchived: "Контент архивирован", auditRestored: "Контент восстановлен", auditVersion: "Версия", auditActor: "Автор действия", auditInitial: "Начало", auditUnknownActor: "Неизвестный пользователь", auditUnknownAction: "Неизвестное действие", auditSource: "Источник", auditBulkImport: "Массовый импорт", auditImportedAt: "Импортировано",
     draft: "Черновик", reviewStatus: "Проверка", published: "Опубликовано", archived: "Архив",
     saved: "Сохранено на сервере.", created: "Черновик создан на сервере.",
     exported: "Контент экспортирован.", import: "Импорт черновиков", importDone: "Импорт завершён.",
@@ -75,6 +76,19 @@ const words = {
     importPreview: "Предпросмотр импорта", importReady: "Готово", importInvalid: "Ошибки", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать выбранное", importCancel: "Отменить предпросмотр", importIssues: "Замечания", importSelect: "Выбрать запись", importEmpty: "Выберите хотя бы одну корректную запись.", compare: "Сравнить", compareWith: "Сравнить с версией", changes: "Изменения", noChanges: "Между версиями нет изменений.", added: "Добавлено", removed: "Удалено", changed: "Изменено"
   }
 } as const;
+
+const auditActionLabels: Record<CmsLocale, Record<string, string>> = {
+  ar: { created: words.ar.auditCreated, updated: words.ar.auditUpdated, submitted_for_review: words.ar.auditSubmitted, published: words.ar.auditPublished, archived: words.ar.auditArchived, restored: words.ar.auditRestored },
+  en: { created: words.en.auditCreated, updated: words.en.auditUpdated, submitted_for_review: words.en.auditSubmitted, published: words.en.auditPublished, archived: words.en.auditArchived, restored: words.en.auditRestored },
+  ru: { created: words.ru.auditCreated, updated: words.ru.auditUpdated, submitted_for_review: words.ru.auditSubmitted, published: words.ru.auditPublished, archived: words.ru.auditArchived, restored: words.ru.auditRestored }
+};
+
+function formatAuditDate(value: string | undefined, locale: CmsLocale) {
+  if (!value) return "—";
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return value;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(timestamp);
+}
 
 const importIssueMessages: Record<CmsLocale, Record<string, string>> = {
   ar: {
@@ -335,6 +349,7 @@ export function CmsRemoteAdminWorkbench({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const auditEntries = (snapshot.detail?.audit ?? []) as CmsAuditEntry[];
   const currentStatus = selected?.status;
   const statusLabel = (value: CmsStatus) => value === "draft" ? t.draft :
     value === "review" ? t.reviewStatus : value === "published" ? t.published : t.archived;
@@ -493,7 +508,19 @@ export function CmsRemoteAdminWorkbench({
               })}</ol> : <p>{t.noHistory}</p>}
             </section>
             <section><h3>{t.audit}</h3>
-              {snapshot.detail?.audit.length ? <ol>{snapshot.detail.audit.map((entry, index) => <li key={index}><pre>{JSON.stringify(entry, null, 2)}</pre></li>)}</ol> : <p>{t.noHistory}</p>}
+              {auditEntries.length ? <ol className="qam-cms-audit-list">{auditEntries.map((entry, index) => {
+                const action = auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction;
+                const fromVersion = entry.previousVersion === null ? t.auditInitial : "v" + (entry.previousVersion ?? "—");
+                const toVersion = "v" + (entry.nextVersion ?? "—");
+                const importedAt = typeof entry.metadata?.importedAt === "string" ? entry.metadata.importedAt : undefined;
+                return <li key={entry.id ?? (entry.resourceId ?? "audit") + "-" + String(entry.nextVersion ?? index)} className="qam-cms-audit-item">
+                  <div className="qam-cms-audit-item-heading"><strong>{action}</strong><span>{t.auditVersion}: {fromVersion} → {toVersion}</span></div>
+                  <time dateTime={entry.occurredAt}>{formatAuditDate(entry.occurredAt, locale)}</time>
+                  <small>{t.auditActor}: {entry.actorId || t.auditUnknownActor}</small>
+                  {entry.metadata?.source === "bulk_import" && <small>{t.auditSource}: {t.auditBulkImport}</small>}
+                  {importedAt && <small>{t.auditImportedAt}: {formatAuditDate(importedAt, locale)}</small>}
+                </li>;
+              })}</ol> : <p>{t.noHistory}</p>}
             </section>
           </div>
           {compareVersion !== null && compareDocument && <section className="qam-cms-version-diff" aria-label={t.compareWith}>
