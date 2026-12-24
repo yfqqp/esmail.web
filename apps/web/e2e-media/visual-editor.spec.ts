@@ -13,7 +13,7 @@ test("edits localized page content and supports undo and redo in the live previe
   await page.getByRole("button", { name: "تراجع" }).click();
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
 
-  await page.getByRole("button", { name: "إعادة" }).click();
+  await page.getByRole("button", { name: "إعادة", exact: true }).click();
   await expect(page.getByRole("heading", { name: "عنوان قمرية الجديد" })).toBeVisible();
 });
 
