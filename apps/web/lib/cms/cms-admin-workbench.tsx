@@ -227,7 +227,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
       anchor.href = url;
       anchor.download = "qamariya-editorial-quality-queue.csv";
       anchor.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.qualityQueueExported);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
@@ -253,7 +253,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
     try {
       const payload = serializeCmsContentExport(documents);
       const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-      const anchor = window.document.createElement("a"); anchor.href = url; anchor.download = "qamariya-content-export.json"; anchor.click(); URL.revokeObjectURL(url);
+      const anchor = window.document.createElement("a"); anchor.href = url; anchor.download = "qamariya-content-export.json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.exportContent);
     } catch (error) { setNotice(error instanceof Error ? error.message : t.workspaceSaveError); }
   }
@@ -267,7 +267,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
       anchor.href = url;
       anchor.download = "qamariya-cms-workspace.json";
       anchor.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.workspaceSaved);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.workspaceSaveError);
