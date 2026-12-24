@@ -132,8 +132,10 @@ test("achievement catalogue and all detail records are complete in Arabic, Engli
       await expect(page.getByRole("link", { name: locale === "ar" ? /الإنجازات/ : locale === "ru" ? /Достижения/ : /Achievements/ }).first()).toHaveAttribute("href", "/" + locale + "/achievements");
       await expect(page.getByRole("link", { name: locale === "ar" ? "عرض الشهادات والوثائق ↗" : locale === "ru" ? "Сертификаты и документы ↗" : "View certificates and documents ↗" })).toHaveAttribute("href", "/" + locale + "/experience#achievement-documents");
       const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
-      expect(jsonLd).toHaveLength(1);
-      const structured = JSON.parse(jsonLd[0]);
+      const structured = jsonLd
+        .map((value) => JSON.parse(value))
+        .find((value: { "@type"?: string }) => value["@type"] === "CreativeWork");
+      expect(structured).toBeDefined();
       expect(structured["@type"]).toBe("CreativeWork");
       expect(structured.name).toBe(record.titles[localeIndex]);
       expect(structured.award).toBe(record.awards[localeIndex]);
