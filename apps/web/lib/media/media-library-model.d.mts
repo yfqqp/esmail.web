@@ -14,3 +14,5 @@ export function createMediaMetadataManifest(items: MediaDraft[], exportedAt?: st
   schemaVersion: 1; exportedAt: string; count: number;
   assets: Array<Pick<MediaDraft, "id" | "name" | "title" | "altText" | "mimeType" | "sizeBytes" | "lastModified" | "valid" | "reason" | "dimensions" | "folder" | "tags"> & { fileName: string; needsAltText: boolean }>;
 };
+
+export function mergeMediaTags(existing: string[], additions: string[]): readonly string[];

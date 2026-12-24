@@ -42,9 +42,9 @@ test("media queue supports multiple files, local preview, metadata editing, filt
 
 test("media workspace preserves all three locales and text directions", async ({ page }) => {
   const cases = [
-    { locale: "ar", direction: "rtl", heading: "مكتبة الوسائط", upload: "رفع الصور", local: "مساحة عمل محلية", preview: "معاينة", search: "ابحث باسم الملف أو العنوان أو النص البديل", unsorted: "غير مصنّف" },
-    { locale: "en", direction: "ltr", heading: "Media library", upload: "Upload images", local: "LOCAL WORKSPACE", preview: "PREVIEW", search: "Search file name, title or alternative text", unsorted: "Unsorted" },
-    { locale: "ru", direction: "ltr", heading: "Медиатека", upload: "Загрузить изображения", local: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", preview: "ПРЕДПРОСМОТР", search: "Поиск по имени, названию или альтернативному тексту", unsorted: "Без папки" }
+    { locale: "ar", direction: "rtl", heading: "مكتبة الوسائط", upload: "رفع الصور", local: "مساحة عمل محلية", preview: "معاينة", search: "ابحث باسم الملف أو العنوان أو النص البديل", unsorted: "غير مصنّف", library: "المكتبة", visual: "المعاينة", inspector: "التفاصيل", footer: "مساحة عمل الوسائط" },
+    { locale: "en", direction: "ltr", heading: "Media library", upload: "Upload images", local: "LOCAL WORKSPACE", preview: "PREVIEW", search: "Search file name, title or alternative text", unsorted: "Unsorted", library: "LIBRARY", visual: "VISUAL", inspector: "INSPECTOR", footer: "MEDIA WORKSPACE" },
+    { locale: "ru", direction: "ltr", heading: "Медиатека", upload: "Загрузить изображения", local: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", preview: "ПРЕДПРОСМОТР", search: "Поиск по имени, названию или альтернативному тексту", unsorted: "Без папки", library: "МЕДИАТЕКА", visual: "ПРЕДПРОСМОТР", inspector: "СВЕДЕНИЯ", footer: "МЕДИАБИБЛИОТЕКА" }
   ];
   for (const item of cases) {
     await page.goto("/" + item.locale + "/media-preview");
@@ -58,6 +58,10 @@ test("media workspace preserves all three locales and text directions", async ({
     await expect(page.locator(".qam-media-local-badge")).toContainText(item.local);
     await expect(page.locator(".qam-media-preview strong")).toHaveText(item.preview);
     await expect(page.getByLabel(item.search)).toBeVisible();
+    await expect(page.locator(".qam-media-queue-head > div > span")).toHaveText("01 / " + item.library);
+    await expect(page.locator(".qam-media-preview-card .qam-media-section-heading > div > span")).toHaveText("02 / " + item.visual);
+    await expect(page.locator(".qam-media-inspector .qam-media-section-heading > div > span")).toHaveText("03 / " + item.inspector);
+    await expect(page.locator(".qam-media-footer > span")).toHaveText("QAMARIYA · " + item.footer);
     await page.locator("#qam-media-files").setInputFiles([{ name: "localized.png", mimeType: "image/png", buffer: onePixelPng }]);
     await expect(page.locator(".qam-media-tile")).toContainText(item.unsorted);
   }
