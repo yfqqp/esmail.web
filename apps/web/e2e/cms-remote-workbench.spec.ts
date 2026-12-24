@@ -502,7 +502,7 @@ test("remote CMS import preview localizes validation findings in Arabic and Russ
 test("remote CMS activity log renders localized, readable audit events without raw JSON", async ({ page }) => {
   await installRemoteApi(page);
   await page.goto("/en/cms-remote-preview");
-  await page.locator(".qam-cms-list").getByRole("button", { name: /remote-reverted-draft/ }).click();
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Remote CMS article/ }).click();
   await page.getByLabel("Title", { exact: true }).fill("Updated remote CMS article title");
   await page.getByRole("button", { name: "Save to server" }).click();
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
@@ -530,7 +530,7 @@ test("remote CMS clears dirty state when every edited field is reverted to its s
   };
   const api = await installRemoteApi(page, [metadata]);
   await page.goto("/en/cms-remote-preview");
-  await page.locator(".qam-cms-list").getByRole("button", { name: /Remote CMS article/ }).click();
+  await page.locator(".qam-cms-list").getByRole("button", { name: /remote-reverted-draft/ }).click();
 
   const save = page.getByRole("button", { name: "Save to server" });
   await page.getByLabel("Title", { exact: true }).fill("Temporary title");
