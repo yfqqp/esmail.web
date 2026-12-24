@@ -282,3 +282,33 @@ test("localizes every inspector option in Arabic, English and Russian without ch
   await treeNode("hero-section").click();
   await expect(page.getByLabel("Tone")).toBeVisible();
 });
+
+
+test("refuses page import while a cross-tab draft conflict is unresolved", async ({ browser }) => {
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto("/ar/editor-preview");
+  await first.getByLabel("المحتوى").fill("مسودة التبويب الأساسي");
+  await expect(first.getByRole("heading", { name: "مسودة التبويب الأساسي" })).toBeVisible();
+  await expect(first.locator(".qam-editor-save-status")).toHaveText("حُفظت على هذا الجهاز", { timeout: 10000 });
+
+  await second.goto("/ar/editor-preview");
+  await second.getByLabel("المحتوى").fill("مسودة التبويب المنافس");
+  await expect(second.getByRole("heading", { name: "مسودة التبويب المنافس" })).toBeVisible();
+  await second.getByRole("button", { name: "حفظ المسودة" }).click();
+  const conflict = first.locator(".qam-editor-conflict");
+  await expect(conflict).toBeVisible();
+
+  const imported = {
+    id: "imported-page", slug: "imported-page", status: "draft", version: 1,
+    nodes: [{ id: "imported-heading", type: "heading", props: { level: 1 }, content: { ar: "استيراد لا يجب أن يتجاوز التعارض", en: "Import must not bypass conflict", ru: "Импорт не должен обходить конфликт" } }]
+  };
+  await first.getByLabel("استيراد JSON").setInputFiles({
+    name: "conflict-import.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported))
+  });
+  await expect(first.getByText("حل تعارض التبويبات قبل متابعة الحفظ أو تغيير الصفحات.")).toBeVisible();
+  await expect(conflict).toBeVisible();
+  await expect(first.getByRole("heading", { name: "مسودة التبويب الأساسي" })).toBeVisible();
+  await context.close();
+});
