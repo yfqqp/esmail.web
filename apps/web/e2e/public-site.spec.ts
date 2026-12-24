@@ -778,3 +778,79 @@ test("choosing the current locale is a safe no-op", async ({ page }) => {
   await expect(page).toHaveURL(/\/ru\/experience\?source=language-test$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 });
+
+
+test("contact composer creates a reviewable email draft in every supported locale without submitting form data", async ({ page }) => {
+  const cases = [
+    { locale: "ar", name: "إعداد الرسالة", open: "فتح مسودة البريد", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
+    { locale: "en", name: "Prepare email", open: "Open email draft", topic: "Technical collaboration", message: "I would like to discuss a robotics project idea." },
+    { locale: "ru", name: "Подготовить письмо", open: "Открыть черновик письма", topic: "Техническое сотрудничество", message: "Я хотел бы обсудить идею проекта по робототехнике." }
+  ];
+
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/contact");
+    const form = page.locator(".qam-contact-form");
+    await expect(form).toHaveAttribute("aria-labelledby", "contact-composer-title");
+    await form.locator('input[name="name"]').fill("Test Sender");
+    await form.locator('input[name="email"]').fill("sender@example.com");
+    await form.locator('select[name="topic"]').selectOption({ label: item.topic });
+    await form.locator('textarea[name="message"]').fill(item.message);
+
+    await form.getByRole("button", { name: new RegExp(item.name) }).click();
+    const draft = page.getByRole("link", { name: new RegExp(item.open) });
+    await expect(draft).toBeVisible();
+    const href = await draft.getAttribute("href");
+    expect(href).toMatch(/^mailto:esmailll\.safwan@gmail\.com\?/);
+    const decoded = decodeURIComponent(href ?? "");
+    expect(decoded).toContain("QAMARIYA");
+    expect(decoded).toContain("sender@example.com");
+    expect(decoded).toContain("Test Sender");
+    expect(decoded).toContain(item.message);
+    await expect(page).toHaveURL(new RegExp("/" + item.locale + "/contact$"));
+
+    await form.locator('textarea[name="message"]').fill(item.message + " Updated.");
+    await expect(draft).toHaveCount(0);
+    await page.reload();
+    await expect(form.locator('input[name="name"]')).toHaveValue("");
+    await expect(form.locator('input[name="email"]')).toHaveValue("");
+    await expect(form.locator('textarea[name="message"]')).toHaveValue("");
+    await expect(page.getByRole("link", { name: new RegExp(item.open) })).toHaveCount(0);
+  }
+});
+
+test("contact composer blocks incomplete and malformed submissions with native form validation", async ({ page }) => {
+  await page.goto("/en/contact");
+  const form = page.locator(".qam-contact-form");
+  await form.getByRole("button", { name: "Prepare email" }).click();
+  expect(await form.evaluate((node: HTMLFormElement) => node.checkValidity())).toBe(false);
+  await expect(page.getByRole("link", { name: /Open email draft/ })).toHaveCount(0);
+
+  await form.locator('input[name="name"]').fill("Test Sender");
+  await form.locator('input[name="email"]').fill("not-an-email");
+  await form.locator('select[name="topic"]').selectOption({ label: "Technical collaboration" });
+  await form.locator('textarea[name="message"]').fill("This message is long enough.");
+  expect(await form.evaluate((node: HTMLFormElement) => node.checkValidity())).toBe(false);
+  await expect(page.getByRole("link", { name: /Open email draft/ })).toHaveCount(0);
+
+  await form.locator('input[name="email"]').fill("sender@example.com");
+  await form.locator('textarea[name="message"]').fill("short");
+  expect(await form.evaluate((node: HTMLFormElement) => node.checkValidity())).toBe(false);
+  await expect(page.getByRole("link", { name: /Open email draft/ })).toHaveCount(0);
+});
+
+test("skip navigation moves keyboard focus to the main content on representative localized routes", async ({ page }) => {
+  const cases = [
+    { path: "/ar/projects", label: "تجاوز التنقل والانتقال إلى المحتوى" },
+    { path: "/en/contact", label: "Skip navigation and go to content" },
+    { path: "/ru/experience", label: "Перейти к основному содержимому" }
+  ];
+  for (const item of cases) {
+    await page.goto(item.path);
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: item.label });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+    await expect(page).toHaveURL(/#main-content$/);
+  }
+});

@@ -18,3 +18,12 @@ The locale selector is a three-choice control group. The active language remains
 ## Project comparison URL and print behavior
 
 Project comparison restores only known, unique project identifiers from the `compare` query parameter and caps the selection at three projects. Selection changes preserve unrelated query parameters, the URL hash, and the framework-owned browser history state. Browser back/forward navigation and other history-driven URL changes are reflected in the selected controls. Print output isolates the comparison report so the surrounding site navigation and page content are not included.
+
+
+## Contact composer privacy and validation
+
+The contact composer is a local email-draft helper, not a submission endpoint. Its form is explicitly named by the visible section heading, relies on native required/email/minimum-length validation, and creates a mailto link only after a valid submit. Editing any field invalidates the previous draft; reloading clears the draft and form state. Browser coverage verifies all three locales, encoded message content, no automatic navigation or submission, invalid input rejection, and the absence of persisted form values.
+
+## Skip-navigation focus behavior
+
+The localized skip link targets the page's focusable main landmark. Browser coverage verifies keyboard activation and actual focus transfer in Arabic, English and Russian representative routes.

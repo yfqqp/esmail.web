@@ -62,7 +62,7 @@ export default function ContactComposer({ locale }: { locale: "ar" | "en" | "ru"
       <h2 id="contact-composer-title">{t.title}</h2>
       <p>{t.intro}</p>
     </div>
-    <form className="qam-contact-form" onSubmit={prepareEmail} onChange={() => setDraftUrl("")} aria-describedby="contact-composer-privacy">
+    <form className="qam-contact-form" aria-labelledby="contact-composer-title" onSubmit={prepareEmail} onChange={() => setDraftUrl("")} aria-describedby="contact-composer-privacy">
       <label>{t.name}<input name="name" autoComplete="name" required maxLength={100} /></label>
       <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label className="qam-contact-form-wide">{t.topic}
