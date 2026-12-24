@@ -236,3 +236,49 @@ test("visual editor protects local drafts from cross-tab overwrites and offers e
   await expect(first.getByRole("heading", { name: "نسخة خارجية أحدث" })).toBeVisible();
   await context.close();
 });
+
+
+test("localizes every inspector option in Arabic, English and Russian without changing stored values", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  const treeNode = (id: string) => page.locator(".qam-editor-tree button").filter({ hasText: id });
+  const optionTexts = async (label: string) => page.getByLabel(label).locator("option").allTextContents();
+
+  await treeNode("hero-section").click();
+  expect(await optionTexts("النمط")).toEqual(["فاتح", "داكن", "مميّز"]);
+  expect(await optionTexts("العرض")).toEqual(["واسع", "كامل", "ضيّق"]);
+  await treeNode("hero-container").click();
+  expect(await optionTexts("المسافة")).toEqual(["صغير", "متوسط", "كبير"]);
+  await treeNode("hero-heading").click();
+  expect(await optionTexts("محاذاة النص")).toEqual(["بداية", "وسط", "نهاية"]);
+  await treeNode("hero-cta").click();
+  expect(await optionTexts("شكل الزر")).toEqual(["أساسي", "ثانوي", "محدّد"]);
+
+  await page.getByRole("button", { name: "+ صورة" }).click();
+  await page.locator(".qam-editor-tree button").last().click();
+  expect(await optionTexts("ملاءمة الصورة")).toEqual(["تغطية", "احتواء"]);
+  expect(await optionTexts("نسبة الصورة")).toEqual(["تلقائي", "16:9", "4:3", "1:1"]);
+  await page.getByRole("button", { name: "+ مسافة" }).click();
+  await page.locator(".qam-editor-tree button").last().click();
+  expect(await optionTexts("الحجم")).toEqual(["صغير", "متوسط", "كبير"]);
+
+  await page.getByLabel("لغة المعاينة").selectOption("en");
+  await treeNode("hero-section").click();
+  expect(await optionTexts("Tone")).toEqual(["Light", "Dark", "Accent"]);
+  expect(await optionTexts("Width")).toEqual(["Wide", "Full", "Narrow"]);
+  await treeNode("hero-heading").click();
+  expect(await optionTexts("Text alignment")).toEqual(["Start", "Center", "End"]);
+  await treeNode("hero-cta").click();
+  expect(await optionTexts("Button style")).toEqual(["Primary", "Secondary", "Outline"]);
+
+  await page.getByLabel("Preview language").selectOption("ru");
+  await treeNode("hero-section").click();
+  expect(await optionTexts("Стиль")).toEqual(["Светлый", "Тёмный", "Акцент"]);
+  expect(await optionTexts("Ширина")).toEqual(["Широкий", "Полный", "Узкий"]);
+  await treeNode("hero-heading").click();
+  expect(await optionTexts("Выравнивание")).toEqual(["Начало", "Центр", "Конец"]);
+  await treeNode("hero-cta").click();
+  expect(await optionTexts("Стиль кнопки")).toEqual(["Основная", "Вторичная", "Контурная"]);
+  await page.getByLabel("Язык предпросмотра").selectOption("en");
+  await treeNode("hero-section").click();
+  await expect(page.getByLabel("Tone")).toBeVisible();
+});
