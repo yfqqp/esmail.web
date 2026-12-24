@@ -395,3 +395,33 @@ test("recovers a remote version conflict without losing the local snapshot", asy
   });
   expect(preserved).toContain("نسخة الخادم القديمة");
 });
+
+test("renames the active page and migrates its draft and version history", async ({ page }) => {
+  await page.goto("/ar/editor-preview");
+  await page.getByLabel("المحتوى").fill("محتوى قبل إعادة التسمية");
+  await page.getByRole("button", { name: "حفظ المسودة" }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem("qamariya:visual-editor:revisions:v1:home");
+    return raw ? JSON.parse(raw).revisions.length : 0;
+  })).toBeGreaterThan(0);
+  await page.getByLabel("معرّف الصفحة").fill("profile");
+  await page.getByRole("button", { name: "إعادة تسمية" }).click();
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option:checked")).toHaveText("/profile");
+  await expect(page.getByRole("heading", { name: "محتوى قبل إعادة التسمية" })).toBeVisible();
+  const migrated = await page.evaluate(() => ({
+    oldDraft: localStorage.getItem("qamariya:visual-editor:home:v1"),
+    newDraft: localStorage.getItem("qamariya:visual-editor:profile:v1"),
+    oldHistory: localStorage.getItem("qamariya:visual-editor:revisions:v1:home"),
+    newHistory: localStorage.getItem("qamariya:visual-editor:revisions:v1:profile"),
+    workspace: JSON.parse(localStorage.getItem("qamariya:visual-editor:workspace:v1") || "null")
+  }));
+  expect(migrated.oldDraft).toBeNull();
+  expect(migrated.oldHistory).toBeNull();
+  expect(migrated.newDraft).toContain("محتوى قبل إعادة التسمية");
+  expect(migrated.newHistory).not.toBeNull();
+  expect(migrated.workspace.slugs).toContain("profile");
+  expect(migrated.workspace.slugs).not.toContain("home");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "محتوى قبل إعادة التسمية" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option:checked")).toHaveText("/profile");
+});

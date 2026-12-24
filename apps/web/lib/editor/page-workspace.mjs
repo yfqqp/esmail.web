@@ -47,6 +47,15 @@ export function addPageToWorkspace(workspace, slug) {
   if (current.slugs.includes(slug)) throw new Error("A page with this slug already exists.");
   return { schemaVersion: SCHEMA_VERSION, slugs: normalizeSlugs([...current.slugs, slug]), activeSlug: slug };
 }
+export function renamePageInWorkspace(workspace, fromSlug, toSlug) {
+  const current = normalizeWorkspace(workspace);
+  if (!current.slugs.includes(fromSlug)) throw new Error("The selected page does not exist in this workspace.");
+  if (typeof toSlug !== "string" || toSlug.length > 60 || !SAFE_SLUG.test(toSlug)) throw new TypeError("Page slugs must be lowercase URL-safe identifiers.");
+  if (fromSlug !== toSlug && current.slugs.includes(toSlug)) throw new Error("A page with this slug already exists.");
+  if (fromSlug === toSlug) return current;
+  const slugs = current.slugs.map((slug) => slug === fromSlug ? toSlug : slug);
+  return { schemaVersion: SCHEMA_VERSION, slugs, activeSlug: current.activeSlug === fromSlug ? toSlug : current.activeSlug };
+}
 export function removePageFromWorkspace(workspace, slug) {
   const current = normalizeWorkspace(workspace);
   if (!current.slugs.includes(slug)) throw new Error("The selected page does not exist in this workspace.");
