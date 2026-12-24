@@ -7,6 +7,7 @@ const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("N
 const issue=(code,field,severity,locale)=>Object.freeze({code,field,severity,locale});
 function assertCmsDocument(document){
  if(!isRecord(document)||typeof document.id!=="string"||!document.id.trim()||document.id.length>128||!isRecord(document.translations))throw new TypeError("A CMS document with a valid ID and localized translations is required.");
+ for(const key of Object.keys(document.translations))if(!LOCALES.includes(key))throw new TypeError("CMS translations only support ar, en and ru.");
  for(const locale of LOCALES){
   const translation=document.translations[locale];
   if(translation!==undefined&&translation!==null&&!isRecord(translation))throw new TypeError("CMS locale translations must be plain objects.");
@@ -17,7 +18,6 @@ function assertCmsDocuments(documents){
  if(documents.length>10000)throw new RangeError("CMS quality analysis is limited to 10,000 documents per run.");
  const ids=new Set();
  for(const document of documents){
-  if(!document||document.status==="archived")continue;
   assertCmsDocument(document);
   if(ids.has(document.id))throw new TypeError("CMS quality analysis requires unique document IDs.");
   ids.add(document.id);
@@ -147,7 +147,7 @@ export function summarizeCmsContentQualityQueue(queue) {
 
 /** Build a complete, deterministic audit snapshot across the supplied CMS documents. */
 export function buildCmsContentQualityReport(documents, locale = "en") {
- if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
+ assertCmsDocuments(documents);
  if (!LOCALES.includes(locale)) throw new TypeError("A supported locale is required.");
  const active = documents.filter(document => document && document.status !== "archived");
  const duplicateTitleGroups = findDuplicateTitleGroups(active);
