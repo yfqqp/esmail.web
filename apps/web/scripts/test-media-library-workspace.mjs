@@ -79,3 +79,38 @@ test("merge rejects invalid current queues and capacity overflow without mutatin
   assert.equal(current.length, 24);
   assert.throws(() => mergeMediaWorkspaceBackup({}, backup), /current media workspace is invalid/);
 });
+
+
+test("portable backups reject unsafe filenames, identifiers, control characters and fractional file timestamps", () => {
+  const valid = createMediaWorkspaceSnapshot(drafts);
+  const unsafeName = structuredClone(valid);
+  unsafeName.assets[0].name = "../private.png";
+  assert.throws(() => restoreMediaWorkspaceSnapshot(unsafeName), /invalid asset metadata/);
+  const slashName = structuredClone(valid);
+  slashName.assets[0].name = "folder\\\\image.png";
+  assert.throws(() => restoreMediaWorkspaceSnapshot(slashName), /invalid asset metadata/);
+  const longId = structuredClone(valid);
+  longId.assets[0].id = "x".repeat(181);
+  assert.throws(() => restoreMediaWorkspaceSnapshot(longId), /invalid asset metadata/);
+  const controlId = structuredClone(valid);
+  controlId.assets[0].id = "media-\\u0000-1";
+  assert.throws(() => restoreMediaWorkspaceSnapshot(controlId), /invalid asset metadata/);
+  const fractionalTimestamp = structuredClone(valid);
+  fractionalTimestamp.assets[0].lastModified = 1.5;
+  assert.throws(() => restoreMediaWorkspaceSnapshot(fractionalTimestamp), /invalid asset metadata/);
+  const controlMime = structuredClone(valid);
+  controlMime.assets[0].mimeType = "image/png\\n";
+  assert.throws(() => restoreMediaWorkspaceSnapshot(controlMime), /invalid asset metadata/);
+});
+
+test("merge validates current metadata and distinguishes same-name files with different MIME types", async () => {
+  const { mergeMediaWorkspaceBackup } = await import("../lib/media/media-library-workspace.mjs");
+  const png = createMediaDraft({ name: "same-name.png", type: "image/png", size: 300, lastModified: 100 }, "local");
+  const jpeg = createMediaDraft({ name: "same-name.png", type: "image/jpeg", size: 300, lastModified: 100 }, "incoming");
+  const backup = JSON.stringify(createMediaWorkspaceSnapshot([jpeg]));
+  const merged = mergeMediaWorkspaceBackup([png], backup);
+  assert.equal(merged.importedCount, 1);
+  assert.equal(merged.skippedDuplicates, 0);
+  assert.equal(merged.items.length, 2);
+  assert.throws(() => mergeMediaWorkspaceBackup([{ id: "broken" }], backup), /invalid asset metadata/);
+});
