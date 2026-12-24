@@ -217,7 +217,7 @@ export function CmsRemoteAdminWorkbench({
     anchor.href = url;
     anchor.download = "qamariya-editorial-quality-queue.csv";
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   const issueLabels: Record<string, string> = {
@@ -233,7 +233,7 @@ export function CmsRemoteAdminWorkbench({
     anchor.href = url;
     anchor.download = "qamariya-cms-quality-audit.json";
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   const currentStatus = selected?.status;
