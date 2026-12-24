@@ -1275,3 +1275,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-achievement-actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}[dir=rtl] .qam-achievement-back{direction:rtl}
 @media(max-width:900px){.qam-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.qam-achievement-grid{grid-template-columns:1fr}.qam-achievement-card{min-height:280px}.qam-achievement-detail{padding-top:2rem}.qam-achievement-back{margin-bottom:2rem}.qam-achievement-facts{padding:1.25rem}.qam-achievement-actions{flex-direction:column}.qam-achievement-actions .qam-button{width:100%;justify-content:center}}
+
+
+/* Remote CMS editor: translated copy and global discovery metadata share one field system. */
+.qam-cms-field{display:grid;gap:.45rem;margin:.75rem 0;color:var(--qam-muted);font-size:.72rem;font-weight:650}
+.qam-cms-field input,.qam-cms-field textarea{width:100%;min-height:42px;padding:.65rem .75rem;border:1px solid rgb(14 17 23 / 18%);border-radius:8px;background:#fff;color:var(--qam-ink);font:400 .78rem var(--font-body);resize:vertical}
+.qam-cms-field textarea{min-height:72px;line-height:1.65}
+.qam-cms-field small{color:var(--qam-muted);font-size:.62rem;font-weight:400;line-height:1.6}
+.qam-cms-field input:focus-visible,.qam-cms-field textarea:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:2px}
+.qam-cms-field input:disabled,.qam-cms-field textarea:disabled{background:rgb(14 17 23 / 4%);color:var(--qam-muted);cursor:not-allowed}

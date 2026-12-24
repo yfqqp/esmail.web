@@ -71,6 +71,40 @@ test("saving a draft persists the new version and audit event through one reposi
   assert.equal(h.calls[0].context.expectedVersion, 3);
 });
 
+test("saves tags and cover-image alternative text together in one audited draft update", async () => {
+  const coverImage = {
+    url: "https://cdn.example.test/cover.webp",
+    alt: "Old cover description",
+    width: 1200,
+    height: 630,
+    mimeType: "image/webp"
+  };
+  const h = harness({ existing: { ...fixture(), coverImage } });
+  const saved = await h.service.saveDraft("project-smart-tank", {
+    tags: ["robotics", "mechatronics"],
+    coverImage: { ...coverImage, alt: "A robotics prototype on a workbench" }
+  }, 3, "req-global0001");
+
+  assert.deepEqual(saved.tags, ["robotics", "mechatronics"]);
+  assert.equal(saved.coverImage.alt, "A robotics prototype on a workbench");
+  assert.equal(saved.coverImage.url, coverImage.url);
+  assert.equal(saved.version, 4);
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.calls[0].patch.tags, ["robotics", "mechatronics"]);
+  assert.equal(h.calls[0].patch.coverImage.alt, "A robotics prototype on a workbench");
+  assert.equal(h.calls[0].event.action, "updated");
+});
+
+test("rejects invalid global metadata before the repository writes", async () => {
+  const coverImage = { url: "https://cdn.example.test/cover.webp", alt: "Existing description" };
+  const h = harness({ existing: { ...fixture(), coverImage } });
+  await assert.rejects(() => h.service.saveDraft("project-smart-tank", {
+    tags: ["robotics", "ROBOTICS"],
+    coverImage: { ...coverImage, alt: " " }
+  }, 3, "req-global0002"), CmsValidationError);
+  assert.equal(h.calls.length, 0);
+});
+
 test("rejects stale versions before asking the repository to mutate", async () => {
   const h = harness();
   await assert.rejects(() => h.service.saveDraft("project-smart-tank", {}, 2, "req-00000002"), CmsConflictError);

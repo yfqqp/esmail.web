@@ -9,6 +9,7 @@ type DocumentRecord = {
   version: number;
   translations: Record<string, Record<string, string>>;
   tags: string[];
+  coverImage?: { url: string; alt: string; width?: number; height?: number; mimeType?: string };
   updatedAt: string;
   updatedBy: string;
   publishedAt?: string;
@@ -357,4 +358,37 @@ test("remote CMS quality dashboard reports duplicate slugs and labels their find
   await expect(collisionCard.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug groups");
   await page.getByRole("button", { name: "Duplicate titles or slugs" }).click();
   await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(2);
+});
+
+
+test("remote CMS editor saves tags and cover-image alternative text as one draft update", async ({ page }) => {
+  const metadata = seedDocument();
+  metadata.id = "remote-global-metadata";
+  metadata.slug = "remote-global-metadata";
+  metadata.translations.en.title = "Global metadata article";
+  metadata.tags = [];
+  metadata.coverImage = {
+    url: "https://cdn.example.test/qamariya-cover.webp",
+    alt: "",
+    width: 1200,
+    height: 630,
+    mimeType: "image/webp"
+  };
+
+  const api = await installRemoteApi(page, [metadata]);
+  await page.goto("/en/cms-remote-preview");
+  await page.locator(".qam-cms-list").getByRole("button", { name: /Global metadata article/ }).click();
+
+  await page.getByLabel("Tags", { exact: true }).fill("robotics, mechatronics\\nqamariya");
+  await page.getByLabel("Cover image alt text", { exact: true }).fill("A robotics prototype displayed on a workbench");
+  await expect(page.locator(".qam-cms-quality")).toContainText("Content is ready");
+
+  await page.getByRole("button", { name: "Save to server" }).click();
+  await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
+
+  const saved = api.documents.get("remote-global-metadata");
+  expect(saved?.version).toBe(2);
+  expect(saved?.tags).toEqual(["robotics", "mechatronics", "qamariya"]);
+  expect(saved?.coverImage?.alt).toBe("A robotics prototype displayed on a workbench");
+  expect(saved?.coverImage?.url).toBe("https://cdn.example.test/qamariya-cover.webp");
 });

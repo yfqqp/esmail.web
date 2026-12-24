@@ -25,7 +25,7 @@ const words = {
     search: "ابحث في المحتوى…", all: "الكل", create: "مسودة جديدة", reload: "تحديث",
     type: "النوع", status: "الحالة", locale: "اللغة", list: "المحتوى", edit: "تحرير",
     noSelection: "اختر محتوى من القائمة.", noItems: "لا توجد نتائج.", loading: "جارٍ التحميل…",
-    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", discard: "تجاهل التعديلات",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
     versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.",
@@ -43,7 +43,7 @@ const words = {
     search: "Search content…", all: "All", create: "New draft", reload: "Refresh",
     type: "Type", status: "Status", locale: "Language", list: "Content", edit: "Edit",
     noSelection: "Choose an item from the list.", noItems: "No matching content.", loading: "Loading…",
-    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description",
+    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", discard: "Discard changes",
     save: "Save to server", review: "Submit for review", withdraw: "Return to draft",
     publish: "Publish", archive: "Archive", restore: "Restore", restoreVersion: "Restore version",
     versions: "Version history", audit: "Activity log", noHistory: "No history available.",
@@ -61,7 +61,7 @@ const words = {
     search: "Поиск контента…", all: "Все", create: "Новый черновик", reload: "Обновить",
     type: "Тип", status: "Статус", locale: "Язык", list: "Контент", edit: "Редактирование",
     noSelection: "Выберите материал из списка.", noItems: "Ничего не найдено.", loading: "Загрузка…",
-    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание",
+    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", discard: "Отменить изменения",
     save: "Сохранить на сервере", review: "Отправить на проверку", withdraw: "Вернуть в черновики",
     publish: "Опубликовать", archive: "В архив", restore: "Восстановить", restoreVersion: "Восстановить версию",
     versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.",
@@ -79,6 +79,10 @@ const words = {
 function documentTitle(document: CmsContentDocument, locale: CmsLocale) {
   return document.translations[locale]?.title || document.translations.en?.title ||
     document.translations.ar?.title || document.slug;
+}
+
+function parseTags(value: string) {
+  return value.split(/[,\\n]/u).map((tag) => tag.trim()).filter(Boolean);
 }
 
 function downloadJson(value: unknown, filename: string) {
@@ -111,6 +115,8 @@ export function CmsRemoteAdminWorkbench({
   const [localeFilter, setLocaleFilter] = useState<CmsLocale | "all">("all");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
+  const [tagsDraft, setTagsDraft] = useState<string | null>(null);
+  const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
@@ -132,12 +138,17 @@ export function CmsRemoteAdminWorkbench({
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
-  const dirty = Object.keys(form).length > 0;
+  const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null;
   const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
   const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
   const qualityAudit = useMemo(() => buildCmsContentQualityReport(documents, locale), [documents, locale]);
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
-  const qualityDocument = selected && dirty ? { ...selected, translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } } } : selected;
+  const qualityDocument = selected && dirty ? {
+    ...selected,
+    ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
+    ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {}),
+    translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } }
+  } : selected;
   const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Parameters<typeof evaluateCmsContentQuality>[0]) : null;
   const compareEntry = snapshot.detail?.versions.find((entry) => {
     const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
@@ -153,6 +164,11 @@ export function CmsRemoteAdminWorkbench({
     setCompareVersion(null);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
 
+  useEffect(() => {
+    setTagsDraft(null);
+    setCoverAltDraft(null);
+  }, [snapshot.selectedId, selected?.version]);
+
   async function run(action: () => Promise<unknown>, success?: string) {
     if (busy) return;
     setBusy(true);
@@ -160,6 +176,8 @@ export function CmsRemoteAdminWorkbench({
     try {
       await action();
       setForm({});
+      setTagsDraft(null);
+      setCoverAltDraft(null);
       if (success) setNotice(success);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.failed);
@@ -205,9 +223,12 @@ export function CmsRemoteAdminWorkbench({
   async function save() {
     if (!selected || !dirty) return;
     const nextTranslation = { ...translation, ...form };
-    await run(() => session.saveDraft({
-      translations: { [activeLocale]: nextTranslation }
-    }), t.saved);
+    const patch = {
+      ...(Object.keys(form).length > 0 ? { translations: { [activeLocale]: nextTranslation } } : {}),
+      ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
+      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
+    };
+    await run(() => session.saveDraft(patch), t.saved);
   }
 
   function exportQualityQueue() {
@@ -347,6 +368,16 @@ export function CmsRemoteAdminWorkbench({
             {field === "body" ? <textarea rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} /> :
               <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />}
           </label>)}
+          <label className="qam-cms-field">
+            <span>{t.tags}</span>
+            <textarea rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => setTagsDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <small>{t.tagsHint}</small>
+          </label>
+          {selected.coverImage && <label className="qam-cms-field">
+            <span>{t.coverAlt}</span>
+            <textarea rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <small>{t.coverAltHint}</small>
+          </label>}
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
           {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
             <div className="qam-cms-quality-heading"><h3>{t.qualityTitle}</h3><span className={qualityReport.ready ? "is-ready" : "is-warning"}>{qualityReport.ready ? t.qualityReady : t.qualityNeedsWork}</span></div>
@@ -358,6 +389,7 @@ export function CmsRemoteAdminWorkbench({
           </section>}
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty} onClick={() => void save()}>{t.save}</button>}
+            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setNotice(""); }}>{t.discard}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => void run(() => session.withdrawFromReview())}>{t.withdraw}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void run(() => session.publish())}>{t.publish}</button>}
