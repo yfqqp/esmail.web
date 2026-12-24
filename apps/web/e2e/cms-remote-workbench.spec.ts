@@ -241,9 +241,30 @@ test("remote CMS screen surfaces optimistic conflicts and reloads the authoritat
   await expect(page.locator('.qam-cms-notice[role="alert"]')).toContainText("Content changed on the server");
   await expect(title).toHaveValue("Stale browser edit");
 
+  // Dismissing the discard prompt must preserve the stale local edit.
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(title).toHaveValue("Stale browser edit");
+
+  // Explicit confirmation discards local edits and reloads the server's version.
+  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(title).toHaveValue("Server changed title");
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("v2");
+});
+
+test("remote CMS warns before a browser reload can discard a dirty draft", async ({ page }) => {
+  const api = await installRemoteApi(page);
+  await page.goto("/en/cms-remote-preview");
+  const title = page.getByLabel("Title", { exact: true });
+  api.conflictNextSave();
+  await title.fill("Unsaved edit before reload");
+  await page.getByRole("button", { name: "Save to server" }).click();
+  await expect(page.locator('.qam-cms-notice[role="alert"]')).toContainText("Content changed on the server");
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.reload();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Server changed title");
 });
 
 test("remote CMS screen recovers after an authorization denial without fake success", async ({ page }) => {
