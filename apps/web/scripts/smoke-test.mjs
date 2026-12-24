@@ -9,9 +9,10 @@ const nextCli = require.resolve("next/dist/bin/next");
 
 const port = Number(process.env.SMOKE_PORT ?? 4173);
 const origin = `http://127.0.0.1:${port}`;
+const smokeEnvironment = { ...process.env, NODE_ENV: "production" };
 const server = spawn(process.execPath, [nextCli, "start", "-p", String(port)], {
   cwd: process.cwd(),
-  env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port) },
+  env: { ...smokeEnvironment, HOSTNAME: "127.0.0.1", PORT: String(port) },
   stdio: ["ignore", "pipe", "pipe"]
 });
 
@@ -190,7 +191,11 @@ try {
   const robotsResponse = await fetch(new URL("/robots.txt", origin));
   assert.equal(robotsResponse.status, 200, "robots.txt should be served");
   const robotsText = await robotsResponse.text();
-  if (isIndexingAllowed()) {
+  if (isIndexingAllowed({
+    nodeEnv: smokeEnvironment.NODE_ENV,
+    vercelEnv: smokeEnvironment.VERCEL_ENV,
+    override: smokeEnvironment.QAMARIYA_INDEXING_ENABLED
+  })) {
     assert.match(robotsText, /Allow:\s*\//, "indexable production robots.txt should allow crawling");
     assert.match(robotsText, /Sitemap:/, "indexable production robots.txt should reference the sitemap");
     assert.doesNotMatch(robotsText, /Disallow:\s*\//, "indexable production robots.txt must not block crawling");
