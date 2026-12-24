@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { isIndexingAllowed } from "../lib/indexing-policy.mjs";
 
 const require = createRequire(resolve(process.cwd(), "package.json"));
 const nextCli = require.resolve("next/dist/bin/next");
@@ -189,10 +190,13 @@ try {
   const robotsResponse = await fetch(new URL("/robots.txt", origin));
   assert.equal(robotsResponse.status, 200, "robots.txt should be served");
   const robotsText = await robotsResponse.text();
-  if (process.env.VERCEL_ENV === "production") {
-    assert.match(robotsText, /Sitemap:/, "production robots.txt should reference the sitemap");
+  if (isIndexingAllowed()) {
+    assert.match(robotsText, /Allow:\s*\//, "indexable production robots.txt should allow crawling");
+    assert.match(robotsText, /Sitemap:/, "indexable production robots.txt should reference the sitemap");
+    assert.doesNotMatch(robotsText, /Disallow:\s*\//, "indexable production robots.txt must not block crawling");
   } else {
-    assert.match(robotsText, /Disallow:\s*\//, "non-production robots.txt should block crawling");
+    assert.match(robotsText, /Disallow:\s*\//, "non-indexable robots.txt should block crawling");
+    assert.doesNotMatch(robotsText, /Sitemap:/, "non-indexable robots.txt must not advertise its sitemap");
   }
 
   const editorPreview = await fetch(new URL("/en/editor-preview", origin));
