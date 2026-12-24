@@ -12,7 +12,14 @@ export class CmsPublicApiError extends Error {
 function assertLocale(locale){if(!LOCALES.has(locale))throw new TypeError("A supported content locale (ar, en or ru) is required.");}
 function assertType(type){if(!TYPES.has(type))throw new TypeError("A supported published content type is required.");}
 function assertSlug(slug){if(typeof slug!=="string"||slug.length>120||!SAFE_SLUG.test(slug))throw new TypeError("A valid lowercase content slug is required.");}
-function assertEndpoint(endpoint){if(typeof endpoint!=="string"||!endpoint.startsWith("/")||endpoint.startsWith("//")||endpoint.includes("?")||endpoint.includes("#")||endpoint.includes("\\\\"))throw new TypeError("CMS public API endpoint must be a same-origin path.");return endpoint.endsWith("/")?endpoint.slice(0,-1):endpoint;}
+function assertEndpoint(endpoint){
+ if(typeof endpoint!=="string"||!endpoint.startsWith("/")||endpoint.startsWith("//")||endpoint.includes("?")||endpoint.includes("#")||endpoint.includes(String.fromCharCode(92)))throw new TypeError("CMS public API endpoint must be a same-origin path.");
+ for(const segment of endpoint.split("/")){
+  let decoded;try{decoded=decodeURIComponent(segment);}catch{throw new TypeError("CMS public API endpoint must be a same-origin path.");}
+  if(decoded==="."||decoded===".."||decoded.includes("/")||decoded.includes(String.fromCharCode(92)))throw new TypeError("CMS public API endpoint must be a same-origin path.");
+ }
+ return endpoint.endsWith("/")?endpoint.slice(0,-1):endpoint;
+}
 function safeAsset(value){
  if(value===null)return true;
  if(typeof value!=="string"||value.length>2048||value.trim()!==value||/[\\\\\u0000-\u0020\u007f]/.test(value)||value.startsWith("//"))return false;
