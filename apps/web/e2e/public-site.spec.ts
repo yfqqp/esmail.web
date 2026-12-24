@@ -6,7 +6,7 @@ const locales = [
   { code: "ru", direction: "ltr" }
 ] as const;
 
-const routes = ["", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot"];
+const routes = ["", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"];
 
 test.describe("localized public routes", () => {
   for (const locale of locales) {
@@ -80,7 +80,7 @@ test("public pages do not overflow at supported responsive review widths", async
 
 test("localized pages expose canonical URLs and all language alternates", async ({ page }) => {
   for (const locale of locales) {
-    for (const route of ["/", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms"]) {
+    for (const route of ["/", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"]) {
       await page.goto("/" + locale.code + route);
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
       const canonicalPath = new URL(canonicalHref ?? "", page.url()).pathname;
@@ -88,6 +88,59 @@ test("localized pages expose canonical URLs and all language alternates", async 
       await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", "");
       for (const language of ["ar", "en", "ru", "x-default"]) {
         await expect(page.locator('link[rel="alternate"][hreflang="' + language + '"]')).toHaveAttribute("href", /.+/);
+      }
+    }
+  }
+});
+
+
+test("achievement catalogue and all detail records are complete in Arabic, English and Russian", async ({ page }) => {
+  const records = [
+    {
+      slug: "national-virtual-robotics-ai-championship",
+      titles: ["البطولة الوطنية الافتراضية للروبوت والذكاء الاصطناعي", "National Virtual Robotics & AI Championship", "Национальный виртуальный чемпионат по робототехнике и ИИ"],
+      awards: ["المركز الأول", "First place", "Первое место"]
+    },
+    {
+      slug: "aden-governorate-robotics-ai-award",
+      titles: ["مسابقة الروبوت والذكاء الاصطناعي بمحافظة عدن", "Aden Governorate Robotics & AI Competition", "Конкурс по робототехнике и ИИ мухафазы Аден"],
+      awards: ["جائزة التميّز", "Excellence Award", "Награда за выдающиеся достижения"]
+    },
+    {
+      slug: "school-creativity-award",
+      titles: ["المسابقة المدرسية الداخلية", "Internal School Competition", "Внутришкольный конкурс"],
+      awards: ["جائزة الإبداع", "Creativity Award", "Награда за творчество"]
+    }
+  ];
+  const locales = ["ar", "en", "ru"] as const;
+  for (const [localeIndex, locale] of locales.entries()) {
+    await page.goto("/" + locale + "/achievements");
+    await expect(page.getByRole("heading", { level: 1, name: locale === "ar" ? "الإنجازات" : locale === "ru" ? "Достижения" : "Achievements" })).toBeVisible();
+    await expect(page.locator(".qam-achievement-card")).toHaveCount(3);
+    for (const record of records) {
+      const card = page.locator('.qam-achievement-card a[href="/' + locale + '/achievements/' + record.slug + '"]').first();
+      await expect(card).toBeVisible();
+      await expect(card).toContainText(record.titles[localeIndex]);
+      await page.goto("/" + locale + "/achievements/" + record.slug);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.locator(".qam-achievement-detail")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: record.titles[localeIndex] })).toBeVisible();
+      await expect(page.locator(".qam-achievement-award")).toContainText(record.awards[localeIndex]);
+      await expect(page.locator(".qam-achievement-facts li").first()).toBeVisible();
+      await expect(page.locator(".qam-achievement-facts li").count()).resolves.toBeGreaterThanOrEqual(3);
+      await expect(page.getByRole("link", { name: locale === "ar" ? /الإنجازات/ : locale === "ru" ? /Достижения/ : /Achievements/ }).first()).toHaveAttribute("href", "/" + locale + "/achievements");
+      await expect(page.getByRole("link", { name: locale === "ar" ? "عرض الشهادات والوثائق ↗" : locale === "ru" ? "Сертификаты и документы ↗" : "View certificates and documents ↗" })).toHaveAttribute("href", "/" + locale + "/experience#achievement-documents");
+      const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(jsonLd).toHaveLength(1);
+      const structured = JSON.parse(jsonLd[0]);
+      expect(structured["@type"]).toBe("CreativeWork");
+      expect(structured.name).toBe(record.titles[localeIndex]);
+      expect(structured.award).toBe(record.awards[localeIndex]);
+      expect(structured.inLanguage).toBe(locale);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp("/" + locale + "/achievements/" + record.slug + "$"));
+      for (const language of ["ar", "en", "ru"]) {
+        await expect(page.locator('link[rel="alternate"][hreflang="' + language + '"]')).toHaveAttribute("href", new RegExp("/" + language + "/achievements/" + record.slug + "$"));
       }
     }
   }
