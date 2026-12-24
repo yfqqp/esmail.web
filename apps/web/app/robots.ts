@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "../lib/site";
-
-const isProduction = process.env.VERCEL_ENV === "production";
+import { isIndexingAllowed } from "../lib/indexing-policy.mjs";
 
 export default function robots(): MetadataRoute.Robots {
+  const indexingAllowed = isIndexingAllowed();
   return {
     rules: [{
       userAgent: "*",
-      allow: isProduction ? "/" : undefined,
-      disallow: isProduction ? undefined : "/"
+      allow: indexingAllowed ? "/" : undefined,
+      disallow: indexingAllowed ? undefined : "/"
     }],
-    sitemap: isProduction ? `${siteUrl}/sitemap.xml` : undefined
+    sitemap: indexingAllowed ? siteUrl + "/sitemap.xml" : undefined
   };
 }

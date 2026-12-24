@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { siteUrl } from "../../lib/site";
 import { getStructuredData, serializeStructuredData } from "../../lib/structured-data";
+import { isIndexingAllowed } from "../../lib/indexing-policy.mjs";
 
 const locales = ["ar", "en", "ru"] as const;
+const indexingAllowed = isIndexingAllowed();
 
 const sharedMetadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -38,9 +40,9 @@ const sharedMetadata: Metadata = {
     images: ["/assets/brand/og-image.png"]
   },
   robots: {
-    index: process.env.VERCEL_ENV === "production",
-    follow: process.env.VERCEL_ENV === "production",
-    googleBot: { index: process.env.VERCEL_ENV === "production", follow: process.env.VERCEL_ENV === "production", "max-image-preview": "large" }
+    index: indexingAllowed,
+    follow: indexingAllowed,
+    googleBot: { index: indexingAllowed, follow: indexingAllowed, "max-image-preview": "large" }
   }
 };
 type Locale = (typeof locales)[number];
