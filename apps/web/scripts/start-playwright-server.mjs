@@ -22,5 +22,5 @@ server.on("error", error => {
   process.exitCode = 1;
 });
 server.on("exit", (code, signal) => {
-  process.exitCode = code ?? (signal ? 1 : 0);
+  process.exitCode = code ?? (stopping ? 0 : signal ? 1 : 0);
 });
