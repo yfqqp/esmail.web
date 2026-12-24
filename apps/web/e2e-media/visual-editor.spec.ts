@@ -343,3 +343,49 @@ test("refuses page import while a cross-tab draft conflict is unresolved", async
   await expect(first.getByRole("heading", { name: "مسودة التبويب الأساسي" })).toBeVisible();
   await context.close();
 });
+
+
+test("recovers a remote version conflict without losing the local snapshot", async ({ page }) => {
+  const remoteV5 = {
+    id: "remote-home", slug: "home", status: "draft", version: 5,
+    nodes: [{ id: "remote-heading", type: "heading", props: { level: 1 }, content: { ar: "نسخة الخادم القديمة", en: "Older server version", ru: "Старая версия сервера" } }],
+    updatedAt: "2026-12-24T10:00:00.000Z", updatedBy: "editor"
+  };
+  const remoteV6 = {
+    ...remoteV5,
+    version: 6,
+    nodes: [{ id: "remote-heading", type: "heading", props: { level: 1 }, content: { ar: "نسخة الخادم الأحدث", en: "Latest server version", ru: "Последняя версия сервера" } }],
+    updatedAt: "2026-12-24T10:05:00.000Z"
+  };
+  await page.route("**/api/editor**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.searchParams.has("id")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: remoteV6 }) });
+      return;
+    }
+    if (request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { items: [remoteV5], total: 1, nextCursor: null } }) });
+      return;
+    }
+    if (request.method() === "PUT") {
+      await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: { code: "EDITOR_VERSION_CONFLICT", message: "The server page changed.", actualVersion: 6 } }) });
+      return;
+    }
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "UNEXPECTED_REQUEST", message: "Unexpected editor request." } }) });
+  });
+
+  await page.goto("/ar/editor-preview");
+  await expect(page.getByRole("heading", { name: "نسخة الخادم القديمة" })).toBeVisible();
+  const loadServer = page.getByRole("button", { name: "تحميل نسخة الخادم" });
+  await expect(loadServer).toBeVisible({ timeout: 20000 });
+  await loadServer.click();
+
+  await expect(page.getByRole("heading", { name: "نسخة الخادم الأحدث" })).toBeVisible();
+  await expect(page.locator(".qam-editor-remote-status")).toHaveText("تمت المزامنة مع الخادم");
+  const preserved = await page.evaluate(() => {
+    const raw = window.localStorage.getItem("qamariya:visual-editor:revisions:v1:home");
+    return raw ? JSON.parse(raw).revisions.map((revision: { document: { nodes: { content?: { ar?: string } }[] } }) => revision.document.nodes[0]?.content?.ar) : [];
+  });
+  expect(preserved).toContain("نسخة الخادم القديمة");
+});
