@@ -5,11 +5,14 @@ const successfulResponse = {
 };
 
 async function installCsrf(page: Page) {
-  await page.addInitScript(() => {
-    const meta = document.createElement("meta");
-    meta.name = "csrf-token";
+  await page.evaluate(() => {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "csrf-token";
+      document.head.append(meta);
+    }
     meta.content = "csrf-token-value";
-    document.head.append(meta);
   });
 }
 
@@ -35,6 +38,7 @@ test("AI generation is localized, cancellable, copyable and invalidates stale ou
 
   for (const item of cases) {
     await page.goto("/" + item.locale + "/ai-control-preview");
+    await installCsrf(page);
     const source = page.getByLabel(item.source);
     await source.fill("A short test brief.");
     await page.getByRole("button", { name: item.generate }).click();
@@ -53,7 +57,6 @@ test("AI generation is localized, cancellable, copyable and invalidates stale ou
 });
 
 test("AI generation cancellation aborts the request and shows localized feedback", async ({ page }) => {
-  await installCsrf(page);
   let requestStarted: () => void = () => {};
   const started = new Promise<void>((resolve) => { requestStarted = resolve; });
   await page.route("**/api/ai/generate", async (route) => {
@@ -71,6 +74,7 @@ test("AI generation cancellation aborts the request and shows localized feedback
   });
 
   await page.goto("/ar/ai-control-preview");
+  await installCsrf(page);
   await page.getByLabel("النص المصدر").fill("نص للتجربة");
   await page.getByRole("button", { name: "توليد" }).click();
   await started;
@@ -81,7 +85,6 @@ test("AI generation cancellation aborts the request and shows localized feedback
 });
 
 test("AI generation errors preserve the server's localized rate-limit meaning", async ({ page }) => {
-  await installCsrf(page);
   await page.route("**/api/ai/generate", (route) => route.fulfill({
     status: 429,
     contentType: "application/json",
@@ -89,8 +92,9 @@ test("AI generation errors preserve the server's localized rate-limit meaning", 
     body: JSON.stringify({ error: "AI_RATE_LIMITED", message: "Try again later." })
   }));
   await page.goto("/en/ai-control-preview");
+  await installCsrf(page);
   await page.getByLabel("Source text").fill("A rate-limited request.");
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByRole("alert")).toHaveText("The request limit was reached. Try again later.");
+  await expect(page.locator(".qam-ai-generation-error")).toHaveText("The request limit was reached. Try again later.");
   await expect(page.locator(".qam-ai-generation-result")).toHaveCount(0);
 });
