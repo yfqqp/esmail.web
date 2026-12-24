@@ -107,6 +107,33 @@ test("builds a complete multilingual audit with duplicate-title, workflow and is
  assert.deepEqual([a,b,c,archived],before);
  assert.equal(JSON.parse(serializeCmsContentQualityReport(report)).schemaVersion,1);
 });
+test("quality analysis rejects duplicate document IDs and malformed localized translation shapes",()=>{
+ const a=doc();a.id="same-id";const b=doc();b.id="same-id";
+ assert.throws(()=>buildCmsContentQualityQueue([a,b]),/unique document IDs/);
+ const malformed=doc();malformed.translations.en=[];
+ assert.throws(()=>evaluateCmsContentQuality(malformed),/plain objects/);
+ assert.throws(()=>buildCmsContentQualityReport([malformed]),/plain objects/);
+});
+test("quality analysis bounds workspace size before performing duplicate scans",()=>{
+ assert.throws(()=>buildCmsContentQualityQueue(Array.from({length:10001},(_,index)=>({id:"doc-"+index,translations:{}}))),/10,000 documents/);
+});
+test("validates malformed and normalized duplicate tags without mutating source",()=>{
+ const d=doc();d.tags=["Engineering","Ｅｎｇｉｎｅｅｒｉｎｇ"];const before=structuredClone(d);
+ const report=evaluateCmsContentQuality(d);
+ assert.ok(report.issues.some(item=>item.code==="duplicate_tags"&&item.severity==="warning"));
+ assert.deepEqual(d,before);
+ d.tags=["valid",42];
+ assert.ok(evaluateCmsContentQuality(d).issues.some(item=>item.code==="invalid_tags"&&item.severity==="blocker"));
+});
+test("editorial duplicate matching normalizes composed Unicode and whitespace consistently",()=>{
+ const a=doc();a.id="unicode-a";a.type="article";a.slug="café guide";
+ const b=doc();b.id="unicode-b";b.type="article";b.slug="cafe\\u0301   guide";
+ b.translations.en.title="Cafe\\u0301 guide";
+ a.translations.en.title="Café guide";
+ const report=buildCmsContentQualityReport([a,b],"en");
+ assert.equal(report.duplicateSlugGroups.length,1);
+ assert.ok(report.duplicateTitleGroups.some(group=>group.locale==="en"&&group.documentIds.length===2));
+});
 test("quality audit is stable for empty workspaces and rejects malformed inputs",()=>{
  const report=buildCmsContentQualityReport([],"ar");
  assert.equal(report.summary.total,0);assert.equal(report.summary.readinessRate,0);assert.equal(report.summary.averageScore,0);

@@ -2,9 +2,29 @@ const LOCALES=Object.freeze(["ar","en","ru"]);
 const REQUIRED=Object.freeze(["title","summary","body"]);
 const OPTIONAL=Object.freeze(["seoTitle","seoDescription"]);
 const asText=value=>typeof value==="string"?value.trim():"";
+const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("NFC").replace(/\\s+/gu," ").trim();
 const issue=(code,field,severity,locale)=>Object.freeze({code,field,severity,locale});
+function assertCmsDocument(document){
+ if(!isRecord(document)||typeof document.id!=="string"||!document.id.trim()||document.id.length>128||!isRecord(document.translations))throw new TypeError("A CMS document with a valid ID and localized translations is required.");
+ for(const locale of LOCALES){
+  const translation=document.translations[locale];
+  if(translation!==undefined&&translation!==null&&!isRecord(translation))throw new TypeError("CMS locale translations must be plain objects.");
+ }
+}
+function assertCmsDocuments(documents){
+ if(!Array.isArray(documents))throw new TypeError("CMS documents must be an array.");
+ if(documents.length>10000)throw new RangeError("CMS quality analysis is limited to 10,000 documents per run.");
+ const ids=new Set();
+ for(const document of documents){
+  if(!document||document.status==="archived")continue;
+  assertCmsDocument(document);
+  if(ids.has(document.id))throw new TypeError("CMS quality analysis requires unique document IDs.");
+  ids.add(document.id);
+ }
+}
 export function evaluateCmsContentQuality(document){
- if(!document||typeof document!=="object"||typeof document.id!=="string"||!document.translations||typeof document.translations!=="object")throw new TypeError("A CMS document with localized translations is required.");
+ assertCmsDocument(document);
  const locales=LOCALES.map(locale=>{
   const translation=document.translations[locale]??{};
   const issues=[];
@@ -20,8 +40,10 @@ export function evaluateCmsContentQuality(document){
   return Object.freeze({locale,score:Math.max(0,score),ready:!issues.some(item=>item.severity==="blocker"),issues:Object.freeze(issues)});
  });
  const globalIssues=[];
- if(document.coverImage&&(!asText(document.coverImage.alt)||asText(document.coverImage.alt).length>300))globalIssues.push(issue("cover_alt_missing","coverImage.alt","blocker",null));
- if(!Array.isArray(document.tags)||document.tags.length===0)globalIssues.push(issue("tags_missing","tags","warning",null));
+ if(document.coverImage!==undefined&&document.coverImage!==null&&(!isRecord(document.coverImage)||!asText(document.coverImage.alt)||asText(document.coverImage.alt).length>300))globalIssues.push(issue("cover_alt_missing","coverImage.alt","blocker",null));
+ if(document.tags===undefined||document.tags===null||Array.isArray(document.tags)&&document.tags.length===0)globalIssues.push(issue("tags_missing","tags","warning",null));
+ else if(!Array.isArray(document.tags)||document.tags.length>30||document.tags.some(tag=>typeof tag!=="string"||!asText(tag)||asText(tag).length>40))globalIssues.push(issue("invalid_tags","tags","blocker",null));
+ else if(new Set(document.tags.map(normalizeEditorialText).map(value=>value.toLocaleLowerCase("en"))).size!==document.tags.length)globalIssues.push(issue("duplicate_tags","tags","warning",null));
  const issues=Object.freeze([...locales.flatMap(item=>item.issues),...globalIssues]);
  return Object.freeze({ready:locales.every(item=>item.ready)&&!globalIssues.some(item=>item.severity==="blocker"),locales:Object.freeze(locales),issues,blockerCount:issues.filter(item=>item.severity==="blocker").length,warningCount:issues.filter(item=>item.severity==="warning").length});
 }
@@ -69,7 +91,7 @@ function findDuplicateSlugGroups(documents) {
 
 /** Deterministic, read-only editorial triage for the local CMS workspace. */
 export function buildCmsContentQualityQueue(documents, locale = "en") {
- if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
+ assertCmsDocuments(documents);
  if (!LOCALES.includes(locale)) throw new TypeError("A supported locale is required.");
  const active = documents.filter(document => document && document.status !== "archived");
  const duplicateGroups = findDuplicateTitleGroups(active);
@@ -97,13 +119,13 @@ export function filterCmsContentQualityQueue(queue, { filter = "all", query = ""
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
  if (!["all","blocked","warnings","duplicates"].includes(filter)) throw new TypeError("Unsupported CMS quality queue filter.");
  if (typeof query !== "string") throw new TypeError("CMS quality queue search must be text.");
- const needle=query.normalize("NFKC").normalize("NFC").trim().toLocaleLowerCase();
+ const needle=normalizeEditorialText(query).toLocaleLowerCase();
  return queue.filter(item => {
   if (filter==="blocked" && item.blockerCount===0) return false;
   if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
   if (filter==="duplicates" && !(item.issueCodes??[]).some(code=>code==="duplicate_title"||code==="duplicate_slug")) return false;
   if (!needle) return true;
-  return [item.title,item.slug,item.documentId].some(value=>String(value??"").normalize("NFKC").normalize("NFC").toLocaleLowerCase().includes(needle));
+  return [item.title,item.slug,item.documentId].some(value=>normalizeEditorialText(value).toLocaleLowerCase().includes(needle));
  });
 }
 
