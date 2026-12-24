@@ -260,7 +260,7 @@ test("contact composer creates localized email drafts without submitting data to
     await page.getByLabel(item.name).fill("Test Visitor");
     await page.getByLabel(item.email).fill("visitor@example.com");
     await page.getByLabel(item.topic).selectOption(item.topicValue);
-    await page.getByLabel(item.message).fill("I would like to discuss a small robotics project.");
+    await page.getByRole("textbox", { name: item.message, exact: true }).fill("I would like to discuss a small robotics project.");
     await page.getByRole("button", { name: item.submit }).click();
     const status = page.getByRole("status");
     const draft = status.getByRole("link", { name: item.open });
@@ -621,7 +621,7 @@ test("project comparison provides a print action for the selected report", async
 });
 
 
-test("mobile navigation traps keyboard focus and closes after an outside interaction", async ({ page }) => {
+test("mobile navigation keeps natural keyboard order and closes after an outside interaction", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/projects");
   const toggle = page.locator(".qam-menu-toggle");
@@ -633,7 +633,7 @@ test("mobile navigation traps keyboard focus and closes after an outside interac
 
   await expect(first).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(last).toBeFocused();
+  await expect(toggle).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
 
@@ -665,13 +665,13 @@ test("mobile navigation keeps the natural tab order and exposes the language swi
   await expect(links.last()).toBeFocused();
 });
 
-test("primary navigation marks only the active section and not the locale home", async ({ page }) => {
-  await page.goto("/en/projects");
+test("primary navigation marks the active public section and not the locale home", async ({ page }) => {
+  await page.goto("/en/achievements");
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  await expect(nav.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
-  await page.goto("/en/projects/smart-tank");
-  await expect(nav.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/en/articles/robotics-notes");
+  await expect(nav.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 });
 
