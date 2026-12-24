@@ -321,3 +321,19 @@ test("aborts an invalid multi-operation batch atomically without mutating its in
   assert.equal(page.nodes[0].children[0].content.en, "Welcome");
   assert.equal(page.version, 3);
 });
+
+
+test("returns structured validation issues for prototype-named unsupported component types", () => {
+  for (const type of ["toString", "constructor", "__proto__"]) {
+    const invalid = { ...page, nodes: [{ id: "prototype-node", type, props: {} }] };
+    assert.doesNotThrow(() => validatePageDocument(invalid));
+    assert.ok(validatePageDocument(invalid).some((issue) => issue.code === "unsupported_node"));
+  }
+});
+
+test("bounds root-level validation work even when imported nodes are malformed", () => {
+  const invalid = { ...page, nodes: Array.from({ length: 100_000 }, () => null) };
+  const issues = validatePageDocument(invalid);
+  assert.ok(issues.some((issue) => issue.code === "max_nodes"));
+  assert.ok(issues.length <= 253);
+});

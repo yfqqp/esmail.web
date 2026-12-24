@@ -93,11 +93,12 @@ function validateNode(node, path, errors, ids, depth) {
   else ids.add(node.id);
   if (!NODE_TYPES.includes(node.type)) issue(errors, path + ".type", "unsupported_node", "Unsupported editor component.");
   if (depth > MAX_DEPTH) issue(errors, path, "max_depth", "The page exceeds the maximum nesting depth.");
-  const allowed = PROP_RULES[node.type] ?? [];
+  const allowed = Object.hasOwn(PROP_RULES, node.type) ? PROP_RULES[node.type] : [];
   if (!isRecord(node.props)) issue(errors, path + ".props", "invalid_props", "Node props must be an object.");
   else {
     for (const key of Object.keys(node.props)) if (!allowed.includes(key)) issue(errors, path + ".props." + key, "unknown_prop", "This property is not supported for the component.");
-    for (const [key, values] of Object.entries(ENUM_PROP_RULES[node.type] ?? {})) {
+    const enumRules = Object.hasOwn(ENUM_PROP_RULES, node.type) ? ENUM_PROP_RULES[node.type] : {};
+    for (const [key, values] of Object.entries(enumRules)) {
       if (node.props[key] !== undefined && !values.includes(node.props[key])) {
         issue(errors, path + ".props." + key, "invalid_prop_value", "This component property has an unsupported value.");
       }
@@ -220,7 +221,14 @@ export function validatePageDocument(document) {
   if (!Array.isArray(document.nodes) || document.nodes.length === 0) issue(errors, "nodes", "empty_page", "A page must contain at least one root component.");
   const ids = new Set();
   let count = 0;
-  if (Array.isArray(document.nodes)) document.nodes.forEach((node, index) => { count += validateNode(node, "nodes[" + index + "]", errors, ids, 1); });
+  if (Array.isArray(document.nodes)) {
+    if (document.nodes.length > MAX_NODES) issue(errors, "nodes", "max_nodes", "A page cannot contain more than 250 components.");
+    const boundedRootCount = Math.min(document.nodes.length, MAX_NODES + 1);
+    for (let index = 0; index < boundedRootCount; index += 1) {
+      count += validateNode(document.nodes[index], "nodes[" + index + "]", errors, ids, 1);
+      if (count > MAX_NODES) break;
+    }
+  }
   if (count > MAX_NODES) issue(errors, "nodes", "max_nodes", "A page cannot contain more than 250 components.");
   return errors;
 }
