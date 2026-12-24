@@ -234,11 +234,13 @@ export function VisualEditorWorkbench() {
     const timeout = window.setTimeout(() => {
       if (!gate.isCurrent(slug, saveToken) || !gate.isReady(slug)) return;
       try {
-        createPageWorkspaceTransaction(window.localStorage, [slug], () => {
+        const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [slug], () => {
           writeLocalDraft(window.localStorage, draftKey, document);
-          setRevisions(appendPageRevision(window.localStorage, slug, document));
+          const revisions = appendPageRevision(window.localStorage, slug, document);
           writePageWorkspace(window.localStorage, { slugs: pageSlugs.includes(slug) ? pageSlugs : [...pageSlugs, slug], activeSlug: slug });
+          return revisions;
         });
+        setRevisions(nextRevisions);
         setSaveStatus("saved");
         setRemoteStatus("saving");
         const snapshot = structuredClone(document);
@@ -432,14 +434,16 @@ export function VisualEditorWorkbench() {
   function keepMyVersion() {
     if (!localConflict || !window.confirm(t.overwriteConfirm)) return;
     try {
-      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+      const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
         writeLocalDraft(window.localStorage, draftKey, document);
-        setRevisions(appendPageRevision(window.localStorage, document.slug, document));
+        const revisions = appendPageRevision(window.localStorage, document.slug, document);
         writePageWorkspace(window.localStorage, {
           slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
           activeSlug: document.slug
         });
+        return revisions;
       });
+      setRevisions(nextRevisions);
       setLocalConflict(null);
       setSaveStatus("saved");
       setNotice(t.externalOverwritten);
@@ -452,10 +456,11 @@ export function VisualEditorWorkbench() {
   function saveDraftNow() {
     if (localConflict) { setNotice(t.resolveConflictFirst); return; }
     try {
-      createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
+      const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
         writeLocalDraft(window.localStorage, draftKey, document);
-        setRevisions(appendPageRevision(window.localStorage, document.slug, document));
+        return appendPageRevision(window.localStorage, document.slug, document);
       });
+      setRevisions(nextRevisions);
       setSaveStatus("saved");
       setNotice(labels[locale].saved);
     } catch (error) {
@@ -528,7 +533,7 @@ export function VisualEditorWorkbench() {
       link.href = url;
       link.download = `qamariya-${document.slug}-v${document.version}.json`;
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.exported);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The page could not be exported.");
@@ -539,6 +544,7 @@ export function VisualEditorWorkbench() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    if (localConflict) { setNotice(t.resolveConflictFirst); input.value = ""; return; }
     try {
       if (file.size > 1_000_000) throw new RangeError("Import files must be no larger than 1 MB.");
       const imported = parsePageDocument(await file.text());
