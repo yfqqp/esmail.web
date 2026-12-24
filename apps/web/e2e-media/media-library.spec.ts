@@ -338,7 +338,10 @@ test("media library explains browser-only metadata persistence and original file
 
 test("recovers a corrupt local media workspace without silently discarding it", async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem("qamariya.media-library.workspace.v1", "{broken-json");
+    if (window.sessionStorage.getItem("qamariya-media-corrupt-seeded") !== "1") {
+      window.localStorage.setItem("qamariya.media-library.workspace.v1", "{broken-json");
+      window.sessionStorage.setItem("qamariya-media-corrupt-seeded", "1");
+    }
   });
   await page.goto("/en/media-preview");
   await expect(page.getByRole("button", { name: "Reset the corrupted local workspace" })).toBeVisible();
