@@ -170,6 +170,13 @@ test("media workspace restores metadata after reload and imports portable backup
   await page.getByRole("button", { name: "Export workspace backup" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("qamariya-media-workspace-backup.json");
+  const backupPath = await download.path();
+  expect(backupPath).toBeTruthy();
+  const backup = JSON.parse(await readFile(backupPath!, "utf8"));
+  expect(backup.schemaVersion).toBe(1);
+  expect(backup.count).toBe(1);
+  expect(backup.assets[0].name).toBe("saved-hero.png");
+  expect(backup.assets[0].altText).toBe("A saved hero image");
 });
 
 
