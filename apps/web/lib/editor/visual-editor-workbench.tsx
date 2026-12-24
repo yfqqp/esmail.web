@@ -726,6 +726,7 @@ export function VisualEditorWorkbench() {
         <label>{t.pages}<select aria-label={t.pages} value={document.slug} onChange={(event) => switchPage(event.target.value)}>{pageSlugs.map((slug) => <option key={slug} value={slug}>/{slug}</option>)}</select></label>
         <label className="qam-editor-page-slug">{t.pageSlug}<input aria-label={t.pageSlug} value={newPageSlug} onChange={(event) => setNewPageSlug(event.target.value)} placeholder={t.pagePlaceholder} maxLength={60} /></label>
         <button type="button" onClick={createPage}>{t.pageAdd}</button>
+        <button type="button" onClick={renamePage} disabled={Boolean(localConflict)}>{t.pageRename}</button>
         <button type="button" onClick={duplicatePage}>{t.pageDuplicate}</button>
         <button type="button" onClick={deletePage} disabled={pageSlugs.length <= 1}>{t.pageDelete}</button>
         <button type="button" onClick={() => setHistory((current) => undoEditorHistory(current, "local-editor-session"))} disabled={!history.past.length}>{t.undo}</button>
