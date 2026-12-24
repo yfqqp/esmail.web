@@ -283,7 +283,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     anchor.href = url;
     anchor.download = "qamariya-media-metadata.json";
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function exportWorkspaceBackup() {
