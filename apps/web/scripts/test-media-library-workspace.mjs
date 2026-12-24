@@ -87,19 +87,19 @@ test("portable backups reject unsafe filenames, identifiers, control characters 
   unsafeName.assets[0].name = "../private.png";
   assert.throws(() => restoreMediaWorkspaceSnapshot(unsafeName), /invalid asset metadata/);
   const slashName = structuredClone(valid);
-  slashName.assets[0].name = "folder\\\\image.png";
+  slashName.assets[0].name = "folder\\image.png";
   assert.throws(() => restoreMediaWorkspaceSnapshot(slashName), /invalid asset metadata/);
   const longId = structuredClone(valid);
   longId.assets[0].id = "x".repeat(181);
   assert.throws(() => restoreMediaWorkspaceSnapshot(longId), /invalid asset metadata/);
   const controlId = structuredClone(valid);
-  controlId.assets[0].id = "media-\\u0000-1";
+  controlId.assets[0].id = "media-\u0000-1";
   assert.throws(() => restoreMediaWorkspaceSnapshot(controlId), /invalid asset metadata/);
   const fractionalTimestamp = structuredClone(valid);
   fractionalTimestamp.assets[0].lastModified = 1.5;
   assert.throws(() => restoreMediaWorkspaceSnapshot(fractionalTimestamp), /invalid asset metadata/);
   const controlMime = structuredClone(valid);
-  controlMime.assets[0].mimeType = "image/png\\n";
+  controlMime.assets[0].mimeType = "image/png\n";
   assert.throws(() => restoreMediaWorkspaceSnapshot(controlMime), /invalid asset metadata/);
 });
 
