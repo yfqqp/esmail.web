@@ -97,13 +97,13 @@ export function filterCmsContentQualityQueue(queue, { filter = "all", query = ""
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
  if (!["all","blocked","warnings","duplicates"].includes(filter)) throw new TypeError("Unsupported CMS quality queue filter.");
  if (typeof query !== "string") throw new TypeError("CMS quality queue search must be text.");
- const needle=query.trim().toLocaleLowerCase();
+ const needle=query.normalize("NFKC").normalize("NFC").trim().toLocaleLowerCase();
  return queue.filter(item => {
   if (filter==="blocked" && item.blockerCount===0) return false;
   if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
   if (filter==="duplicates" && !(item.issueCodes??[]).some(code=>code==="duplicate_title"||code==="duplicate_slug")) return false;
   if (!needle) return true;
-  return [item.title,item.slug,item.documentId].some(value=>String(value??"").toLocaleLowerCase().includes(needle));
+  return [item.title,item.slug,item.documentId].some(value=>String(value??"").normalize("NFKC").normalize("NFC").toLocaleLowerCase().includes(needle));
  });
 }
 
@@ -174,12 +174,16 @@ export function buildCmsContentQualityReport(documents, locale = "en") {
   duplicateSlugGroups: duplicateSlugGroups.length
  };
  const issueCounts = new Map();
+ const statusCounts = new Map();
+ const typeCounts = new Map();
  for (const item of items) {
-  summary.byStatus[item.status] = (summary.byStatus[item.status] ?? 0) + 1;
-  summary.byType[item.type] = (summary.byType[item.type] ?? 0) + 1;
+  statusCounts.set(item.status, (statusCounts.get(item.status) ?? 0) + 1);
+  typeCounts.set(item.type, (typeCounts.get(item.type) ?? 0) + 1);
   for (const language of item.missingLocales) summary.missingByLocale[language] += 1;
   for (const finding of item.issues) issueCounts.set(finding.code, (issueCounts.get(finding.code) ?? 0) + 1);
  }
+ summary.byStatus = Object.fromEntries([...statusCounts].sort(([a],[b]) => a.localeCompare(b)));
+ summary.byType = Object.fromEntries([...typeCounts].sort(([a],[b]) => a.localeCompare(b)));
  const topIssues = [...issueCounts].map(([code,count]) => Object.freeze({code,count}))
   .sort((a,b) => b.count-a.count || a.code.localeCompare(b.code));
  return Object.freeze({
