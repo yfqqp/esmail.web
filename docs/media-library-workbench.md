@@ -74,3 +74,10 @@ The local media workspace derives a tag index with per-tag asset usage counts an
 ## Non-destructive backup merge
 
 The local workbench supports both replacing the current queue from a validated metadata backup and merging a backup into the current queue. Merge validates the complete incoming backup before changing state, preserves all current drafts and their live file references, skips likely identical files using filename + byte size + last-modified timestamp, and remaps colliding IDs for distinct imported records. It rejects the operation if the combined queue would exceed the 24-item limit; no partial merge is applied. Imported records contain metadata only and therefore have no preview URL or recoverable file bytes. The identity heuristic is intentionally conservative metadata matching, not a cryptographic content hash; files with matching metadata may be treated as duplicates, while renamed copies may remain distinct. Replace remains available as an explicit separate action.
+
+
+## Locale-complete media workspace labels and normalized metadata
+
+The media workbench localizes its workspace and preview badges, section markers, default Unsorted folder label, session-unit text, search accessible name, and footer label in Arabic, English and Russian. The persisted default folder identifier remains the stable internal value Unsorted; only its visible label is localized.
+
+Folder and tag edits are trimmed and normalized to Unicode NFC before persistence. Tag identity is case-insensitive using locale-independent lowercase comparison. Bulk tag application preserves the spelling of the first existing tag, adds only genuinely new tags, and respects the 12-tag limit. Unit and browser tests cover normalization, duplicate casing, metadata persistence, and the localized labels in all three writing directions.

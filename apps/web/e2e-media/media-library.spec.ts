@@ -42,17 +42,24 @@ test("media queue supports multiple files, local preview, metadata editing, filt
 
 test("media workspace preserves all three locales and text directions", async ({ page }) => {
   const cases = [
-    { locale: "ar", direction: "rtl", heading: "مكتبة الوسائط", upload: "رفع الصور" },
-    { locale: "en", direction: "ltr", heading: "Media library", upload: "Upload images" },
-    { locale: "ru", direction: "ltr", heading: "Медиатека", upload: "Загрузить изображения" }
+    { locale: "ar", direction: "rtl", heading: "مكتبة الوسائط", upload: "رفع الصور", local: "مساحة عمل محلية", preview: "معاينة", search: "ابحث باسم الملف أو العنوان أو النص البديل", unsorted: "غير مصنّف" },
+    { locale: "en", direction: "ltr", heading: "Media library", upload: "Upload images", local: "LOCAL WORKSPACE", preview: "PREVIEW", search: "Search file name, title or alternative text", unsorted: "Unsorted" },
+    { locale: "ru", direction: "ltr", heading: "Медиатека", upload: "Загрузить изображения", local: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", preview: "ПРЕДПРОСМОТР", search: "Поиск по имени, названию или альтернативному тексту", unsorted: "Без папки" }
   ];
   for (const item of cases) {
     await page.goto("/" + item.locale + "/media-preview");
+    await page.evaluate(() => window.localStorage.removeItem("qamariya.media-library.workspace.v1"));
+    await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", item.locale);
     await expect(page.locator("html")).toHaveAttribute("dir", item.direction);
     await expect(page.locator("main.qam-media")).toHaveAttribute("dir", item.direction);
     await expect(page.getByRole("heading", { level: 1, name: item.heading })).toBeVisible();
     await expect(page.getByRole("button", { name: item.upload })).toBeDisabled();
+    await expect(page.locator(".qam-media-local-badge")).toContainText(item.local);
+    await expect(page.locator(".qam-media-preview strong")).toHaveText(item.preview);
+    await expect(page.getByLabel(item.search)).toBeVisible();
+    await page.locator("#qam-media-files").setInputFiles([{ name: "localized.png", mimeType: "image/png", buffer: onePixelPng }]);
+    await expect(page.locator(".qam-media-tile")).toContainText(item.unsorted);
   }
 });
 
@@ -370,4 +377,33 @@ test("clearing the media queue resets folder, tag and bulk-edit filters", async 
   await expect(page.locator(".qam-media-tile")).toContainText("fresh.png");
   await expect(page.getByLabel("All folders")).toHaveValue("all");
   await expect(page.getByLabel("All tags")).toHaveValue("all");
+});
+
+
+test("bulk tag application deduplicates case-insensitively and preserves existing tag spelling", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "tag-one.png", mimeType: "image/png", buffer: onePixelPng },
+    { name: "tag-two.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  const first = page.locator(".qam-media-tile").filter({ hasText: "tag-one.png" });
+  const second = page.locator(".qam-media-tile").filter({ hasText: "tag-two.png" });
+
+  await first.locator(".qam-media-tile-select").click();
+  await page.getByLabel("Tags", { exact: true }).fill("hero, shared");
+  await page.getByLabel("Tags", { exact: true }).press("Tab");
+  await second.locator(".qam-media-tile-select").click();
+  await page.getByLabel("Tags", { exact: true }).fill("launch");
+  await page.getByLabel("Tags", { exact: true }).press("Tab");
+
+  await page.getByLabel("Select tag-one.png").check();
+  await page.getByLabel("Select tag-two.png").check();
+  await page.getByPlaceholder("Tags to add to selected images").fill("HERO, Launch, NEW, new");
+  await page.getByRole("button", { name: "Apply to selected (2)" }).click();
+
+  await expect(first).toContainText("hero · shared · Launch · NEW");
+  await expect(second).toContainText("launch · HERO · NEW");
+  await page.reload();
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "tag-one.png" })).toContainText("hero · shared · Launch · NEW");
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "tag-two.png" })).toContainText("launch · HERO · NEW");
 });

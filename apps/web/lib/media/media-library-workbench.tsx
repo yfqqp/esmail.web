@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
-import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest } from "./media-library-model.mjs";
+import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest, mergeMediaTags } from "./media-library-model.mjs";
 import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, mergeMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY, MEDIA_WORKSPACE_MAX_BYTES } from "./media-library-workspace.mjs";
 import { createMediaUploadSession } from "./media-library-upload-session.mjs";
 
@@ -11,11 +11,11 @@ type MediaDraft = ReturnType<typeof createMediaDraft>;
 type MediaFilter = "all" | "valid" | "invalid" | "missing-alt";
 type MediaSort = "newest" | "oldest" | "name" | "largest";
 const DEFAULT_MEDIA_FOLDER = "Unsorted";
-function parseTags(value: string) { const seen = new Set<string>(); return value.split(",").map((tag) => tag.trim().slice(0, 32).normalize("NFC")).filter((tag) => { const key = tag.toLocaleLowerCase(); if (!tag || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12); }
+function parseTags(value: string) { const seen = new Set<string>(); return value.split(",").map((tag) => tag.trim().normalize("NFC").slice(0, 32)).filter((tag) => { const key = tag.toLowerCase(); if (!tag || seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12); }
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
-    preview: "مساحة عمل محلية — لا يتم رفع الملفات أو إرسالها إلى Cloudinary",
+    preview: "مساحة عمل محلية — لا يتم رفع الملفات أو إرسالها إلى Cloudinary", localWorkspace: "مساحة عمل محلية", previewBadge: "معاينة", unsorted: "غير مصنّف", sessionUnit: "ملفاً في الجلسة", librarySection: "المكتبة", visualSection: "المعاينة", inspectorSection: "التفاصيل", footerWorkspace: "مساحة عمل الوسائط",
     choose: "اختر صوراً", drop: "أفلت الصور هنا أو اخترها من جهازك", selected: "تفاصيل الصورة",
     noFile: "لم تتم إضافة صور بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى لكل صورة",
     upload: "رفع الصور", blocked: "الرفع متوقف حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
@@ -35,7 +35,7 @@ const messages = {
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
-    preview: "Local workspace — files are not uploaded or sent to Cloudinary",
+    preview: "Local workspace — files are not uploaded or sent to Cloudinary", localWorkspace: "LOCAL WORKSPACE", previewBadge: "PREVIEW", unsorted: "Unsorted", sessionUnit: "files / session", librarySection: "LIBRARY", visualSection: "VISUAL", inspectorSection: "INSPECTOR", footerWorkspace: "MEDIA WORKSPACE",
     choose: "Choose images", drop: "Drop images here or browse your device", selected: "Image details",
     noFile: "No images added yet", accepted: "Accepted formats", limit: "Maximum per image",
     upload: "Upload images", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
@@ -55,7 +55,7 @@ const messages = {
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
-    preview: "Локальная рабочая область — файлы не отправляются в Cloudinary",
+    preview: "Локальная рабочая область — файлы не отправляются в Cloudinary", localWorkspace: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", previewBadge: "ПРЕДПРОСМОТР", unsorted: "Без папки", sessionUnit: "файлов за сеанс", librarySection: "МЕДИАТЕКА", visualSection: "ПРЕДПРОСМОТР", inspectorSection: "СВЕДЕНИЯ", footerWorkspace: "МЕДИАБИБЛИОТЕКА",
     choose: "Выбрать изображения", drop: "Перетащите изображения сюда или выберите на устройстве", selected: "Сведения об изображении",
     noFile: "Изображения ещё не добавлены", accepted: "Поддерживаемые форматы", limit: "Максимум для одного файла",
     upload: "Загрузить изображения", blocked: "Загрузка отключена до подключения серверных прав, ограничений частоты и аудита.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
@@ -400,7 +400,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     replaceAssets(assetsRef.current.map((asset) => {
       if (!(asset.tags || []).includes(tagFilter)) return asset;
       const tags: string[] = []; const seen = new Set<string>();
-      for (const raw of asset.tags || []) { const value = (raw === tagFilter ? nextName : raw).normalize("NFC").trim(); const key = value.toLocaleLowerCase(); if (value && !seen.has(key) && tags.length < 12) { seen.add(key); tags.push(value); } }
+      for (const raw of asset.tags || []) { const value = (raw === tagFilter ? nextName : raw).normalize("NFC").trim(); const key = value.toLowerCase(); if (value && !seen.has(key) && tags.length < 12) { seen.add(key); tags.push(value); } }
       return { ...asset, tags };
     }));
     setTagFilter(nextName); setTagRename(""); setTagManagerMessage("");
@@ -419,7 +419,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     if (!folder && !additions.length) return;
     const next = assetsRef.current.map((asset) => {
       if (!selected.has(asset.id)) return asset;
-      const tags = [...new Set([...(asset.tags || []), ...additions].map((tag) => tag.normalize("NFC")))].slice(0, 12);
+      const tags = mergeMediaTags(asset.tags || [], additions);
       return { ...asset, ...(folder ? { folder } : {}), ...(additions.length ? { tags } : {}) };
     });
     replaceAssets(next);
@@ -456,13 +456,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
-      <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />LOCAL WORKSPACE</span>
+      <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />{t.localWorkspace}</span>
         <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
         <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
         <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => { const mode = event.currentTarget.dataset.importMode === "merge" ? "merge" : "replace"; event.currentTarget.dataset.importMode = "replace"; void importWorkspaceBackup(event.target.files?.[0], mode); }} />\n        <button type="button" className="qam-media-backup-button" onClick={() => { if (backupInputRef.current) { backupInputRef.current.dataset.importMode = "merge"; backupInputRef.current.click(); } }}>{t.mergeBackup}</button>
       </div>
     </header>
-    <p className="qam-media-preview" role="note"><strong>PREVIEW</strong>{t.preview}</p>
+    <p className="qam-media-preview" role="note"><strong>{t.previewBadge}</strong>{t.preview}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceFeedback || (workspaceStatus === "saved" ? t.saved : t.backupHelp)}</p>
     {storageRecoveryRequired && <button type="button" className="qam-media-backup-button" onClick={recoverCorruptedWorkspace}>{t.storageRecovery}</button>}
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
@@ -478,12 +478,12 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           <input ref={inputRef} id="qam-media-files" className="qam-media-file-input" type="file" multiple
             accept={MEDIA_UPLOAD_MIME_TYPES.join(",")} aria-label={t.fileInput}
             onChange={(event) => { if (event.target.files) addFiles(event.target.files); }} />
-          <small>{t.limit}: {formatBytes(MEDIA_UPLOAD_MAX_BYTES, locale)} · {MEDIA_LIBRARY_MAX_ITEMS} files / session</small>
+          <small>{t.limit}: {formatBytes(MEDIA_UPLOAD_MAX_BYTES, locale)} · {MEDIA_LIBRARY_MAX_ITEMS} {t.sessionUnit}</small>
         </div>
 
         <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
           <div className="qam-media-queue-head">
-            <div><span>01 / LIBRARY</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
+            <div><span>01 / {t.librarySection}</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
             {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button> }
             {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
             {selectedIds.length > 0 && <><div className="qam-media-bulk-metadata" aria-label={t.applyBulk}>
@@ -494,11 +494,11 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
           <div className="qam-media-toolbar">
-            <label className="qam-media-search"><span className="sr-only">Search</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
+            <label className="qam-media-search"><span className="sr-only">{t.search}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
             <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
               <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option><option value="missing-alt">{t.missingAltOnly}</option>
             </select>
-            <select aria-label={t.folderFilter} value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="all">{t.folderFilter}</option>{folderOptions.map((folder) => <option key={folder} value={folder}>{folder}</option>)}</select>
+            <select aria-label={t.folderFilter} value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="all">{t.folderFilter}</option>{folderOptions.map((folder) => <option key={folder} value={folder}>{folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : folder}</option>)}</select>
             <select aria-label={t.tagFilter} value={tagFilter} onChange={(event) => { setTagFilter(event.target.value); setTagRename(""); setTagManagerMessage(""); }}><option value="all">{t.tagFilter}</option>{tagOptions.map((tag) => <option key={tag} value={tag}>{tag} ({tagCounts.get(tag)})</option>)}</select>
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
@@ -531,7 +531,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
         </section>
 
         <section className="qam-media-preview-card" aria-labelledby="qam-media-preview-title">
-          <div className="qam-media-section-heading"><div><span>02 / VISUAL</span><h2 id="qam-media-preview-title">{t.imagePreview}</h2></div>
+          <div className="qam-media-section-heading"><div><span>02 / {t.visualSection}</span><h2 id="qam-media-preview-title">{t.imagePreview}</h2></div>
             {active?.valid && <span className="qam-media-status-good">{t.ready}</span>}
           </div>
           {active?.previewUrl && !active.previewFailed ? <div className="qam-media-image-stage">
@@ -544,7 +544,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       </div>
 
       <aside className="qam-media-inspector">
-        <div className="qam-media-section-heading"><div><span>03 / INSPECTOR</span><h2>{t.selected}</h2></div></div>
+        <div className="qam-media-section-heading"><div><span>03 / {t.inspectorSection}</span><h2>{t.selected}</h2></div></div>
         {active ? <>
           <dl className="qam-media-file-facts">
             <div><dt>{t.name}</dt><dd title={active.name}>{active.name}</dd></div>
@@ -561,7 +561,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <small>{t.titleHint}</small>
             <label>{t.alt}<textarea value={active.altText} maxLength={300} rows={3} onChange={(event) => updateActive({ altText: event.target.value })} /></label>
             <small>{t.altHint}</small>
-            <label>{t.folder}<input value={active.folder || DEFAULT_MEDIA_FOLDER} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value || DEFAULT_MEDIA_FOLDER })} /></label>
+            <label>{t.folder}<input value={active.folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : active.folder || t.unsorted} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value || DEFAULT_MEDIA_FOLDER })} /></label>
             <small>{t.folderHint}</small>
             <label>{t.tags}<input key={active.id} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
             <small>{t.tagsHint}</small>
@@ -573,6 +573,6 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
         </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small><button type="button" className="qam-media-upload" disabled>{t.upload}</button><p className="qam-media-blocked">{t.blocked}</p></div>}
       </aside>
     </section>
-    <footer className="qam-media-footer"><span>QAMARIYA · MEDIA WORKSPACE</span><p>{t.localOnly}</p></footer>
+    <footer className="qam-media-footer"><span>QAMARIYA · {t.footerWorkspace}</span><p>{t.localOnly}</p></footer>
   </main>;
 }

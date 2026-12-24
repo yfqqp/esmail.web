@@ -26,6 +26,21 @@ export function createMediaDraft(file, id, previewUrl = null) {
   });
 }
 
+export function mergeMediaTags(existing, additions) {
+  if (!Array.isArray(existing) || !Array.isArray(additions)) throw new TypeError("Existing and additional media tags must be arrays.");
+  const merged = [];
+  const seen = new Set();
+  for (const raw of [...existing, ...additions]) {
+    if (typeof raw !== "string" || raw.trim().length > 32) throw new TypeError("Media tags must be strings of 32 characters or fewer.");
+    const tag = raw.trim().normalize("NFC");
+    const key = tag.toLowerCase();
+    if (!tag || seen.has(key) || merged.length >= 12) continue;
+    seen.add(key);
+    merged.push(tag);
+  }
+  return Object.freeze(merged);
+}
+
 export function updateMediaDraft(items, id, patch) {
   if (!Array.isArray(items) || typeof id !== "string" || !patch || typeof patch !== "object" || Array.isArray(patch)) {
     throw new TypeError("A media draft list, ID and patch are required.");
@@ -35,12 +50,15 @@ export function updateMediaDraft(items, id, patch) {
   if ("title" in patch && (typeof patch.title !== "string" || patch.title.length > 120)) throw new TypeError("Media title must be a string up to 120 characters.");
   if ("altText" in patch && (typeof patch.altText !== "string" || patch.altText.length > 300)) throw new TypeError("Alternative text must be a string up to 300 characters.");
   if ("folder" in patch && (typeof patch.folder !== "string" || !patch.folder.trim() || patch.folder.trim().length > 60)) throw new TypeError("Media folder must be a non-empty name up to 60 characters.");
-  if ("tags" in patch && (!Array.isArray(patch.tags) || patch.tags.length > 12 || patch.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.trim().length > 32) || new Set(patch.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== patch.tags.length)) throw new TypeError("Media tags must be up to 12 unique names of 32 characters or fewer.");
+  if ("tags" in patch && (!Array.isArray(patch.tags) || patch.tags.length > 12 || patch.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.trim().length > 32) || new Set(patch.tags.map((tag) => tag.trim().normalize("NFC").toLowerCase())).size !== patch.tags.length)) throw new TypeError("Media tags must be up to 12 unique names of 32 characters or fewer.");
   if ("previewFailed" in patch && typeof patch.previewFailed !== "boolean") throw new TypeError("Preview failure state must be boolean.");
   if ("dimensions" in patch && patch.dimensions !== null && (!patch.dimensions || !Number.isSafeInteger(patch.dimensions.width) || !Number.isSafeInteger(patch.dimensions.height) || patch.dimensions.width < 1 || patch.dimensions.height < 1)) {
     throw new TypeError("Image dimensions must be positive safe integers.");
   }
-  return items.map((item) => item.id === id ? Object.freeze({ ...item, ...patch }) : item);
+  const normalizedPatch = { ...patch };
+  if ("folder" in normalizedPatch) normalizedPatch.folder = normalizedPatch.folder.trim().normalize("NFC");
+  if ("tags" in normalizedPatch) normalizedPatch.tags = normalizedPatch.tags.map((tag) => tag.trim().normalize("NFC"));
+  return items.map((item) => item.id === id ? Object.freeze({ ...item, ...normalizedPatch }) : item);
 }
 
 export function removeMediaDraft(items, id) {
@@ -51,9 +69,9 @@ export function removeMediaDraft(items, id) {
 export function filterMediaDrafts(items, options = {}) {
   if (!Array.isArray(items)) throw new TypeError("Media drafts must be an array.");
   const { query = "", filter = "all", sort = "newest" } = options;
-  const normalizedQuery = String(query).trim().toLocaleLowerCase();
+  const normalizedQuery = String(query).trim().toLowerCase();
   const filtered = items.filter((item) => {
-    const matchesQuery = !normalizedQuery || [item.name, item.title, item.altText, item.folder || "Unsorted", ...(item.tags || [])].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
+    const matchesQuery = !normalizedQuery || [item.name, item.title, item.altText, item.folder || "Unsorted", ...(item.tags || [])].some((value) => value.toLowerCase().includes(normalizedQuery));
     const matchesFilter = filter === "all" || (filter === "valid" ? item.valid : filter === "invalid" ? !item.valid : filter === "missing-alt" ? item.valid && !String(item.altText || "").trim() : false);
     return matchesQuery && matchesFilter;
   });

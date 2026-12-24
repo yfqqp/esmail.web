@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest } from "../lib/media/media-library-model.mjs";
+import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest, mergeMediaTags } from "../lib/media/media-library-model.mjs";
 
 const files = [
   createMediaDraft({ name: "zeta.webp", type: "image/webp", size: 4000, lastModified: 300 }, "z"),
@@ -92,4 +92,19 @@ test("workspace snapshots preserve metadata while excluding previews and file by
   assert.equal(restored[0].valid, true);
   assert.deepEqual(parseMediaWorkspaceBackup(JSON.stringify(snapshot)).map((item) => item.id), ["hero"]);
   assert.throws(() => restoreMediaWorkspaceSnapshot({ schemaVersion: 2 }), /format is invalid/);
+});
+
+
+test("normalizes folder and tag metadata and merges tags case-insensitively", () => {
+  const changed = updateMediaDraft(files, "a", {
+    folder: "  Cafe\u0301  ",
+    tags: [" Hero ", "Launch"]
+  });
+  assert.equal(changed[1].folder, "Café");
+  assert.deepEqual(changed[1].tags, ["Hero", "Launch"]);
+  assert.deepEqual(mergeMediaTags(["Hero", "Shared"], ["hero", "Launch", "SHARED", "new", "NEW"]), ["Hero", "Shared", "Launch", "new"]);
+  assert.deepEqual(mergeMediaTags(["a", "b", "c"], ["A", "d"]), ["a", "b", "c", "d"]);
+  assert.throws(() => mergeMediaTags("hero", ["new"]), /must be arrays/);
+  assert.throws(() => mergeMediaTags([], ["x".repeat(33)]), /32 characters/);
+  assert.throws(() => updateMediaDraft(files, "a", { tags: [" Hero ", "hero"] }), /unique/);
 });
