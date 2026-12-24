@@ -141,3 +141,10 @@ test("rejects oversized published detail bodies", async () => {
   const { client } = harness({ payload: { data: { ...summary, body: "x".repeat(250001) } } });
   await assert.rejects(() => client.getPublishedBySlug({ type: "article", slug: "robotics-notes", locale: "ar" }), error => error.code === "CMS_INVALID_RESPONSE");
 });
+
+
+test("rejects backslash, encoded separators and traversal in custom endpoints", () => {
+  for (const endpoint of ["/api\\content", "/api/../admin", "/api/%2e%2e/admin", "/api/%2f..", "/api/%5cadmin"]) {
+    assert.throws(() => new CmsPublicApiClient({ endpoint }), /same-origin/);
+  }
+});
