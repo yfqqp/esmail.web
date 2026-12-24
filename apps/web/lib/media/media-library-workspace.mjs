@@ -8,17 +8,27 @@ function validDimensions(value) {
     value.width >= 1 && value.height >= 1 && value.width <= 12000 && value.height <= 12000);
 }
 
+function validPortableId(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 180 &&
+    !/[\\u0000-\\u001f\\u007f]/.test(value);
+}
+
+function validPortableFileName(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 255 &&
+    value !== "." && value !== ".." && !/[\\u0000-\\u001f\\u007f/\\\\]/.test(value);
+}
+
 /** Metadata-only snapshot: browser File objects and object URLs are intentionally excluded. */
 export function createMediaWorkspaceSnapshot(items, savedAt = new Date().toISOString()) {
   if (!Array.isArray(items) || items.length > MEDIA_LIBRARY_MAX_ITEMS) throw new TypeError("The media workspace item limit was exceeded.");
   if (typeof savedAt !== "string" || !Number.isFinite(Date.parse(savedAt))) throw new TypeError("A valid save timestamp is required.");
   const ids = new Set();
   const assets = items.map((item) => {
-    if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) ||
-        typeof item.name !== "string" || !item.name || item.name.length > 255 ||
-        typeof item.mimeType !== "string" || item.mimeType.length > 100 ||
+    if (!item || !validPortableId(item.id) || ids.has(item.id) ||
+        !validPortableFileName(item.name) ||
+        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(item.mimeType) ||
         typeof item.sizeBytes !== "number" || !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
-        typeof item.lastModified !== "number" || !Number.isFinite(item.lastModified) || item.lastModified < 0 ||
+        typeof item.lastModified !== "number" || !Number.isSafeInteger(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
         typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
       throw new TypeError("The media workspace contains invalid asset metadata.");
@@ -50,11 +60,11 @@ export function restoreMediaWorkspaceSnapshot(snapshot) {
   if (typeof snapshot.savedAt !== "string" || !Number.isFinite(Date.parse(snapshot.savedAt))) throw new TypeError("The media workspace backup timestamp is invalid.");
   const ids = new Set();
   return snapshot.assets.map((item) => {
-    if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) ||
-        typeof item.name !== "string" || !item.name || item.name.length > 255 ||
-        typeof item.mimeType !== "string" || item.mimeType.length > 100 ||
+    if (!item || !validPortableId(item.id) || ids.has(item.id) ||
+        !validPortableFileName(item.name) ||
+        typeof item.mimeType !== "string" || item.mimeType.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(item.mimeType) ||
         !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0 ||
-        !Number.isFinite(item.lastModified) || item.lastModified < 0 ||
+        !Number.isSafeInteger(item.lastModified) || item.lastModified < 0 ||
         typeof item.title !== "string" || item.title.length > 120 ||
         typeof item.altText !== "string" || item.altText.length > 300 || (item.folder !== undefined && (typeof item.folder !== "string" || !item.folder.trim() || item.folder.length > 60)) || (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 12 || item.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 32) || new Set(item.tags.map((tag) => tag.trim().toLocaleLowerCase())).size !== item.tags.length)) || !validDimensions(item.dimensions)) {
       throw new TypeError("The media workspace backup contains invalid asset metadata.");
@@ -81,15 +91,18 @@ export function mergeMediaWorkspaceBackup(currentItems, backupText) {
   if (!Array.isArray(currentItems) || currentItems.length > MEDIA_LIBRARY_MAX_ITEMS) {
     throw new TypeError("The current media workspace is invalid.");
   }
+  // Validate the existing queue before using its identifiers or metadata as merge keys.
+  createMediaWorkspaceSnapshot(currentItems);
   const imported = parseMediaWorkspaceBackup(backupText);
   const merged = [...currentItems];
   const ids = new Set(merged.map((item) => item.id));
-  const fingerprints = new Set(merged.map((item) => [item.name, item.sizeBytes, item.lastModified].join("\\u0000")));
+  const fingerprint = (item) => JSON.stringify([item.name, item.mimeType, item.sizeBytes, item.lastModified]);
+  const fingerprints = new Set(merged.map(fingerprint));
   let skippedDuplicates = 0;
   for (let index = 0; index < imported.length; index += 1) {
     const item = imported[index];
-    const fingerprint = [item.name, item.sizeBytes, item.lastModified].join("\\u0000");
-    if (fingerprints.has(fingerprint)) { skippedDuplicates += 1; continue; }
+    const itemFingerprint = fingerprint(item);
+    if (fingerprints.has(itemFingerprint)) { skippedDuplicates += 1; continue; }
     if (merged.length >= MEDIA_LIBRARY_MAX_ITEMS) {
       throw new RangeError(`Merging this backup would exceed the ${MEDIA_LIBRARY_MAX_ITEMS}-item workspace limit.`);
     }
@@ -103,7 +116,7 @@ export function mergeMediaWorkspaceBackup(currentItems, backupText) {
     const copy = Object.freeze({ ...item, id, previewUrl: null, previewFailed: false });
     merged.push(copy);
     ids.add(id);
-    fingerprints.add(fingerprint);
+    fingerprints.add(itemFingerprint);
   }
   return Object.freeze({ items: merged, importedCount: imported.length - skippedDuplicates, skippedDuplicates });
 }
