@@ -7,6 +7,12 @@ export const AI_CONTROL_TASKS = Object.freeze([
 
 const PROVIDERS = Object.freeze(["openai", "anthropic"]);
 
+function fail(code, message, ErrorType = TypeError) {
+  const error = new ErrorType(message);
+  error.code = code;
+  throw error;
+}
+
 export function createAiControlDraft(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.providers)) throw new TypeError("A sanitized provider snapshot is required.");
   const configured = snapshot.providers.filter((provider) => provider.configured).map((provider) => provider.id);
@@ -21,24 +27,24 @@ export function createAiControlDraft(snapshot) {
 
 export function validateAiControlDraft(draft, snapshot) {
   if (!draft || typeof draft !== "object" || !snapshot || !Array.isArray(snapshot.providers)) {
-    throw new TypeError("A valid AI control draft and provider snapshot are required.");
+    fail("AI_CONTROL_INVALID_INPUT", "A valid AI control draft and provider snapshot are required.");
   }
   if (!PROVIDERS.includes(draft.primary) || !PROVIDERS.includes(draft.fallback) || draft.primary === draft.fallback) {
-    throw new TypeError("Primary and fallback must be different supported providers.");
+    fail("AI_CONTROL_INVALID_ROUTE", "Primary and fallback must be different supported providers.");
   }
   const byId = new Map(snapshot.providers.map((provider) => [provider.id, provider]));
   const primary = byId.get(draft.primary);
   const fallback = byId.get(draft.fallback);
   if (!primary || !fallback || primary.company === fallback.company) {
-    throw new TypeError("Primary and fallback must belong to different supported companies.");
+    fail("AI_CONTROL_COMPANY_MISMATCH", "Primary and fallback must belong to different supported companies.");
   }
-  if (!primary.configured) throw new Error("The selected primary provider is not configured on the server.");
-  if (!fallback.configured) throw new Error("The selected fallback provider is not configured on the server.");
+  if (!primary.configured) fail("AI_CONTROL_PRIMARY_UNAVAILABLE", "The selected primary provider is not configured on the server.", Error);
+  if (!fallback.configured) fail("AI_CONTROL_FALLBACK_UNAVAILABLE", "The selected fallback provider is not configured on the server.", Error);
   const taskEntries = Object.entries(draft.tasks ?? {});
   if (taskEntries.some(([id, value]) => !AI_CONTROL_TASKS.some((task) => task.id === id) || !value || typeof value.enabled !== "boolean" || !Number.isInteger(value.maxOutputTokens) || value.maxOutputTokens < 64 || value.maxOutputTokens > 8192)) {
-    throw new TypeError("Task controls contain an unsupported task or invalid output limit.");
+    fail("AI_CONTROL_INVALID_TASK_POLICY", "Task controls contain an unsupported task or invalid output limit.");
   }
-  if (taskEntries.length !== AI_CONTROL_TASKS.length) throw new TypeError("All supported AI task policies must be present.");
+  if (taskEntries.length !== AI_CONTROL_TASKS.length) fail("AI_CONTROL_MISSING_TASKS", "All supported AI task policies must be present.");
   return Object.freeze({
     primary: draft.primary,
     fallback: draft.fallback,

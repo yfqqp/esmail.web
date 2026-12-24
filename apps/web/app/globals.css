@@ -1298,3 +1298,9 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-audit-item-heading strong{color:var(--qam-ink);font-size:.7rem}
 .qam-cms-audit-item-heading span,.qam-cms-audit-item time,.qam-cms-audit-item small{color:var(--qam-muted);font-size:.62rem;line-height:1.55}
 .qam-cms-audit-item time{font-variant-numeric:tabular-nums}
+
+
+/* AI preview: make the server-policy boundary and fallback result explicit. */
+.qam-ai-generation-policy{padding:.65rem .8rem;border-inline-start:3px solid var(--qam-amber);background:rgb(255 191 0 / 8%);font-size:.66rem!important}
+.qam-ai-input-count{color:var(--qam-muted);font-size:.62rem;font-weight:400}
+.qam-ai-fallback-used{padding:.3rem .55rem;border-radius:999px;background:rgb(255 191 0 / 18%);color:#705400;font-size:.62rem;font-weight:650}

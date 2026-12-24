@@ -47,3 +47,20 @@ test("rejects unknown task keys and incomplete task policies", () => {
   delete clean.tasks.translate;
   assert.throws(() => validateAiControlDraft(clean, snapshot), /All supported AI task policies/);
 });
+
+
+test("returns stable validation codes for localized control-center feedback", () => {
+  const draft = createAiControlDraft(snapshot);
+  draft.fallback = draft.primary;
+  assert.throws(() => validateAiControlDraft(draft, snapshot), error => error.code === "AI_CONTROL_INVALID_ROUTE");
+
+  const companyMismatch = { ...snapshot, providers: snapshot.providers.map((provider) => ({ ...provider, company: "SameCo" })) };
+  assert.throws(() => validateAiControlDraft(createAiControlDraft(snapshot), companyMismatch), error => error.code === "AI_CONTROL_COMPANY_MISMATCH");
+
+  const unavailablePrimary = { ...snapshot, providers: snapshot.providers.map((provider) => provider.id === "openai" ? { ...provider, configured: false } : provider) };
+  assert.throws(() => validateAiControlDraft(createAiControlDraft(snapshot), unavailablePrimary), error => error.code === "AI_CONTROL_PRIMARY_UNAVAILABLE");
+
+  const incomplete = createAiControlDraft(snapshot);
+  delete incomplete.tasks.translate;
+  assert.throws(() => validateAiControlDraft(incomplete, snapshot), error => error.code === "AI_CONTROL_MISSING_TASKS");
+});

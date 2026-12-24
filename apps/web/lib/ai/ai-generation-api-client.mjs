@@ -2,6 +2,7 @@ const DEFAULT_ENDPOINT = "/api/ai/generate";
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
 const TASKS = new Set(["draft-content", "translate", "summarize", "seo-metadata"]);
 const LOCALES = new Set(["ar", "en", "ru"]);
+const MAX_INPUT_CHARACTERS = 30000;
 
 export class AiGenerationApiError extends Error {
   constructor({ status = 0, code = "AI_API_ERROR", message, requestId = null, retryAfter = null } = {}) {
@@ -37,8 +38,8 @@ export class AiGenerationApiClient {
     this.#endpoint = endpoint.replace(/\/$/, "");
   }
   async generate({ locale, task, input, maxOutputTokens } = {}) {
-    if (!LOCALES.has(locale) || !TASKS.has(task) || typeof input !== "string" || !input.trim() || input.length > 40000) {
-      throw new TypeError("A supported locale, task and non-empty input of at most 40,000 characters are required.");
+    if (!LOCALES.has(locale) || !TASKS.has(task) || typeof input !== "string" || !input.trim() || input.length > MAX_INPUT_CHARACTERS) {
+      throw new TypeError("A supported locale, task and non-empty input of at most 30,000 characters are required.");
     }
     if (maxOutputTokens !== undefined && (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 8192)) {
       throw new TypeError("AI output token limit must be between 64 and 8192.");
