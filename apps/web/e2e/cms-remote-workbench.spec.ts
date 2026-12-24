@@ -23,9 +23,9 @@ function seedDocument(): DocumentRecord {
     status: "draft",
     version: 1,
     translations: {
-      ar: { title: "مقال من الخادم", summary: "ملخص عربي كافٍ", body: "هذا نص عربي تجريبي طويل لاختبار واجهة الإدارة المتصلة." },
-      en: { title: "Remote CMS article", summary: "A server-backed summary", body: "A server-backed body used to verify the remote editorial workflow." },
-      ru: { title: "Статья CMS", summary: "Описание с сервера", body: "Текст для проверки удалённого редакционного процесса." }
+      ar: { title: "مقال من الخادم", summary: "ملخص عربي مفصل يشرح فكرة المقال وسياقه للقارئ بشكل واضح.", body: "هذا نص عربي تجريبي طويل يشرح فكرة المقال ويقدم سياقاً ومعلومات مفيدة للقارئ مع تفاصيل إضافية لاختبار واجهة الإدارة المتصلة.", seoTitle: "مقال إدارة المحتوى البعيد في قمرية", seoDescription: "مقال متعدد اللغات يشرح المحتوى وسياقه وبيانات النشر بطريقة واضحة ومفيدة للقارئ." },
+      en: { title: "Remote CMS article", summary: "A detailed server-backed summary that gives readers useful context.", body: "A server-backed body used to verify the remote editorial workflow, including the publishing lifecycle, metadata editing, and quality checks.", seoTitle: "Remote CMS editorial workflow", seoDescription: "A complete multilingual CMS article with useful context, clear publishing metadata, and accessible content." },
+      ru: { title: "Статья CMS", summary: "Подробное описание статьи с полезным контекстом для читателя.", body: "Текст статьи для проверки удалённого редакционного процесса, публикации, метаданных и контроля качества содержимого.", seoTitle: "Удалённый редакционный процесс CMS", seoDescription: "Полноценная многоязычная статья с контекстом, метаданными публикации и доступным содержимым." }
     },
     tags: ["cms", "remote"],
     updatedAt: "2026-12-24T10:00:00.000Z",
