@@ -40,7 +40,7 @@ The OpenAI adapter uses the Responses API rather than the retired Assistants API
 
 ## AI control center preview
 
-The development-only `/[locale]/ai-control-preview` route renders the sanitized provider status from server environment variables. It never serializes API keys to the browser. The UI can draft and validate primary/fallback routing and per-task output limits locally, but does not persist settings or send model requests. Persistent configuration, owner/admin AAL2 authorization, audit storage and runtime service wiring remain prerequisites for production activation.
+The development-only `/[locale]/ai-control-preview` route renders the sanitized provider status from server environment variables. It never serializes API keys to the browser. The UI can draft and validate primary/fallback routing and per-task output limits locally, but does not persist settings or change server policy. Its optional generation panel sends text only to the same-origin protected /api/ai/generate route with a CSRF token and request ID; it never sends provider keys from the browser. The panel supports cancellation, clears stale output when task or source text changes, and offers a copy action. The server route remains responsible for owner/admin AAL2 authorization, task policy, rate limiting, provider routing and audit-before-return. Persistent configuration, audit storage and production runtime activation still require their separate approvals.
 
 
 ### Server-enforced task policy
@@ -51,3 +51,8 @@ The development-only `/[locale]/ai-control-preview` route renders the sanitized 
 ### Provider adapter request bounds
 
 HTTP adapters validate model identifiers, prompt lengths, output-token budgets (64–8192), and optional abort signals before making a network request. Successful provider text is trimmed and capped at 100,000 characters. Provider response bodies and credentials are never copied into public error messages. The generation service remains responsible for authorization, rate limiting, task policy, timeout enforcement, and audit-before-return.
+
+
+### Browser generation lifecycle
+
+The browser API client accepts an optional AbortSignal and propagates cancellation rather than misreporting it as a provider outage. Cancellation is checked before the request, after asynchronous CSRF acquisition, during fetch and while reading the response. The control center aborts active work when the user cancels, edits the source or changes the task, and when the component unmounts. A completed result is cleared when its source inputs change. Clipboard access is user-triggered and reports success or a manual-copy fallback without persisting generated content.

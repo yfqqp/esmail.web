@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AiProviderStatus } from "./provider-registry.mjs";
 import { AiGenerationApiClient, AiGenerationApiError, type AiGenerationTask } from "./ai-generation-api-client.mjs";
 import { createAiControlDraft, validateAiControlDraft } from "./control-center-model.mjs";
@@ -17,7 +17,7 @@ const messages = {
     saved: "الإعدادات صحيحة، لكن لم تُحفظ. يلزم ربط مخزن الإعدادات والمصادقة أولاً.",
     safety: "المفاتيح لا تُعرض في المتصفح. لا توجد مفاتيح أو نماذج افتراضية مخترعة.",
     taskNames: { "draft-content": "كتابة المحتوى", translate: "الترجمة", summarize: "التلخيص", "seo-metadata": "بيانات SEO" },
-    error: "الإعدادات غير صالحة:", generateTitle: "تجربة التوليد الآمن", generateHelp: "أرسل نصاً تجريبياً إلى مسار الخادم المحمي. لا تُرسل مفاتيح المزودين من المتصفح.", source: "النص المصدر", chooseTask: "نوع المهمة", generate: "توليد", generating: "جارٍ التوليد…", output: "الناتج", providerInfo: "المزود والنموذج", generationUnavailable: "تعذر التوليد. تحقق من تسجيل الدخول وإعداد الخادم.", csrfMissing: "رمز الحماية غير متاح؛ لم يُرسل أي طلب."
+    error: "الإعدادات غير صالحة:", generateTitle: "تجربة التوليد الآمن", generateHelp: "أرسل نصاً تجريبياً إلى مسار الخادم المحمي. لا تُرسل مفاتيح المزودين من المتصفح.", source: "النص المصدر", chooseTask: "نوع المهمة", generate: "توليد", generating: "جارٍ التوليد…", output: "الناتج", providerInfo: "المزود والنموذج", generationUnavailable: "تعذر التوليد. تحقق من تسجيل الدخول وإعداد الخادم.", csrfMissing: "رمز الحماية غير متاح؛ لم يُرسل أي طلب.", cancelGeneration: "إلغاء التوليد", generationCancelled: "تم إلغاء التوليد.", copyOutput: "نسخ الناتج", copiedOutput: "تم نسخ الناتج.", copyFailed: "تعذر النسخ؛ يمكنك تحديد النص ونسخه يدوياً."
   },
   en: {
     title: "AI Control Center", subtitle: "Provider routing and task policies", preview: "Local preview — edits are not saved; the generation test uses the protected server route.", previewBadge: "PREVIEW", modelStatus: "Model status", crossCompany: "Cross-company fallback", generationServerPolicy: "Generation uses the active server provider route and task limits. Changes in this preview do not alter server settings.", inputLimit: "Maximum 30,000 characters", fallbackUsed: "The fallback provider was used.", validationErrors: { AI_CONTROL_INVALID_INPUT: "The AI control settings are invalid.", AI_CONTROL_INVALID_ROUTE: "Choose different primary and fallback providers.", AI_CONTROL_COMPANY_MISMATCH: "The providers must belong to different companies.", AI_CONTROL_PRIMARY_UNAVAILABLE: "The primary provider is not configured on the server.", AI_CONTROL_FALLBACK_UNAVAILABLE: "The fallback provider is not configured on the server.", AI_CONTROL_INVALID_TASK_POLICY: "Check the supported tasks and output limits.", AI_CONTROL_MISSING_TASKS: "A policy is required for every supported task.", unknown: "The AI control settings could not be validated." }, generationErrors: { REQUEST_FORBIDDEN: "Owner/admin access with AAL2 verification is required.", AI_INVALID_REQUEST: "The request is invalid or the user is not authorized.", AI_TASK_DISABLED: "This task is disabled by the active server policy.", AI_TASK_POLICY_UNAVAILABLE: "The AI task policy is unavailable.", AI_AUDIT_FAILED: "Usage could not be recorded; the generated result was withheld.", AI_GENERATION_FAILED: "The configured AI providers could not complete the request.", AI_RATE_LIMITED: "The request limit was reached. Try again later.", AI_API_UNAVAILABLE: "The AI service could not be reached.", AI_INTERNAL_ERROR: "The AI service is temporarily unavailable." },
@@ -28,7 +28,7 @@ const messages = {
     saved: "Settings are valid, but not saved. A persistent settings store and authentication are still required.",
     safety: "API keys never enter the browser. No provider keys or model IDs are invented.",
     taskNames: { "draft-content": "Content drafting", translate: "Translation", summarize: "Summarization", "seo-metadata": "SEO metadata" },
-    error: "Invalid settings:", generateTitle: "Secure generation test", generateHelp: "Send sample text to the protected server route. Provider keys never leave the server.", source: "Source text", chooseTask: "Task", generate: "Generate", generating: "Generating…", output: "Output", providerInfo: "Provider and model", generationUnavailable: "Generation failed. Check sign-in and server configuration.", csrfMissing: "CSRF token is unavailable; no request was sent."
+    error: "Invalid settings:", generateTitle: "Secure generation test", generateHelp: "Send sample text to the protected server route. Provider keys never leave the server.", source: "Source text", chooseTask: "Task", generate: "Generate", generating: "Generating…", output: "Output", providerInfo: "Provider and model", generationUnavailable: "Generation failed. Check sign-in and server configuration.", csrfMissing: "CSRF token is unavailable; no request was sent.", cancelGeneration: "Cancel generation", generationCancelled: "Generation cancelled.", copyOutput: "Copy output", copiedOutput: "Copied.", copyFailed: "Could not copy. You can select and copy the text manually."
   },
   ru: {
     title: "Центр управления ИИ", subtitle: "Маршрутизация провайдеров и политики задач", preview: "Локальный просмотр — изменения не сохраняются; генерация выполняется через защищённый серверный маршрут.", previewBadge: "ПРЕДПРОСМОТР", modelStatus: "Состояние модели", crossCompany: "Резервный маршрут между разными компаниями", generationServerPolicy: "Генерация использует активный серверный маршрут и лимиты задач. Изменения в предпросмотре не меняют настройки сервера.", inputLimit: "Не более 30 000 символов", fallbackUsed: "Использован резервный провайдер.", validationErrors: { AI_CONTROL_INVALID_INPUT: "Настройки центра управления некорректны.", AI_CONTROL_INVALID_ROUTE: "Выберите разных основного и резервного провайдеров.", AI_CONTROL_COMPANY_MISMATCH: "Провайдеры должны принадлежать разным компаниям.", AI_CONTROL_PRIMARY_UNAVAILABLE: "Основной провайдер не настроен на сервере.", AI_CONTROL_FALLBACK_UNAVAILABLE: "Резервный провайдер не настроен на сервере.", AI_CONTROL_INVALID_TASK_POLICY: "Проверьте задачи и лимиты вывода.", AI_CONTROL_MISSING_TASKS: "Нужна политика для каждой поддерживаемой задачи.", unknown: "Не удалось проверить настройки центра управления." }, generationErrors: { REQUEST_FORBIDDEN: "Требуется вход с правами владельца или администратора и проверкой AAL2.", AI_INVALID_REQUEST: "Запрос некорректен или у пользователя нет доступа.", AI_TASK_DISABLED: "Эта задача отключена активной политикой сервера.", AI_TASK_POLICY_UNAVAILABLE: "Политика задач ИИ сейчас недоступна.", AI_AUDIT_FAILED: "Не удалось записать использование; результат не показан.", AI_GENERATION_FAILED: "Провайдеры ИИ не смогли выполнить запрос.", AI_RATE_LIMITED: "Достигнут лимит запросов. Попробуйте позже.", AI_API_UNAVAILABLE: "Не удалось связаться со службой ИИ.", AI_INTERNAL_ERROR: "Служба ИИ временно недоступна." },
@@ -39,7 +39,7 @@ const messages = {
     saved: "Настройки корректны, но не сохранены. Сначала нужны хранилище настроек и авторизация.",
     safety: "API-ключи не передаются в браузер. Ключи и модели не выдумываются.",
     taskNames: { "draft-content": "Создание контента", translate: "Перевод", summarize: "Сводка", "seo-metadata": "SEO-метаданные" },
-    error: "Некорректные настройки:", generateTitle: "Проверка безопасной генерации", generateHelp: "Отправьте пример текста в защищённый серверный маршрут. Ключи провайдеров остаются на сервере.", source: "Исходный текст", chooseTask: "Задача", generate: "Создать", generating: "Выполняется…", output: "Результат", providerInfo: "Провайдер и модель", generationUnavailable: "Не удалось выполнить генерацию. Проверьте вход и настройки сервера.", csrfMissing: "CSRF-токен недоступен; запрос не отправлен."
+    error: "Некорректные настройки:", generateTitle: "Проверка безопасной генерации", generateHelp: "Отправьте пример текста в защищённый серверный маршрут. Ключи провайдеров остаются на сервере.", source: "Исходный текст", chooseTask: "Задача", generate: "Создать", generating: "Выполняется…", output: "Результат", providerInfo: "Провайдер и модель", generationUnavailable: "Не удалось выполнить генерацию. Проверьте вход и настройки сервера.", csrfMissing: "CSRF-токен недоступен; запрос не отправлен.", cancelGeneration: "Отменить генерацию", generationCancelled: "Генерация отменена.", copyOutput: "Скопировать результат", copiedOutput: "Скопировано.", copyFailed: "Не удалось скопировать. Вы можете выделить и скопировать текст вручную."
   }
 } as const;
 
@@ -57,6 +57,9 @@ export function AiControlCenter({ locale, providers, routing }: {
   const [generationOutput, setGenerationOutput] = useState<{ text: string; provider: string; model: string; usedFallback: boolean } | null>(null);
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
   const [generationError, setGenerationError] = useState("");
+  const [generationNotice, setGenerationNotice] = useState("");
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
+  const generationControllerRef = useRef<AbortController | null>(null);
   const names = { openai: "OpenAI", anthropic: "Anthropic" } as const;
   const routeReady = routing.ready && routing.fallbackReady && routing.crossCompanyFallback;
 
@@ -65,18 +68,70 @@ export function AiControlCenter({ locale, providers, routing }: {
     setNotice("");
   }
 
+  function invalidateGeneration() {
+    generationControllerRef.current?.abort();
+    generationControllerRef.current = null;
+    setGenerationStatus("idle");
+    setGenerationError("");
+    setGenerationNotice("");
+    setGenerationOutput(null);
+    setCopyStatus("idle");
+  }
+
   async function generate() {
-    setGenerationStatus("loading"); setGenerationError(""); setGenerationOutput(null);
+    generationControllerRef.current?.abort();
+    const controller = new AbortController();
+    generationControllerRef.current = controller;
+    setGenerationStatus("loading");
+    setGenerationError("");
+    setGenerationNotice("");
+    setGenerationOutput(null);
+    setCopyStatus("idle");
     const client = new AiGenerationApiClient({ getCsrfToken: () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? null });
     try {
-      const result = await client.generate({ locale, task: generationTask, input: generationInput });
+      const result = await client.generate({ locale, task: generationTask, input: generationInput, signal: controller.signal });
+      if (controller.signal.aborted) return;
       setGenerationOutput({ text: result.text, provider: result.provider, model: result.model, usedFallback: result.usedFallback });
-      setGenerationStatus("idle");
     } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
       setGenerationError(error instanceof AiGenerationApiError && error.code === "AI_CSRF_TOKEN_UNAVAILABLE" ? t.csrfMissing : error instanceof AiGenerationApiError ? (t.generationErrors[error.code as keyof typeof t.generationErrors] ?? t.generationUnavailable) : t.generationUnavailable);
       setGenerationStatus("error");
+    } finally {
+      if (generationControllerRef.current === controller) {
+        generationControllerRef.current = null;
+        setGenerationStatus((current) => current === "loading" ? "idle" : current);
+      }
     }
   }
+
+  function cancelGeneration() {
+    const controller = generationControllerRef.current;
+    if (!controller) return;
+    generationControllerRef.current = null;
+    controller.abort();
+    setGenerationStatus("idle");
+    setGenerationError("");
+    setGenerationOutput(null);
+    setCopyStatus("idle");
+    setGenerationNotice(t.generationCancelled);
+  }
+
+  async function copyOutput() {
+    if (!generationOutput) return;
+    setCopyStatus("idle");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable.");
+      await navigator.clipboard.writeText(generationOutput.text);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
+  }
+
+  useEffect(() => () => {
+    generationControllerRef.current?.abort();
+    generationControllerRef.current = null;
+  }, []);
 
   function validate() {
     try {
@@ -117,16 +172,20 @@ export function AiControlCenter({ locale, providers, routing }: {
         </article>)}
       </div>
     </section>
-    <section className="qam-ai-generation" aria-labelledby="qam-ai-generation-title">
+    <section className="qam-ai-generation" aria-labelledby="qam-ai-generation-title" aria-busy={generationStatus === "loading"}>
       <div className="qam-ai-section-title"><span>03</span><h2 id="qam-ai-generation-title">{t.generateTitle}</h2></div>
       <p>{t.generateHelp}</p><p className="qam-ai-generation-policy">{t.generationServerPolicy}</p>
       <div className="qam-ai-generation-controls">
-        <label><span>{t.chooseTask}</span><select value={generationTask} onChange={(event) => setGenerationTask(event.target.value as AiGenerationTask)}><option value="draft-content">{t.taskNames["draft-content"]}</option><option value="translate">{t.taskNames.translate}</option><option value="summarize">{t.taskNames.summarize}</option><option value="seo-metadata">{t.taskNames["seo-metadata"]}</option></select></label>
-        <label className="qam-ai-generation-source"><span>{t.source}</span><textarea value={generationInput} maxLength={30000} rows={5} onChange={(event) => setGenerationInput(event.target.value)} /><small className="qam-ai-input-count">{generationInput.length.toLocaleString(locale)} / 30,000 · {t.inputLimit}</small></label>
+        <label><span>{t.chooseTask}</span><select value={generationTask} onChange={(event) => { invalidateGeneration(); setGenerationTask(event.target.value as AiGenerationTask); }}><option value="draft-content">{t.taskNames["draft-content"]}</option><option value="translate">{t.taskNames.translate}</option><option value="summarize">{t.taskNames.summarize}</option><option value="seo-metadata">{t.taskNames["seo-metadata"]}</option></select></label>
+        <label className="qam-ai-generation-source"><span>{t.source}</span><textarea value={generationInput} maxLength={30000} rows={5} onChange={(event) => { invalidateGeneration(); setGenerationInput(event.target.value); }} /><small className="qam-ai-input-count">{generationInput.length.toLocaleString(locale)} / 30,000 · {t.inputLimit}</small></label>
       </div>
-      <button className="qam-ai-generate-button" type="button" onClick={generate} disabled={generationStatus === "loading" || !generationInput.trim()}>{generationStatus === "loading" ? t.generating : t.generate}</button>
+      <div className="qam-ai-generation-actions">
+        <button className="qam-ai-generate-button" type="button" onClick={generate} disabled={generationStatus === "loading" || !generationInput.trim()}>{generationStatus === "loading" ? t.generating : t.generate}</button>
+        {generationStatus === "loading" && <button className="qam-ai-cancel-button" type="button" onClick={cancelGeneration}>{t.cancelGeneration}</button>}
+      </div>
+      {generationNotice && <p className="qam-ai-generation-feedback" role="status">{generationNotice}</p>}
       {generationError && <p className="qam-ai-generation-error" role="alert">{generationError}</p>}
-      {generationOutput && <article className="qam-ai-generation-result"><header><strong>{t.output}</strong><span>{t.providerInfo}: {generationOutput.provider} / {generationOutput.model}</span>{generationOutput.usedFallback && <span className="qam-ai-fallback-used">{t.fallbackUsed}</span>}</header><pre>{generationOutput.text}</pre></article>}
+      {generationOutput && <article className="qam-ai-generation-result"><header><div><strong>{t.output}</strong><span>{t.providerInfo}: {generationOutput.provider} / {generationOutput.model}</span>{generationOutput.usedFallback && <span className="qam-ai-fallback-used">{t.fallbackUsed}</span>}</div><button className="qam-ai-copy-button" type="button" onClick={() => void copyOutput()}>{t.copyOutput}</button></header>{copyStatus !== "idle" && <p className={"qam-ai-copy-status is-" + copyStatus} role={copyStatus === "error" ? "alert" : "status"}>{copyStatus === "copied" ? t.copiedOutput : t.copyFailed}</p>}<pre>{generationOutput.text}</pre></article>}
     </section>
     <footer className="qam-ai-footer"><p>{t.safety}</p><button type="button" onClick={validate}>{t.save}</button></footer>
     {notice && <p className="qam-ai-notice" role="status">{notice}</p>}

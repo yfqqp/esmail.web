@@ -4,5 +4,5 @@ export interface AiGenerationResult { text: string; provider: string; model: str
 export class AiGenerationApiError extends Error { status: number; code: string; requestId: string | null; retryAfter: string | null; }
 export class AiGenerationApiClient {
   constructor(options: { fetchImpl?: typeof fetch; getCsrfToken: () => string | null | Promise<string | null>; requestIdFactory?: () => string; endpoint?: string; });
-  generate(input: { locale: AiGenerationLocale; task: AiGenerationTask; input: string; maxOutputTokens?: number; }): Promise<AiGenerationResult>;
+  generate(input: { locale: AiGenerationLocale; task: AiGenerationTask; input: string; maxOutputTokens?: number; signal?: AbortSignal; }): Promise<AiGenerationResult>;
 }

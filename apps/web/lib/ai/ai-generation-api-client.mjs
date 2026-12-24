@@ -14,6 +14,13 @@ export class AiGenerationApiError extends Error {
     this.retryAfter = retryAfter;
   }
 }
+function throwIfAborted(signal) {
+  if (!signal?.aborted) return;
+  if (signal.reason instanceof Error) throw signal.reason;
+  const error = new Error(typeof signal.reason === "string" ? signal.reason : "The operation was aborted.");
+  error.name = "AbortError";
+  throw error;
+}
 function createRequestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   if (!globalThis.crypto?.getRandomValues) throw new Error("Secure random request IDs are unavailable.");
@@ -37,7 +44,8 @@ export class AiGenerationApiClient {
     this.#requestId = requestIdFactory;
     this.#endpoint = endpoint.replace(/\/$/, "");
   }
-  async generate({ locale, task, input, maxOutputTokens } = {}) {
+  async generate({ locale, task, input, maxOutputTokens, signal } = {}) {
+    throwIfAborted(signal);
     if (!LOCALES.has(locale) || !TASKS.has(task) || typeof input !== "string" || !input.trim() || input.length > MAX_INPUT_CHARACTERS) {
       throw new TypeError("A supported locale, task and non-empty input of at most 30,000 characters are required.");
     }
@@ -47,6 +55,7 @@ export class AiGenerationApiClient {
     const requestId = this.#requestId();
     if (typeof requestId !== "string" || !SAFE_REQUEST_ID.test(requestId)) throw new TypeError("A safe AI request ID is required.");
     const csrf = await this.#getCsrfToken();
+    throwIfAborted(signal);
     if (typeof csrf !== "string" || !csrf.trim() || csrf.length > 2048) {
       throw new AiGenerationApiError({ code: "AI_CSRF_TOKEN_UNAVAILABLE", message: "A valid CSRF token is required before generating content.", requestId });
     }
@@ -55,15 +64,21 @@ export class AiGenerationApiClient {
       response = await this.#fetch(this.#endpoint, {
         method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error",
         headers: { accept: "application/json", "content-type": "application/json", "x-request-id": requestId, "x-csrf-token": csrf },
-        body: JSON.stringify({ locale, task, input, ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }) })
+        body: JSON.stringify({ locale, task, input, ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }) }),
+        ...(signal ? { signal } : {})
       });
-    } catch {
+    } catch (error) {
+      if (signal?.aborted || (error && typeof error === "object" && error.name === "AbortError")) throw error;
       throw new AiGenerationApiError({ code: "AI_API_UNAVAILABLE", message: "The AI service could not be reached.", requestId });
     }
     const responseId = response.headers?.get?.("x-request-id") ?? requestId;
     let payload;
     try { payload = await response.json(); }
-    catch { throw new AiGenerationApiError({ status: response.status, code: "AI_INVALID_RESPONSE", message: "The AI server returned an invalid response.", requestId: responseId }); }
+    catch (error) {
+      if (signal?.aborted || (error && typeof error === "object" && error.name === "AbortError")) throw error;
+      throw new AiGenerationApiError({ status: response.status, code: "AI_INVALID_RESPONSE", message: "The AI server returned an invalid response.", requestId: responseId });
+    }
+    throwIfAborted(signal);
     if (!response.ok) {
       const error = payload?.error;
       throw new AiGenerationApiError({

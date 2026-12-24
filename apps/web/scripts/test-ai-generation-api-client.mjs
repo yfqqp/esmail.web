@@ -53,3 +53,39 @@ test("AI client accepts the exact server input ceiling and preserves fallback me
   assert.equal(result.usedFallback, true);
   assert.equal(result.provider, "anthropic");
 });
+
+
+test("AI client aborts an in-flight request without reporting a service outage", async () => {
+  const controller = new AbortController();
+  const client = new AiGenerationApiClient({
+    fetchImpl: async (_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => {
+        const error = new Error("cancelled");
+        error.name = "AbortError";
+        reject(error);
+      }, { once: true });
+    }),
+    getCsrfToken: () => "csrf-token-value",
+    requestIdFactory: () => "client-req-0003"
+  });
+  const pending = client.generate({ locale: "en", task: "draft-content", input: "Source text", signal: controller.signal });
+  await Promise.resolve();
+  controller.abort();
+  await assert.rejects(pending, error => error.name === "AbortError");
+});
+
+test("AI client does not send a request if cancellation happens while acquiring CSRF", async () => {
+  const controller = new AbortController();
+  let resolveCsrf;
+  let fetched = false;
+  const client = new AiGenerationApiClient({
+    fetchImpl: async () => { fetched = true; throw new Error("must not fetch"); },
+    getCsrfToken: () => new Promise(resolve => { resolveCsrf = resolve; }),
+    requestIdFactory: () => "client-req-0004"
+  });
+  const pending = client.generate({ locale: "ru", task: "summarize", input: "Text", signal: controller.signal });
+  controller.abort();
+  resolveCsrf("csrf-token-value");
+  await assert.rejects(pending, error => error.name === "AbortError");
+  assert.equal(fetched, false);
+});

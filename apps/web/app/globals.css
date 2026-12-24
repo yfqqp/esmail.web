@@ -1302,3 +1302,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-ai-generation-policy{padding:.65rem .8rem;border-inline-start:3px solid var(--qam-amber);background:rgb(255 191 0 / 8%);font-size:.66rem!important}
 .qam-ai-input-count{color:var(--qam-muted);font-size:.62rem;font-weight:400}
 .qam-ai-fallback-used{padding:.3rem .55rem;border-radius:999px;background:rgb(255 191 0 / 18%);color:#705400;font-size:.62rem;font-weight:650}
+
+
+.qam-ai-generation-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.qam-ai-cancel-button,.qam-ai-copy-button{min-height:44px;padding:.65rem .95rem;border:1px solid rgb(14 17 23 / 22%);background:#fff;color:var(--qam-ink);font:650 .7rem var(--font-body);cursor:pointer}
+.qam-ai-copy-button{min-height:36px;padding:.45rem .7rem}
+.qam-ai-cancel-button:focus-visible,.qam-ai-copy-button:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-ai-generation-feedback,.qam-ai-copy-status{margin:0;color:var(--qam-muted);font-size:.68rem;line-height:1.6}
+.qam-ai-copy-status.is-error{color:var(--qam-ruby)}
+@media(max-width:620px){.qam-ai-generation-actions{display:grid;grid-template-columns:1fr}.qam-ai-generation-actions button{width:100%}.qam-ai-generation-result header{align-items:flex-start}}
