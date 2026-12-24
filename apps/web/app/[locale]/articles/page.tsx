@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
@@ -13,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!Object.hasOwn(labels, locale)) return {};
   const label = labels[locale as keyof typeof labels];
-  return { title: label.title, description: label.intro, alternates: { canonical: "/" + locale + "/articles", languages: { ar: "/ar/articles", en: "/en/articles", ru: "/ru/articles", "x-default": "/en/articles" } } };
+  return createStaticPageMetadata({ locale: locale as keyof typeof labels, path: "/" + locale + "/articles", title: label.title, description: label.intro, siteUrl, indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function ArticlesPage({ params }: { params: Promise<{ locale: string }> }) {

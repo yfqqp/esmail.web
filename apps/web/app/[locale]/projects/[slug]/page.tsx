@@ -4,6 +4,9 @@ import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
 import ProjectCaseStudyNavigation from "../../../components/project-case-study-navigation";
 import { portfolio, type PortfolioLocale } from "../../../../lib/portfolio";
+import { siteUrl } from "../../../../lib/site";
+import { isIndexingAllowed } from "../../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../../lib/static-page-metadata.mjs";
 import { CmsPublicDetail } from "../../../../lib/cms/cms-public-detail";
 import { getCmsPublicMetadata } from "../../../../lib/cms/cms-public-metadata";
 import { getCmsPublicContent } from "../../../../lib/cms/cms-public-content";
@@ -49,16 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const language = locale as PortfolioLocale;
   const index = slugs.indexOf(slug as ProjectSlug);
   const project = portfolio[language].projects.items[index];
-  const canonical = `/${locale}/projects/${slug}`;
-  return {
-    title: project.name,
-    description: project.summary,
-    alternates: {
-      canonical,
-      languages: Object.fromEntries((["ar", "en", "ru"] as const).map((code) => [code, `/${code}/projects/${slug}`]))
-    },
-    openGraph: { type: "article", title: project.name, description: project.summary, url: canonical }
-  };
+  return createStaticPageMetadata({ locale: language === "ar" ? "ar" : language === "ru" ? "ru" : "en", path: "/" + locale + "/projects/" + slug, title: project.name, description: project.summary, siteUrl, type: "article", indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {

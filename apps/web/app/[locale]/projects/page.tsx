@@ -6,6 +6,9 @@ import ProjectsExplorer from "../../components/projects-explorer";
 import ProjectComparison from "../../components/project-comparison";
 import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
+import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -17,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     en: "Robotics, electronics and intelligent-system experiments by Esmail Almekhlafi.",
     ru: "Проекты Исмаила Аль-Мехляфи в области робототехники, электроники и интеллектуальных систем."
   };
-  return { title: titles[locale as PortfolioLocale], description: descriptions[locale as PortfolioLocale], alternates: { canonical: "/" + locale + "/projects", languages: { ar: "/ar/projects", en: "/en/projects", ru: "/ru/projects", "x-default": "/en/projects" } } };
+  return createStaticPageMetadata({ locale: locale as PortfolioLocale, path: "/" + locale + "/projects", title: titles[locale as PortfolioLocale], description: descriptions[locale as PortfolioLocale], siteUrl, indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {

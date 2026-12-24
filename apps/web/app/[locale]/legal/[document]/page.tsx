@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { isIndexingAllowed } from "../../../../lib/indexing-policy.mjs";
 import SiteHeader from "../../../components/site-header";
 import { siteUrl } from "../../../../lib/site";
+import { createStaticPageMetadata } from "../../../../lib/static-page-metadata.mjs";
 
 const legal = {
   ar: {
@@ -112,16 +113,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, document } = await params;
   if (!Object.hasOwn(legal, locale) || (document !== "privacy" && document !== "terms")) return {};
   const page: LegalDocument = legal[locale as Locale][document as DocumentKind];
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: {
-      canonical: `/${locale}/legal/${document}`,
-      languages: Object.fromEntries((["ar", "en", "ru"] as const).map((code) => [code, `/${code}/legal/${document}`]).concat([["x-default", `/en/legal/${document}`]]))
-    },
-    openGraph: { title: page.title, description: page.description, url: `${siteUrl}/${locale}/legal/${document}`, type: "article", locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US" },
-    robots: { index: isIndexingAllowed(), follow: isIndexingAllowed(), googleBot: { index: isIndexingAllowed(), follow: isIndexingAllowed(), "max-image-preview": "large" } }
-  };
+  return createStaticPageMetadata({ locale: locale as Locale, path: "/" + locale + "/legal/" + document, title: page.title, description: page.description, siteUrl, type: "article", indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function LegalPage({ params }: { params: Promise<{ locale: string; document: string }> }) {

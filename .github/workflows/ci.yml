@@ -41,6 +41,8 @@ jobs:
         run: npm run test:indexing --workspace @qamariya/web
       - name: Test localized static sitemap generation
         run: npm run test:static-sitemap --workspace @qamariya/web
+      - name: Test localized static page metadata and social cards
+        run: npm run test:static-page-metadata --workspace @qamariya/web
       - name: Test multilingual project search model
         run: npm run test:projects --workspace @qamariya/web
       - name: Test Cloudinary media URL builder

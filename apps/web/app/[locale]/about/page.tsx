@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 
 const about = {
   en: {
@@ -115,31 +117,13 @@ type Locale = keyof typeof about;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!Object.hasOwn(about, locale)) return {};
-  const titles: Record<Locale, string> = {
-    ar: "عن إسماعيل المخلافي",
-    en: "About Esmail Almekhlafi",
-    ru: "Об Исмаиле Аль-Мехляфи"
-  };
+  const titles: Record<Locale, string> = { ar: "عن إسماعيل المخلافي", en: "About Esmail Almekhlafi", ru: "Об Исмаиле Аль-Мехляфи" };
   const descriptions: Record<Locale, string> = {
     ar: "تعرّف على إسماعيل المخلافي، مؤسس ومطوّر قمرية، واهتماماته في الميكاترونكس والروبوتات والذكاء الاصطناعي.",
     en: "Meet Esmail Almekhlafi, founder and developer of QAMARIYA, and explore his interests in mechatronics, robotics and artificial intelligence.",
     ru: "Познакомьтесь с Исмаилом Аль-Мехляфи, основателем QAMARIYA и его интересами в мехатронике, робототехнике и ИИ."
   };
-  return {
-    title: titles[locale as Locale],
-    description: descriptions[locale as Locale],
-    alternates: {
-      canonical: `/${locale}/about`,
-      languages: { ar: "/ar/about", en: "/en/about", ru: "/ru/about", "x-default": "/en/about" }
-    },
-    openGraph: {
-      type: "profile",
-      title: titles[locale as Locale],
-      description: descriptions[locale as Locale],
-      url: `${siteUrl}/${locale}/about`,
-      locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US"
-    }
-  };
+  return createStaticPageMetadata({ locale: locale as Locale, path: "/" + locale + "/about", title: titles[locale as Locale], description: descriptions[locale as Locale], siteUrl, type: "profile", indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {

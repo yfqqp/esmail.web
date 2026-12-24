@@ -4,6 +4,9 @@ import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import ContactComposer from "../../components/contact-composer";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
+import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 
 const email = "esmailll.safwan@gmail.com";
 const github = "https://github.com/yfqqp";
@@ -17,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     en: "Contact Esmail Almekhlafi about projects and technical collaboration.",
     ru: "Свяжитесь с Исмаилом Аль-Мехляфи для обсуждения проектов и сотрудничества."
   };
-  return { title: titles[locale as PortfolioLocale], description: descriptions[locale as PortfolioLocale], alternates: { canonical: "/" + locale + "/contact", languages: { ar: "/ar/contact", en: "/en/contact", ru: "/ru/contact", "x-default": "/en/contact" } } };
+  return createStaticPageMetadata({ locale: locale as PortfolioLocale, path: "/" + locale + "/contact", title: titles[locale as PortfolioLocale], description: descriptions[locale as PortfolioLocale], siteUrl, indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -4,6 +4,8 @@ import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import { portfolio, type PortfolioLocale } from "../../../lib/portfolio";
 import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 import CertificateGallery from "../../components/certificate-gallery";
 import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
 
@@ -16,21 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     en: "The learning journey, robotics competitions and achievements of Esmail Almekhlafi.",
     ru: "Образовательный путь, конкурсы по робототехнике и достижения Исмаила Аль-Мехляфи."
   };
-  const title = titles[locale as PortfolioLocale];
-  const description = descriptions[locale as PortfolioLocale];
-  return {
-    title,
-    description,
-    alternates: { canonical: "/" + locale + "/experience", languages: { ar: "/ar/experience", en: "/en/experience", ru: "/ru/experience", "x-default": "/en/experience" } },
-    openGraph: {
-      title,
-      description,
-      url: siteUrl + "/" + locale + "/experience",
-      type: "website",
-      locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US"
-    },
-    twitter: { card: "summary_large_image", title, description }
-  };
+  const code = locale as PortfolioLocale;
+  return createStaticPageMetadata({ locale: code, path: "/" + locale + "/experience", title: titles[code], description: descriptions[code], siteUrl, indexingAllowed: isIndexingAllowed() });
 }
 
 export default async function ExperiencePage({ params }: { params: Promise<{ locale: string }> }) {
