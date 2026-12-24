@@ -10,7 +10,7 @@ export interface CmsWorkbenchRemoteListResult<T = unknown> {
   total: number;
   loaded: number;
 }
-export interface CmsWorkbenchRemoteDetail<TDocument = unknown, TVersions = unknown, TAudit = unknown> {
+export interface CmsWorkbenchRemoteDetail<TDocument = Record<string, unknown> & { id: string; version: number }, TVersions = readonly unknown[], TAudit = readonly unknown[]> {
   document: TDocument;
   versions: TVersions;
   audit: TAudit;
