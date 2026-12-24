@@ -8,12 +8,14 @@ function storage(seed={},failOnWrite=null){const values=new Map(Object.entries(s
 const page=(slug,text,version=1)=>({id:"page-"+slug,slug,status:"draft",version,nodes:[{id:"heading-"+slug,type:"heading",props:{level:1},content:{ar:text,en:text,ru:text}}]});
 const utf8=value=>new TextEncoder().encode(value).byteLength;
 test("workspace backup includes active edits, every saved page and each page revision timeline",()=>{
- const s=storage(),workspace={schemaVersion:1,slugs:["home","about"],activeSlug:"about"};writePageWorkspace(s,workspace);writeLocalDraft(s,pageDraftStorageKey("home"),page("home","Home snapshot"));
+ const s=storage(),workspace={schemaVersion:1,slugs:["home","about"],activeSlug:"about"};writePageWorkspace(s,workspace);writeLocalDraft(s,pageDraftStorageKey("home"),page("home","Home snapshot"),"2026-12-24T08:00:00Z");
  appendPageRevision(s,"home",page("home","Home v1"),"2026-12-24T09:00:00Z");appendPageRevision(s,"home",page("home","Home v2",2),"2026-12-24T09:30:00Z");appendPageRevision(s,"about",page("about","About v1"),"2026-12-24T09:45:00Z");
  const raw=createPageWorkspaceBackup(s,workspace,page("about","About current edits"),"2026-12-24T10:00:00Z"),backup=parsePageWorkspaceBackup(raw);
  assert.deepEqual(backup.workspace,workspace);assert.equal(backup.pages.length,2);
  assert.equal(backup.pages.find(p=>p.slug==="home").document.nodes[0].content.ar,"Home snapshot");
  assert.equal(backup.pages.find(p=>p.slug==="about").document.nodes[0].content.ar,"About current edits");
+ assert.equal(backup.pages.find(p=>p.slug==="home").savedAt,"2026-12-24T08:00:00Z");
+ assert.equal(backup.pages.find(p=>p.slug==="about").savedAt,"2026-12-24T10:00:00Z");
  assert.equal(backup.pages.find(p=>p.slug==="home").revisions.length,2);assert.equal(backup.pages.find(p=>p.slug==="about").revisions.length,1);
  assert.ok(utf8(raw)<=pageWorkspaceBackupConstants.MAX_BACKUP_BYTES);
 });
