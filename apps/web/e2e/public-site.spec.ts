@@ -683,3 +683,37 @@ test("language switching preserves shareable project comparison state", async ({
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("table", { name: "جدول مقارنة المشاريع" })).toBeVisible();
 });
+
+
+test("project search and category filters are shareable, restorable and preserve unrelated query parameters", async ({ page }) => {
+  await page.goto("/en/projects?utm_source=portfolio&q=robotics");
+  const search = page.getByRole("searchbox", { name: "Search projects" });
+  await expect(search).toHaveValue("robotics");
+  await expect(page.locator(".qam-project-card")).toHaveCount(3);
+
+  const filters = page.getByRole("group", { name: "Filter by field" });
+  await filters.getByRole("button", { name: "Robotics · Sensing", exact: true }).click();
+  await expect(page.locator(".qam-project-card")).toHaveCount(1);
+  await expect(page.locator(".qam-project-card")).toContainText("Smart Farm");
+  await expect.poll(async () => page.evaluate(() => {
+    const params = new URLSearchParams(location.search);
+    return [params.get("utm_source"), params.get("q"), params.get("category")];
+  })).toEqual(["portfolio", "robotics", "Robotics · Sensing"]);
+
+  await page.reload();
+  await expect(search).toHaveValue("robotics");
+  await expect(filters.getByRole("button", { name: "Robotics · Sensing", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".qam-project-card")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Clear search and filters" }).click();
+  await expect(page.locator(".qam-project-card")).toHaveCount(5);
+  await expect.poll(async () => page.evaluate(() => location.search)).toBe("?utm_source=portfolio");
+
+  await page.evaluate(() => {
+    history.pushState({}, "", "?q=arduino");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(search).toHaveValue("arduino");
+  await expect(page.locator(".qam-project-card")).toHaveCount(1);
+  await expect(page.locator(".qam-project-card")).toContainText("Smart Tank");
+});

@@ -35,3 +35,28 @@ export function filterProjects(items, options = {}) {
     return tokens.every((token) => searchable.includes(token));
   });
 }
+
+
+const PROJECT_QUERY_MAX_LENGTH = 120;
+
+export function parseProjectSearchState(search, allowedCategories = []) {
+  const params = new URLSearchParams(String(search ?? "").replace(/^\\?/, ""));
+  const query = String(params.get("q") ?? "").trim().slice(0, PROJECT_QUERY_MAX_LENGTH);
+  const requestedCategory = params.get("category") ?? "all";
+  const category = requestedCategory === "all" || !allowedCategories.includes(requestedCategory)
+    ? "all"
+    : requestedCategory;
+  return { query, category };
+}
+
+export function serializeProjectSearchState(query, category = "all", currentSearch = "") {
+  const params = new URLSearchParams(String(currentSearch ?? "").replace(/^\\?/, ""));
+  params.delete("q");
+  params.delete("category");
+  const normalizedQuery = String(query ?? "").trim().slice(0, PROJECT_QUERY_MAX_LENGTH);
+  const normalizedCategory = typeof category === "string" ? category.trim() : "all";
+  if (normalizedQuery) params.set("q", normalizedQuery);
+  if (normalizedCategory && normalizedCategory !== "all") params.set("category", normalizedCategory);
+  const serialized = params.toString();
+  return serialized ? "?" + serialized : "";
+}
