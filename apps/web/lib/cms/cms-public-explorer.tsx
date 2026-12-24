@@ -9,14 +9,29 @@ const copy = {
  en: { search:"Search published content", submit:"Search", loading:"Loading published content…", retry:"Try again", unavailable:"Published content is temporarily unavailable.", empty:"No published content matches your search.", count:"published items", next:"Load more", back:"Clear search", tags:"Tags", open:"Read more" },
  ru: { search:"Поиск опубликованных материалов", submit:"Найти", loading:"Загрузка опубликованных материалов…", retry:"Повторить", unavailable:"Опубликованные материалы временно недоступны.", empty:"По вашему запросу ничего не найдено.", count:"опубликованных материалов", next:"Загрузить ещё", back:"Очистить поиск", tags:"Теги", open:"Читать далее" }
 } as const;
+type PublishedItem = CmsPublicContentPage["items"][number];
+function mergePublishedItems(current: PublishedItem[], incoming: PublishedItem[]) {
+ const seen = new Set(current.map(item => item.type + ":" + item.slug));
+ const merged = [...current];
+ for (const item of incoming) {
+  const key = item.type + ":" + item.slug;
+  if (seen.has(key)) continue;
+  seen.add(key);
+  merged.push(item);
+ }
+ return merged;
+}
 export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsPublicContentType }) {
  const t=copy[locale]; const routeSegment=type==="page"?"pages":type==="achievement"?"achievements":type==="article"?"articles":type==="experience"?"experience":"projects"; const [query,setQuery]=useState(""); const [appliedQuery,setAppliedQuery]=useState("");
  const [page,setPage]=useState<CmsPublicContentPage|null>(null); const [cursor,setCursor]=useState<string|undefined>();
  const [items,setItems]=useState<CmsPublicContentPage["items"]>([]); const [loading,setLoading]=useState(true);
  const [error,setError]=useState(false); const [attempt,setAttempt]=useState(0);
+ useEffect(()=>{
+  setQuery("");setAppliedQuery("");setCursor(undefined);setPage(null);setItems([]);setError(false);
+ },[locale,type]);
  useEffect(()=>{let active=true;setLoading(true);setError(false);
   new CmsPublicApiClient().listPublished({locale,type,search:appliedQuery||undefined,limit:12,cursor})
-   .then(result=>{if(!active)return;setPage(result);setItems(previous=>cursor?[...previous,...result.items]:result.items);setLoading(false);})
+   .then(result=>{if(!active)return;setPage(result);setItems(previous=>cursor?mergePublishedItems(previous,result.items):result.items);setLoading(false);})
    .catch(()=>{if(!active)return;setError(true);setLoading(false);});
   return()=>{active=false;};
  },[locale,type,appliedQuery,cursor,attempt]);
@@ -32,8 +47,9 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
   </form>
   {page?<p className="qam-cms-result-count" aria-live="polite">{page.total} {t.count}</p>:null}
   {loading&&items.length===0?<p className="qam-cms-state" role="status">{t.loading}</p>:null}
+  {loading&&items.length>0?<p className="qam-cms-state" role="status">{t.loading}</p>:null}
   {error?<div className="qam-cms-state qam-cms-state-error" role="alert"><p>{t.unavailable}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>{t.retry}</button></div>:null}
-  {!loading&&!error&&items.length===0?<p className="qam-cms-state">{t.empty}</p>:null}
+  {!loading&&!error&&items.length===0?<p className="qam-cms-state" role="status">{t.empty}</p>:null}
   <div className="qam-cms-card-grid">{items.map(item=><article className="qam-cms-card" key={item.type+":"+item.slug}>
    {item.coverImage?<Link className="qam-cms-card-image" href={"/"+locale+"/"+routeSegment+"/"+item.slug} aria-label={item.title}>
     <Image src={item.coverImage} alt="" fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" unoptimized/>
