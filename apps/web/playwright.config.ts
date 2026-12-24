@@ -16,7 +16,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"]
   },
   webServer: {
-    command: "npm run start -- -p " + port,
+    command: "node scripts/start-playwright-server.mjs",
     url: "http://127.0.0.1:" + port + "/en",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000
