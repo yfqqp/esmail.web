@@ -129,12 +129,21 @@ export class CmsContentService {
       limit: input.limit ?? 20,
       cursor: input.cursor
     });
+    if (!page || typeof page !== "object" || Array.isArray(page) || !Array.isArray(page.items) ||
+        !Number.isSafeInteger(page.total) || page.total < 0 ||
+        !(page.nextCursor === null || (typeof page.nextCursor === "string" && /^(0|[1-9]\\d{0,8})$/.test(page.nextCursor)))) {
+      throw new TypeError("CMS repository returned a malformed public content page.");
+    }
     const items = page.items.filter(document =>
+      document && typeof document === "object" && !Array.isArray(document) &&
       document.status === "published" &&
       (!input.type || document.type === input.type) &&
-      Boolean(document.translations?.[input.locale])
+      Boolean(document.translations?.[input.locale]) &&
+      validateContentDocument(document).length === 0
     );
-    return { items, nextCursor: page.nextCursor, total: page.total };
+    // If the repository ignored publication filters, do not expose its unfiltered total.
+    const rejectedRows = page.items.length - items.length;
+    return { items, nextCursor: page.nextCursor, total: rejectedRows > 0 ? items.length : page.total };
   }
 
   /** Public delivery read: the repository contract must return published records only. */
@@ -147,7 +156,9 @@ export class CmsContentService {
       throw new CmsRequestError("A valid content type, slug and locale are required.");
     }
     const document = await this.repository.getPublishedBySlug(type, slug, locale);
-    if (!document || document.status !== "published" || document.type !== type || document.slug !== slug || !document.translations?.[locale]) {
+    if (!document || typeof document !== "object" || Array.isArray(document) ||
+        document.status !== "published" || document.type !== type || document.slug !== slug ||
+        !document.translations?.[locale] || validateContentDocument(document).length > 0) {
       return null;
     }
     return document;
