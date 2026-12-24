@@ -79,13 +79,33 @@ test("exports a valid page document and imports a validated JSON document", asyn
   await expect(pagePicker.locator("option:checked")).toHaveText("/imported-page");
   await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
 
+  const updatedImport = {
+    ...imported,
+    version: 2,
+    nodes: [{ id: "imported-heading", type: "heading", props: { level: 1 }, content: { ar: "صفحة مستوردة محدّثة", en: "Updated imported page", ru: "Обновлённая импортированная страница" } }]
+  };
+  await page.getByLabel("استيراد JSON").setInputFiles({
+    name: "updated-import.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(updatedImport))
+  });
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة محدّثة" })).toBeVisible();
+
   await pagePicker.selectOption("home");
   await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
+  const conflictingImport = {
+    ...updatedImport,
+    nodes: [{ id: "imported-heading", type: "heading", props: { level: 1 }, content: { ar: "استبدال غير مسموح", en: "Unexpected replacement", ru: "Недопустимая замена" } }]
+  };
+  await page.getByLabel("استيراد JSON").setInputFiles({
+    name: "duplicate-slug-import.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(conflictingImport))
+  });
+  await expect(page.getByText("توجد صفحة بهذا المعرّف بالفعل؛ غيّر معرّف الملف قبل استيراده.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
+
   await pagePicker.selectOption("imported-page");
-  await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة محدّثة" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة محدّثة" })).toBeVisible();
 });
 
 test("rejects unsafe imported markup and keeps the existing page intact", async ({ page }) => {
