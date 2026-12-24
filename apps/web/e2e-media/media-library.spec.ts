@@ -318,7 +318,7 @@ test("merge backup preserves the active local file, remaps collisions and skips 
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await expect(page.getByRole("status").filter({ hasText: "Backup metadata merged without removing your current workspace" })).toContainText("1 duplicates skipped");
 
-  await page.getByRole("button", { name: "Import workspace backup" }).click();
+  await page.locator("button.qam-media-backup-button").filter({ hasText: "Import workspace backup" }).click();
   await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile")).toContainText("Imported campaign");
