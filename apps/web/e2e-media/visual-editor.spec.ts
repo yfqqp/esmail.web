@@ -74,6 +74,17 @@ test("exports a valid page document and imports a validated JSON document", asyn
     name: "imported-page.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported))
   });
   await expect(page.getByText("تم استيراد الصفحة والتحقق منها.")).toBeVisible();
+  const pagePicker = page.getByRole("combobox", { name: "الصفحة", exact: true });
+  await expect(pagePicker.locator("option")).toHaveCount(2);
+  await expect(pagePicker.locator("option:checked")).toHaveText("/imported-page");
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
+
+  await pagePicker.selectOption("home");
+  await expect(page.getByRole("heading", { name: "أفكار تتحوّل إلى أعمال لها معنى." })).toBeVisible();
+  await pagePicker.selectOption("imported-page");
+  await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "الصفحة", exact: true }).locator("option")).toHaveCount(2);
   await expect(page.getByRole("heading", { name: "صفحة مستوردة" })).toBeVisible();
 });
 
