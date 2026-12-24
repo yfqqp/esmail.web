@@ -67,7 +67,7 @@ test("published CMS explorer searches, clears and deduplicates paginated results
       ? { items: [searchResult], total: 1, nextCursor: null }
       : cursor
         ? { items: [second, third], total: 3, nextCursor: null }
-        : { items: [first, second], total: 3, nextCursor: "12" };
+        : { items: [first, second, first], total: 3, nextCursor: "12" };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data }) });
   });
 
@@ -151,4 +151,43 @@ test("published CMS explorer retries a failed next page without losing the curre
   await expect(explorer.getByRole("heading", { name: "Next page project" })).toBeVisible();
   await expect(explorer.locator(".qam-cms-card")).toHaveCount(2);
   expect(nextPageAttempts).toBe(2);
+});
+
+
+test("all CMS public collections render in their requested locale and route type", async ({ page }) => {
+  const scenarios = [
+    { path: "/ar/pages", locale: "ar", type: "page", title: "صفحة منشورة من CMS", search: "ابحث في المحتوى المنشور", direction: "rtl", href: "/ar/pages/page-localized" },
+    { path: "/ru/articles", locale: "ru", type: "article", title: "Опубликованная статья CMS", search: "Поиск опубликованных материалов", direction: "ltr", href: "/ru/articles/article-localized" },
+    { path: "/en/achievements", locale: "en", type: "achievement", title: "Published CMS achievement", search: "Search published content", direction: "ltr", href: "/en/achievements/achievement-localized" }
+  ];
+  const requests: Array<{ locale: string | null; type: string | null }> = [];
+  await page.route("**/api/content?*", async route => {
+    const url = new URL(route.request().url());
+    const locale = url.searchParams.get("locale") ?? "en";
+    const type = url.searchParams.get("type") ?? "page";
+    requests.push({ locale, type });
+    const title = scenarios.find(scenario => scenario.locale === locale && scenario.type === type)?.title ?? "Localized CMS content";
+    const item = { ...publishedItem("project"), type, locale, slug: type + "-localized", title };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { items: [item], total: 1, nextCursor: null } })
+    });
+  });
+
+  for (const scenario of scenarios) {
+    await page.goto(scenario.path);
+    const explorer = page.locator(".qam-cms-public-explorer");
+    await expect(explorer.getByRole("heading", { name: scenario.title })).toBeVisible();
+    await expect(explorer.getByLabel(scenario.search)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", scenario.locale);
+    await expect(page.locator("html")).toHaveAttribute("dir", scenario.direction);
+    await expect(explorer.getByRole("heading", { name: scenario.title }).getByRole("link")).toHaveAttribute("href", scenario.href);
+  }
+
+  expect(requests).toEqual([
+    { locale: "ar", type: "page" },
+    { locale: "ru", type: "article" },
+    { locale: "en", type: "achievement" }
+  ]);
 });
