@@ -21,6 +21,7 @@ export interface CmsContentQualityAuditItem {
  issues: readonly CmsContentQualityIssue[]; updatedAt: string;
 }
 export interface CmsContentQualityDuplicateTitleGroup { type: string; locale: "ar" | "en" | "ru"; title: string; documentIds: readonly string[] }
+export interface CmsContentQualityDuplicateSlugGroup { type: string; slug: string; documentIds: readonly string[] }
 export interface CmsContentQualityAuditReport {
  schemaVersion: 1;
  locale: "ar" | "en" | "ru";
@@ -30,9 +31,11 @@ export interface CmsContentQualityAuditReport {
   byStatus: Readonly<Record<string, number>>;
   byType: Readonly<Record<string, number>>;
   duplicateTitleGroups: number;
+  duplicateSlugGroups: number;
  }>;
  topIssues: readonly { code: string; count: number }[];
  duplicateTitleGroups: readonly CmsContentQualityDuplicateTitleGroup[];
+ duplicateSlugGroups: readonly CmsContentQualityDuplicateSlugGroup[];
  items: readonly CmsContentQualityAuditItem[];
 }
 export function buildCmsContentQualityReport(documents: readonly { id: string; type?: string; status?: string; slug?: string; updatedAt?: string; translations: Partial<Record<"ar" | "en" | "ru", { title?: string; summary?: string; body?: string; seoTitle?: string; seoDescription?: string }>>; coverImage?: { alt?: string } | null; tags?: string[] }[], locale?: "ar" | "en" | "ru"): CmsContentQualityAuditReport;
