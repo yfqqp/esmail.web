@@ -268,3 +268,63 @@ test("media library filters, renames and removes tags across assets without losi
   await expect(page.getByLabel("All tags")).toHaveValue("all"); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await page.reload(); await page.getByLabel("All tags").selectOption("all"); await expect(page.locator(".qam-media-tile")).toHaveCount(3); await expect(page.locator(".qam-media-tile").filter({hasText:"tag-c.png"})).not.toContainText("editorial");
 });
+
+
+test("merge backup preserves the active local file, remaps collisions and skips repeated imports", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([
+    { name: "local-original.png", mimeType: "image/png", buffer: onePixelPng }
+  ]);
+  await page.getByLabel("Image alternative text").fill("Local image stays here");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+
+  const backup = {
+    schemaVersion: 1,
+    savedAt: "2026-12-24T12:00:00.000Z",
+    count: 1,
+    assets: [{
+      id: "media-1",
+      name: "imported-campaign.png",
+      mimeType: "image/png",
+      sizeBytes: 1234,
+      lastModified: 1700000000000,
+      title: "Imported campaign",
+      altText: "A campaign image",
+      folder: "Campaign",
+      tags: ["launch", "hero"],
+      dimensions: { width: 1200, height: 800 }
+    }]
+  };
+  const backupFile = { name: "media-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) };
+  await page.getByRole("button", { name: "Merge backup" }).click();
+  await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
+
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "local-original.png" })).toContainText("Unsorted");
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "Imported campaign" })).toContainText("Campaign");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("Local image stays here");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Backup metadata merged without removing your current workspace" })).toContainText("Added 1");
+  await expect(page.getByRole("status").filter({ hasText: "Backup metadata merged without removing your current workspace" })).toContainText("0 duplicates skipped");
+
+  await page.reload();
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "local-original.png" })).toBeVisible();
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "Imported campaign" })).toContainText("launch · hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("Local image stays here");
+
+  await page.getByRole("button", { name: "Merge backup" }).click();
+  await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
+  await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await expect(page.getByRole("status").filter({ hasText: "Backup metadata merged without removing your current workspace" })).toContainText("1 duplicates skipped");
+});
+
+test("media library explains browser-only metadata persistence and original file recovery", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await expect(page.getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+  await page.locator("#qam-media-files").setInputFiles([{ name: "persisted.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.reload();
+  await expect(page.locator(".qam-media-tile")).toContainText("persisted.png");
+  await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
+  await expect(page.getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+});
