@@ -25,6 +25,7 @@ export default function SiteHeader({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
@@ -44,11 +45,36 @@ export default function SiteHeader({
       if (event.key === "Escape") {
         setMenuOpen(false);
         toggleRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const links = Array.from(navRef.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []);
+      if (links.length === 0) return;
+      const first = links[0];
+      const last = links[links.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMenuOpen(false);
       }
     }
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
   }, [menuOpen]);
 
   useEffect(() => {
@@ -56,7 +82,7 @@ export default function SiteHeader({
   }, [pathname]);
 
   return (
-    <header className="qam-header">
+    <header ref={headerRef} className="qam-header">
       <Link className="qam-skip-link" href="#main-content">{labels.skip}</Link>
       <Link className="qam-brand" href={`/${locale}`} aria-label={homeLabel}>
         <Image src="/assets/brand/emblem-rosette.png" alt="" width={38} height={38} />

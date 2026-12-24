@@ -607,3 +607,43 @@ test("project comparison provides a print action for the selected report", async
   await page.getByRole("button", { name: "Print comparison" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-print-requested", "true");
 });
+
+
+test("mobile navigation traps keyboard focus and closes after an outside interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/projects");
+  const toggle = page.locator(".qam-menu-toggle");
+  const navigation = page.locator("#qam-primary-navigation");
+  await toggle.click();
+  const links = navigation.locator("a[href]");
+  const first = links.first();
+  const last = links.last();
+
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+
+  await page.locator("main h1").click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("mobile navigation closes after choosing a destination", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  const toggle = page.locator(".qam-menu-toggle");
+  await toggle.click();
+  await page.locator("#qam-primary-navigation").getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/projects$/);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("language switching preserves shareable project comparison state", async ({ page }) => {
+  await page.goto("/en/projects?compare=01,02");
+  await expect(page.getByRole("table", { name: "Project comparison table" })).toBeVisible();
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page).toHaveURL(/\/ar\/projects\?compare=01,02$/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("table", { name: "جدول مقارنة المشاريع" })).toBeVisible();
+});
