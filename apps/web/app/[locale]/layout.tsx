@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { siteUrl } from "../../lib/site";
 import { getStructuredData, serializeStructuredData } from "../../lib/structured-data";
 import { isIndexingAllowed } from "../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../lib/static-page-metadata.mjs";
 
 const locales = ["ar", "en", "ru"] as const;
 const indexingAllowed = isIndexingAllowed();
@@ -23,26 +24,6 @@ const sharedMetadata: Metadata = {
       { url: "/favicon/favicon-32x32.png", sizes: "32x32" }
     ],
     apple: "/favicon/apple-touch-icon.png"
-  },
-  openGraph: {
-    type: "website",
-    url: siteUrl,
-    title: "QAMARIYA — Esmail Almekhlafi",
-    description: "Engineering, robotics, artificial intelligence and creative work.",
-    siteName: "QAMARIYA",
-    locale: "en_US",
-    images: [{ url: "/assets/brand/og-image.png", width: 1200, height: 630, alt: "QAMARIYA — Esmail Almekhlafi" }]
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "QAMARIYA — Esmail Almekhlafi",
-    description: "Engineering, robotics, artificial intelligence and creative work.",
-    images: ["/assets/brand/og-image.png"]
-  },
-  robots: {
-    index: indexingAllowed,
-    follow: indexingAllowed,
-    googleBot: { index: indexingAllowed, follow: indexingAllowed, "max-image-preview": "large" }
   }
 };
 type Locale = (typeof locales)[number];
@@ -78,19 +59,14 @@ export async function generateMetadata({
 
   return {
     ...sharedMetadata,
-    title: content.title,
-    description: content.description,
-    alternates: {
-      canonical: `/${locale}`,
-      languages: { ar: "/ar", en: "/en", ru: "/ru", "x-default": "/en" }
-    },
-    openGraph: {
-      ...sharedMetadata.openGraph,
+    ...createStaticPageMetadata({
+      locale,
+      path: "/" + locale,
       title: content.title,
       description: content.description,
-      url: `${siteUrl}/${locale}`,
-      locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US"
-    }
+      siteUrl,
+      indexingAllowed
+    })
   };
 }
 
