@@ -32,7 +32,7 @@ test("CMS workspace autosaves, survives reload, exports, imports and resets", as
   const qualityCsvPath = await qualityCsv.path();
   expect(qualityCsvPath).toBeTruthy();
   const qualityCsvText = await readFile(qualityCsvPath!, "utf8");
-  expect(qualityCsvText.startsWith("\\uFEFF")).toBe(true);
+  expect(qualityCsvText.startsWith("\uFEFF")).toBe(true);
   expect(qualityCsvText).toContain('"documentId"');
   expect(qualityCsvText).toContain('"title"');
   const duplicateFilter = page.getByRole("button", { name: "Duplicate titles only" });
