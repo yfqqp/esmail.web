@@ -147,6 +147,11 @@ try {
       const response = await fetch(new URL(`/${locale}/legal/${document}`, origin));
       const html = await response.text();
       assert.equal(response.status, 200, `localized ${document} page should load for ${locale}`);
+      if (isIndexingAllowed({ nodeEnv: smokeEnvironment.NODE_ENV, vercelEnv: smokeEnvironment.VERCEL_ENV, override: smokeEnvironment.QAMARIYA_INDEXING_ENABLED })) {
+        assert.match(html, /<meta name="robots" content="index, follow"/i, `${locale}/${document} must remain indexable on production GitHub Pages`);
+      } else {
+        assert.match(html, /<meta name="robots" content="noindex, nofollow"/i, `${locale}/${document} must stay out of non-production indexes`);
+      }
       assert.ok(html.includes('class="qam-legal-document"'), "legal document layout should render");
       assert.ok(html.includes(headings[index]), `${document} title should be translated for ${locale}`);
       assert.ok(html.includes('href="/' + locale + '/legal/privacy"'), "privacy navigation should be present");
@@ -234,6 +239,7 @@ try {
       "localized unavailable document should retain its text direction"
     );
     assert.ok(html.includes(unavailableMessages[locale]), "localized CMS unavailable message should be rendered for " + locale);
+    assert.match(html, /<meta name="robots" content="noindex, follow"/i, "unavailable CMS content must not be indexed for " + locale);
     assert.ok(html.includes("/" + locale + "/projects"), "localized unavailable page should link back to its collection for " + locale);
   }
 

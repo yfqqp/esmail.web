@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isIndexingAllowed } from "../../../../lib/indexing-policy.mjs";
 import SiteHeader from "../../../components/site-header";
 import { siteUrl } from "../../../../lib/site";
 
@@ -119,7 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       languages: Object.fromEntries((["ar", "en", "ru"] as const).map((code) => [code, `/${code}/legal/${document}`]).concat([["x-default", `/en/legal/${document}`]]))
     },
     openGraph: { title: page.title, description: page.description, url: `${siteUrl}/${locale}/legal/${document}`, type: "article", locale: locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US" },
-    robots: { index: process.env.VERCEL_ENV === "production", follow: process.env.VERCEL_ENV === "production" }
+    robots: { index: isIndexingAllowed(), follow: isIndexingAllowed(), googleBot: { index: isIndexingAllowed(), follow: isIndexingAllowed(), "max-image-preview": "large" } }
   };
 }
 
