@@ -105,9 +105,23 @@ function validateNode(node, path, errors, ids, depth) {
       }
     }
   }
+  const canContainChildren = ["section", "container", "grid", "stack"].includes(node.type);
   if (node.children !== undefined && !Array.isArray(node.children)) issue(errors, path + ".children", "invalid_children", "Children must be an array.");
+  if (!canContainChildren && Array.isArray(node.children) && node.children.length > 0) {
+    issue(errors, path + ".children", "leaf_children", "Only layout components can contain child components.");
+  }
   let count = 1;
-  if (Array.isArray(node.children)) node.children.forEach((child, index) => { count += validateNode(child, path + ".children[" + index + "]", errors, ids, depth + 1); });
+  if (depth >= MAX_DEPTH && Array.isArray(node.children) && node.children.length > 0) {
+    issue(errors, path + ".children", "max_depth", "The page exceeds the maximum nesting depth.");
+    return count;
+  }
+  if (Array.isArray(node.children)) {
+    if (node.children.length > MAX_NODES) issue(errors, path + ".children", "max_nodes", "A page cannot contain more than 250 components.");
+    for (let index = 0; index < Math.min(node.children.length, MAX_NODES + 1); index += 1) {
+      count += validateNode(node.children[index], path + ".children[" + index + "]", errors, ids, depth + 1);
+      if (count > MAX_NODES) break;
+    }
+  }
   return count;
 }
 
@@ -206,7 +220,9 @@ export function applyEditorOperation(document, operation, actor) {
   if (!isRecord(document) || !isRecord(operation) || !isText(actor, 120) || !actor.trim()) throw new TypeError("A document, operation and authenticated actor are required.");
   const next = clone(document);
   if (operation.type === "add") {
+    if (!isRecord(operation.node)) throw new TypeError("A component object is required.");
     const node = clone(operation.node);
+    if (operation.index !== undefined && (!Number.isInteger(operation.index) || operation.index < 0)) throw new RangeError("Component insertion index must be a non-negative integer.");
     if (operation.parentId) {
       const parent = findNode(next.nodes, operation.parentId);
       if (!parent || !["section","container","grid","stack"].includes(parent.node.type)) throw new Error("Target parent cannot contain components.");
@@ -219,6 +235,7 @@ export function applyEditorOperation(document, operation, actor) {
     found.siblings.splice(found.index, 1);
     if (next.nodes.length === 0) throw new Error("A page must retain at least one root component.");
   } else if (operation.type === "move") {
+    if (operation.index !== undefined && (!Number.isInteger(operation.index) || operation.index < 0)) throw new RangeError("Component move index must be a non-negative integer.");
     const source = findNode(next.nodes, operation.nodeId);
     if (!source) throw new Error("Component not found.");
     const target = operation.parentId ? findNode(next.nodes, operation.parentId) : null;

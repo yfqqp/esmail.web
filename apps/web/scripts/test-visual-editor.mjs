@@ -213,3 +213,42 @@ test("intercepts page navigation only while the visual editor is selecting nodes
   assert.equal(stopped, 1);
   assert.equal(selected, "hero-cta");
 });
+
+
+test("rejects child components on leaf nodes instead of silently hiding imported content", () => {
+  const hidden = {
+    ...page,
+    nodes: [{
+      id: "leaf-heading", type: "heading", props: { level: 1 }, content: { en: "Visible" },
+      children: [{ id: "hidden-button", type: "button", props: { href: "/en/projects", label: "Hidden", variant: "primary" } }]
+    }]
+  };
+  const issues = validatePageDocument(hidden);
+  assert.ok(issues.some((issue) => issue.code === "leaf_children"));
+  assert.throws(() => parsePageDocument(JSON.stringify(hidden)), (error) =>
+    error.code === "EDITOR_IMPORT_INVALID" && error.issues.some((issue) => issue.code === "leaf_children")
+  );
+});
+
+test("rejects invalid insertion and move indices without changing the source document", () => {
+  const invalidAdd = [
+    { type: "add", node: { id: "new-button", type: "button", props: { href: "/projects", label: "Projects", variant: "primary" } }, index: -1 },
+    { type: "add", node: { id: "new-button", type: "button", props: { href: "/projects", label: "Projects", variant: "primary" } }, index: 1.5 },
+    { type: "add", node: null }
+  ];
+  for (const operation of invalidAdd) assert.throws(() => applyEditorOperation(page, operation, "editor-1"));
+  for (const index of [-1, 0.5, Number.NaN]) {
+    assert.throws(() => applyEditorOperation(page, { type: "move", nodeId: "hero-title", index }, "editor-1"));
+  }
+  assert.equal(page.nodes[0].children[0].id, "hero-title");
+  assert.equal(page.version, 3);
+});
+
+test("bounds deeply nested imported trees without unbounded recursive traversal", () => {
+  let node = { id: "leaf-final", type: "divider", props: {} };
+  for (let index = 0; index < 30; index += 1) {
+    node = { id: "section-" + index, type: "section", props: {}, children: [node] };
+  }
+  const issues = validatePageDocument({ ...page, nodes: [node] });
+  assert.ok(issues.some((issue) => issue.code === "max_depth"));
+});
