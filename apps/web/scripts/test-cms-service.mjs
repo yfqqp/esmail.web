@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CmsContentService, CmsRequestError, CmsValidationError, CmsNotFoundError } from "../lib/cms/content-service.ts";
 import { CmsConflictError, CmsPermissionError } from "../lib/cms/repository-errors.mjs";
+import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 
 const translations = {
   ar: { title: "الخزان الذكي", summary: "نظام مراقبة المياه", body: "تفاصيل المشروع." },
@@ -307,4 +308,82 @@ test("reads a CMS document only for authenticated principals with content read c
   await assert.rejects(() => anonymous.service.getById("project-smart-tank"), CmsPermissionError);
   const missing = harness({ existing: null });
   await assert.rejects(() => missing.service.getById("missing"), CmsNotFoundError);
+});
+
+
+test("public listing fails closed for malformed filter containers", async () => {
+  const h = harness();
+  for (const value of [null, undefined, [], "en", 42]) {
+    await assert.rejects(() => h.service.listPublished(value), CmsRequestError);
+  }
+});
+
+test("public listing rechecks publication, type and requested locale even if a repository ignores filters", async () => {
+  const valid = {
+    ...fixture(), status: "published", publishedAt: "2026-12-23T12:00:00.000Z",
+    publishedBy: "publisher-1"
+  };
+  const h = harness();
+  h.repository.list = async () => ({
+    items: [
+      valid,
+      { ...valid, id: "draft-leak", status: "draft" },
+      { ...valid, id: "wrong-type", type: "article" },
+      { ...valid, id: "missing-locale", translations: { en: translations.en } }
+    ],
+    total: 4, nextCursor: null
+  });
+  const result = await h.service.listPublished({ locale: "ar", type: "project" });
+  assert.deepEqual(result.items.map(item => item.id), ["project-smart-tank"]);
+  assert.equal(result.total, 4);
+});
+
+test("public slug lookup never returns a repository record that violates its requested identity or locale", async () => {
+  const h = harness();
+  h.repository.getPublishedBySlug = async () => ({
+    ...fixture(), status: "published", publishedAt: "2026-12-23T12:00:00.000Z",
+    publishedBy: "publisher-1", slug: "different-slug"
+  });
+  assert.equal(await h.service.getPublishedBySlug("project", "smart-tank", "en"), null);
+  h.repository.getPublishedBySlug = async () => ({
+    ...fixture(), status: "draft"
+  });
+  assert.equal(await h.service.getPublishedBySlug("project", "smart-tank", "en"), null);
+  await assert.rejects(() => h.service.getPublishedBySlug("project", "../private", "en"), CmsRequestError);
+});
+
+test("CMS capability matrix is deny-by-default and enforces AAL2 for privileged actions", () => {
+  const allowed = {
+    owner: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"],
+    admin: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"],
+    editor: ["content:read", "content:write", "content:review", "media:upload"],
+    translator: ["content:read", "content:write"],
+    viewer: ["content:read"]
+  };
+  for (const [role, capabilities] of Object.entries(allowed)) {
+    for (const capability of ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"]) {
+      const expected = capabilities.includes(capability);
+      assert.equal(hasCmsCapability({ id: "actor", authenticated: true, assuranceLevel: "aal2", roles: [role] }, capability), expected, role + " / " + capability);
+      if (["content:publish", "content:archive", "audit:read", "ai:manage", "media:manage"].includes(capability)) {
+        assert.equal(hasCmsCapability({ id: "actor", authenticated: true, assuranceLevel: "aal1", roles: [role] }, capability), false, role + " / " + capability + " at AAL1");
+      }
+    }
+  }
+  for (const principal of [null, {}, { id: "", authenticated: true, roles: ["owner"], assuranceLevel: "aal2" },
+    { id: "actor", authenticated: false, roles: ["owner"], assuranceLevel: "aal2" },
+    { id: "actor", authenticated: true, roles: ["root"], assuranceLevel: "aal2" }]) {
+    assert.equal(hasCmsCapability(principal, "content:read"), false);
+    assert.equal(hasCmsCapability(principal, "content:publish"), false);
+  }
+  assert.equal(hasCmsCapability({ id: "actor", authenticated: true, roles: ["owner"], assuranceLevel: "aal2" }, "unknown:capability"), false);
+});
+
+test("review and publish remain separate capabilities across role boundaries", async () => {
+  const editor = harness({ roles: ["editor"], assuranceLevel: "aal2" });
+  const reviewed = await editor.service.submitForReview("project-smart-tank", 3, "req-role0001");
+  assert.equal(reviewed.status, "review");
+  await assert.rejects(() => editor.service.publish("project-smart-tank", 4, "req-role0002"), CmsPermissionError);
+  const translator = harness({ roles: ["translator"], assuranceLevel: "aal2" });
+  await assert.rejects(() => translator.service.submitForReview("project-smart-tank", 3, "req-role0003"), CmsPermissionError);
+  await assert.rejects(() => translator.service.archive("project-smart-tank", 3, "req-role0004"), CmsPermissionError);
 });

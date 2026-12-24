@@ -189,3 +189,49 @@ test("normalizes unique slug errors and releases transaction clients", async () 
   );
   assert.equal(pool.released, true);
 });
+
+
+test("replays an identical versioned update without duplicating version or audit writes", async () => {
+  const pool = new FakePgPool();
+  pool.document = doc({ version: 1 });
+  const repo = createRepository(pool);
+  const writeContext = context({ requestId: "request-0002", expectedVersion: 1 });
+  const event = audit({ requestId: "request-0002", action: "submitted_for_review", previousVersion: 1, nextVersion: 2 });
+  const first = await repo.updateWithAudit("page-home", { status: "review" }, writeContext, event);
+  const before = pool.statements.length;
+  const replay = await repo.updateWithAudit("page-home", { status: "review" }, writeContext, event);
+  assert.deepEqual(replay, JSON.parse(JSON.stringify(first)));
+  const retryStatements = pool.statements.slice(before).map(item => item.sql);
+  assert.equal(retryStatements.some(sql => sql.includes("UPDATE qamariya_cms_documents")), false);
+  assert.equal(retryStatements.some(sql => sql.includes("INSERT INTO qamariya_cms_versions")), false);
+  assert.equal(retryStatements.some(sql => sql.includes("INSERT INTO qamariya_cms_audit")), false);
+});
+
+test("rejects a reused update request ID with a changed payload before writing", async () => {
+  const pool = new FakePgPool();
+  pool.document = doc({ version: 1 });
+  const repo = createRepository(pool);
+  const writeContext = context({ requestId: "request-0003", expectedVersion: 1 });
+  const event = audit({ requestId: "request-0003", action: "submitted_for_review", previousVersion: 1, nextVersion: 2 });
+  await repo.updateWithAudit("page-home", { status: "review" }, writeContext, event);
+  const before = pool.document;
+  await assert.rejects(
+    () => repo.updateWithAudit("page-home", { status: "archived" }, writeContext, event),
+    error => error.code === "CMS_IDEMPOTENCY_CONFLICT"
+  );
+  assert.deepEqual(pool.document, before);
+});
+
+test("rolls back a versioned document update when its audit write fails", async () => {
+  const pool = new FakePgPool();
+  pool.document = doc({ version: 1 });
+  pool.failAudit = true;
+  const repo = createRepository(pool);
+  const writeContext = context({ requestId: "request-0004", expectedVersion: 1 });
+  const event = audit({ requestId: "request-0004", action: "submitted_for_review", previousVersion: 1, nextVersion: 2 });
+  await assert.rejects(() => repo.updateWithAudit("page-home", { status: "review" }, writeContext, event), /audit write failed/);
+  assert.equal(pool.document.version, 1);
+  assert.equal(pool.document.status, "draft");
+  assert.equal(pool.idempotency, null);
+  assert.ok(pool.statements.some(item => item.sql === "ROLLBACK"));
+});

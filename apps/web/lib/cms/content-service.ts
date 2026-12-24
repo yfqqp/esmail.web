@@ -113,7 +113,8 @@ export class CmsContentService {
     limit?: number;
     cursor?: string;
   }) {
-    if (!input || !cmsContentConstants.LOCALES.includes(input.locale) ||
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        !cmsContentConstants.LOCALES.includes(input.locale) ||
         (input.type !== undefined && !cmsContentConstants.CONTENT_TYPES.includes(input.type)) ||
         (input.search !== undefined && (typeof input.search !== "string" || input.search.length > 100)) ||
         (input.limit !== undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) ||
