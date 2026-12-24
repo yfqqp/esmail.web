@@ -192,6 +192,26 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
   };
 }
 
+test("remote CMS creates a valid localized starter draft that can be edited and saved", async ({ page }) => {
+  await installRemoteApi(page);
+  await page.goto("/en/cms-remote-preview");
+  await page.getByRole("button", { name: /New draft/ }).click();
+
+  const editor = page.locator(".qam-cms-editor-panel");
+  await expect(editor).toBeVisible();
+  await expect(editor.getByLabel("Title")).toHaveValue("Untitled draft");
+  await expect(editor.getByLabel("Summary")).toHaveValue("Add a clear summary explaining what this content is about.");
+
+  await editor.getByLabel("Title").fill("A real CMS draft");
+  await editor.getByLabel("Summary").fill("A useful summary for the new QAMARIYA content item.");
+  await editor.getByLabel("Body").fill("This draft was created through the remote CMS workbench and then edited before being saved to the server.");
+  await page.getByRole("button", { name: "Save to server" }).click();
+
+  await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
+  await expect(editor.getByLabel("Title")).toHaveValue("A real CMS draft");
+  await expect(editor.locator(".qam-cms-editor-heading p")).toContainText("v2");
+});
+
 test("remote CMS screen completes the server-backed editorial lifecycle", async ({ page }) => {
   await installRemoteApi(page);
   await page.goto("/en/cms-remote-preview");
