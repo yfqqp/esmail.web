@@ -353,5 +353,8 @@ test("remote CMS quality dashboard reports duplicate slugs and labels their find
   await expect(summary).toContainText("Duplicate slug groups");
   await expect(summary.locator("article").filter({ hasText: "Duplicate slug groups" }).locator("strong")).toHaveText("1");
   await expect(page.locator(".qam-cms-quality-queue-controls")).toContainText("Duplicate titles or slugs");
-  await expect(page.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug");
+  const collisionCard = page.locator(".qam-cms-quality-queue-item").filter({ hasText: "A separate article title" });
+  await expect(collisionCard.locator(".qam-cms-quality-queue-findings")).toContainText("Duplicate slug groups");
+  await page.getByRole("button", { name: "Duplicate titles or slugs" }).click();
+  await expect(page.locator(".qam-cms-quality-queue-item")).toHaveCount(2);
 });
