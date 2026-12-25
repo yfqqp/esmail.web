@@ -109,7 +109,7 @@ export function createAiHttpHandler({ service, verifyRequest, maxBodyBytes = MAX
       }
     },
     async handle(request) {
-      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, requestIdFrom(request));
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, requestIdFrom(request), { Allow: "POST" });
       return this.POST(request);
     }
   });
