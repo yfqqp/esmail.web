@@ -8,11 +8,20 @@ import LanguageSwitcher from "./language-switcher";
 
 type NavItem = readonly [string, string];
 
-const navigationLabels: Record<string, { open: string; close: string; nav: string; skip: string }> = {
-  ar: { open: "فتح القائمة", close: "إغلاق القائمة", nav: "التنقل الرئيسي", skip: "تجاوز التنقل والانتقال إلى المحتوى" },
-  en: { open: "Open navigation", close: "Close navigation", nav: "Primary navigation", skip: "Skip navigation and go to content" },
-  ru: { open: "Открыть меню", close: "Закрыть меню", nav: "Основная навигация", skip: "Перейти к основному содержимому" }
+const navigationLabels: Record<string, { open: string; close: string; nav: string; skip: string; library: string }> = {
+  ar: { open: "فتح القائمة", close: "إغلاق القائمة", nav: "التنقل الرئيسي", skip: "تجاوز التنقل والانتقال إلى المحتوى", library: "المكتبة" },
+  en: { open: "Open navigation", close: "Close navigation", nav: "Primary navigation", skip: "Skip navigation and go to content", library: "Library" },
+  ru: { open: "Открыть меню", close: "Закрыть меню", nav: "Основная навигация", skip: "Перейти к основному содержимому", library: "Материалы" }
 };
+
+const libraryLabels: Record<string, readonly NavItem[]> = {
+  ar: [["المقالات", "/articles"], ["الصفحات", "/pages"], ["الإنجازات", "/achievements"]],
+  en: [["Articles", "/articles"], ["Pages", "/pages"], ["Achievements", "/achievements"]],
+  ru: [["Статьи", "/articles"], ["Страницы", "/pages"], ["Достижения", "/achievements"]]
+};
+
+const brandLabels: Record<string, string> = { ar: "هوية قمرية", en: "Brand identity", ru: "Фирменный стиль" };
+const adminLabels: Record<string, string> = { ar: "دخول الإدارة", en: "Admin sign-in", ru: "Вход администратора" };
 
 export default function SiteHeader({
   locale,
@@ -29,17 +38,10 @@ export default function SiteHeader({
   const navRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
-  const publicContentLabels: Record<string, readonly NavItem[]> = {
-    ar: [["المقالات", `/${locale}/articles`], ["الصفحات", `/${locale}/pages`], ["الإنجازات", `/${locale}/achievements`], ["هوية قمرية", `/${locale}/brand`]],
-    en: [["Articles", `/${locale}/articles`], ["Pages", `/${locale}/pages`], ["Achievements", `/${locale}/achievements`], ["Brand identity", `/${locale}/brand`]],
-    ru: [["Статьи", `/${locale}/articles`], ["Страницы", `/${locale}/pages`], ["Достижения", `/${locale}/achievements`], ["Стиль бренда", `/${locale}/brand`]]
-  };
-  const adminEntry: Record<string, NavItem> = {
-    ar: ["دخول الإدارة", `/${locale}/admin`],
-    en: ["Admin sign-in", `/${locale}/admin`],
-    ru: ["Вход администратора", `/${locale}/admin`]
-  };
-  const navigation = [...nav, ...(publicContentLabels[locale] ?? publicContentLabels.en), adminEntry[locale] ?? adminEntry.en];
+  const library = libraryLabels[locale] ?? libraryLabels.en;
+  const brandLabel = brandLabels[locale] ?? brandLabels.en;
+  const adminLabel = adminLabels[locale] ?? adminLabels.en;
+  const libraryIsCurrent = library.some(([, path]) => pathname === `/${locale}${path}` || pathname.startsWith(`/${locale}${path}/`));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -63,11 +65,15 @@ export default function SiteHeader({
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
   return (
     <header ref={headerRef} className="qam-header">
       <Link className="qam-skip-link" href="#main-content">{labels.skip}</Link>
       <Link className="qam-brand" href={`/${locale}`} aria-label={homeLabel}>
-        <Image src="/assets/brand/emblem-rosette.png" alt="" width={38} height={38} />
+        <Image src="/assets/brand/emblem-rosette.svg" alt="" width={38} height={38} priority />
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
       <button ref={toggleRef} className="qam-menu-toggle" type="button" aria-label={menuOpen ? labels.close : labels.open}
@@ -75,11 +81,22 @@ export default function SiteHeader({
         <span /><span />
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
-        {navigation.map(([label, href]) => {
-          const isLocaleHome = href === "/" + locale;
-          const isCurrentPage = !href.includes("#") && (pathname === href || (!isLocaleHome && pathname.startsWith(href + "/")));
-          return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>;
+        {nav.map(([label, href]) => {
+          const isCurrentPage = pathname === href || pathname.startsWith(href + "/");
+          return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
         })}
+        <details className="qam-nav-group" open={libraryIsCurrent}>
+          <summary>{labels.library}<span aria-hidden="true">⌄</span></summary>
+          <div className="qam-nav-group-panel">
+            {library.map(([label, path]) => {
+              const href = `/${locale}${path}`;
+              const current = pathname === href || pathname.startsWith(href + "/");
+              return <Link key={href} href={href} aria-current={current ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
+            })}
+          </div>
+        </details>
+        <Link className="qam-nav-brand-link" href={`/${locale}/brand`} aria-current={pathname === `/${locale}/brand` ? "page" : undefined} onClick={closeMenu}>{brandLabel}</Link>
+        <Link className="qam-nav-admin" href={`/${locale}/admin`} aria-current={pathname === `/${locale}/admin` ? "page" : undefined} onClick={closeMenu}>{adminLabel}<span aria-hidden="true">↗</span></Link>
       </nav>
       <LanguageSwitcher locale={locale} />
     </header>
