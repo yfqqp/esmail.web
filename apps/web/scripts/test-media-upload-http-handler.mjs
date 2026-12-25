@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMediaUploadHttpHandler } from "../lib/media/media-upload-http-handler.mjs";
-const principal={id:"actor-1",authenticated:true,roles:["owner"]};
+const principal={id:"actor-1",authenticated:true,roles:["owner"],assuranceLevel:"aal1"};
 function makeHandler({security:sec,authorization:auth={cloudName:"qamariya",apiKey:"public-key",timestamp:1900000000,folder:"qamariya/media",publicId:"asset-123e4567-e89b-12d3-a456-426614174000",uploadPreset:"qamariya_signed",allowedFormats:"jpg,jpeg,png,webp,avif",overwrite:false,signature:"a".repeat(64),signatureAlgorithm:"sha256",uploadUrl:"https://api.cloudinary.com/v1_1/qamariya/image/upload"}}={}){
  const calls=[];const security=sec??{withPrincipal:async(_r,run)=>run(),verifyRequest:async()=>true,rateLimit:async()=>true,authorizer:{resolvePrincipal:async()=>principal}};
  const handler=createMediaUploadHttpHandler({uploadService:{authorizeUpload:async input=>{calls.push(["authorize",input]);return auth;}},verificationService:{verifyUploadedAsset:async input=>{calls.push(["verify",input]);return{publicId:input.publicId,secureUrl:"https://res.cloudinary.com/qamariya/image/upload/v1/asset.webp"};}},security});
