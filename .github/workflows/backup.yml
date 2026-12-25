@@ -65,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
           BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
         run: |
-          gh release list --repo "$BACKUP_REPOSITORY" --limit 100 --json tagName,publishedAt |
+          gh release list --repo "$BACKUP_REPOSITORY" --limit 1000 --json tagName,publishedAt |
             node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const w=a.filter(x=>/^qamariya-db-weekly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));const m=a.filter(x=>/^qamariya-db-monthly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));for(const r of [...w.slice(8),...m.slice(12)])console.log(r.tagName);});' > "$RUNNER_TEMP/old-backups.txt"
           while IFS= read -r tag; do
             [ -z "$tag" ] || gh release delete "$tag" --repo "$BACKUP_REPOSITORY" --yes --cleanup-tag

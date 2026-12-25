@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { stat,readFile } from "node:fs/promises";
-import { validateRestoreTarget,postgresClientEnvironment,minimalToolEnvironment,parseBackupManifest,assertRowCountsMatch } from "./backup-contract.mjs";
+import { validateRestoreTarget,postgresClientEnvironment,minimalToolEnvironment,parseBackupManifest,assertRestoreTargetEmpty,assertRowCountsMatch } from "./backup-contract.mjs";
 import { readPublicTableCounts } from "./postgres-snapshot.mjs";
 function run(command,args,env){const child=spawn(command,args,{env,stdio:["ignore","ignore","pipe"]});let diagnostic="";child.stderr.on("data",c=>{if(diagnostic.length<2048)diagnostic+=c.toString("utf8")});return new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",code=>code===0?resolve():reject(new Error(command+" failed with exit code "+code+(diagnostic?"; diagnostic output was suppressed.":"."))))});}
 async function main(){
@@ -9,7 +9,8 @@ async function main(){
  const db=process.env.RESTORE_TEST_DB_URL,target=validateRestoreTarget(db),manifest=parseBackupManifest(JSON.parse(await readFile(manifestPath,"utf8"))),info=await stat(archive);
  if(!info.isFile()||info.size<1)throw new Error("The decrypted database dump is empty or unavailable.");
  const env=postgresClientEnvironment(db);await run("pg_restore",["--list",archive],minimalToolEnvironment());
- // No --clean or --if-exists: this only restores into a newly-created empty *_restore_test database.
+ assertRestoreTargetEmpty(await readPublicTableCounts(env));
+ // No --clean or --if-exists: refuse non-empty targets and never overwrite existing objects.
  await run("pg_restore",["--exit-on-error","--no-owner","--no-acl","--dbname",target.database,archive],env);
  const actual=await readPublicTableCounts(env);assertRowCountsMatch(manifest.rowCounts,actual);
  process.stdout.write("Scratch restore and per-table row-count verification passed for "+target.database+" on "+target.hostname+".\n");

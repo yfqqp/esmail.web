@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp,writeFile,rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createBackupManifest,verifyBackupFiles,validateRestoreTarget,postgresClientEnvironment,assertRowCountsMatch } from "./backup-contract.mjs";
+import { createBackupManifest,verifyBackupFiles,validateRestoreTarget,postgresClientEnvironment,assertRestoreTargetEmpty,assertRowCountsMatch } from "./backup-contract.mjs";
 const createdAt="2026-12-25T12:30:00.000Z",archiveName="qamariya-db-weekly-20261225T123000Z.dump.age",sourceCommit="a".repeat(40),rowCounts={achievements:12,projects:3};
 test("versioned manifests bind retention class and exact per-table row counts",()=>{
  const b=Buffer.from("encrypted fixture"),m=createBackupManifest({archiveName,createdAt,sourceCommit,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length,retentionClass:"weekly",rowCounts});
@@ -28,6 +28,10 @@ test("restore target permits only TLS PostgreSQL databases with dedicated suffix
  assert.throws(()=>validateRestoreTarget("postgresql://user:pass@db.example.test:5432/postgres?sslmode=require"),/_restore_test/);
  assert.throws(()=>validateRestoreTarget("postgresql://user:pass@db.example.test:5432/qamariya_restore_test?sslmode=disable"),/TLS/);
  assert.throws(()=>validateRestoreTarget("not-a-database-url"),/invalid/);
+});
+test("restore target must be empty before a scratch restore",()=>{
+ assert.equal(assertRestoreTargetEmpty({}),true);
+ assert.throws(()=>assertRestoreTargetEmpty({existing_table:0}),/not empty/);
 });
 test("restore comparison requires identical table sets and row counts",()=>{
  assert.equal(assertRowCountsMatch({a:2,b:0},{a:2,b:0}),true);
