@@ -4,7 +4,13 @@ const port = process.env.PLAYWRIGHT_PORT ?? "4173";
 const command = process.platform === "win32" ? "npm.cmd" : "npm";
 const server = spawn(command, ["run", "start", "--", "-p", port], {
   cwd: process.cwd(),
-  env: { ...process.env, QAMARIYA_ENABLE_TEST_ROUTES: "true" },
+  env: {
+    ...process.env,
+    QAMARIYA_ENABLE_TEST_ROUTES: "true",
+    // Server-rendered CMS detail pages call the public API through the same
+    // Next.js process. Do not use the legacy :3000 development fallback here.
+    QAMARIYA_CMS_PUBLIC_ORIGIN: "http://127.0.0.1:" + port + "/"
+  },
   stdio: "inherit",
   shell: process.platform === "win32"
 });

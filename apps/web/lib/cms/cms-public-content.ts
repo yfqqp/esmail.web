@@ -8,7 +8,11 @@ const loadPublishedContent = cache(async (
   slug: string
 ): Promise<CmsPublicContentDetail | null> => {
   try {
-    const base = resolveCmsPublicOrigin({ configuredOrigin: process.env.NEXT_PUBLIC_SITE_URL, vercelHost: process.env.VERCEL_URL, nodeEnv: process.env.NODE_ENV });
+    const base = resolveCmsPublicOrigin({
+      configuredOrigin: process.env.QAMARIYA_CMS_PUBLIC_ORIGIN ?? process.env.NEXT_PUBLIC_SITE_URL,
+      vercelHost: process.env.VERCEL_URL,
+      nodeEnv: process.env.NODE_ENV
+    });
     const client = new CmsPublicApiClient({
       timeoutMs: 1800,
       fetchImpl: (path, init) => fetch(new URL((String(path).startsWith("/") ? String(path).slice(1) : String(path)), base), init)
