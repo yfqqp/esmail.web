@@ -51,7 +51,8 @@ async function readJson(request) {
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BODY_BYTES)) {
     throw Object.assign(new Error("The request body cannot exceed 2 MB."), { code: "CMS_INVALID_REQUEST" });
   }
-  if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+  const contentType = (request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
     throw Object.assign(new Error("Content-Type must be application/json."), { code: "CMS_INVALID_REQUEST" });
   }
   const reader = request.body?.getReader();
