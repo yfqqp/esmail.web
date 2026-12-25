@@ -86,3 +86,8 @@ Folder and tag edits are trimmed and normalized to Unicode NFC before persistenc
 ## Replace an original image without rebuilding its editorial record
 
 The inspector includes a replace-file action for the currently selected asset. A replacement must pass the same MIME and byte-size policy as a newly added image; rejected files leave the existing asset and its stored bytes untouched. A valid replacement keeps the stable asset ID and preserves title, alternative text, folder and tags, while refreshing filename, MIME type, byte size, modification time and preview dimensions. The previous object URL is revoked, the upload-session state for that asset is reset, and the replacement bytes overwrite the IndexedDB record under the same ID. The replacement is therefore restored after a page reload without orphaning the old file. This is a local browser operation and does not upload to Cloudinary.
+
+
+## Restore missing original files from portable backups
+
+Portable JSON backups intentionally contain metadata only. When an imported asset has no original bytes in the current browser, its inspector offers **Relink original file**. The selected file must pass the active image policy and match the imported record's exact MIME type and byte size. A successful relink stores the bytes in IndexedDB under the existing stable asset ID, restores its preview and upload eligibility, and preserves title, alternative text, folder, tags and recorded dimensions. A rejected or mismatched file leaves the imported record unchanged. This allows a metadata backup to be paired with separately stored originals without creating duplicate assets. Browser E2E coverage verifies relinking, metadata preservation and restoration after reload.

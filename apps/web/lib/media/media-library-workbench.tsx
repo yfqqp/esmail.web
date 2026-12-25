@@ -24,7 +24,7 @@ const messages = {
     type: "الصيغة", size: "الحجم", dimensions: "الأبعاد", alt: "النص البديل للصورة",
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
-    notImage: "تعذّرت معاينة هذا الملف كصورة", replaceImage: "استبدال ملف الصورة", replaceInvalid: "الملف الجديد غير مقبول؛ لم تتغير الصورة الحالية.", replaceSuccess: "تم استبدال ملف الصورة مع الاحتفاظ ببياناتها التحريرية.", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
+    notImage: "تعذّرت معاينة هذا الملف كصورة", replaceImage: "استبدال ملف الصورة", relinkImage: "إرفاق الملف الأصلي", relinkSuccess: "تمت استعادة الملف الأصلي وربطه بالصورة مع الحفاظ على بياناتها.", relinkInvalid: "الملف لا يطابق بيانات الصورة أو سياسة الملفات؛ لم تتغير المكتبة.", replaceInvalid: "الملف الجديد غير مقبول؛ لم تتغير الصورة الحالية.", replaceSuccess: "تم استبدال ملف الصورة مع الاحتفاظ ببياناتها التحريرية.", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
     localOnly: "تُحفظ البيانات الوصفية وملفات الصور في هذا المتصفح؛ نسخة JSON الاحتياطية تتضمن البيانات الوصفية فقط.", filePersistenceWarning: "تعذّر حفظ ملفات الصور محلياً؛ ستبقى متاحة حتى إغلاق هذه الجلسة فقط.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
@@ -44,7 +44,7 @@ const messages = {
     type: "Format", size: "Size", dimensions: "Dimensions", alt: "Image alternative text",
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
     titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
-    notImage: "This file could not be previewed as an image", replaceImage: "Replace image file", replaceInvalid: "The replacement file is not accepted; the current image was kept.", replaceSuccess: "Image file replaced; its editorial metadata was preserved.", emptyAlt: "Add alternative text before using this image in published content",
+    notImage: "This file could not be previewed as an image", replaceImage: "Replace image file", relinkImage: "Relink original file", relinkSuccess: "Original file restored and linked while preserving image metadata.", relinkInvalid: "The file does not match the image or file policy; the library was not changed.", replaceInvalid: "The replacement file is not accepted; the current image was kept.", replaceSuccess: "Image file replaced; its editorial metadata was preserved.", emptyAlt: "Add alternative text before using this image in published content",
     localOnly: "Metadata and original image files are stored in this browser; portable JSON backups contain metadata only.", filePersistenceWarning: "Image files could not be stored locally; they remain available only for this session.", storageRecovery: "Reset the corrupted local workspace", storageRecovered: "The local workspace has been initialized again.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
     all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
@@ -64,7 +64,7 @@ const messages = {
     type: "Формат", size: "Размер", dimensions: "Размеры", alt: "Альтернативный текст",
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
     titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
-    notImage: "Не удалось показать этот файл как изображение", replaceImage: "Заменить файл изображения", replaceInvalid: "Новый файл не принят; текущее изображение сохранено.", replaceSuccess: "Файл изображения заменён, редакционные метаданные сохранены.", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
+    notImage: "Не удалось показать этот файл как изображение", replaceImage: "Заменить файл изображения", relinkImage: "Привязать исходный файл", relinkSuccess: "Исходный файл восстановлен, метаданные изображения сохранены.", relinkInvalid: "Файл не соответствует изображению или требованиям; медиатека не изменена.", replaceInvalid: "Новый файл не принят; текущее изображение сохранено.", replaceSuccess: "Файл изображения заменён, редакционные метаданные сохранены.", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
     localOnly: "Метаданные и исходные изображения хранятся в этом браузере; резервная копия JSON содержит только метаданные.", filePersistenceWarning: "Не удалось сохранить файлы изображений локально; они доступны только до закрытия сеанса.", storageRecovery: "Сбросить повреждённую рабочую область", storageRecovered: "Локальная рабочая область создана заново.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
     all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
@@ -95,6 +95,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const inputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
+  const relinkInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const sourceFiles = useRef(new Map<string, File>());
   const activeIdRef = useRef<string | null>(null);
@@ -270,6 +271,36 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     }
   }
 
+
+  async function relinkMissingFile(file: File | undefined) {
+    const current = activeIdRef.current ? assetsRef.current.find((asset) => asset.id === activeIdRef.current) : null;
+    if (!file || !current || sourceFiles.current.has(current.id) || uploadSession.current.isBusy()) return;
+    const candidate = createMediaDraft(file, current.id);
+    if (!candidate.valid || candidate.sizeBytes !== current.sizeBytes || candidate.mimeType !== current.mimeType) {
+      setWorkspaceFeedback(t.relinkInvalid);
+      if (relinkInputRef.current) relinkInputRef.current.value = "";
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    objectUrls.current.add(previewUrl);
+    const restored: MediaDraft = Object.freeze({
+      ...candidate, title: current.title, altText: current.altText,
+      folder: current.folder || DEFAULT_MEDIA_FOLDER, tags: [...(current.tags || [])],
+      previewUrl, dimensions: current.dimensions, previewFailed: false
+    });
+    try {
+      await saveMediaFiles([{ id: current.id, file }]);
+      sourceFiles.current.set(current.id, file);
+      replaceAssets(assetsRef.current.map((asset) => asset.id === current.id ? restored : asset));
+      setWorkspaceFeedback(t.relinkSuccess);
+    } catch {
+      URL.revokeObjectURL(previewUrl);
+      objectUrls.current.delete(previewUrl);
+      setWorkspaceFeedback(t.filePersistenceWarning);
+    } finally {
+      if (relinkInputRef.current) relinkInputRef.current.value = "";
+    }
+  }
   function removeOne(id: string) {
     if (uploadSession.current.isBusy()) return;
     sourceFiles.current.delete(id);
@@ -638,6 +669,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
           <input ref={replaceInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.replaceImage} onChange={(event) => { void replaceActiveFile(event.currentTarget.files?.[0]); }} />
+          {!sourceFiles.current.has(active.id) && <><input ref={relinkInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.relinkImage} onChange={(event) => { void relinkMissingFile(event.currentTarget.files?.[0]); }} /><button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => relinkInputRef.current?.click()}>{t.relinkImage}</button></>}
           <button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => replaceInputRef.current?.click()}>{t.replaceImage}</button>
           <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadSession.current.isBusy() || uploadSession.current.hasUploaded(active.id)} onClick={() => void uploadActive()}>{uploadSession.current.isUploading(active.id) ? t.uploading : uploadSession.current.hasUploaded(active.id) ? t.uploaded : t.upload}</button>
           <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.blocked : t.uploadUnavailable) : t.blocked)}</p>

@@ -451,3 +451,34 @@ test("bulk tag application deduplicates case-insensitively and preserves existin
   await expect(page.locator(".qam-media-tile").filter({ hasText: "tag-one.png" })).toContainText("hero · shared · Launch · NEW");
   await expect(page.locator(".qam-media-tile").filter({ hasText: "tag-two.png" })).toContainText("launch · HERO · NEW");
 });
+
+
+test("relinks a missing original file from a portable metadata backup without changing its identity or editorial data", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  const backup = {
+    schemaVersion: 1, savedAt: "2026-12-24T12:00:00.000Z", count: 1,
+    assets: [{
+      id: "portable-media-asset", name: "portable-original.png", mimeType: "image/png",
+      sizeBytes: onePixelPng.byteLength, lastModified: 1700000000000,
+      title: "Portable campaign hero", altText: "A restored campaign image",
+      folder: "Campaign", tags: ["hero", "launch"], dimensions: { width: 1, height: 1 }
+    }]
+  };
+  const backupFile = { name: "portable-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) };
+  await page.getByRole("button", { name: "Import workspace backup" }).click();
+  await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
+  await expect(page.locator(".qam-media-tile")).toContainText("portable-original.png");
+  await expect(page.getByRole("button", { name: "Relink original file" })).toBeVisible();
+  await page.locator('input[aria-label="Relink original file"]').setInputFiles([{ name: "portable-original.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await expect(page.getByRole("status")).toContainText("Original file restored and linked while preserving image metadata.");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect(page.getByLabel("Internal title")).toHaveValue("Portable campaign hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("A restored campaign image");
+  await expect(page.locator(".qam-media-tile")).toContainText("Campaign");
+  await expect(page.locator(".qam-media-tile")).toContainText("hero · launch");
+  await page.reload();
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect(page.getByLabel("Internal title")).toHaveValue("Portable campaign hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("A restored campaign image");
+  await expect(page.getByRole("button", { name: "Relink original file" })).toHaveCount(0);
+});
