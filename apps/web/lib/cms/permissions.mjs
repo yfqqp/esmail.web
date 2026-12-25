@@ -6,10 +6,19 @@ const ROLE_CAPABILITIES = Object.freeze({
   viewer: ["content:read"]
 });
 
+const VALID_CAPABILITIES = new Set(Object.values(ROLE_CAPABILITIES).flat());
+const VALID_ROLES = new Set(Object.keys(ROLE_CAPABILITIES));
 const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "audit:read", "ai:manage", "media:manage"]);
 
 export function hasCmsCapability(principal, capability) {
-  if (!principal || principal.authenticated !== true || typeof principal.id !== "string" || !principal.id.trim()) return false;
+  if (!principal || principal.authenticated !== true ||
+      typeof principal.id !== "string" || !principal.id.trim() ||
+      !Array.isArray(principal.roles) || principal.roles.length === 0 ||
+      !principal.roles.every((role) => VALID_ROLES.has(role)) ||
+      !["aal1", "aal2"].includes(principal.assuranceLevel) ||
+      !VALID_CAPABILITIES.has(capability)) {
+    return false;
+  }
   if (AAL2_CAPABILITIES.has(capability) && principal.assuranceLevel !== "aal2") return false;
-  return Array.isArray(principal.roles) && principal.roles.some((role) => ROLE_CAPABILITIES[role]?.includes(capability) ?? false);
+  return principal.roles.some((role) => ROLE_CAPABILITIES[role].includes(capability));
 }
