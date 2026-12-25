@@ -153,7 +153,11 @@ function formatImportIssue(issue: CmsImportPreview["rows"][number]["issues"][num
 
 function documentTitle(document: CmsContentDocument, locale: CmsLocale) {
   return document.translations[locale]?.title || document.translations.en?.title ||
-    document.translations.ar?.title || document.slug;
+    document.translations.ar?.title || document.translations.ru?.title || document.slug;
+}
+
+function isTranslationComplete(value: CmsContentDocument["translations"][CmsLocale] | undefined) {
+  return Boolean(value?.title?.trim() && value?.summary?.trim() && value?.body?.trim());
 }
 
 function parseTags(value: string) {
@@ -338,24 +342,8 @@ export function CmsRemoteAdminWorkbench({
       if (!globalThis.crypto?.randomUUID) throw new Error("Secure draft IDs are unavailable in this browser.");
       const draft = createCmsPreviewDraft("cms-" + globalThis.crypto.randomUUID(), "cms-editor") as CmsContentDocument;
       draft.type = newDraftType;
-      const starterCopy: Record<CmsLocale, { title: string; summary: string; body: string }> = {
-        ar: {
-          title: "مسودة جديدة",
-          summary: "أضف ملخصاً واضحاً يشرح موضوع المحتوى.",
-          body: "ابدأ كتابة المحتوى هنا. أكمل الحقول المطلوبة والترجمات قبل إرسال المسودة للمراجعة."
-        },
-        en: {
-          title: "Untitled draft",
-          summary: "Add a clear summary explaining what this content is about.",
-          body: "Start writing your content here. Complete the required fields and translations before submitting this draft for review."
-        },
-        ru: {
-          title: "Новый черновик",
-          summary: "Добавьте краткое описание темы материала.",
-          body: "Начните писать материал здесь. Заполните обязательные поля и переводы перед отправкой черновика на проверку."
-        }
-      };
-      draft.translations = { [locale]: starterCopy[locale] };
+      // New drafts start empty. Each locale is authored independently in the editor tabs.
+      draft.translations = {};
       await session.createDraft(draft);
     }, t.created);
   }
@@ -553,7 +541,16 @@ export function CmsRemoteAdminWorkbench({
         {selected ? <>
           <header className="qam-cms-editor-heading">
             <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p></div>
-            <select aria-label={t.locale} value={activeLocale} onChange={(event) => navigateAway(() => setActiveLocale(event.target.value as CmsLocale))}>{locales.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select>
+            <div className="qam-cms-locale-tabs" role="group" aria-label={t.locale}>
+              {locales.map((value) => {
+                const complete = isTranslationComplete(selected.translations[value]);
+                return <button key={value} type="button" className={activeLocale === value ? "is-active" : ""} aria-pressed={activeLocale === value}
+                  onClick={() => navigateAway(() => setActiveLocale(value))}>
+                  <span>{value === "ar" ? "العربية" : value === "en" ? "English" : "Русский"}</span>
+                  <small className={complete ? "is-complete" : "is-incomplete"}>{complete ? (locale === "ar" ? "مكتملة" : locale === "ru" ? "Готово" : "Complete") : (locale === "ar" ? "تحتاج محتوى" : locale === "ru" ? "Не заполнено" : "Needs content")}</small>
+                </button>;
+              })}
+            </div>
           </header>
           <label className="qam-cms-field">
             <span>{t.slugField}</span>
