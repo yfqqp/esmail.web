@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const sql=await readFile(new URL("../../db/migrations/202612250001_qamariya_backup_runs.sql",import.meta.url),"utf8");
 test("backup ledger is default-deny and only the recorder role can append",()=>{
   assert.match(sql,/ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql,/archive_tag text NOT NULL CHECK \(archive_tag ~ '\^qamariya-db-\(weekly\|monthly\)-\[0-9\]\{8\}T\[0-9\]\{6\}Z\$'\)/i);
   assert.match(sql,/row_counts jsonb NOT NULL CHECK \(jsonb_typeof\(row_counts\) = 'object'\)/i);
   assert.match(sql,/CREATE ROLE qamariya_backup_reader LOGIN BYPASSRLS/i);
   assert.match(sql,/REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM qamariya_backup_reader/i);
