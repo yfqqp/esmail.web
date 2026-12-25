@@ -30,7 +30,7 @@ The encrypted backup and scratch-restore workflows are manual/scheduled only. Th
 | `BACKUP_READER_DB_URL` | Secret | PostgreSQL URL for a dedicated read-only role; used only by `pg_dump`. |
 | `BACKUP_RECORDER_DB_URL` | Secret | PostgreSQL URL for the insert-only `qamariya_backup_recorder` role. |
 | `AGE_PUBLIC_KEY` | Secret | Public age recipient used to encrypt each database dump. |
-| `BACKUP_REPO_TOKEN` | Secret | Fine-grained token with Contents access only to the private backup repository. |
+| `BACKUP_REPO_TOKEN` | Secret | Fine-grained token with Contents read/write only on the private backup repository. |
 | `BACKUP_REPOSITORY` | Repository variable | Private destination in `owner/repository` form. |
 | `AGE_IDENTITY` | Secret | Offline age private identity, used only by the manually dispatched restore test. |
 | `RESTORE_TEST_DB_URL` | Secret | Dedicated empty scratch database; its name must end in `_restore_test`. Never point it at production. |

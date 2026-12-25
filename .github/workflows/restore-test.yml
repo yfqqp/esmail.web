@@ -67,9 +67,12 @@ jobs:
         run: |
           test -n "$AGE_IDENTITY"
           umask 077
-          printf '%s' "$AGE_IDENTITY" > "$RUNNER_TEMP/qamariya-age-identity.txt"
-          age --decrypt --identity "$RUNNER_TEMP/qamariya-age-identity.txt" --output "$RUNNER_TEMP/qamariya-restore.dump" "$ARCHIVE"
-          rm -f "$RUNNER_TEMP/qamariya-age-identity.txt"
+          identity="$RUNNER_TEMP/qamariya-age-identity.txt"
+          trap 'rm -f "$identity"' EXIT
+          printf '%s\n' "$AGE_IDENTITY" > "$identity"
+          env -u AGE_IDENTITY age --decrypt --identity "$identity" --output "$RUNNER_TEMP/qamariya-restore.dump" "$ARCHIVE"
+          rm -f "$identity"
+          trap - EXIT
           echo "RESTORE_DUMP=$RUNNER_TEMP/qamariya-restore.dump" >> "$GITHUB_ENV"
       - name: Restore into the empty dedicated scratch database
         env:
