@@ -46,7 +46,7 @@ Arabic, English and Russian route checks verify that the header marks the Projec
 
 ## Complete narrow-mobile route and touch-target review
 
-The full public route matrix (16 routes in each of Arabic, English and Russian) is exercised at a 320 CSS-pixel viewport. Browser assertions reject horizontal overflow in both the document and body. The mobile navigation toggle and all three language choices are also measured in the rendered layout and must retain touch targets of at least 44 by 44 CSS pixels in every locale.
+The full public route matrix (18 routes in each of Arabic, English and Russian) is exercised at a 320 CSS-pixel viewport. Browser assertions reject horizontal overflow in both the document and body. The mobile navigation toggle and all three language choices are also measured in the rendered layout and must retain touch targets of at least 44 by 44 CSS pixels in every locale.
 
 
 ## Long-word wrapping on narrow legal pages
@@ -56,4 +56,4 @@ Localized legal headings, section headings, paragraphs and related-page links al
 
 ## Published content index metadata
 
-The localized Pages index uses the shared static metadata builder, so its canonical URL, absolute Arabic/English/Russian alternates, Open Graph and Twitter cards, and environment-aware robots policy follow the same contract as the other public indexes. The public route, metadata and 320px responsive matrices include both Articles and Pages indexes.
+The localized Pages index uses the shared static metadata builder, so its canonical URL, absolute Arabic/English/Russian alternates, Open Graph and Twitter cards, and environment-aware robots policy follow the same contract as the other public indexes. The public route, metadata and 320px responsive matrices include both Articles and Pages indexes. The dedicated static SEO browser matrix exercises both indexes in all three locales, including canonical, hreflang, Open Graph, Twitter and robots metadata.

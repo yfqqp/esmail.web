@@ -8,7 +8,12 @@ const routes = [
   { path: "/en/contact", locale: "en", suffix: "/contact" },
   { path: "/ru/projects", locale: "ru", suffix: "/projects" },
   { path: "/ar/experience", locale: "ar", suffix: "/experience" },
+  { path: "/ar/articles", locale: "ar", suffix: "/articles" },
   { path: "/en/articles", locale: "en", suffix: "/articles" },
+  { path: "/ru/articles", locale: "ru", suffix: "/articles" },
+  { path: "/ar/pages", locale: "ar", suffix: "/pages" },
+  { path: "/en/pages", locale: "en", suffix: "/pages" },
+  { path: "/ru/pages", locale: "ru", suffix: "/pages" },
   { path: "/ru/achievements", locale: "ru", suffix: "/achievements" },
   { path: "/ar/legal/privacy", locale: "ar", suffix: "/legal/privacy" }
 ] as const;
