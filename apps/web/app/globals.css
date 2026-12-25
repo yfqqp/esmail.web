@@ -1904,3 +1904,40 @@ button, input, select, textarea { font: inherit; }
     padding-inline: 0;
   }
 }
+
+/* Clear, independent language workspaces in the CMS editor. */
+.qam-cms-locale-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.qam-cms-locale-tabs button {
+  display: grid;
+  gap: .2rem;
+  min-width: 108px;
+  min-height: 48px;
+  padding: .55rem .85rem;
+  border: 1px solid rgb(14 17 23 / 14%);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--qam-ink, #172033);
+  text-align: start;
+  cursor: pointer;
+}
+.qam-cms-locale-tabs button.is-active {
+  border-color: var(--qam-cobalt);
+  background: color-mix(in srgb, var(--qam-cobalt) 7%, white);
+  box-shadow: inset 0 0 0 1px var(--qam-cobalt);
+}
+.qam-cms-locale-tabs button > span { font-weight: 700; }
+.qam-cms-locale-tabs button > small { font-size: .68rem; color: #697386; }
+.qam-cms-locale-tabs button > small.is-complete { color: #167447; }
+.qam-cms-locale-tabs button > small.is-incomplete { color: #9a5b13; }
+.qam-cms-locale-tabs button:focus-visible { outline: 3px solid var(--qam-ruby); outline-offset: 3px; }
+@media (max-width: 560px) {
+  .qam-cms-editor-heading { align-items: stretch; flex-direction: column; }
+  .qam-cms-locale-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qam-cms-locale-tabs button { min-width: 0; padding: .5rem; }
+}
