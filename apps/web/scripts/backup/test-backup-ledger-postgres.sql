@@ -1,9 +1,9 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
 
-\\i apps/web/db/migrations/202612250001_qamariya_backup_runs.sql
+\i apps/web/db/migrations/202612250001_qamariya_backup_runs.sql
 
 CREATE ROLE qamariya_backup_test LOGIN PASSWORD 'ci-test-only';
 GRANT qamariya_backup_recorder TO qamariya_backup_test;
