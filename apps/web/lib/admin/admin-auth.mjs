@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 const OTP_TTL_SECONDS = 300;
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const EMAILJS_SERVICE_ID = "service_7u2ntpf";
-const EMAILJS_TEMPLATE_ID = "template_smej1ih";
+const EMAILJS_TEMPLATE_ID = "template_6p3rtkj";
 const EMAILJS_PUBLIC_KEY = "t_Q0ZFCO4oKsLGLJu";
 
 function config() {
@@ -82,7 +82,11 @@ async function sendOtpEmail(email, code) {
     }),
     cache: "no-store"
   });
-  if (!response.ok) throw new Error("OTP_EMAIL_DELIVERY_FAILED");
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    console.error("QAMARIYA admin OTP email delivery failed", { status: response.status, detail });
+    throw new Error("OTP_EMAIL_DELIVERY_FAILED");
+  }
 }
 
 export async function requestAdminOtp(request) {
