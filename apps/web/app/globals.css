@@ -610,6 +610,12 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 [dir=rtl] .qam-legal-document{text-align:start}
 @media(max-width:600px){.qam-legal-document{width:calc(100% - 2rem);padding-top:2.5rem}.qam-legal-sections p{font-size:.88rem;line-height:1.9}}
 
+/* Keep long Russian legal words inside narrow mobile reading measure. */
+.qam-legal-document h1,
+.qam-legal-document h2,
+.qam-legal-document p,
+.qam-legal-related a { overflow-wrap: anywhere; }
+
 
 /* Shared legal links are present in every public page footer. */
 .qam-footer-legal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem 1rem}
