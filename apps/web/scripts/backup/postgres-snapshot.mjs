@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { validateRowCounts } from "./backup-contract.mjs";
-const COUNTS_SQL = "SELECT COALESCE(jsonb_object_agg(table_name,row_count),'{}'::jsonb)::text FROM (SELECT c.relname AS table_name,(xpath('/table/row/row_count/text()',query_to_xml(format('SELECT count(*) AS row_count FROM %I.%I',n.nspname,c.relname),false,true,'')))[1]::text::bigint AS row_count FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','m') ORDER BY c.relname) AS public_table_counts";
+const COUNTS_SQL = "SELECT COALESCE(jsonb_object_agg(table_name,row_count),'{}'::jsonb)::text FROM (SELECT c.relname AS table_name,(xpath('/table/row/row_count/text()',query_to_xml(format('SELECT count(*) AS row_count FROM %I.%I',n.nspname,c.relname),false,false,'')))[1]::text::bigint AS row_count FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','m') ORDER BY c.relname) AS public_table_counts";
 function diagnosticError(label,diagnostic){return new Error(label+" failed"+(diagnostic?"; PostgreSQL diagnostic output was suppressed.":"."));}
 export async function readPublicTableCounts(env){
  const child=spawn("psql",["-X","-A","-t","-q","-v","ON_ERROR_STOP=1","-c",COUNTS_SQL],{env,stdio:["ignore","pipe","pipe"]});
