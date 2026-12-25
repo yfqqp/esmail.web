@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
+import { siteUrl } from "../../../lib/site";
+import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
+import { createStaticPageMetadata } from "../../../lib/static-page-metadata.mjs";
 import { CmsPublicExplorer } from "../../../lib/cms/cms-public-explorer";
 const copy = {
  ar:{title:"الصفحات",intro:"صفحات ومحتوى تعريفي منشور على منصة قمرية.",home:"الرئيسية",about:"عنّي",projects:"المشاريع",contact:"تواصل"},
@@ -10,7 +13,7 @@ const copy = {
 export async function generateMetadata({params}:{params:Promise<{locale:string}>}) {
  const {locale}=await params;if(!Object.hasOwn(copy,locale))return {};
  const t=copy[locale as keyof typeof copy];
- return {title:t.title,description:t.intro,alternates:{canonical:"/"+locale+"/pages",languages:{ar:"/ar/pages",en:"/en/pages",ru:"/ru/pages"}}};
+ return createStaticPageMetadata({locale: locale as keyof typeof copy, path:"/"+locale+"/pages", title:t.title, description:t.intro, siteUrl, indexingAllowed:isIndexingAllowed()});
 }
 export default async function PagesPage({params}:{params:Promise<{locale:string}>}) {
  const {locale}=await params;if(!Object.hasOwn(copy,locale))notFound();

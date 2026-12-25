@@ -6,7 +6,7 @@ const locales = [
   { code: "ru", direction: "ltr" }
 ] as const;
 
-const routes = ["", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"];
+const routes = ["", "/about", "/projects", "/experience", "/articles", "/pages", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"];
 
 test.describe("localized public routes", () => {
   for (const locale of locales) {
@@ -115,7 +115,7 @@ test("public pages do not overflow at supported responsive review widths", async
 
 test("localized pages expose canonical URLs and all language alternates", async ({ page }) => {
   for (const locale of locales) {
-    for (const route of ["/", "/about", "/projects", "/experience", "/contact", "/legal/privacy", "/legal/terms", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"]) {
+    for (const route of ["/", "/about", "/projects", "/experience", "/articles", "/pages", "/contact", "/legal/privacy", "/legal/terms", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"]) {
       await page.goto("/" + locale.code + route);
       const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
       const canonicalPath = new URL(canonicalHref ?? "", page.url()).pathname;

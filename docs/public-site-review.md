@@ -52,3 +52,8 @@ The full public route matrix (16 routes in each of Arabic, English and Russian) 
 ## Long-word wrapping on narrow legal pages
 
 Localized legal headings, section headings, paragraphs and related-page links allow emergency word wrapping. This protects Russian compound words and long unbroken text from widening the document at narrow viewport widths; the 320px route-matrix assertion remains unchanged.
+
+
+## Published content index metadata
+
+The localized Pages index uses the shared static metadata builder, so its canonical URL, absolute Arabic/English/Russian alternates, Open Graph and Twitter cards, and environment-aware robots policy follow the same contract as the other public indexes. The public route, metadata and 320px responsive matrices include both Articles and Pages indexes.
