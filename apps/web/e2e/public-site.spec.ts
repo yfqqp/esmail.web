@@ -864,7 +864,7 @@ test("contact composer blocks incomplete and malformed submissions with native f
   await form.locator('select[name="topic"]').selectOption({ label: "Technical collaboration" });
   await form.locator('textarea[name="message"]').fill("This message is long enough.");
   expect(await form.evaluate((node: HTMLFormElement) => node.checkValidity())).toBe(false);
-  await expect(page.getByRole("link", { name: /Open email draft/ })).toHaveCount(0);
+  await expect(form.locator(".qam-contact-draft-status")).toHaveCount(0);
 
   await form.locator('input[name="email"]').fill("sender@example.com");
   await form.locator('textarea[name="message"]').fill("short");
