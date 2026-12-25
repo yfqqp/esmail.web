@@ -7,7 +7,7 @@ function harness({ roles = ["editor"], authenticated = true, intentError = false
   const events = [];
   const service = new CloudinaryMediaUploadService({
     env: { ...env, ...envOverride },
-    authorizer: { async resolvePrincipal() { return { id: "editor-1", authenticated, roles }; } },
+    authorizer: { async resolvePrincipal() { return { id: "editor-1", authenticated, roles, assuranceLevel: "aal1" }; } },
     rateLimiter: { async consume(event) { events.push({ type: "rate", ...event }); } },
     uploadIntents: { async createAuthorizedIntent(input) {
       events.push({ type: "intent-transaction", ...input });
