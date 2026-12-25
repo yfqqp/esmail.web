@@ -37,3 +37,8 @@ Every localized public route is checked in Arabic, English and Russian for a vis
 ## Complete localized keyboard-path regression
 
 Every localized public route now exercises the skip link as a real keyboard interaction: first Tab focus, Enter activation, focus transfer to the main landmark, and fragment navigation. The mobile navigation disclosure is also checked in Arabic, English and Russian for localized accessible names, initial focus placement, Escape dismissal and focus restoration to the toggle.
+
+
+## Localized active-route and disclosure navigation
+
+Arabic, English and Russian route checks now verify that the header marks the current About page and the Projects section on a nested case-study route with `aria-current="page"`. The mobile disclosure is then opened and used to navigate to About; the test confirms route navigation closes the disclosure and the destination becomes the active page.
