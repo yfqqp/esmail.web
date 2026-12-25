@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     if (action === "request") return await requestAdminOtp(request);
     if (action === "verify") {
       const code = String((body as { code?: string })?.code ?? "");
-      return await verifyAdminOtp(request, code);
+      return await verifyAdminOtp(code);
     }
     if (action === "logout") return await logoutAdmin(request);
     return Response.json({ error: "UNKNOWN_ACTION" }, { status: 400 });
