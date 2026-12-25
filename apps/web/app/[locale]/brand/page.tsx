@@ -110,7 +110,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
       <section className="brand-type"><div><p className="brand-eyebrow">04 — TYPOGRAPHY</p><h2>{t.typeTitle}</h2><p>{t.typeBody}</p></div><div className="type-specimen"><span>قمرية</span><strong>QAMARIYA</strong><small>El Messiri · Rubik</small></div></section>
       <section className="brand-principles"><div className="brand-section-head"><p className="brand-eyebrow">05 — THE EXPERIENCE</p><h2>{t.principlesTitle}</h2></div><div className="principle-grid">{t.principles.map(([title,body],i)=><article key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></article>)}</div></section>
       <footer className="brand-footer"><span>{t.footer}</span><Link href={`/${locale}`}>{t.back} ↗</Link></footer>
-      <style jsx>{`
+      <style>{`
         .brand-page{--ivory:#F7F4EC;--ink:#0E1117;--blue:#002D62;--red:#B00020;--gold:#FFBF00;--green:#097969;min-height:100svh;background:var(--ivory);color:var(--ink);font-family:var(--font-body,Arial,sans-serif)}
         .brand-header{min-height:82px;padding:14px clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid #0e11171b}
         .brand-wordmark{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.14em;font-size:13px}.brand-wordmark img{width:42px;height:42px}.brand-wordmark span{display:grid;gap:4px}.brand-wordmark small{font-size:8px;letter-spacing:.18em;color:var(--green)}
