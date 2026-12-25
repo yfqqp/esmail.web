@@ -44,7 +44,7 @@ $$;
 RESET ROLE;
 
 SET ROLE qamariya_backup_reader;
-DO $
+DO $backup_reader_check$
 BEGIN
   IF (SELECT count(*) FROM public.qamariya_backup_runs WHERE id='ci-recorder') <> 1 THEN
     RAISE EXCEPTION 'Read-only backup role could not bypass RLS to read the complete ledger';
@@ -68,7 +68,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END;
-$;
+$backup_reader_check$;
 RESET ROLE;
 
 SET ROLE anon;
