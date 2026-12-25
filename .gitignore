@@ -11,3 +11,5 @@ coverage/
 *.tsbuildinfo
 apps/web/public/assets/
 apps/web/public/favicon/
+
+backup-output/

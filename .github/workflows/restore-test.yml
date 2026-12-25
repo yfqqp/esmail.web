@@ -1,0 +1,85 @@
+name: QAMARIYA scratch database restore test
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Encrypted backup release tag in the private backup repository
+        required: true
+        type: string
+      confirmation:
+        description: Type RESTORE_TO_SCRATCH to confirm a restore into the dedicated empty *_restore_test database
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: qamariya-scratch-restore
+  cancel-in-progress: false
+jobs:
+  restore:
+    name: Verify, decrypt and restore to scratch only
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: restore-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Validate explicit restore confirmation and release tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RESTORE_CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          [ "$RESTORE_CONFIRMATION" = "RESTORE_TO_SCRATCH" ]
+          [[ "$RELEASE_TAG" =~ ^qamariya-db-[0-9]{8}T[0-9]{6}Z$ ]]
+      - name: Install age and PostgreSQL clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age postgresql-client
+      - name: Download selected encrypted backup release
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          mkdir -p "$RUNNER_TEMP/qamariya-backup"
+          gh release download "$RELEASE_TAG" --repo "$BACKUP_REPOSITORY" --dir "$RUNNER_TEMP/qamariya-backup"
+      - name: Verify archive checksum and release identity
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          archive="$(find "$RUNNER_TEMP/qamariya-backup" -maxdepth 1 -name '*.dump.age' -print -quit)"
+          manifest="$(find "$RUNNER_TEMP/qamariya-backup" -maxdepth 1 -name '*.manifest.json' -print -quit)"
+          test -n "$archive" && test -n "$manifest"
+          node apps/web/scripts/backup/verify-database-backup.mjs "$archive" "$manifest" "$RELEASE_TAG"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          echo "MANIFEST=$manifest" >> "$GITHUB_ENV"
+      - name: Validate dedicated restore target before decrypting
+        env:
+          RESTORE_TEST_DB_URL: ${{ secrets.RESTORE_TEST_DB_URL }}
+        run: |
+          node --input-type=module -e 'import {validateRestoreTarget} from "./apps/web/scripts/backup/backup-contract.mjs";const t=validateRestoreTarget(process.env.RESTORE_TEST_DB_URL);process.stdout.write("Approved scratch target: "+t.database+"\n");'
+      - name: Decrypt backup using offline identity secret
+        env:
+          AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
+        run: |
+          test -n "$AGE_IDENTITY"
+          umask 077
+          printf '%s' "$AGE_IDENTITY" > "$RUNNER_TEMP/qamariya-age-identity.txt"
+          age --decrypt --identity "$RUNNER_TEMP/qamariya-age-identity.txt" --output "$RUNNER_TEMP/qamariya-restore.dump" "$ARCHIVE"
+          rm -f "$RUNNER_TEMP/qamariya-age-identity.txt"
+          echo "RESTORE_DUMP=$RUNNER_TEMP/qamariya-restore.dump" >> "$GITHUB_ENV"
+      - name: Restore into the empty dedicated scratch database
+        env:
+          QAMARIYA_RESTORE_CONFIRM: ${{ inputs.confirmation }}
+          RESTORE_TEST_DB_URL: ${{ secrets.RESTORE_TEST_DB_URL }}
+        run: |
+          echo "QAMARIYA_BACKUP_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_ENV"
+          node apps/web/scripts/backup/restore-database.mjs "$RESTORE_DUMP"
+      - name: Record successful scratch restore in append-only ledger
+        env:
+          BACKUP_RECORDER_DB_URL: ${{ secrets.BACKUP_RECORDER_DB_URL }}
+          QAMARIYA_BACKUP_KIND: restore_test
+        run: node apps/web/scripts/backup/record-backup-run.mjs "$ARCHIVE" "$MANIFEST"

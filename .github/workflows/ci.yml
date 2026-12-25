@@ -179,6 +179,10 @@ jobs:
         run: npm run test:editor-workspace-backup --workspace @qamariya/web
       - name: Test atomic visual editor workspace mutations
         run: npm run test:editor-workspace-transaction --workspace @qamariya/web
+      - name: Test encrypted backup manifest, integrity and scratch-target guards
+        run: node --test apps/web/scripts/backup/test-backup-contract.mjs
+      - name: Test backup ledger migration security
+        run: node --test apps/web/scripts/backup/test-backup-migration-security.mjs
       - run: npm run typecheck
       - run: npm run lint
       - name: Install Chromium for browser tests
