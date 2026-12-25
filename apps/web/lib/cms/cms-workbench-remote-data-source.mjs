@@ -123,7 +123,14 @@ export class CmsWorkbenchRemoteDataSource {
     if (!Number.isSafeInteger(historyLimit) || historyLimit < 1 || historyLimit > 50) throw new RangeError("historyLimit must be between 1 and 50.");
     if (!Number.isSafeInteger(auditLimit) || auditLimit < 1 || auditLimit > 100) throw new RangeError("auditLimit must be between 1 and 100.");
     const [document, versions, audit] = await Promise.all([
-      this.client.get(id), this.client.versions(id, historyLimit), this.client.audit(id, auditLimit)
+      this.client.get(id),
+      this.client.versions(id, historyLimit),
+      this.client.audit(id, auditLimit).catch(error => {
+        // Audit history is an AAL2 capability. An AAL1 owner may still edit
+        // drafts and inspect versions without receiving protected audit data.
+        if (error?.status === 403 || error?.code === "CMS_PERMISSION_DENIED") return [];
+        throw error;
+      })
     ]);
     const current = assertDocument(document);
     if (current.id !== id) throw new TypeError("CMS API returned a document for a different content identifier.");
