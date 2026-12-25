@@ -44,7 +44,7 @@ test("resolves and exposes one immutable principal only inside the request scope
 });
 
 test("fails closed for missing, invalid or unauthenticated sessions", async () => {
-  for (const resolveSession of [async () => null, async () => ({ ...principal, authenticated: false }), async () => ({ ...principal, roles: ["root"] })]) {
+  for (const resolveSession of [async () => null, async () => ({ ...principal, authenticated: false }), async () => ({ ...principal, roles: ["root"] }), async () => ({ ...principal, id: "x".repeat(257) })]) {
     const { security } = setup({ resolveSession });
     const allowed = await security.withPrincipal(request(), () => security.verifyRequest());
     assert.equal(allowed, false);
