@@ -167,3 +167,23 @@ test("does not share state between independent adapter instances", async () => {
   }));
   assert.deepEqual(result, { first: "editor-1", second: null });
 });
+
+
+test("fails closed when session, CSRF or rate-limit adapters throw or deny", async () => {
+  const sessionFailure = setup({ resolveSession: async () => { throw new Error("session backend detail"); } }).security;
+  assert.equal(await sessionFailure.withPrincipal(request(), () => sessionFailure.verifyRequest()), false);
+
+  const csrfFailure = setup({ verifyCsrf: async () => { throw new Error("csrf backend detail"); } }).security;
+  assert.equal(await csrfFailure.withPrincipal(request("POST", {
+    origin: "https://editor.example.test", "content-type": "application/json"
+  }), () => csrfFailure.verifyRequest()), false);
+
+  const limiterDenial = setup({ consumeRateLimit: async () => false }).security;
+  assert.equal(await limiterDenial.withPrincipal(request(), () => limiterDenial.rateLimit(request())), false);
+});
+
+test("rejects malformed and insecure configured origins before serving requests", () => {
+  for (const origin of ["https://editor.example.test/path", "https://user:pass@editor.example.test", "https://editor.example.test?x=1", "ftp://editor.example.test"]) {
+    assert.throws(() => setup({ allowedOrigins: [origin] }), /bare HTTP\(S\) origins/);
+  }
+});
