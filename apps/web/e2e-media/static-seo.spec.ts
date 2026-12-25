@@ -1,48 +1,66 @@
 import { expect, test } from "@playwright/test";
 
-const routes = [
-  { path: "/ar", locale: "ar", suffix: "" },
-  { path: "/en", locale: "en", suffix: "" },
-  { path: "/ru", locale: "ru", suffix: "" },
-  { path: "/ar/about", locale: "ar", suffix: "/about" },
-  { path: "/en/contact", locale: "en", suffix: "/contact" },
-  { path: "/ru/projects", locale: "ru", suffix: "/projects" },
-  { path: "/ar/experience", locale: "ar", suffix: "/experience" },
-  { path: "/ar/articles", locale: "ar", suffix: "/articles" },
-  { path: "/en/articles", locale: "en", suffix: "/articles" },
-  { path: "/ru/articles", locale: "ru", suffix: "/articles" },
-  { path: "/ar/pages", locale: "ar", suffix: "/pages" },
-  { path: "/en/pages", locale: "en", suffix: "/pages" },
-  { path: "/ru/pages", locale: "ru", suffix: "/pages" },
-  { path: "/ru/achievements", locale: "ru", suffix: "/achievements" },
-  { path: "/ar/legal/privacy", locale: "ar", suffix: "/legal/privacy" }
+const locales = ["ar", "en", "ru"] as const;
+const publicRoutes = [
+  "",
+  "/about",
+  "/projects",
+  "/experience",
+  "/articles",
+  "/pages",
+  "/contact",
+  "/legal/privacy",
+  "/legal/terms",
+  "/projects/smart-tank",
+  "/projects/smart-farm",
+  "/projects/doctor-assistant-robot",
+  "/projects/safe-home",
+  "/projects/autonomous-navigation-robot",
+  "/achievements",
+  "/achievements/national-virtual-robotics-ai-championship",
+  "/achievements/aden-governorate-robotics-ai-award",
+  "/achievements/school-creativity-award"
 ] as const;
 
 const productionBase = "https://yfqqp.github.io/esmail.web";
 
-test("localized public routes expose complete canonical, hreflang and social metadata", async ({ page }) => {
-  for (const route of routes) {
-    await page.goto(route.path);
-    await expect(page.locator("html")).toHaveAttribute("lang", route.locale);
-    await expect(page.locator("html")).toHaveAttribute("dir", route.locale === "ar" ? "rtl" : "ltr");
+test("every localized public route exposes complete canonical, hreflang, indexing and social metadata", async ({ page }) => {
+  for (const locale of locales) {
+    for (const route of publicRoutes) {
+      const path = "/" + locale + route;
+      const response = await page.goto(path);
+      expect(response?.status(), path + " should render successfully").toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
 
-    const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute("href", productionBase + route.path);
+      const canonical = productionBase + path;
+      await expect(page.locator("link[rel=\"canonical\"]")).toHaveAttribute("href", canonical);
 
-    for (const locale of ["ar", "en", "ru"] as const) {
-      await expect(page.locator('link[rel="alternate"][hreflang="' + locale + '"]'))
-        .toHaveAttribute("href", productionBase + "/" + locale + route.suffix);
+      for (const alternateLocale of locales) {
+        await expect(page.locator('link[rel="alternate"][hreflang="' + alternateLocale + '"]'))
+          .toHaveAttribute("href", productionBase + "/" + alternateLocale + route);
+      }
+      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]'))
+        .toHaveAttribute("href", productionBase + "/en" + route);
+
+      await expect(page.locator("title")).not.toHaveText("");
+      await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", "");
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+      await expect(page.locator('meta[property="og:title"]')).not.toHaveAttribute("content", "");
+      await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute("content", "");
+      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", locale === "ar" ? "ar_SA" : locale === "ru" ? "ru_RU" : "en_US");
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", productionBase + "/assets/brand/og-image.png");
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+      await expect(page.locator('meta[name="twitter:title"]')).not.toHaveAttribute("content", "");
+      await expect(page.locator('meta[name="twitter:description"]')).not.toHaveAttribute("content", "");
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", productionBase + "/assets/brand/og-image.png");
+
+      const robots = await page.locator('meta[name="robots"]').getAttribute("content");
+      const googlebot = await page.locator('meta[name="googlebot"]').getAttribute("content");
+      expect(robots, path + " must explicitly allow indexing").toMatch(/(?:^|,\s*)index(?:,|$)/);
+      expect(robots, path + " must not accidentally emit noindex").not.toMatch(/noindex/i);
+      expect(googlebot, path + " must explicitly allow Google indexing").toMatch(/(?:^|,\s*)index(?:,|$)/);
+      expect(googlebot, path + " must not accidentally emit noindex").not.toMatch(/noindex/i);
     }
-    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]'))
-      .toHaveAttribute("href", productionBase + "/en" + route.suffix);
-
-    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", productionBase + route.path);
-    await expect(page.locator('meta[property="og:title"]')).not.toHaveAttribute("content", "");
-    await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute("content", "");
-    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", route.locale === "ar" ? "ar_SA" : route.locale === "ru" ? "ru_RU" : "en_US");
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", productionBase + "/assets/brand/og-image.png");
-    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
-    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", productionBase + "/assets/brand/og-image.png");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index/);
   }
 });
