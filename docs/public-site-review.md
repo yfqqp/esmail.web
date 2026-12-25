@@ -27,3 +27,8 @@ The contact composer is a local email-draft helper, not a submission endpoint. I
 ## Skip-navigation focus behavior
 
 The localized skip link targets the page's focusable main landmark. Browser coverage verifies keyboard activation and actual focus transfer in Arabic, English and Russian representative routes.
+
+
+## Route-wide landmark and skip-link verification
+
+Every localized public route is checked in Arabic, English and Russian for a visible main landmark with the stable `main-content` target, plus a localized skip link that points to that exact target. This extends the skip-navigation contract beyond the home-page smoke case and catches route-level regressions in the shared page shell.

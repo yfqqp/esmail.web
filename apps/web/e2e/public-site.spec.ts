@@ -16,7 +16,13 @@ test.describe("localized public routes", () => {
         expect(response?.status()).toBe(200);
         await expect(page.locator("html")).toHaveAttribute("lang", locale.code);
         await expect(page.locator("html")).toHaveAttribute("dir", locale.direction);
-        await expect(page.getByRole("main")).toBeVisible();
+        const main = page.getByRole("main");
+        await expect(main).toBeVisible();
+        await expect(main).toHaveAttribute("id", "main-content");
+        const skipLink = page.getByRole("link", {
+          name: locale.code === "ar" ? "تجاوز التنقل والانتقال إلى المحتوى" : locale.code === "ru" ? "Перейти к основному содержимому" : "Skip navigation and go to content"
+        });
+        await expect(skipLink).toHaveAttribute("href", "#main-content");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         if (!route.startsWith("/legal/")) {
           const legalLabel = locale.code === "ar" ? "روابط قانونية" : locale.code === "ru" ? "Правовая информация" : "Legal information";
