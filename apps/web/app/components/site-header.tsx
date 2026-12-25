@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import LanguageSwitcher from "./language-switcher";
+import SocialLinksNav from "./social-links-nav";
 
 type NavItem = readonly [string, string];
 
@@ -86,7 +87,7 @@ export default function SiteHeader({
           const isCurrentPage = pathname === href || (!isLocaleHome && pathname.startsWith(href + "/"));
           return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
         })}
-        <details className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined}>
+        <details className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined} open>
           <summary>{labels.library}<span aria-hidden="true">⌄</span></summary>
           <div className="qam-nav-group-panel">
             {library.map(([label, path]) => {
@@ -96,6 +97,7 @@ export default function SiteHeader({
             })}
           </div>
         </details>
+        <SocialLinksNav locale={locale} />
         <Link className="qam-nav-brand-link" href={`/${locale}/brand`} aria-current={pathname === `/${locale}/brand` ? "page" : undefined} onClick={closeMenu}>{brandLabel}</Link>
         <Link className="qam-nav-admin" href={`/${locale}/admin`} aria-current={pathname === `/${locale}/admin` ? "page" : undefined} onClick={closeMenu}>{adminLabel}<span aria-hidden="true">↗</span></Link>
       </nav>
