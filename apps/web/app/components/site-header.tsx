@@ -97,7 +97,7 @@ export default function SiteHeader({
             })}
           </div>
         </details>
-        <SocialLinksNav locale={locale} />
+        <SocialLinksNav locale={locale} onNavigate={closeMenu} />
         <Link className="qam-nav-brand-link" href={`/${locale}/brand`} aria-current={pathname === `/${locale}/brand` ? "page" : undefined} onClick={closeMenu}>{brandLabel}</Link>
         <Link className="qam-nav-admin" href={`/${locale}/admin`} aria-current={pathname === `/${locale}/admin` ? "page" : undefined} onClick={closeMenu}>{adminLabel}<span aria-hidden="true">↗</span></Link>
       </nav>
