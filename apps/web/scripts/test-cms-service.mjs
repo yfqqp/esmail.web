@@ -442,3 +442,33 @@ test("review and publish remain separate capabilities across role boundaries", a
   await assert.rejects(() => translator.service.submitForReview("project-smart-tank", 3, "req-role0003"), CmsPermissionError);
   await assert.rejects(() => translator.service.archive("project-smart-tank", 3, "req-role0004"), CmsPermissionError);
 });
+
+
+test("saving one locale merges it into the existing translations without deleting other languages", async () => {
+  const h = harness();
+  const saved = await h.service.saveDraft("project-smart-tank", {
+    translations: { en: { ...translations.en, title: "Updated English title" } }
+  }, 3, "req-locale0001");
+
+  assert.equal(saved.translations.en.title, "Updated English title");
+  assert.equal(saved.translations.ar.title, translations.ar.title);
+  assert.equal(saved.translations.ru.title, translations.ru.title);
+  assert.equal(h.calls[0].patch.translations.ar.title, translations.ar.title);
+  assert.equal(h.calls[0].patch.translations.ru.title, translations.ru.title);
+});
+
+test("creates an empty multilingual draft so editors can author each language independently", async () => {
+  const h = harness({ existing: null });
+  const created = await h.service.createDraft({
+    id: "article-empty-draft",
+    type: "article",
+    slug: "article-empty-draft",
+    status: "draft",
+    translations: {},
+    tags: []
+  }, "req-locale0002");
+
+  assert.deepEqual(created.translations, {});
+  assert.equal(created.status, "draft");
+  assert.equal(h.calls.length, 1);
+});
