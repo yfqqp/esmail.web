@@ -323,7 +323,9 @@ export class CmsContentService {
     const candidate: CmsContentDocument = {
       ...current,
       ...safePatch,
-      translations: safePatch.translations ?? current.translations,
+      translations: safePatch.translations
+        ? { ...current.translations, ...safePatch.translations }
+        : current.translations,
       coverImage: safePatch.coverImage ?? current.coverImage,
       tags: safePatch.tags ?? current.tags,
       status: "draft",
