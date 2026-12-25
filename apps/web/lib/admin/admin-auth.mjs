@@ -88,13 +88,23 @@ async function sendOtpEmail(email, code) {
 export async function requestAdminOtp(request) {
   const { adminEmail, secret } = config();
   const fingerprint = clientFingerprint(request, secret);
+  const globalCooldown = await redis(["SET", "qamariya:admin:otp:global-cooldown", "1", "EX", "60", "NX"]);
   const cooldown = await redis(["SET", `qamariya:admin:otp:cooldown:${fingerprint}`, "1", "EX", "60", "NX"]);
-  if (cooldown !== "OK") return json({ error: "OTP_RATE_LIMITED" }, 429, { "Retry-After": "60" });
+  if (globalCooldown !== "OK" || cooldown !== "OK") {
+    return json({ error: "OTP_RATE_LIMITED" }, 429, { "Retry-After": "60" });
+  }
 
   const hourlyKey = `qamariya:admin:otp:hour:${fingerprint}`;
-  const hourlyCount = Number(await redis(["INCR", hourlyKey]));
+  const globalHourlyKey = "qamariya:admin:otp:global-hour";
+  const [hourlyCount, globalHourlyCount] = await Promise.all([
+    redis(["INCR", hourlyKey]),
+    redis(["INCR", globalHourlyKey])
+  ]).then(values => values.map(Number));
   if (hourlyCount === 1) await redis(["EXPIRE", hourlyKey, "3600"]);
-  if (hourlyCount > 5) return json({ error: "OTP_RATE_LIMITED" }, 429, { "Retry-After": "3600" });
+  if (globalHourlyCount === 1) await redis(["EXPIRE", globalHourlyKey, "3600"]);
+  if (hourlyCount > 5 || globalHourlyCount > 5) {
+    return json({ error: "OTP_RATE_LIMITED" }, 429, { "Retry-After": "3600" });
+  }
 
   const code = String(randomInt(100000, 1000000));
   const codeHash = digest(`${adminEmail}:${code}`, secret);
