@@ -56,7 +56,11 @@ export function validateLocalizedContent(value, { requireAllLocales = false } = 
     }
     rejectUnknownFields(entry, TRANSLATION_FIELDS, locale, errors);
     for (const field of ["title", "summary", "body"]) {
-      if (!isNonEmpty(entry[field])) add(errors, locale + "." + field, "required", field + " is required.");
+      if (requireAllLocales && !isNonEmpty(entry[field])) {
+        add(errors, locale + "." + field, "required", field + " is required.");
+      } else if (entry[field] !== undefined && typeof entry[field] !== "string") {
+        add(errors, locale + "." + field, "invalid_type", field + " must be text.");
+      }
     }
     if (typeof entry.title === "string" && entry.title.length > 90) add(errors, locale + ".title", "too_long", "Title must be 90 characters or fewer.");
     if (typeof entry.summary === "string" && entry.summary.length > 180) add(errors, locale + ".summary", "too_long", "Summary must be 180 characters or fewer.");
@@ -70,7 +74,7 @@ export function validateLocalizedContent(value, { requireAllLocales = false } = 
   }
 
   const supportedLocales = Object.keys(value).filter((locale) => LOCALES.includes(locale));
-  if (supportedLocales.length === 0) add(errors, "", "missing_translation", "At least one supported locale translation is required.");
+  if (requireAllLocales && supportedLocales.length === 0) add(errors, "", "missing_translation", "At least one supported locale translation is required.");
   for (const locale of Object.keys(value)) {
     if (!LOCALES.includes(locale)) add(errors, locale, "unsupported_locale", "Only ar, en and ru are supported.");
   }
