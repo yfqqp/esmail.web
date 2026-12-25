@@ -573,7 +573,7 @@ export function CmsRemoteAdminWorkbench({
           <label className="qam-cms-field">
             <span>{t.coverImage}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft"} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
-            <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 12 MB"}</small>
+            <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 10 MB"}</small>
             {coverImage && <><Image src={coverImage.url} alt={coverImage.alt} width={coverImage.width ?? 960} height={coverImage.height ?? 640} unoptimized className="qam-cms-cover-preview" /><a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a></>}
           </label>
           {coverImage && <label className="qam-cms-field">
