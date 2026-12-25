@@ -41,4 +41,4 @@ Every localized public route now exercises the skip link as a real keyboard inte
 
 ## Localized active-route and disclosure navigation
 
-Arabic, English and Russian route checks now verify that the header marks the current About page and the Projects section on a nested case-study route with `aria-current="page"`. The mobile disclosure is then opened and used to navigate to About; the test confirms route navigation closes the disclosure and the destination becomes the active page.
+Arabic, English and Russian route checks verify that the header marks the Projects section as current on a nested case-study route with `aria-current="page"`. The mobile disclosure is then opened and used to return to the project index; the test confirms route navigation closes the disclosure and the active section remains correctly marked.
