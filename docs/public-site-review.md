@@ -42,3 +42,8 @@ Every localized public route now exercises the skip link as a real keyboard inte
 ## Localized active-route and disclosure navigation
 
 Arabic, English and Russian route checks verify that the header marks the Projects section as current on a nested case-study route with `aria-current="page"`. The mobile disclosure is then opened and used to return to the project index; the test confirms route navigation closes the disclosure and the active section remains correctly marked.
+
+
+## Complete narrow-mobile route and touch-target review
+
+The full public route matrix (16 routes in each of Arabic, English and Russian) is exercised at a 320 CSS-pixel viewport. Browser assertions reject horizontal overflow in both the document and body. The mobile navigation toggle and all three language choices are also measured in the rendered layout and must retain touch targets of at least 44 by 44 CSS pixels in every locale.
