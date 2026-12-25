@@ -480,5 +480,6 @@ test("relinks a missing original file from a portable metadata backup without ch
   await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
   await expect(page.getByLabel("Internal title")).toHaveValue("Portable campaign hero");
   await expect(page.getByLabel("Image alternative text")).toHaveValue("A restored campaign image");
-  await expect(page.getByRole("button", { name: "Relink original file" })).toHaveCount(0);
+  await expect(page.locator('input[aria-label="Relink original file"]')).toHaveCount(0);
+  await expect(page.locator("button.qam-media-backup-button").filter({ hasText: "Relink original file" })).toHaveCount(0);
 });
