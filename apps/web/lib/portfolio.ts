@@ -15,7 +15,7 @@ export const portfolio = {
     },
     experience: {
       eyebrow: "المسار والتعلّم", title: "التعلّم بالممارسة، ثم البناء على ما تعلّمته.",
-      intro: "مسار يتشكل من تجارب الروبوتات والمسابقات، ويتواصل اليوم مع الدراسة الهندسية وتطوير المنتجات الرقمية.",
+      intro: "مسار تشكّل من تجارب الروبوتات والمسابقات، ويتواصل اليوم مع الدراسة التحضيرية في روسيا وتطوير المنتجات الرقمية.",
       timeline: [
         { date: "2019", title: "جائزة الإبداع — مسابقة مدرسية داخلية", description: "تقدير لمبادرة إبداعية ضمن الأنشطة المدرسية." },
         { date: "2020", title: "المركز الأول — البطولة الوطنية الافتراضية للروبوت والذكاء الاصطناعي", description: "مشاركة ضمن فريق من ثمانية أعضاء في منافسة افتراضية، من 28 نوفمبر إلى 17 ديسمبر 2020." },
@@ -51,7 +51,7 @@ export const portfolio = {
     },
     experience: {
       eyebrow: "LEARNING & EXPERIENCE", title: "Learn by making. Improve by reflecting.",
-      intro: "A path shaped by robotics projects and competitions, now continuing through engineering studies and independent digital product development.",
+      intro: "A path shaped by robotics projects and competitions, now continuing through preparatory studies in Russia and independent digital product development.",
       timeline: [
         { date: "2019", title: "Creativity Award — internal school competition", description: "Recognition for a creative initiative in a school activity." },
         { date: "2020", title: "First Place — First National Virtual Robotics & AI Championship", description: "Competed as part of an eight-member team in the virtual championship, held from November 28 to December 17, 2020." },
@@ -87,7 +87,7 @@ export const portfolio = {
     },
     experience: {
       eyebrow: "ОБУЧЕНИЕ И ОПЫТ", title: "Учиться на практике и развиваться дальше.",
-      intro: "Путь, сформированный проектами в робототехнике и конкурсами, который продолжается инженерным образованием и самостоятельной разработкой цифровых продуктов.",
+      intro: "Путь, сформированный проектами в робототехнике и конкурсами, который продолжается подготовительным обучением в России и самостоятельной разработкой цифровых продуктов.",
       timeline: [
         { date: "2019", title: "Награда за творчество — школьный конкурс", description: "Отмечена творческая инициатива в рамках школьных мероприятий." },
         { date: "2020", title: "Первое место — Национальный виртуальный чемпионат по робототехнике и ИИ", description: "Участие в команде из восьми человек; чемпионат проходил с 28 ноября по 17 декабря 2020 года." },
