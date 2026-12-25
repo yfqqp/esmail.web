@@ -17,24 +17,28 @@ CREATE INDEX IF NOT EXISTS qamariya_backup_runs_history_idx ON qamariya_backup_r
 CREATE INDEX IF NOT EXISTS qamariya_backup_runs_archive_idx ON qamariya_backup_runs (archive_tag, kind, created_at DESC);
 ALTER TABLE qamariya_backup_runs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE qamariya_backup_runs FROM PUBLIC, anon, authenticated;
-DO $
+DO $backup_reader$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qamariya_backup_reader') THEN
     CREATE ROLE qamariya_backup_reader LOGIN BYPASSRLS;
   END IF;
 END;
-$;
+$backup_reader$;
 ALTER ROLE qamariya_backup_reader LOGIN BYPASSRLS;
 GRANT USAGE ON SCHEMA public TO qamariya_backup_reader;
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM qamariya_backup_reader;
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM qamariya_backup_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO qamariya_backup_reader;
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO qamariya_backup_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM qamariya_backup_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM qamariya_backup_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO qamariya_backup_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO qamariya_backup_reader;
-DO $
+DO $backup_connect$
 BEGIN
   EXECUTE format('GRANT CONNECT ON DATABASE %I TO qamariya_backup_reader', current_database());
 END;
-$;
+$backup_connect$;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qamariya_backup_recorder') THEN

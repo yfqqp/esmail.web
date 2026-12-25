@@ -5,6 +5,8 @@ const sql=await readFile(new URL("../../db/migrations/202612250001_qamariya_back
 test("backup ledger is default-deny and only the recorder role can append",()=>{
   assert.match(sql,/ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql,/CREATE ROLE qamariya_backup_reader LOGIN BYPASSRLS/i);
+  assert.match(sql,/REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM qamariya_backup_reader/i);
+  assert.match(sql,/ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM qamariya_backup_reader/i);
   assert.match(sql,/GRANT SELECT ON ALL TABLES IN SCHEMA public TO qamariya_backup_reader/i);
   assert.match(sql,/ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO qamariya_backup_reader/i);
   assert.match(sql,/REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE qamariya_backup_runs FROM qamariya_backup_reader/i);
