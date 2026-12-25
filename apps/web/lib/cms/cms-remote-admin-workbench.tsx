@@ -19,6 +19,11 @@ type TypeFilter = CmsContentType | "all";
 const locales: CmsLocale[] = ["ar", "en", "ru"];
 const statuses: StatusFilter[] = ["all", "draft", "review", "published", "archived"];
 const types: TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
+const newContentTypeLabels: Record<CmsLocale, Record<CmsContentType, string>> = {
+  ar: { page: "صفحة", project: "مشروع", experience: "خبرة", achievement: "إنجاز", article: "مقال" },
+  en: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article" },
+  ru: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" }
+};
 const fields: Field[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
 
 const words = {
@@ -200,6 +205,7 @@ export function CmsRemoteAdminWorkbench({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
   const [localeFilter, setLocaleFilter] = useState<CmsLocale | "all">("all");
+  const [newDraftType, setNewDraftType] = useState<CmsContentType>("achievement");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [tagsDraft, setTagsDraft] = useState<string | null>(null);
@@ -320,6 +326,7 @@ export function CmsRemoteAdminWorkbench({
     await run(async () => {
       if (!globalThis.crypto?.randomUUID) throw new Error("Secure draft IDs are unavailable in this browser.");
       const draft = createCmsPreviewDraft("cms-" + globalThis.crypto.randomUUID(), "cms-editor") as CmsContentDocument;
+      draft.type = newDraftType;
       const starterCopy: Record<CmsLocale, { title: string; summary: string; body: string }> = {
         ar: {
           title: "مسودة جديدة",
@@ -415,6 +422,12 @@ export function CmsRemoteAdminWorkbench({
         <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => navigateAway(() => { void run(() => session.load(filters)); })}>{t.reload}</button>
         <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={() => downloadJson(snapshot.items, "qamariya-cms-export.json")}>{t.export}</button>
         <label className="qam-cms-secondary" aria-disabled={isBusy}>{t.import}<input type="file" accept="application/json,.json" disabled={isBusy} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void importFile(file); }} /></label>
+        <label className="qam-cms-new-draft-type">
+          <span>{locale === "ar" ? "نوع المسودة الجديدة" : locale === "ru" ? "Тип нового черновика" : "New draft type"}</span>
+          <select aria-label={locale === "ar" ? "نوع المسودة الجديدة" : locale === "ru" ? "Тип нового черновика" : "New draft type"} value={newDraftType} onChange={(event) => setNewDraftType(event.target.value as CmsContentType)} disabled={isBusy}>
+            {types.filter((value): value is CmsContentType => value !== "all").map((value) => <option key={value} value={value}>{newContentTypeLabels[locale][value]}</option>)}
+          </select>
+        </label>
         <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => navigateAway(() => { void createDraft(); })}>＋ {t.create}</button>
       </div>
     </header>
