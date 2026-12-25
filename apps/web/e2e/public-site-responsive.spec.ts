@@ -17,6 +17,7 @@ const publicRoutes = [
   "/projects/safe-home",
   "/projects/autonomous-navigation-robot",
   "/achievements",
+  "/social",
   "/achievements/national-virtual-robotics-ai-championship",
   "/achievements/aden-governorate-robotics-ai-award",
   "/achievements/school-creativity-award"
