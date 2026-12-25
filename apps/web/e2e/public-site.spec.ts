@@ -23,6 +23,11 @@ test.describe("localized public routes", () => {
           name: locale.code === "ar" ? "تجاوز التنقل والانتقال إلى المحتوى" : locale.code === "ru" ? "Перейти к основному содержимому" : "Skip navigation and go to content"
         });
         await expect(skipLink).toHaveAttribute("href", "#main-content");
+        await page.keyboard.press("Tab");
+        await expect(skipLink).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(main).toBeFocused();
+        await expect(page).toHaveURL(/#main-content$/);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         if (!route.startsWith("/legal/")) {
           const legalLabel = locale.code === "ar" ? "روابط قانونية" : locale.code === "ru" ? "Правовая информация" : "Legal information";
@@ -46,6 +51,30 @@ test("mobile navigation opens, receives focus, and closes with Escape", async ({
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toHaveAccessibleName("Open navigation");
   await expect(toggle).toBeFocused();
+});
+
+test("mobile navigation disclosure is localized and restores focus in every supported language", async ({ page }) => {
+  const cases = [
+    { locale: "ar", open: "فتح القائمة", close: "إغلاق القائمة" },
+    { locale: "en", open: "Open navigation", close: "Close navigation" },
+    { locale: "ru", open: "Открыть меню", close: "Закрыть меню" }
+  ] as const;
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/projects");
+    const toggle = page.locator(".qam-menu-toggle");
+    const navigation = page.locator("#qam-primary-navigation");
+    await expect(toggle).toHaveAccessibleName(item.open);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAccessibleName(item.close);
+    await expect(navigation.locator("a").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName(item.open);
+    await expect(toggle).toBeFocused();
+  }
 });
 
 test("language switch preserves the current section and changes document direction", async ({ page }) => {

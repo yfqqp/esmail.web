@@ -32,3 +32,8 @@ The localized skip link targets the page's focusable main landmark. Browser cove
 ## Route-wide landmark and skip-link verification
 
 Every localized public route is checked in Arabic, English and Russian for a visible main landmark with the stable `main-content` target, plus a localized skip link that points to that exact target. This extends the skip-navigation contract beyond the home-page smoke case and catches route-level regressions in the shared page shell.
+
+
+## Complete localized keyboard-path regression
+
+Every localized public route now exercises the skip link as a real keyboard interaction: first Tab focus, Enter activation, focus transfer to the main landmark, and fragment navigation. The mobile navigation disclosure is also checked in Arabic, English and Russian for localized accessible names, initial focus placement, Escape dismissal and focus restoration to the toggle.
