@@ -13,6 +13,8 @@ let evalResult = 1;
 function mockFetch(url, options = {}) {
   if (String(url).includes("emailjs.com")) {
     const payload = JSON.parse(options.body);
+    assert.equal(payload.template_id, "template_6p3rtkj", "OTP must use the owner notification template");
+    assert.equal(payload.template_params.email, "owner@example.com");
     const match = payload.template_params.message.match(/(?:code: |رمز دخول إدارة قمرية: )(\d{6})/);
     sentCode = match?.[1] ?? "";
     return Promise.resolve(new Response("OK", { status: 200 }));
