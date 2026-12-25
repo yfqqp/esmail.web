@@ -121,7 +121,15 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-nav { display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 2.4rem); }
 .qam-nav a { color: rgb(14 17 23 / 67%); font-size: .78rem; transition: color .2s ease; }
 .qam-nav a:hover { color: var(--qam-ruby); }
-.qam-languages { display: flex; gap: .2rem; padding: .25rem; border: 1px solid rgb(14 17 23 / 13%); border-radius: 999px; }
+.qam-languages { display: flex; align-items: center; gap: .2rem; padding: .25rem; border: 1px solid rgb(14 17 23 / 13%); border-radius: 999px; }
+.qam-languages button { min-width: 44px; min-height: 44px; padding: .35rem; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.qam-nav-group summary { min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none; }
+.qam-nav-group summary::-webkit-details-marker { display: none; }
+.qam-nav-group-panel { display: flex; align-items: center; gap: clamp(.8rem, 2vw, 1.5rem); }
+.qam-nav-group-panel a[aria-current="page"] { color: var(--qam-ruby); font-weight: 700; }
+.qam-nav-social-link { white-space: nowrap; }
+@media (max-width: 900px) { .qam-header { flex-wrap: wrap; } .qam-nav { gap: .85rem; } .qam-nav-group-panel { gap: .65rem; } }
+@media (max-width: 760px) { .qam-nav-group-panel { flex-direction: column; align-items: stretch; } }
 .qam-hero {
   min-height: min(790px, calc(100svh - 140px));
   display: grid;
