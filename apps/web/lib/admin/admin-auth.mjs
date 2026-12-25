@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 
 const OTP_TTL_SECONDS = 300;
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
@@ -108,7 +108,7 @@ export async function requestAdminOtp(request) {
   return json({ ok: true, expiresIn: OTP_TTL_SECONDS });
 }
 
-export async function verifyAdminOtp(request, code) {
+export async function verifyAdminOtp(code) {
   const { adminEmail, secret } = config();
   if (!/^\d{6}$/.test(code)) return json({ error: "INVALID_OTP" }, 400);
 
