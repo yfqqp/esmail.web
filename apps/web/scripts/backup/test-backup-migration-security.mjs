@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 const sql=await readFile(new URL("../../db/migrations/202612250001_qamariya_backup_runs.sql",import.meta.url),"utf8");
 test("backup ledger is default-deny and only the recorder role can append",()=>{
   assert.match(sql,/ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql,/CREATE ROLE qamariya_backup_reader LOGIN BYPASSRLS/i);
+  assert.match(sql,/GRANT SELECT ON ALL TABLES IN SCHEMA public TO qamariya_backup_reader/i);
+  assert.match(sql,/ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO qamariya_backup_reader/i);
+  assert.match(sql,/REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE qamariya_backup_runs FROM qamariya_backup_reader/i);
   assert.match(sql,/REVOKE ALL ON TABLE qamariya_backup_runs FROM PUBLIC, anon, authenticated/i);
   assert.match(sql,/CREATE ROLE qamariya_backup_recorder NOLOGIN/i);
   assert.match(sql,/GRANT INSERT ON TABLE qamariya_backup_runs TO qamariya_backup_recorder/i);

@@ -27,7 +27,7 @@ The encrypted backup and scratch-restore workflows are manual/scheduled only. Th
 
 | Name | Type | Purpose |
 | --- | --- | --- |
-| `BACKUP_READER_DB_URL` | Secret | PostgreSQL URL for a dedicated read-only role; used only by `pg_dump`. |
+| `BACKUP_READER_DB_URL` | Secret | PostgreSQL URL for `qamariya_backup_reader`, a read-only `LOGIN BYPASSRLS` role with SELECT-only access to the public schema; used only by `pg_dump`. |
 | `BACKUP_RECORDER_DB_URL` | Secret | PostgreSQL URL for the insert-only `qamariya_backup_recorder` role. |
 | `AGE_PUBLIC_KEY` | Secret | Public age recipient used to encrypt each database dump. |
 | `BACKUP_REPO_TOKEN` | Secret | Fine-grained token with Contents read/write only on the private backup repository. |
@@ -35,7 +35,7 @@ The encrypted backup and scratch-restore workflows are manual/scheduled only. Th
 | `AGE_IDENTITY` | Secret | Offline age private identity, used only by the manually dispatched restore test. |
 | `RESTORE_TEST_DB_URL` | Secret | Dedicated empty scratch database; its name must end in `_restore_test`. Never point it at production. |
 
-Migration `202612250001_qamariya_backup_runs.sql` creates an append-only backup ledger and the non-login role `qamariya_backup_recorder`. Create a dedicated login role in the database dashboard and grant it membership in `qamariya_backup_recorder`; do not give it read, update or delete privileges.
+Migration `202612250001_qamariya_backup_runs.sql` creates an append-only backup ledger, a non-login role `qamariya_backup_recorder`, and the read-only login role `qamariya_backup_reader`. The reader needs BYPASSRLS so `pg_dump` captures private and draft rows rather than a partial RLS-filtered view; it receives SELECT on public tables/sequences only and no write privileges. Set a strong password for `qamariya_backup_reader` out-of-band in the database dashboard/SQL editor, then place its session-pooler URL in `BACKUP_READER_DB_URL`. The recorder role is insert-only: create a separate login role and grant it membership in `qamariya_backup_recorder`; do not give it read, update or delete privileges.
 
 The backup workflow runs weekly after it exists on the default branch and can also be started manually. It streams the `public` schema dump directly into age encryption (the unencrypted dump is never written as a temporary file), verifies SHA-256 and byte count without loading the archive into memory, and retains the eight newest encrypted releases in the private repository.
 

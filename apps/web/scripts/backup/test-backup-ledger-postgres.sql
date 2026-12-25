@@ -43,6 +43,34 @@ END;
 $$;
 RESET ROLE;
 
+SET ROLE qamariya_backup_reader;
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.qamariya_backup_runs WHERE id='ci-recorder') <> 1 THEN
+    RAISE EXCEPTION 'Read-only backup role could not bypass RLS to read the complete ledger';
+  END IF;
+  BEGIN
+    INSERT INTO public.qamariya_backup_runs
+      (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
+    VALUES
+      ('ci-reader-write','backup','success','qamariya-db-20261225T123002Z',repeat('c',64),1,'public','local',now(),now(),0);
+    RAISE EXCEPTION 'Read-only backup role unexpectedly inserted a row';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.qamariya_backup_runs SET status='failed' WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Read-only backup role unexpectedly updated history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.qamariya_backup_runs WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Read-only backup role unexpectedly deleted history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$;
+RESET ROLE;
+
 SET ROLE anon;
 DO $$
 BEGIN

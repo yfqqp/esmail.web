@@ -17,6 +17,24 @@ CREATE INDEX IF NOT EXISTS qamariya_backup_runs_history_idx ON qamariya_backup_r
 CREATE INDEX IF NOT EXISTS qamariya_backup_runs_archive_idx ON qamariya_backup_runs (archive_tag, kind, created_at DESC);
 ALTER TABLE qamariya_backup_runs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE qamariya_backup_runs FROM PUBLIC, anon, authenticated;
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qamariya_backup_reader') THEN
+    CREATE ROLE qamariya_backup_reader LOGIN BYPASSRLS;
+  END IF;
+END;
+$;
+ALTER ROLE qamariya_backup_reader LOGIN BYPASSRLS;
+GRANT USAGE ON SCHEMA public TO qamariya_backup_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO qamariya_backup_reader;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO qamariya_backup_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO qamariya_backup_reader;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO qamariya_backup_reader;
+DO $
+BEGIN
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO qamariya_backup_reader', current_database());
+END;
+$;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qamariya_backup_recorder') THEN
@@ -30,6 +48,7 @@ CREATE POLICY qamariya_backup_runs_recorder_insert ON qamariya_backup_runs
   FOR INSERT TO qamariya_backup_recorder
   WITH CHECK (status = 'success' AND kind IN ('backup','restore_test') AND schema_name = 'public');
 GRANT SELECT, INSERT ON TABLE qamariya_backup_runs TO service_role;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE qamariya_backup_runs FROM qamariya_backup_reader;
 REVOKE UPDATE, DELETE, TRUNCATE ON TABLE qamariya_backup_runs FROM qamariya_backup_recorder, service_role;
 CREATE OR REPLACE FUNCTION qamariya_reject_backup_run_mutation()
 RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public
