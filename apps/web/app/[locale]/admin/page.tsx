@@ -1,42 +1,94 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
 
 type Locale = "ar" | "en" | "ru";
 const messages = {
   ar: {
-    title: "دخول الإدارة", intro: "أرسل رمز تحقق لمرة واحدة إلى بريد المالك المسجل.",
-    send: "إرسال رمز التحقق", code: "رمز التحقق المكوّن من 6 أرقام", verify: "تأكيد الدخول",
-    resend: "إرسال رمز جديد", logout: "تسجيل الخروج", loading: "جارٍ التحقق…",
-    sent: "إذا كان البريد مضبوطًا، سيصلك رمز التحقق خلال لحظات.",
-    success: "تم التحقق من هويتك بنجاح.", panel: "تم تأمين جلسة المالك.",
-    pending: "خدمات إدارة المحتوى لم تُفعّل بعد؛ لن نعرض لوحة وهمية أو نسمح بتعديل غير متصل بالخادم.",
-    expired: "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.", invalid: "الرمز غير صحيح أو انتهت صلاحيته.",
-    limit: "تجاوزت عدد المحاولات أو طلبات الإرسال. انتظر ثم حاول مجددًا.",
-    error: "تعذّر إكمال العملية. تحقق من إعدادات البريد والاتصال وحاول لاحقًا."
+    title: "مساحة عمل قمرية",
+    intro: "إدارة المحتوى تبدأ بخطوة بسيطة. أرسل رمز دخول آمن إلى بريد المالك المسجّل.",
+    send: "إرسال رمز الدخول",
+    code: "رمز التحقق",
+    verify: "تأكيد الدخول",
+    resend: "إعادة إرسال الرمز",
+    logout: "تسجيل الخروج",
+    loading: "لحظة، نتحقق…",
+    sent: "أرسلنا طلب الرمز. افحص بريدك الوارد والرسائل غير المرغوب فيها.",
+    success: "تم التحقق من هويتك. أهلًا بعودتك.",
+    panel: "أنت داخل مساحة المالك.",
+    pending: "يمكنك الآن الوصول إلى مساحة إدارة المحتوى. بعض الإجراءات الحساسة تبقى مقفلة حتى إعداد التحقق الإضافي.",
+    expired: "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.",
+    invalid: "الرمز غير صحيح. راجعه وحاول مرة أخرى.",
+    limit: "وصلت إلى حد المحاولات. انتظر قليلًا ثم حاول مجددًا.",
+    error: "لم نتمكن من إكمال العملية. تحقق من الاتصال وحاول مرة أخرى.",
+    step1: "أرسل الرمز إلى بريد المالك",
+    step2: "أدخل الرمز المكوّن من 6 أرقام",
+    step3: "افتح لوحة إدارة المحتوى",
+    privacy: "لا نطلب كلمة مرور، ولا نعرض بريد المالك كاملًا.",
+    back: "العودة إلى الموقع",
+    identity: "اكتشف هوية قمرية",
+    secure: "دخول خاص ومحمي",
+    time: "الرمز صالح لمدة 5 دقائق ويُستخدم مرة واحدة.",
+    label: "مساحة المالك",
+    helper: "هل أنت في المكان الصحيح؟ هذه الصفحة مخصصة لإدارة محتوى الموقع، وليست صفحة تسجيل للزوار."
   },
   en: {
-    title: "Admin sign in", intro: "Send a one-time verification code to the owner's registered email.",
-    send: "Send verification code", code: "Six-digit verification code", verify: "Verify and sign in",
-    resend: "Send a new code", logout: "Sign out", loading: "Verifying…",
-    sent: "If email delivery is configured, a verification code will arrive shortly.",
-    success: "Your identity has been verified.", panel: "Your owner session is secured.",
-    pending: "Content management services are not enabled yet. No fake dashboard or disconnected editing is exposed.",
-    expired: "The code expired. Request a new one.", invalid: "The code is incorrect or expired.",
-    limit: "Too many attempts or requests. Wait before trying again.",
-    error: "The operation failed. Check email and connection settings, then try again."
+    title: "Your QAMARIYA workspace",
+    intro: "Managing your content starts with one simple step. Send a secure sign-in code to the registered owner email.",
+    send: "Send sign-in code",
+    code: "Verification code",
+    verify: "Verify and continue",
+    resend: "Send another code",
+    logout: "Sign out",
+    loading: "Checking…",
+    sent: "Your code request was sent. Check your inbox and spam folder.",
+    success: "Your identity is verified. Welcome back.",
+    panel: "You are inside the owner workspace.",
+    pending: "You can now access content management. Sensitive actions remain locked until additional verification is configured.",
+    expired: "This code has expired. Request a new one.",
+    invalid: "That code is not correct. Check it and try again.",
+    limit: "You have reached the attempt limit. Wait a little and try again.",
+    error: "We could not complete the request. Check your connection and try again.",
+    step1: "Send a code to the owner email",
+    step2: "Enter the six-digit code",
+    step3: "Open the content workspace",
+    privacy: "No password is required, and the full owner email is never shown.",
+    back: "Back to the website",
+    identity: "Explore the QAMARIYA identity",
+    secure: "Private and protected access",
+    time: "The code expires in 5 minutes and can only be used once.",
+    label: "OWNER WORKSPACE",
+    helper: "You are in the right place if you manage this website. This is not a visitor sign-up page."
   },
   ru: {
-    title: "Вход администратора", intro: "Отправить одноразовый код на зарегистрированную почту владельца.",
-    send: "Отправить код", code: "Шестизначный код подтверждения", verify: "Подтвердить вход",
-    resend: "Отправить новый код", logout: "Выйти", loading: "Проверка…",
-    sent: "Если почта настроена, код скоро поступит.", success: "Личность подтверждена.",
-    panel: "Сессия владельца защищена.",
-    pending: "Службы управления контентом ещё не включены. Мы не показываем фиктивную панель.",
-    expired: "Срок действия кода истёк. Запросите новый.", invalid: "Неверный или просроченный код.",
-    limit: "Слишком много попыток или запросов. Подождите и повторите.",
-    error: "Не удалось выполнить операцию. Проверьте почту и подключение."
+    title: "Рабочее пространство QAMARIYA",
+    intro: "Управление контентом начинается с простого шага. Отправьте защищённый код на зарегистрированную почту владельца.",
+    send: "Отправить код входа",
+    code: "Код подтверждения",
+    verify: "Подтвердить и продолжить",
+    resend: "Отправить новый код",
+    logout: "Выйти",
+    loading: "Проверка…",
+    sent: "Запрос отправлен. Проверьте входящие и папку со спамом.",
+    success: "Личность подтверждена. С возвращением.",
+    panel: "Вы вошли в пространство владельца.",
+    pending: "Теперь доступно управление контентом. Чувствительные действия останутся закрыты до настройки дополнительной проверки.",
+    expired: "Срок действия кода истёк. Запросите новый.",
+    invalid: "Неверный код. Проверьте его и повторите попытку.",
+    limit: "Достигнут лимит попыток. Немного подождите.",
+    error: "Не удалось выполнить запрос. Проверьте подключение и повторите.",
+    step1: "Отправить код на почту владельца",
+    step2: "Ввести шестизначный код",
+    step3: "Открыть управление контентом",
+    privacy: "Пароль не нужен, полный адрес почты владельца не отображается.",
+    back: "На сайт",
+    identity: "Фирменный стиль QAMARIYA",
+    secure: "Закрытый и защищённый доступ",
+    time: "Код действует 5 минут и используется только один раз.",
+    label: "ПРОСТРАНСТВО ВЛАДЕЛЬЦА",
+    helper: "Эта страница предназначена для управления сайтом, а не для регистрации посетителей."
   }
 } as const;
 
@@ -91,10 +143,14 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         setStage("verify");
         setNotice(t.sent);
       } else {
-        setAuthenticated(true);
         const sessionResponse = await fetch("/api/admin/auth", { cache: "no-store" });
         const sessionData = await sessionResponse.json();
-        setCsrfToken(typeof sessionData.csrfToken === "string" ? sessionData.csrfToken : "");
+        if (!sessionResponse.ok || !sessionData.authenticated || typeof sessionData.csrfToken !== "string") {
+          setNotice(t.error);
+          return;
+        }
+        setAuthenticated(true);
+        setCsrfToken(sessionData.csrfToken);
         setStage("ready");
         setNotice(t.success);
         setCode("");
@@ -122,52 +178,83 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     }
   }
 
-  if (authenticated && csrfToken) return <main className="qam-admin-shell" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}><section className="qam-admin-card" style={{ width: "min(100%, 1120px)", maxWidth: "1120px" }}><a className="qam-admin-back" href={`/${locale}`}>QAMARIYA <span>↗</span></a><p className="qam-admin-eyebrow">PRIVATE WORKSPACE · OWNER ACCESS</p><AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></section></main>;
+  if (authenticated && csrfToken) return (
+    <main className="admin-root" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+      <header className="admin-topbar">
+        <a href={`/${locale}`} className="admin-brand"><Image src="/assets/brand/emblem-rosette.svg" alt="" width={38} height={38}/><span>QAMARIYA<small>{t.label}</small></span></a>
+        <div className="top-actions"><a href={`/${locale}/brand`}>{t.identity}</a><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div>
+      </header>
+      <section className="workspace-heading"><div><p className="eyebrow">{t.label}</p><h1>{t.panel}</h1><p>{t.pending}</p></div><div className="workspace-seal"><Image src="/assets/brand/emblem-arch.svg" alt="" width={180} height={100}/></div></section>
+      <section className="workspace-content"><AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /></section>
+      <style jsx>{styles}</style>
+    </main>
+  );
 
-  return <main className="qam-admin-shell" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
-    <section className="qam-admin-card" aria-labelledby="admin-title">
-      <a className="qam-admin-back" href={`/${locale}`}>QAMARIYA <span>↗</span></a>
-      <p className="qam-admin-eyebrow">PRIVATE WORKSPACE · OWNER ACCESS</p>
-      <h1 id="admin-title">{t.title}</h1>
-      <p className="qam-admin-intro">{t.intro}</p>
-      {authenticated ? <div className="qam-admin-state" role="status">
-        <span className="qam-admin-state-dot" />
-        <strong>{t.panel}</strong>
-        <p>{t.pending}</p>
-        <button type="button" onClick={logout} disabled={busy}>{t.logout}</button>
-      </div> : <form onSubmit={submit} className="qam-admin-form">
-        {stage === "verify" ? <label>{t.code}
-          <input value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
-        </label> : null}
-        <button type="submit" disabled={busy || (stage === "verify" && code.length !== 6)}>
-          {busy ? t.loading : stage === "request" ? t.send : t.verify}
-        </button>
-        {stage === "verify" ? <button className="qam-admin-secondary" type="button" onClick={() => { setStage("request"); setCode(""); setNotice(""); }} disabled={busy}>{t.resend}</button> : null}
-      </form>}
-      {notice ? <p className="qam-admin-notice" role="status" aria-live="polite">{notice}</p> : null}
-      <p className="qam-admin-footnote">OTP · 5 MINUTES · ONE-TIME USE · SECURE SESSION</p>
-    </section>
-    <style jsx>{`
-      .qam-admin-shell{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 18% 12%,rgba(91,141,134,.13),transparent 42%),#f5f5f7;color:#1d1d1f;font-family:var(--font-body,system-ui,sans-serif)}
-      .qam-admin-card{width:min(100%,520px);padding:clamp(28px,6vw,52px);border:1px solid rgba(29,29,31,.1);border-radius:30px;background:rgba(255,255,255,.88);box-shadow:0 24px 80px rgba(20,30,45,.1);backdrop-filter:blur(20px)}
-      .qam-admin-back{display:inline-flex;gap:8px;align-items:center;color:#243b5a;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.13em}
-      .qam-admin-eyebrow{margin:38px 0 12px;color:#6e6e73;font-size:10px;letter-spacing:.14em}
-      h1{margin:0;font-size:clamp(32px,7vw,46px);letter-spacing:-.045em;line-height:1.12}
-      .qam-admin-intro{margin:14px 0 30px;color:#6e6e73;line-height:1.8}
-      .qam-admin-form{display:grid;gap:14px}
-      .qam-admin-form label{display:grid;gap:9px;font-size:13px;font-weight:600}
-      .qam-admin-form input{width:100%;height:54px;padding:0 16px;border:1px solid rgba(29,29,31,.16);border-radius:14px;background:#fff;color:#1d1d1f;font-size:22px;letter-spacing:.3em}
-      .qam-admin-form input:focus{outline:3px solid rgba(36,59,90,.16);border-color:#243b5a}
-      .qam-admin-form button,.qam-admin-state button{min-height:50px;border:1px solid #243b5a;border-radius:999px;background:#243b5a;color:#fff;font-weight:650;cursor:pointer}
-      .qam-admin-form button:disabled,.qam-admin-state button:disabled{opacity:.55;cursor:wait}
-      .qam-admin-form .qam-admin-secondary{background:transparent;color:#243b5a}
-      .qam-admin-notice{margin:18px 0 0;padding:12px 14px;border-radius:13px;background:rgba(66,109,102,.09);color:#345b55;font-size:13px;line-height:1.7}
-      .qam-admin-state{display:grid;gap:12px;padding:18px;border-radius:18px;background:rgba(66,109,102,.08)}
-      .qam-admin-state-dot{width:9px;height:9px;border-radius:50%;background:#426d66}
-      .qam-admin-state p{margin:0;color:#626269;font-size:13px;line-height:1.8}
-      .qam-admin-footnote{margin:30px 0 0;color:#8a8a90;font-size:9px;letter-spacing:.12em;text-align:center}
-      @media(max-width:480px){.qam-admin-card{border-radius:24px;padding:28px 22px}}
-    `}</style>
-  </main>;
+  return (
+    <main className="admin-root" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+      <header className="admin-topbar">
+        <a href={`/${locale}`} className="admin-brand"><Image src="/assets/brand/emblem-rosette.svg" alt="" width={42} height={42}/><span>QAMARIYA<small>{t.label}</small></span></a>
+        <div className="top-actions">
+          <div className="locale-switch" aria-label="Language">
+            {(["ar","en","ru"] as const).map(item => <a key={item} aria-current={locale === item ? "page" : undefined} href={`/${item}/admin`}>{item.toUpperCase()}</a>)}
+          </div>
+          <a className="back-link" href={`/${locale}`}>{t.back}</a>
+        </div>
+      </header>
+      <div className="admin-layout">
+        <section className="login-panel" aria-labelledby="admin-title">
+          <p className="eyebrow"><span className="eyebrow-line"/> {t.secure}</p>
+          <h1 id="admin-title">{t.title}</h1>
+          <p className="login-intro">{t.intro}</p>
+          <div className="steps" aria-label="Sign-in steps">
+            <div className={stage !== "request" ? "step complete" : "step current"}><span>01</span><p>{t.step1}</p></div>
+            <div className={stage === "verify" ? "step current" : stage === "ready" ? "step complete" : "step"}><span>02</span><p>{t.step2}</p></div>
+            <div className={stage === "ready" ? "step complete" : "step"}><span>03</span><p>{t.step3}</p></div>
+          </div>
+          {authenticated ? <div className="authenticated-state" role="status"><span className="state-icon">✓</span><strong>{t.panel}</strong><p>{t.pending}</p><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div> : (
+            <form onSubmit={submit} className="login-form">
+              {stage === "verify" ? <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus placeholder="000000" /></label> : null}
+              <button className="primary-action" type="submit" disabled={busy || (stage === "verify" && code.length !== 6)}>
+                {busy ? t.loading : stage === "request" ? t.send : t.verify}<span aria-hidden="true">↗</span>
+              </button>
+              {stage === "verify" ? <button className="text-action" type="button" onClick={() => { setStage("request"); setCode(""); setNotice(""); }} disabled={busy}>{t.resend}</button> : null}
+            </form>
+          )}
+          {notice ? <p className="notice" role="status" aria-live="polite">{notice}</p> : null}
+          <div className="privacy-note"><span>◈</span><p>{t.privacy} {t.time}</p></div>
+          <p className="helper-note">{t.helper}</p>
+        </section>
+        <aside className="identity-panel">
+          <div className="identity-glow"/>
+          <div className="identity-emblem"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA" width={340} height={340} priority/></div>
+          <div className="identity-copy"><p className="identity-kicker">QAMARIYA / 01</p><h2>{locale === "ar" ? "من الفكرة، يبدأ الضوء." : locale === "ru" ? "Свет начинается с идеи." : "Where ideas find their light."}</h2><p>{locale === "ar" ? "مساحة تجمع المعرفة والتجربة والعمل. صُممت لتكون واضحة، هادئة، وقريبة منك." : locale === "ru" ? "Пространство для знаний, экспериментов и работы. Ясное, спокойное и близкое человеку." : "A space for knowledge, experiments and meaningful work. Designed to feel clear, calm and human."}</p><a href={`/${locale}/brand`}>{t.identity}<span>↗</span></a></div>
+          <div className="identity-footer"><span>ARABIC ROOTS</span><span>·</span><span>GLOBAL PERSPECTIVE</span></div>
+        </aside>
+      </div>
+      <style jsx>{styles}</style>
+    </main>
+  );
 }
+
+const styles = `
+  .admin-root{--ivory:#F7F4EC;--ink:#0E1117;--blue:#002D62;--red:#B00020;--gold:#FFBF00;--green:#097969;min-height:100svh;background:var(--ivory);color:var(--ink);font-family:var(--font-body,system-ui,sans-serif)}
+  .admin-topbar{min-height:82px;padding:12px clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid #0e11171b;background:#f7f4eced}
+  .admin-brand{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:750;letter-spacing:.14em}.admin-brand img{width:42px;height:42px}.admin-brand span{display:grid;gap:4px}.admin-brand small{font-size:8px;letter-spacing:.16em;color:var(--green)}
+  .top-actions{display:flex;align-items:center;gap:24px;font-size:12px}.top-actions>a{color:#002d62}
+  .locale-switch{display:flex;gap:3px;padding:4px;border:1px solid #0e11171c;border-radius:99px}.locale-switch a{padding:7px 9px;border-radius:99px;font-size:10px;color:#0e11177a}.locale-switch a[aria-current=page]{background:var(--blue);color:#fff}
+  .admin-layout{max-width:1440px;min-height:calc(100svh - 83px);margin:auto;padding:56px clamp(20px,7vw,100px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);align-items:stretch;gap:clamp(35px,7vw,100px)}
+  .login-panel{align-self:center;max-width:620px;padding:35px 0}.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 22px;color:var(--green);font-size:11px;font-weight:700;letter-spacing:.08em}.eyebrow-line{width:26px;height:2px;background:var(--red)}
+  h1{max-width:13ch;margin:0;font:600 clamp(38px,5vw,66px)/1.17 var(--font-display,Georgia,serif);letter-spacing:-.04em}.login-intro{max-width:530px;margin:20px 0 30px;color:#0e1117b5;font-size:15px;line-height:1.9}
+  .steps{display:grid;gap:0;margin:0 0 30px;border-top:1px solid #0e11171b}.step{display:flex;align-items:center;gap:16px;min-height:54px;border-bottom:1px solid #0e11171b;color:#0e11177a}.step>span{font-size:10px;letter-spacing:.12em}.step p{margin:0;font-size:12px}.step.current{color:var(--blue);font-weight:650}.step.complete>span{color:var(--green)}.step.complete p{text-decoration:line-through;text-decoration-color:#09796970}
+  .login-form{display:grid;gap:13px}.login-form label{display:grid;gap:9px;font-size:13px;font-weight:650}.login-form input{width:100%;height:58px;padding:0 18px;border:1px solid #0e11172b;border-radius:12px;background:#fff;color:var(--ink);font-size:24px;letter-spacing:.45em;direction:ltr;text-align:left}.login-form input:focus{outline:3px solid #002d6226;border-color:var(--blue)}
+  .primary-action{min-height:56px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;border:0;border-radius:999px;background:var(--blue);color:white;font-size:14px;font-weight:650;cursor:pointer;transition:background .2s,transform .2s}.primary-action:hover:not(:disabled){background:#06417f;transform:translateY(-1px)}.primary-action:disabled{opacity:.55;cursor:wait}.text-action{justify-self:start;padding:9px 0;border:0;background:transparent;color:var(--blue);font-size:12px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+  .notice{margin:15px 0 0;padding:13px 15px;border-inline-start:3px solid var(--green);background:#09796910;color:#285d52;font-size:13px;line-height:1.8}
+  .privacy-note{display:flex;align-items:flex-start;gap:12px;margin-top:24px;padding:15px 16px;border:1px solid #0e11171b;border-radius:12px;background:#ffffff8c}.privacy-note>span{color:var(--green);font-size:19px}.privacy-note p{margin:0;color:#0e1117a6;font-size:11px;line-height:1.8}.helper-note{margin:18px 0 0;color:#0e11177a;font-size:11px;line-height:1.8}
+  .identity-panel{position:relative;min-height:620px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:38px;border-radius:5px;background:var(--blue);color:white;isolation:isolate}.identity-glow{position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 50% 32%,#00a36c38,transparent 42%),radial-gradient(circle at 10% 100%,#b0002040,transparent 45%)}.identity-emblem{display:grid;place-items:center;min-height:340px}.identity-emblem img{width:min(82%,340px);height:auto;filter:drop-shadow(0 22px 40px #0004)}.identity-copy{max-width:440px;margin-top:24px}.identity-kicker{color:var(--gold);font-size:9px;letter-spacing:.2em}.identity-copy h2{margin:10px 0 12px;font:600 clamp(29px,3vw,42px)/1.25 var(--font-display,Georgia,serif)}.identity-copy>p:not(.identity-kicker){max-width:380px;color:#ffffffbd;font-size:13px;line-height:1.9}.identity-copy a{display:inline-flex;align-items:center;gap:22px;margin-top:12px;padding-bottom:7px;border-bottom:1px solid #ffffff70;font-size:12px}.identity-footer{display:flex;gap:10px;margin-top:34px;color:#ffffff80;font-size:8px;letter-spacing:.16em}
+  .authenticated-state{display:grid;gap:12px;padding:22px;border:1px solid #09796935;border-radius:14px;background:#0979690c}.state-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#097969;color:white}.authenticated-state strong{font-size:15px}.authenticated-state p{margin:0;color:#0e1117a6;font-size:13px;line-height:1.8}.authenticated-state button,.top-actions button{min-height:42px;padding:0 17px;border:1px solid #0e11172b;border-radius:999px;background:transparent;color:var(--ink);font-size:12px;cursor:pointer}
+  .workspace-heading{max-width:1300px;margin:0 auto;padding:54px clamp(20px,5vw,72px) 25px;display:flex;align-items:center;justify-content:space-between;gap:24px}.workspace-heading h1{max-width:none;font-size:clamp(30px,4vw,48px)}.workspace-heading p:not(.eyebrow){max-width:760px;color:#0e1117a8;font-size:13px;line-height:1.8}.workspace-seal img{width:180px;height:auto}.workspace-content{max-width:1400px;margin:auto;padding:0 clamp(20px,5vw,72px) 70px}
+  [dir=rtl] h1,[dir=rtl] h2{letter-spacing:0;line-height:1.35}[dir=rtl] .eyebrow{letter-spacing:0}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+  @media(max-width:900px){.admin-layout{grid-template-columns:1fr;gap:28px;padding-top:34px}.login-panel{max-width:100%;padding:18px 0}.identity-panel{min-height:500px;order:-1}.identity-emblem{min-height:260px}.identity-emblem img{width:min(65%,280px)}.workspace-seal{display:none}}
+  @media(max-width:520px){.admin-topbar{min-height:72px;padding:10px 16px}.admin-brand{font-size:11px}.admin-brand img{width:36px;height:36px}.top-actions{gap:10px}.top-actions>a{font-size:10px}.locale-switch a{padding:6px 7px}.admin-layout{padding:24px 20px 42px}.identity-panel{min-height:410px;padding:24px}.identity-emblem{min-height:220px}.identity-emblem img{width:min(70%,220px)}.identity-copy h2{font-size:29px}.identity-footer{font-size:7px}.login-panel{padding-top:10px}.workspace-heading{padding-top:32px}.workspace-content{padding-bottom:40px}}
+`;
