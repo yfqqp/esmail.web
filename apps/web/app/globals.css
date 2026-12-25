@@ -1873,3 +1873,34 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-header-actions .qam-cms-primary,
   .qam-cms-new-draft-type { grid-column: auto; }
 }
+
+
+/* Final responsive corrections from the Playwright tablet and touch-target audit. */
+@media (max-width: 960px) and (min-width: 901px) {
+  .qam-header {
+    padding-inline: 1rem;
+    gap: .45rem;
+  }
+  .qam-brand { gap: .45rem; }
+  .qam-brand img { width: 36px; height: 36px; }
+  .qam-brand strong { font-size: .72rem; letter-spacing: .1em; }
+  .qam-brand small { font-size: .45rem; letter-spacing: .05em; }
+  .qam-nav { gap: .35rem; min-width: 0; }
+  .qam-nav > a,
+  .qam-nav-group > summary { font-size: .63rem; gap: .25rem; }
+  .qam-header .qam-languages button {
+    min-width: 40px;
+    width: 40px;
+    flex: 0 0 40px;
+  }
+}
+@media (max-width: 520px) {
+  .qam-header .qam-languages button {
+    min-width: 44px;
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    padding-inline: 0;
+  }
+}
