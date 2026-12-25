@@ -296,30 +296,37 @@ test("experience page presents all twelve original achievement documents", async
 });
 
 
-test("contact composer creates localized email drafts without submitting data to the site", async ({ page }) => {
+test("contact composer sends the owner notification and sender confirmation in every locale", async ({ page }) => {
   const cases = [
-    { locale: "en", name: "Your name", email: "Your email", topic: "What would you like to discuss?", message: "Message", submit: "Prepare email", open: "Open email draft", topicValue: "Technical collaboration", bodyName: "Name:", bodyEmail: "Email:", bodyTopic: "Topic:", privacy: /Nothing is submitted to or stored/ },
-    { locale: "ar", name: "اسمك", email: "بريدك الإلكتروني", topic: "موضوع التواصل", message: "تفاصيل الرسالة", submit: "تجهيز الرسالة", open: "فتح مسودة البريد", topicValue: "تعاون تقني", bodyName: "الاسم:", bodyEmail: "البريد الإلكتروني:", bodyTopic: "الموضوع:", privacy: /لا يوجد إرسال تلقائي أو تخزين/ },
-    { locale: "ru", name: "Ваше имя", email: "Ваш адрес электронной почты", topic: "Тема обращения", message: "Сообщение", submit: "Подготовить письмо", open: "Открыть черновик письма", topicValue: "Техническое сотрудничество", bodyName: "Имя:", bodyEmail: "Электронная почта:", bodyTopic: "Тема:", privacy: /Сайт ничего не отправляет автоматически и не хранит/ }
+    { locale: "en", name: "Your name", email: "Your email", topic: "What would you like to discuss?", message: "Message", submit: "Send message", topicValue: "Technical collaboration", privacy: "Your message will be sent to QAMARIYA, and a receipt confirmation will be sent to your email." },
+    { locale: "ar", name: "اسمك", email: "بريدك الإلكتروني", topic: "موضوع التواصل", message: "تفاصيل الرسالة", submit: "إرسال الرسالة", topicValue: "تعاون تقني", privacy: "ستُرسل رسالتك إلى بريد قمرية، وسنرسل إلى بريدك تأكيدًا باستلامها." },
+    { locale: "ru", name: "Ваше имя", email: "Ваш адрес электронной почты", topic: "Тема обращения", message: "Сообщение", submit: "Отправить сообщение", topicValue: "Техническое сотрудничество", privacy: "Сообщение будет отправлено в QAMARIYA, а на вашу почту придёт подтверждение." }
   ];
   for (const item of cases) {
+    const calls: Array<{ template_id: string; template_params: Record<string, string> }> = [];
+    await page.route("https://api.emailjs.com/api/v1.0/email/send", async route => {
+      calls.push(JSON.parse(route.request().postData() ?? "{}"));
+      await route.fulfill({ status: 200, body: "OK" });
+    });
     await page.goto("/" + item.locale + "/contact");
-    await page.getByLabel(item.name).fill("Test Visitor");
-    await page.getByLabel(item.email).fill("visitor@example.com");
-    await page.getByLabel(item.topic).selectOption(item.topicValue);
-    await page.getByRole("textbox", { name: item.message, exact: true }).fill("I would like to discuss a small robotics project.");
-    await page.getByRole("button", { name: item.submit }).click();
-    const status = page.getByRole("status");
-    const draft = status.getByRole("link", { name: item.open });
-    const href = await draft.getAttribute("href");
-    expect(href?.startsWith("mailto:esmailll.safwan@gmail.com?subject=")).toBe(true);
-    const decoded = decodeURIComponent(href ?? "");
-    expect(decoded).toContain(item.bodyName);
-    expect(decoded).toContain(item.bodyEmail);
-    expect(decoded).toContain(item.bodyTopic);
-    expect(decoded).toContain("Test Visitor");
-    expect(decoded).toContain("visitor@example.com");
+    const form = page.locator(".qam-contact-form");
+    await form.locator('input[name="name"]').fill("Test Visitor");
+    await form.locator('input[name="email"]').fill("visitor@example.com");
+    await form.locator('select[name="topic"]').selectOption({ label: item.topicValue });
+    await form.locator('textarea[name="message"]').fill("I would like to discuss a small robotics project.");
+    await form.getByRole("button", { name: item.submit }).click();
+    await expect(form.locator('[data-status="success"]')).toBeVisible();
+    expect(calls).toHaveLength(2);
+    expect(calls[0].template_id).toBe("template_6p3rtkj");
+    expect(calls[1].template_id).toBe("template_smej1ih");
+    for (const call of calls) {
+      expect(call.template_params.email).toBe("visitor@example.com");
+      expect(call.template_params.name).toBe("Test Visitor");
+      expect(call.template_params.message).toContain("small robotics project");
+    }
     await expect(page.getByText(item.privacy)).toBeVisible();
+    await expect(form.locator('input[name="name"]')).toHaveValue("");
+    await page.unroute("https://api.emailjs.com/api/v1.0/email/send");
   }
 });
 
@@ -827,50 +834,30 @@ test("choosing the current locale is a safe no-op", async ({ page }) => {
 });
 
 
-test("contact composer creates a reviewable email draft in every supported locale without submitting form data", async ({ page }) => {
-  const cases = [
-    { locale: "ar", name: "تجهيز الرسالة", open: "فتح مسودة البريد", subjectPrefix: "قمرية", topic: "تعاون تقني", message: "أرغب في مناقشة فكرة مشروع روبوت." },
-    { locale: "en", name: "Prepare email", open: "Open email draft", subjectPrefix: "QAMARIYA", topic: "Technical collaboration", message: "I would like to discuss a robotics project idea." },
-    { locale: "ru", name: "Подготовить письмо", open: "Открыть черновик письма", subjectPrefix: "QAMARIYA", topic: "Техническое сотрудничество", message: "Я хотел бы обсудить идею проекта по робототехнике." }
-  ];
-
-  for (const item of cases) {
-    await page.goto("/" + item.locale + "/contact");
-    const form = page.locator(".qam-contact-form");
-    await expect(form).toHaveAttribute("aria-labelledby", "contact-composer-title");
-    await form.locator('input[name="name"]').fill("Test Sender");
-    await form.locator('input[name="email"]').fill("sender@example.com");
-    await form.locator('select[name="topic"]').selectOption({ label: item.topic });
-    await form.locator('textarea[name="message"]').fill(item.message);
-
-    await form.getByRole("button", { name: new RegExp(item.name) }).click();
-    const draft = page.getByRole("link", { name: new RegExp(item.open) });
-    await expect(draft).toBeVisible();
-    const href = await draft.getAttribute("href");
-    expect(href).toMatch(/^mailto:esmailll\.safwan@gmail\.com\?/);
-    const decoded = decodeURIComponent(href ?? "");
-    expect(decoded).toContain(item.subjectPrefix);
-    expect(decoded).toContain("sender@example.com");
-    expect(decoded).toContain("Test Sender");
-    expect(decoded).toContain(item.message);
-    await expect(page).toHaveURL(new RegExp("/" + item.locale + "/contact$"));
-
-    await form.locator('textarea[name="message"]').fill(item.message + " Updated.");
-    await expect(draft).toHaveCount(0);
-    await page.reload();
-    await expect(form.locator('input[name="name"]')).toHaveValue("");
-    await expect(form.locator('input[name="email"]')).toHaveValue("");
-    await expect(form.locator('textarea[name="message"]')).toHaveValue("");
-    await expect(page.getByRole("link", { name: new RegExp(item.open) })).toHaveCount(0);
-  }
+test("contact composer distinguishes owner delivery from failed sender confirmation", async ({ page }) => {
+  let requests = 0;
+  await page.route("https://api.emailjs.com/api/v1.0/email/send", async route => {
+    requests += 1;
+    await route.fulfill({ status: requests === 1 ? 200 : 500, body: requests === 1 ? "OK" : "failed" });
+  });
+  await page.goto("/en/contact");
+  const form = page.locator(".qam-contact-form");
+  await form.locator('input[name="name"]').fill("Test Sender");
+  await form.locator('input[name="email"]').fill("sender@example.com");
+  await form.locator('select[name="topic"]').selectOption({ label: "Technical collaboration" });
+  await form.locator('textarea[name="message"]').fill("I would like to discuss a robotics project idea.");
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator('[data-status="partial"]')).toBeVisible();
+  expect(requests).toBe(2);
+  await expect(form.locator('input[name="name"]')).toHaveValue("");
 });
 
 test("contact composer blocks incomplete and malformed submissions with native form validation", async ({ page }) => {
   await page.goto("/en/contact");
   const form = page.locator(".qam-contact-form");
-  await form.getByRole("button", { name: "Prepare email" }).click();
+  await form.locator('button[type="submit"]').click();
   expect(await form.evaluate((node: HTMLFormElement) => node.checkValidity())).toBe(false);
-  await expect(page.getByRole("link", { name: /Open email draft/ })).toHaveCount(0);
+  await expect(form.locator(".qam-contact-draft-status")).toHaveCount(0);
 
   await form.locator('input[name="name"]').fill("Test Sender");
   await form.locator('input[name="email"]').fill("not-an-email");
