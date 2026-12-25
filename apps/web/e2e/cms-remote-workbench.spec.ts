@@ -36,8 +36,21 @@ function seedDocument(): DocumentRecord {
 
 async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[] = []) {
   const documents = new Map<string, DocumentRecord>();
-  for (const document of [seedDocument(), ...additionalDocuments]) documents.set(document.id, structuredClone(document));
   const versions = new Map<string, Array<Record<string, unknown>>>();
+  for (const document of [seedDocument(), ...additionalDocuments]) {
+    const seeded = structuredClone(document);
+    documents.set(seeded.id, seeded);
+    // A pre-existing server document already has an initial immutable version.
+    // Seed that snapshot without inventing a creation audit event during test setup.
+    versions.set(seeded.id, [{
+      id: seeded.id + "-v" + seeded.version,
+      resourceId: seeded.id,
+      version: seeded.version,
+      snapshot: structuredClone(seeded),
+      createdAt: seeded.updatedAt,
+      createdBy: seeded.updatedBy
+    }]);
+  }
   const audit = new Map<string, Array<Record<string, unknown>>>();
   let denyNextMutation = false;
   let conflictNextSave = false;
