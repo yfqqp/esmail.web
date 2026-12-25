@@ -30,34 +30,24 @@ export default function SiteHeader({
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
   const publicContentLabels: Record<string, readonly NavItem[]> = {
-    ar: [["المقالات", `/${locale}/articles`], ["الصفحات", `/${locale}/pages`], ["الإنجازات", `/${locale}/achievements`]],
-    en: [["Articles", `/${locale}/articles`], ["Pages", `/${locale}/pages`], ["Achievements", `/${locale}/achievements`]],
-    ru: [["Статьи", `/${locale}/articles`], ["Страницы", `/${locale}/pages`], ["Достижения", `/${locale}/achievements`]]
+    ar: [["المقالات", `/${locale}/articles`], ["الصفحات", `/${locale}/pages`], ["الإنجازات", `/${locale}/achievements`], ["هوية قمرية", `/${locale}/brand`]],
+    en: [["Articles", `/${locale}/articles`], ["Pages", `/${locale}/pages`], ["Achievements", `/${locale}/achievements`], ["Brand identity", `/${locale}/brand`]],
+    ru: [["Статьи", `/${locale}/articles`], ["Страницы", `/${locale}/pages`], ["Достижения", `/${locale}/achievements`], ["Стиль бренда", `/${locale}/brand`]]
   };
   const navigation = [...nav, ...(publicContentLabels[locale] ?? publicContentLabels.en)];
 
   useEffect(() => {
     if (!menuOpen) return;
-
     navRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
-
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setMenuOpen(false);
         toggleRef.current?.focus();
-        return;
       }
-
-      // This is a disclosure menu, not a modal: keep the natural tab order
-      // so users can reach the language switcher and continue through the page.
     }
-
     function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
-        setMenuOpen(false);
-      }
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setMenuOpen(false);
     }
-
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("pointerdown", handlePointerDown);
     return () => {
@@ -66,9 +56,7 @@ export default function SiteHeader({
     };
   }, [menuOpen]);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
     <header ref={headerRef} className="qam-header">
@@ -77,31 +65,15 @@ export default function SiteHeader({
         <Image src="/assets/brand/emblem-rosette.png" alt="" width={38} height={38} />
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
-      <button
-        ref={toggleRef}
-        className="qam-menu-toggle"
-        type="button"
-        aria-label={menuOpen ? labels.close : labels.open}
-        aria-expanded={menuOpen}
-        aria-controls="qam-primary-navigation"
-        onClick={() => setMenuOpen((open) => !open)}
-      >
+      <button ref={toggleRef} className="qam-menu-toggle" type="button" aria-label={menuOpen ? labels.close : labels.open}
+        aria-expanded={menuOpen} aria-controls="qam-primary-navigation" onClick={() => setMenuOpen((open) => !open)}>
         <span /><span />
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
         {navigation.map(([label, href]) => {
           const isLocaleHome = href === "/" + locale;
           const isCurrentPage = !href.includes("#") && (pathname === href || (!isLocaleHome && pathname.startsWith(href + "/")));
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={isCurrentPage ? "page" : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              {label}
-            </Link>
-          );
+          return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>;
         })}
       </nav>
       <LanguageSwitcher locale={locale} />
