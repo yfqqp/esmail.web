@@ -51,9 +51,9 @@ export function createCmsRequestSecurity({ resolveSession, verifyCsrf, consumeRa
         const session = await resolveSession(request);
         const candidate = session?.principal ?? session;
         if (validPrincipal(candidate)) {
+          const contentType = (request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
           const csrfValid = safeMethod ||
-            ((request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json") &&
-             await verifyCsrf(request, candidate) === true);
+            (contentType === "application/json" && await verifyCsrf(request, candidate) === true);
           if (csrfValid) principal = Object.freeze({
             id: candidate.id,
             roles: Object.freeze([...candidate.roles]),
