@@ -465,7 +465,7 @@ test("relinks a missing original file from a portable metadata backup without ch
     }]
   };
   const backupFile = { name: "portable-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) };
-  await page.getByRole("button", { name: "Import workspace backup" }).click();
+  await page.locator("button.qam-media-backup-button").filter({ hasText: "Import workspace backup" }).click();
   await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
   await expect(page.locator(".qam-media-tile")).toContainText("portable-original.png");
   await expect(page.getByRole("button", { name: "Relink original file" })).toBeVisible();
