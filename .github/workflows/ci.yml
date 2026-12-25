@@ -189,6 +189,8 @@ jobs:
         run: node --test apps/web/scripts/backup/test-backup-migration-security.mjs
       - name: Test backup and restore workflow safety contracts
         run: node --test apps/web/scripts/backup/test-backup-workflow-contract.mjs
+      - name: Test Redis-backed owner OTP authentication and session security
+        run: node --test apps/web/scripts/test-admin-auth.mjs
       - run: npm run typecheck
       - run: npm run lint
       - name: Install Chromium for browser tests
