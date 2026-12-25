@@ -6,6 +6,8 @@ CREATE ROLE service_role NOLOGIN BYPASSRLS;
 CREATE TABLE public.backup_snapshot_fixture (id integer PRIMARY KEY, label text NOT NULL);
 ALTER TABLE public.backup_snapshot_fixture ENABLE ROW LEVEL SECURITY;
 INSERT INTO public.backup_snapshot_fixture (id,label) VALUES (1,'one'),(2,'two');
+CREATE VIEW public.backup_snapshot_fixture_view AS SELECT id,label FROM public.backup_snapshot_fixture;
+CREATE SEQUENCE public.backup_snapshot_fixture_sequence;
 
 \i apps/web/db/migrations/202612250001_qamariya_backup_runs.sql
 ALTER ROLE qamariya_backup_reader WITH PASSWORD 'ci-test-only';

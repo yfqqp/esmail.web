@@ -43,7 +43,16 @@ export function parsePostgresConnectionString(value){
 export function validateRestoreTarget(value){const t=parsePostgresConnectionString(value);if(!/_restore_test$/i.test(t.database))throw new Error("Restore is blocked unless the database name ends with _restore_test.");return Object.freeze({hostname:t.hostname,database:t.database});}
 export function minimalToolEnvironment(){return {PATH:process.env.PATH||"",HOME:process.env.HOME||"",LANG:process.env.LANG||"C",TMPDIR:process.env.TMPDIR||"/tmp"};}
 export function postgresClientEnvironment(connectionString){const c=parsePostgresConnectionString(connectionString);return {...minimalToolEnvironment(),PGHOST:c.hostname,PGPORT:c.port,PGUSER:c.username,PGPASSWORD:c.password,PGDATABASE:c.database,PGSSLMODE:c.sslmode,PGCONNECT_TIMEOUT:"15"};}
-export function assertRestoreTargetEmpty(actualValue){const actual=validateRowCounts(actualValue);if(Object.keys(actual).length)throw new Error('Restore target is not empty; refusing to restore over existing public tables.');return true;}
+export function assertRestoreTargetEmpty(actualValue){
+ if(typeof actualValue==="number"){
+  if(!Number.isSafeInteger(actualValue)||actualValue<0)throw new TypeError("Restore target public schema object count must be a non-negative safe integer.");
+  if(actualValue>0)throw new Error("Restore target contains "+actualValue+" public schema objects; refusing to restore over existing objects.");
+  return true;
+ }
+ const actual=validateRowCounts(actualValue);
+ if(Object.keys(actual).length)throw new Error("Restore target is not empty; refusing to restore over existing public tables.");
+ return true;
+}
 export function assertRowCountsMatch(expectedValue,actualValue){
  const expected=validateRowCounts(expectedValue),actual=validateRowCounts(actualValue),keys=[...new Set([...Object.keys(expected),...Object.keys(actual)])].sort();
  const differences=keys.filter(k=>expected[k]!==actual[k]).map(k=>k+": expected "+(expected[k]??"missing")+", restored "+(actual[k]??"missing"));

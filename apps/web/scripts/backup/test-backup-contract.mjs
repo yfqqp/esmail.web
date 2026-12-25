@@ -29,9 +29,11 @@ test("restore target permits only TLS PostgreSQL databases with dedicated suffix
  assert.throws(()=>validateRestoreTarget("postgresql://user:pass@db.example.test:5432/qamariya_restore_test?sslmode=disable"),/TLS/);
  assert.throws(()=>validateRestoreTarget("not-a-database-url"),/invalid/);
 });
-test("restore target must be empty before a scratch restore",()=>{
- assert.equal(assertRestoreTargetEmpty({}),true);
+test("restore target must contain no public schema objects before a scratch restore",()=>{
+ assert.equal(assertRestoreTargetEmpty(0),true);
+ assert.throws(()=>assertRestoreTargetEmpty(1),/public schema objects/);
  assert.throws(()=>assertRestoreTargetEmpty({existing_table:0}),/not empty/);
+ assert.throws(()=>assertRestoreTargetEmpty(-1),/non-negative safe integer/);
 });
 test("restore comparison requires identical table sets and row counts",()=>{
  assert.equal(assertRowCountsMatch({a:2,b:0},{a:2,b:0}),true);
