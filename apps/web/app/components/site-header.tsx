@@ -34,7 +34,12 @@ export default function SiteHeader({
     en: [["Articles", `/${locale}/articles`], ["Pages", `/${locale}/pages`], ["Achievements", `/${locale}/achievements`], ["Brand identity", `/${locale}/brand`]],
     ru: [["Статьи", `/${locale}/articles`], ["Страницы", `/${locale}/pages`], ["Достижения", `/${locale}/achievements`], ["Стиль бренда", `/${locale}/brand`]]
   };
-  const navigation = [...nav, ...(publicContentLabels[locale] ?? publicContentLabels.en)];
+  const adminEntry: Record<string, NavItem> = {
+    ar: ["دخول الإدارة", `/${locale}/admin`],
+    en: ["Admin sign-in", `/${locale}/admin`],
+    ru: ["Вход администратора", `/${locale}/admin`]
+  };
+  const navigation = [...nav, ...(publicContentLabels[locale] ?? publicContentLabels.en), adminEntry[locale] ?? adminEntry.en];
 
   useEffect(() => {
     if (!menuOpen) return;
