@@ -341,7 +341,7 @@ export class CmsContentService {
     const context: CmsWriteContext = { actorId: principal.id, requestId, expectedVersion };
     return this.repository.updateWithAudit(
       id,
-      { ...safePatch, status: "draft", publishedAt: undefined, publishedBy: undefined },
+      { ...safePatch, translations: candidate.translations, status: "draft", publishedAt: undefined, publishedBy: undefined },
       context,
       auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId)
     );
