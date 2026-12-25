@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-const PRINCIPAL_ROLES = new Set(["owner", "admin", "editor", "translator", "viewer"]);
+const PRINCIPAL_ROLES = new Set(["owner", "admin", "editor", "translator", "viewer");
 function validPrincipal(principal) {
   return Boolean(principal && principal.authenticated === true &&
-    typeof principal.id === "string" && principal.id.trim().length > 0 &&
+    typeof principal.id === "string" && principal.id.trim().length > 0 && principal.id.length <= 256 &&
     Array.isArray(principal.roles) && principal.roles.length > 0 &&
     principal.roles.every(role => PRINCIPAL_ROLES.has(role)) &&
     (principal.assuranceLevel === "aal1" || principal.assuranceLevel === "aal2"));
@@ -71,8 +71,7 @@ export function createCmsRequestSecurity({ resolveSession, verifyCsrf, consumeRa
   return Object.freeze({
     withPrincipal,
     async verifyRequest() {
-      const principal = requestContext.getStore();
-      return validPrincipal(principal);
+      return validPrincipal(requestContext.getStore());
     },
     async rateLimit(request) {
       const principal = requestContext.getStore();
