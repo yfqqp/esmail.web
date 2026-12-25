@@ -1,6 +1,6 @@
 # Visual editor workbench
 
-The client-side workbench provides a local, non-persistent editing sandbox around the validated page-document engine.
+The client-side workbench is a local-first editing workspace built around the validated page-document engine. Drafts, page indexes, revision timelines and complete workspace backups are persisted in browser storage; this is device-local recovery, not a remote or production persistence guarantee.
 
 ## Included
 - Component tree with selection and nested hierarchy.
@@ -13,7 +13,8 @@ The client-side workbench provides a local, non-persistent editing sandbox aroun
 - Live preview through the shared `VisualPageRenderer`, with click-to-select component targeting from the rendered page.\n- Complete component-specific controls for section/container sizing, grid columns, stack spacing, image fit/ratio, button variants and spacer size.\n- Expanded responsive style controls for text/background colors, font size, maximum width, radius, padding, margin, gap and text alignment at each breakpoint.\n- A safer root-level insertion fallback when the selected component cannot contain children.
 
 ## Safety and deliberate limitations
-- The workbench does not expose a publish action and does not claim changes are saved remotely.
+- The workbench does not expose a publish action and does not claim local drafts are saved remotely.
+- Browser storage can be cleared or unavailable; users should export a complete workspace backup before changing devices or clearing site data.
 - It uses a local session actor only; it is not an authentication boundary.
 - No database adapter, Supabase activation, storage writes, content import or deployment is performed.
 - Before production use, mount it behind authenticated server routes, enforce permissions and AAL2 for privileged actions, add concurrency-safe persistence and transactional audit logging, and add server-side draft recovery.

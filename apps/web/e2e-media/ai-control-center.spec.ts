@@ -85,16 +85,46 @@ test("AI generation cancellation aborts the request and shows localized feedback
 });
 
 test("AI generation errors preserve the server's localized rate-limit meaning", async ({ page }) => {
-  await page.route("**/api/ai/generate", (route) => route.fulfill({
-    status: 429,
-    contentType: "application/json",
-    headers: { "retry-after": "15" },
-    body: JSON.stringify({ error: "AI_RATE_LIMITED", message: "Try again later." })
-  }));
-  await page.goto("/en/ai-control-preview");
-  await installCsrf(page);
-  await page.getByLabel("Source text").fill("A rate-limited request.");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".qam-ai-generation-error")).toHaveText("The request limit was reached. Try again later.");
-  await expect(page.locator(".qam-ai-generation-result")).toHaveCount(0);
+  const cases = [
+    { locale: "ar", source: "النص المصدر", generate: "توليد", error: "تم بلوغ حد الطلبات؛ حاول لاحقاً." },
+    { locale: "en", source: "Source text", generate: "Generate", error: "The request limit was reached. Try again later." },
+    { locale: "ru", source: "Исходный текст", generate: "Создать", error: "Достигнут лимит запросов. Попробуйте позже." }
+  ];
+  for (const item of cases) {
+    await page.route("**/api/ai/generate", (route) => route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "retry-after": "15" },
+      body: JSON.stringify({ error: "AI_RATE_LIMITED", message: "Try again later." })
+    }));
+    await page.goto("/" + item.locale + "/ai-control-preview");
+    await installCsrf(page);
+    await page.getByLabel(item.source).fill("A rate-limited request.");
+    await page.getByRole("button", { name: item.generate }).click();
+    await expect(page.locator(".qam-ai-generation-error")).toHaveText(item.error);
+    await expect(page.locator(".qam-ai-generation-result")).toHaveCount(0);
+    await page.unrouteAll();
+  }
+});
+
+test("AI generation fails closed when the CSRF token is missing", async ({ page }) => {
+  let requestCount = 0;
+  await page.route("**/api/ai/generate", async (route) => {
+    requestCount += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successfulResponse) });
+  });
+  const cases = [
+    { locale: "ar", source: "النص المصدر", generate: "توليد", error: "رمز الحماية غير متاح؛ لم يُرسل أي طلب." },
+    { locale: "en", source: "Source text", generate: "Generate", error: "CSRF token is unavailable; no request was sent." },
+    { locale: "ru", source: "Исходный текст", generate: "Создать", error: "CSRF-токен недоступен; запрос не отправлен." }
+  ];
+  for (const item of cases) {
+    await page.goto("/" + item.locale + "/ai-control-preview");
+    await page.locator('meta[name="csrf-token"]').evaluateAll((nodes) => nodes.forEach((node) => node.remove()));
+    await page.getByLabel(item.source).fill("A request without a CSRF token.");
+    await page.getByRole("button", { name: item.generate }).click();
+    await expect(page.locator(".qam-ai-generation-error")).toHaveText(item.error);
+    await expect(page.locator(".qam-ai-generation-result")).toHaveCount(0);
+  }
+  expect(requestCount).toBe(0);
 });
