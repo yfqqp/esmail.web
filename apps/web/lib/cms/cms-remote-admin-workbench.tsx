@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
@@ -573,7 +574,7 @@ export function CmsRemoteAdminWorkbench({
             <span>{t.coverImage}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft"} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
             <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 12 MB"}</small>
-            {coverImage && <a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a>}
+            {coverImage && <><Image src={coverImage.url} alt={coverImage.alt} width={coverImage.width ?? 960} height={coverImage.height ?? 640} unoptimized className="qam-cms-cover-preview" /><a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a></>}
           </label>
           {coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
