@@ -14,7 +14,7 @@ const about = {
     intro: "I'm Esmail Almekhlafi, an aspiring engineer and independent developer interested in robotics, artificial intelligence and the systems that shape everyday life.",
     story: [
       "My journey began with hands-on robotics projects and competitions. Those experiences taught me to experiment, solve problems under pressure and turn ideas into working prototypes.",
-      "Today, I continue that path through engineering studies in Russia, with a growing focus on mechatronics, robotics and intelligent systems. Alongside my studies, I build QAMARIYA as a place to document learning and develop thoughtful digital work."
+      "Today, I continue that path through preparatory studies in Russia, preparing for further study in mechatronics, robotics and intelligent systems. Alongside my studies, I build QAMARIYA as a place to document learning and develop thoughtful digital work."
     ],
     role: "Founder & Developer",
     approachTitle: "How I approach a problem",
@@ -48,7 +48,7 @@ const about = {
     intro: "أنا إسماعيل المخلافي، طالب هندسة ومطوّر مستقل، أهتم بالروبوتات والذكاء الاصطناعي والأنظمة التي تؤثر في حياتنا اليومية.",
     story: [
       "بدأت رحلتي بمشاريع الروبوتات والمشاركة في المسابقات. علّمتني هذه التجارب كيف أجرّب، وأحل المشكلات، وأحوّل الأفكار إلى نماذج أولية يمكن اختبارها.",
-      "أواصل اليوم هذا المسار من خلال دراستي الهندسية في روسيا، مع اهتمام متزايد بالميكاترونكس والروبوتات والأنظمة الذكية. وبجانب الدراسة، أعمل على قمرية لتوثيق التعلّم وتطوير أعمال رقمية تجمع بين الفكرة والتنفيذ."
+      "أواصل اليوم هذا المسار من خلال دراستي التحضيرية في روسيا، استعداداً للتخصص في الميكاترونكس والروبوتات والأنظمة الذكية. وبجانب الدراسة، أعمل على قمرية لتوثيق التعلّم وتطوير أعمال رقمية تجمع بين الفكرة والتنفيذ."
     ],
     role: "المؤسس والمطوّر",
     approachTitle: "كيف أتعامل مع الفكرة",
@@ -82,7 +82,7 @@ const about = {
     intro: "Я Исмаил Аль-Мехляфи, начинающий инженер и независимый разработчик. Меня интересуют робототехника, искусственный интеллект и системы, влияющие на повседневную жизнь.",
     story: [
       "Мой путь начался с практических проектов в робототехнике и участия в конкурсах. Этот опыт научил меня экспериментировать, решать задачи и превращать идеи в прототипы, которые можно проверить.",
-      "Сейчас я продолжаю обучение инженерным дисциплинам в России, уделяя всё больше внимания мехатронике, робототехнике и интеллектуальным системам. Параллельно я развиваю QAMARIYA как пространство для документирования обучения и создания продуманных цифровых проектов."
+      "Сейчас я прохожу подготовительное обучение в России, готовясь к дальнейшему изучению мехатроники, робототехники и интеллектуальных систем. Параллельно я развиваю QAMARIYA как пространство для документирования обучения и создания продуманных цифровых проектов."
     ],
     role: "Основатель и разработчик",
     approachTitle: "Как я подхожу к задачам",
