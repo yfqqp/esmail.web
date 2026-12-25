@@ -1,15 +1,14 @@
 import { spawn } from "node:child_process";
 import { stat } from "node:fs/promises";
-import { validateRestoreTarget } from "./backup-contract.mjs";
+import { validateRestoreTarget,postgresClientEnvironment } from "./backup-contract.mjs";
 function run(command,args,env){const child=spawn(command,args,{env,stdio:["ignore","ignore","pipe"]});let diagnostic="";child.stderr.on("data",c=>{if(diagnostic.length<2048)diagnostic+=c.toString("utf8")});return new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",code=>code===0?resolve():reject(new Error(command+" failed with exit code "+code+(diagnostic?"; diagnostic output was suppressed.":"."))))});}
 async function main(){
-  if(process.env.QAMARIYA_RESTORE_CONFIRM!=="RESTORE_TO_SCRATCH")throw new Error("Restore requires the explicit RESTORE_TO_SCRATCH confirmation.");
-  const archive=process.argv[2];if(!archive)throw new Error("A decrypted custom-format database dump is required.");
-  const target=validateRestoreTarget(process.env.RESTORE_TEST_DB_URL),info=await stat(archive);if(!info.isFile()||info.size<1)throw new Error("The decrypted database dump is empty or unavailable.");
-  const env={...process.env,PGDATABASE:process.env.RESTORE_TEST_DB_URL,PGSSLMODE:"require",PGCONNECT_TIMEOUT:"15"};
-  await run("pg_restore",["--list",archive],process.env);
-  // Deliberately no --clean/--if-exists: target must be an empty dedicated scratch database.
-  await run("pg_restore",["--exit-on-error","--no-owner","--no-acl",archive],env);
-  process.stdout.write("Scratch restore completed for database "+target.database+" on "+target.hostname+".\n");
+ if(process.env.QAMARIYA_RESTORE_CONFIRM!=="RESTORE_TO_SCRATCH")throw new Error("Restore requires the explicit RESTORE_TO_SCRATCH confirmation.");
+ const archive=process.argv[2];if(!archive)throw new Error("A decrypted custom-format database dump is required.");
+ const db=process.env.RESTORE_TEST_DB_URL,target=validateRestoreTarget(db),info=await stat(archive);if(!info.isFile()||info.size<1)throw new Error("The decrypted database dump is empty or unavailable.");
+ const env=postgresClientEnvironment(db,process.env);await run("pg_restore",["--list",archive],process.env);
+ // No --clean or --if-exists: this only restores into a newly-created empty *_restore_test database.
+ await run("pg_restore",["--exit-on-error","--no-owner","--no-acl","--dbname",target.database,archive],env);
+ process.stdout.write("Scratch restore completed for database "+target.database+" on "+target.hostname+".\n");
 }
 main().catch(e=>{process.stderr.write("QAMARIYA restore test failed: "+(e instanceof Error?e.message:"unknown error")+"\n");process.exitCode=1});
