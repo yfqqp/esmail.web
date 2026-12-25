@@ -103,6 +103,8 @@ jobs:
         run: npm run test:cms --workspace @qamariya/web
       - name: Test CMS application service and audit contract
         run: npm run test:cms-service --workspace @qamariya/web
+      - name: Test CMS role capabilities and assurance-level authorization matrix
+        run: npm run test:cms-permissions --workspace @qamariya/web
       - name: Test CMS in-memory transactional repository contract
         run: npm run test:cms-memory --workspace @qamariya/web
       - name: Test transactional PostgreSQL CMS repository contract
