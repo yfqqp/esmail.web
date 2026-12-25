@@ -161,6 +161,8 @@ jobs:
         run: npm run test:editor-node-id --workspace @qamariya/web
       - name: Test authenticated visual editor HTTP boundary
         run: npm run test:editor-http --workspace @qamariya/web
+      - name: Test fail-closed visual editor runtime resolver
+        run: npm run test:editor-runtime --workspace @qamariya/web
       - name: Test request-scoped editor session, origin, CSRF and rate-limit adapter
         run: npm run test:editor-security --workspace @qamariya/web
       - name: Test transactional visual editor PostgreSQL repository
