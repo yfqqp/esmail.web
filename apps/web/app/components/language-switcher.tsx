@@ -20,7 +20,8 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
 
   function selectLanguage(nextLocale: (typeof locales)[number]["code"]) {
     if (nextLocale === locale) return;
-    document.cookie = `qamariya-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `qamariya-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     const localizedPath = pathname.replace(/^\/(ar|en|ru)(?=\/|$)/, `/${nextLocale}`);
     router.push(localizedPath + window.location.search + window.location.hash);
     router.refresh();
