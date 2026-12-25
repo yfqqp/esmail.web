@@ -6,7 +6,7 @@ const ARCHIVE=/^qamariya-db-(weekly|monthly)-[0-9]{8}T[0-9]{6}Z\.dump\.age$/,HAS
 export function validateRowCounts(value){
  if(!value||typeof value!=="object"||Array.isArray(value))throw new TypeError("Backup row counts must be an object.");
  const entries=Object.entries(value);if(entries.length>2000)throw new TypeError("Backup row-count table limit exceeded.");
- const result={};for(const [table,rawCount] of entries){if(!/^[A-Za-z_][A-Za-z0-9_$]*$/.test(table))throw new TypeError("Invalid public table name in row counts.");const count=typeof rawCount==="string"&&/^(0|[1-9][0-9]*)$/.test(rawCount)?Number(rawCount):rawCount;if(!Number.isSafeInteger(count)||count<0)throw new TypeError("Row counts must be non-negative safe integers.");result[table]=count;}
+ const result={};for(const [table,rawCount] of entries){if(!/^[A-Za-z_][A-Za-z0-9_$]*$/.test(table))throw new TypeError("Invalid public table name in row counts.");const countText=typeof rawCount==="string"?rawCount.trim():null;const count=countText!==null&&/^(0|[1-9][0-9]*)$/.test(countText)?Number(countText):rawCount;if(!Number.isSafeInteger(count)||count<0)throw new TypeError("Invalid row count for "+table+": expected a non-negative safe integer, received "+JSON.stringify(rawCount)+" ("+typeof rawCount+").");result[table]=count;}
  return Object.freeze(result);
 }
 export function createBackupManifest(v){
