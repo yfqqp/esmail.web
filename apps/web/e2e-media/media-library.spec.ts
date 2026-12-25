@@ -6,10 +6,10 @@ test("replaces an image file without losing editorial metadata and restores the 
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.getByLabel("Tags", { exact: true }).fill("hero, launch");
   await page.getByLabel("Tags", { exact: true }).press("Tab");
-  await page.getByRole("button", { name: "Replace image file" }).click();
-  await page.getByLabel("Replace image file").setInputFiles([{ name: "replacement.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.locator(".qam-media-inspector button").filter({ hasText: "Replace image file" }).click();
+  await page.locator(".qam-media-inspector input[type=\"file\"]").setInputFiles([{ name: "replacement.png", mimeType: "image/png", buffer: onePixelPng }]);
   await expect(page.getByText("Image file replaced; its editorial metadata was preserved.")).toBeVisible();
-  await expect(page.locator(".qam-media-tile")).toContainText("replacement.png");
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "replacement.png" })).toHaveCount(1);
   await expect(page.getByLabel("Internal title")).toHaveValue("Campaign hero");
   await expect(page.getByLabel("Image alternative text")).toHaveValue("A campaign entrance");
   await expect(page.getByLabel("Folder", { exact: true })).toHaveValue("Campaign");
@@ -26,10 +26,10 @@ test("replaces an image file without losing editorial metadata and restores the 
 test("rejects an invalid replacement without changing the existing media asset", async ({ page }) => {
   await page.goto("/en/media-preview");
   await page.locator("#qam-media-files").setInputFiles([{ name: "keep.png", mimeType: "image/png", buffer: onePixelPng }]);
-  await page.getByRole("button", { name: "Replace image file" }).click();
-  await page.getByLabel("Replace image file").setInputFiles([{ name: "rejected.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }]);
+  await page.locator(".qam-media-inspector button").filter({ hasText: "Replace image file" }).click();
+  await page.locator(".qam-media-inspector input[type=\"file\"]").setInputFiles([{ name: "rejected.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }]);
   await expect(page.getByText("The replacement file is not accepted; the current image was kept.")).toBeVisible();
-  await expect(page.locator(".qam-media-tile")).toContainText("keep.png");
+  await expect(page.locator(".qam-media-tile").filter({ hasText: "keep.png" })).toHaveCount(1);
   await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
 });
 
@@ -98,7 +98,7 @@ test("media workspace preserves all three locales and text directions", async ({
     await expect(page.locator(".qam-media-inspector .qam-media-section-heading > div > span")).toHaveText("03 / " + item.inspector);
     await expect(page.locator(".qam-media-footer > span")).toHaveText("QAMARIYA · " + item.footer);
     await page.locator("#qam-media-files").setInputFiles([{ name: "localized.png", mimeType: "image/png", buffer: onePixelPng }]);
-    await expect(page.locator(".qam-media-tile")).toContainText(item.unsorted);
+    await expect(page.locator(".qam-media-tile").filter({ hasText: item.unsorted })).toHaveCount(1);
   }
 });
 
