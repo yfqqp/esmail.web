@@ -99,7 +99,7 @@ test("media workspace preserves all three locales and text directions", async ({
     await expect(page.locator(".qam-media-footer > span")).toHaveText("QAMARIYA · " + item.footer);
     await page.locator("#qam-media-files").setInputFiles([{ name: "localized.png", mimeType: "image/png", buffer: onePixelPng }]);
     const localizedTile = page.locator(".qam-media-tile").filter({ hasText: "localized.png" });
-    await expect(localizedTile).toContainText(item.unsorted);
+    await expect(localizedTile.first()).toContainText(item.unsorted);
   }
 });
 

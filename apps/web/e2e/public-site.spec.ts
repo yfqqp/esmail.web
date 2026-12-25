@@ -892,26 +892,20 @@ test("skip navigation moves keyboard focus to the main content on representative
 
 
 test("localized navigation marks the active project section and closes after mobile navigation", async ({ page }) => {
-  const cases = [
-    { locale: "ar", projects: "المشاريع" },
-    { locale: "en", projects: "Projects" },
-    { locale: "ru", projects: "Проекты" }
-  ] as const;
-
-  for (const item of cases) {
+  for (const locale of ["ar", "en", "ru"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
-    const projectIndex = "/" + item.locale + "/projects";
+    const projectIndex = "/" + locale + "/projects";
     const projectDetail = projectIndex + "/smart-tank";
     await page.goto(projectDetail);
-    const navigation = page.locator("#qam-primary-navigation");
-    const projectLink = navigation.locator('a[href="' + projectIndex + '"]');
-    await expect(projectLink).toHaveAttribute("aria-current", "page");
+    const projectsLink = page.locator("#qam-primary-navigation a[href='" + projectIndex + "']");
+    await expect(projectsLink).toHaveAttribute("aria-current", "page");
 
     const toggle = page.locator(".qam-menu-toggle");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await projectLink.click();
+    await projectsLink.click();
     await expect(page).toHaveURL(new RegExp(projectIndex.replaceAll("/", "\\/") + "$"));
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#qam-primary-navigation a[href='" + projectIndex + "']")).toHaveAttribute("aria-current", "page");
   }
 });
