@@ -56,7 +56,7 @@ test("sorts by newest, oldest, name and file size without mutating the source ar
 test("removes one draft and reports queue totals accurately", () => {
   const remaining = removeMediaDraft(files, "s");
   assert.deepEqual(remaining.map((item) => item.id), ["z", "a"]);
-  assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, missingAltCount: 2, altTextCoverage: 0, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
+  assert.deepEqual(getMediaLibrarySummary(files), { count: 3, validCount: 2, invalidCount: 1, missingAltCount: 2, altTextCoverage: 0, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 10 * 1024 * 1024 });
 });
 
 
@@ -73,7 +73,7 @@ test("exports a portable metadata manifest without transient preview URLs or fil
   assert.deepEqual(manifest.assets[0].dimensions, { width: 1200, height: 800 });
   assert.equal(manifest.assets[0].needsAltText, false);
   assert.equal(manifest.assets[1].needsAltText, true);
-  assert.deepEqual(getMediaLibrarySummary(edited), { count: 3, validCount: 2, invalidCount: 1, missingAltCount: 1, altTextCoverage: 50, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 12 * 1024 * 1024 });
+  assert.deepEqual(getMediaLibrarySummary(edited), { count: 3, validCount: 2, invalidCount: 1, missingAltCount: 1, altTextCoverage: 50, totalBytes: 5500, maxItems: 24, maxBytesPerFile: 10 * 1024 * 1024 });
   assert.equal("previewUrl" in manifest.assets[0], false);
   assert.equal("file" in manifest.assets[0], false);
   assert.throws(() => createMediaMetadataManifest(null), /must be an array/);
