@@ -14,6 +14,9 @@ import { getCmsPublicContent } from "../../../../lib/cms/cms-public-content";
 const slugs = ["smart-tank","smart-farm","doctor-assistant-robot","safe-home","autonomous-navigation-robot"] as const;
 type ProjectSlug = (typeof slugs)[number];
 
+// Unknown published CMS projects are resolved at request time via an uncached API fetch.
+export const dynamic = "force-dynamic";
+
 const copy = {
   ar: {
     back: "جميع المشاريع", overview: "نظرة عامة", challenge: "التحدي", approach: "كيف بُنيت الفكرة", outcome: "ما الذي توضحه التجربة", sections: "انتقل إلى القسم",
