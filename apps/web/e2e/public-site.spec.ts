@@ -6,7 +6,7 @@ const locales = [
   { code: "ru", direction: "ltr" }
 ] as const;
 
-const routes = ["", "/about", "/projects", "/experience", "/articles", "/pages", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot", "/achievements", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"];
+const routes = ["", "/about", "/projects", "/experience", "/articles", "/pages", "/contact", "/legal/privacy", "/legal/terms", "/projects/smart-tank", "/projects/smart-farm", "/projects/doctor-assistant-robot", "/projects/safe-home", "/projects/autonomous-navigation-robot", "/achievements", "/social", "/achievements/national-virtual-robotics-ai-championship", "/achievements/aden-governorate-robotics-ai-award", "/achievements/school-creativity-award"];
 
 test.describe("localized public routes", () => {
   for (const locale of locales) {
