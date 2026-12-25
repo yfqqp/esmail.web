@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
 
 type Locale = "ar" | "en" | "ru";
 const messages = {
@@ -42,6 +43,7 @@ const messages = {
 export default function AdminPage({ params }: { params: Promise<{ locale: string }> }) {
   const [locale, setLocale] = useState<Locale>("ar");
   const [authenticated, setAuthenticated] = useState(false);
+  const [csrfToken, setCsrfToken] = useState("");
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"request" | "verify" | "ready">("request");
   const [busy, setBusy] = useState(false);
@@ -57,6 +59,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       const data = await response.json();
       if (active && response.ok && data.authenticated) {
         setAuthenticated(true);
+        setCsrfToken(typeof data.csrfToken === "string" ? data.csrfToken : "");
         setStage("ready");
       }
     }).catch(() => {});
@@ -89,6 +92,9 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         setNotice(t.sent);
       } else {
         setAuthenticated(true);
+        const sessionResponse = await fetch("/api/admin/auth", { cache: "no-store" });
+        const sessionData = await sessionResponse.json();
+        setCsrfToken(typeof sessionData.csrfToken === "string" ? sessionData.csrfToken : "");
         setStage("ready");
         setNotice(t.success);
         setCode("");
@@ -109,11 +115,14 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       });
     } finally {
       setAuthenticated(false);
+      setCsrfToken("");
       setStage("request");
       setBusy(false);
       setNotice("");
     }
   }
+
+  if (authenticated && csrfToken) return <main className="qam-admin-shell" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}><section className="qam-admin-card" style={{ width: "min(100%, 1120px)", maxWidth: "1120px" }}><a className="qam-admin-back" href={`/${locale}`}>QAMARIYA <span>↗</span></a><p className="qam-admin-eyebrow">PRIVATE WORKSPACE · OWNER ACCESS</p><AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></section></main>;
 
   return <main className="qam-admin-shell" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
     <section className="qam-admin-card" aria-labelledby="admin-title">
