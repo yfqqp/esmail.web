@@ -18,7 +18,10 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 -p " + port,
     url: "http://127.0.0.1:" + port + "/en/media-preview",
-    reuseExistingServer: !process.env.CI,
+    // The SEO browser matrix verifies production metadata. Keep ordinary
+    // development and preview indexing defaults fail-closed in the app.
+    env: { ...process.env, QAMARIYA_INDEXING_ENABLED: "true" },
+    reuseExistingServer: !process.env.CI && process.env.QAMARIYA_INDEXING_ENABLED === "true",
     timeout: 90_000
   }
 });
