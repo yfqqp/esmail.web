@@ -99,7 +99,7 @@ try {
     }
   }
 
-  for (const [locale, heading] of [["ar", "اكتب تفاصيل رسالتك"], ["en", "Prepare a project enquiry"], ["ru", "Подготовить сообщение"]]) {
+  for (const [locale, heading] of [["ar", "أرسل رسالتك مباشرة"], ["en", "Send a message directly"], ["ru", "Отправить сообщение"]]) {
     const response = await fetch(new URL("/" + locale + "/contact", origin));
     const html = await response.text();
     assert.equal(response.status, 200, "localized contact page should load for " + locale);
