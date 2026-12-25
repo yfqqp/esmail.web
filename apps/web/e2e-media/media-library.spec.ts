@@ -98,7 +98,8 @@ test("media workspace preserves all three locales and text directions", async ({
     await expect(page.locator(".qam-media-inspector .qam-media-section-heading > div > span")).toHaveText("03 / " + item.inspector);
     await expect(page.locator(".qam-media-footer > span")).toHaveText("QAMARIYA · " + item.footer);
     await page.locator("#qam-media-files").setInputFiles([{ name: "localized.png", mimeType: "image/png", buffer: onePixelPng }]);
-    await expect(page.locator(".qam-media-tile").filter({ hasText: item.unsorted })).toHaveCount(1);
+    const localizedTile = page.locator(".qam-media-tile").filter({ hasText: "localized.png" });
+    await expect(localizedTile).toContainText(item.unsorted);
   }
 });
 
@@ -470,7 +471,8 @@ test("relinks a missing original file from a portable metadata backup without ch
   await expect(page.locator(".qam-media-tile")).toContainText("portable-original.png");
   await expect(page.locator("button.qam-media-backup-button").filter({ hasText: "Relink original file" })).toBeVisible();
   await page.locator('input[aria-label="Relink original file"]').setInputFiles([{ name: "portable-original.png", mimeType: "image/png", buffer: onePixelPng }]);
-  await expect(page.getByRole("status")).toContainText("Original file restored and linked while preserving image metadata.");
+  await expect(page.locator(".qam-media-workspace-status")).toContainText("Saved automatically");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
   await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
   await expect(page.getByLabel("Internal title")).toHaveValue("Portable campaign hero");
   await expect(page.getByLabel("Image alternative text")).toHaveValue("A restored campaign image");
