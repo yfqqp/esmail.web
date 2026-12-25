@@ -71,6 +71,8 @@ test("requires JSON and a successful CSRF verifier for mutations", async () => {
   assert.equal(noJson, false);
   const badCsrf = await security.withPrincipal(request("PATCH", { origin: "https://cms.example.test", "content-type": "application/json" }), () => security.verifyRequest());
   assert.equal(badCsrf, false);
+  const jsonp = await security.withPrincipal(request("POST", { origin: "https://cms.example.test", "content-type": "application/jsonp" }), () => security.verifyRequest());
+  assert.equal(jsonp, false);
   assert.equal(csrfCalls, 1);
 });
 
