@@ -2,11 +2,11 @@ import { spawn } from "node:child_process";
 import { mkdir,chmod,rename,rm,writeFile } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import path from "node:path";
-import { createBackupManifest,hashFile,postgresClientEnvironment } from "./backup-contract.mjs";
+import { createBackupManifest,hashFile,postgresClientEnvironment,minimalToolEnvironment } from "./backup-contract.mjs";
 function required(n){const v=process.env[n];if(typeof v!=="string"||!v.trim())throw new Error("Required backup configuration is missing: "+n);return v.trim();}
 async function streamDumpIntoAge(recipient,archive,env){
  const dump=spawn("pg_dump",["--format=custom","--no-owner","--no-acl","--schema=public","--lock-wait-timeout=30s"],{env,stdio:["ignore","pipe","pipe"]});
- const age=spawn("age",["--recipient",recipient,"--output",archive],{env:process.env,stdio:["pipe","ignore","pipe"]});
+ const age=spawn("age",["--recipient",recipient,"--output",archive],{env:minimalToolEnvironment(),stdio:["pipe","ignore","pipe"]});
  let dumpDiagnostic="",ageDiagnostic="";
  dump.stderr.on("data",c=>{if(dumpDiagnostic.length<2048)dumpDiagnostic+=c.toString("utf8")});
  age.stderr.on("data",c=>{if(ageDiagnostic.length<2048)ageDiagnostic+=c.toString("utf8")});
@@ -23,7 +23,7 @@ async function streamDumpIntoAge(recipient,archive,env){
 async function main(){
  process.umask(0o077);
  const db=required("BACKUP_READER_DB_URL"),recipient=required("AGE_PUBLIC_KEY");if(/[\r\n\u0000]/.test(recipient))throw new Error("AGE_PUBLIC_KEY must be a single-line age recipient.");
- const env=postgresClientEnvironment(db,process.env),dir=path.resolve(process.env.BACKUP_OUTPUT_DIR||path.join(process.cwd(),"backup-output"));await mkdir(dir,{recursive:true,mode:0o700});
+ const env=postgresClientEnvironment(db),dir=path.resolve(process.env.BACKUP_OUTPUT_DIR||path.join(process.cwd(),"backup-output"));await mkdir(dir,{recursive:true,mode:0o700});
  const createdAt=new Date().toISOString(),stamp=createdAt.replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"),name="qamariya-db-"+stamp+".dump.age",archive=path.join(dir,name),manifestPath=archive+".manifest.json";
  try{
   await streamDumpIntoAge(recipient,archive,env);await chmod(archive,0o600);

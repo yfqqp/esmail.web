@@ -41,7 +41,10 @@ export function validateRestoreTarget(value){
  const t=parsePostgresConnectionString(value);if(!/_restore_test$/i.test(t.database))throw new Error("Restore is blocked unless the database name ends with _restore_test.");
  return Object.freeze({hostname:t.hostname,database:t.database});
 }
-export function postgresClientEnvironment(connectionString,base=process.env){
+export function minimalToolEnvironment(){
+ return {PATH:process.env.PATH||"",HOME:process.env.HOME||"",LANG:process.env.LANG||"C",TMPDIR:process.env.TMPDIR||"/tmp"};
+}
+export function postgresClientEnvironment(connectionString){
  const c=parsePostgresConnectionString(connectionString);
- return {...base,PGHOST:c.hostname,PGPORT:c.port,PGUSER:c.username,PGPASSWORD:c.password,PGDATABASE:c.database,PGSSLMODE:c.sslmode,PGCONNECT_TIMEOUT:"15"};
+ return {...minimalToolEnvironment(),PGHOST:c.hostname,PGPORT:c.port,PGUSER:c.username,PGPASSWORD:c.password,PGDATABASE:c.database,PGSSLMODE:c.sslmode,PGCONNECT_TIMEOUT:"15"};
 }
