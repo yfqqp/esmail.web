@@ -1,0 +1,86 @@
+import { Pool } from "@neondatabase/serverless";
+import { createHmac } from "node:crypto";
+import { configurePostgresCmsRuntime } from "./cms-postgres-runtime-bootstrap.ts";
+import { resolveAdminPrincipal, verifyAdminCsrf } from "../admin/admin-auth.mjs";
+
+const KEY = Symbol.for("qamariya.postgres.runtime.v1");
+
+function redisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const secret = process.env.QAMARIYA_AUTH_SECRET;
+  if (!url || !token || !secret) throw new Error("QAMARIYA_REDIS_NOT_CONFIGURED");
+  return { url: url.replace(/\/$/, ""), token, secret };
+}
+
+async function redis(command) {
+  const { url, token } = redisConfig();
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error("QAMARIYA_REDIS_UNAVAILABLE");
+  const payload = await response.json();
+  if (payload.error) throw new Error("QAMARIYA_REDIS_COMMAND_FAILED");
+  return payload.result;
+}
+
+function requestFingerprint(request, secret) {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  return createHmac("sha256", secret).update(forwarded.slice(0, 100)).digest("hex").slice(0, 32);
+}
+
+async function consume(key, limit, windowSeconds) {
+  const count = Number(await redis(["INCR", key]));
+  if (count === 1) await redis(["EXPIRE", key, String(windowSeconds)]);
+  return Number.isSafeInteger(count) && count <= limit;
+}
+
+function createPool() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("QAMARIYA_DATABASE_NOT_CONFIGURED");
+  return new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 7000,
+    allowExitOnIdle: true
+  });
+}
+
+function allowedOrigins() {
+  const values = (process.env.QAMARIYA_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
+  if (process.env.VERCEL_URL) values.push("https://" + process.env.VERCEL_URL);
+  if (process.env.NODE_ENV !== "production") values.push("http://localhost:3000", "http://127.0.0.1:3000");
+  if (values.length === 0) throw new Error("QAMARIYA_ALLOWED_ORIGINS_NOT_CONFIGURED");
+  return [...new Set(values)];
+}
+
+/** Lazy, process-wide composition. No database connection is opened at build time. */
+export function ensureQamariyaCmsRuntime() {
+  if (globalThis[KEY]?.configured) return;
+  const pool = createPool();
+  const { secret } = redisConfig();
+  configurePostgresCmsRuntime({
+    pool,
+    security: {
+      resolveSession: resolveAdminPrincipal,
+      verifyCsrf: verifyAdminCsrf,
+      allowedOrigins: allowedOrigins(),
+      consumeRateLimit: async ({ request, principal }) => {
+        const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
+        return consume(`qamariya:cms:admin:${actor}`, 90, 60);
+      }
+    },
+    publicRateLimit: async request => {
+      const fingerprint = requestFingerprint(request, secret);
+      return consume(`qamariya:cms:public:${fingerprint}`, 120, 60);
+    }
+  });
+  Object.defineProperty(globalThis, KEY, {
+    configurable: false, enumerable: false, writable: false,
+    value: Object.freeze({ configured: true, pool })
+  });
+}
