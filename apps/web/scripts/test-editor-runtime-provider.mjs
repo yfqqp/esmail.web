@@ -30,6 +30,7 @@ test("requires exactly one trusted resolver", () => {
     const mode = incoming.headers.get("x-test-mode");
     if (mode === "throw") throw new Error("private resolver detail");
     if (mode === "invalid") return { handle: true };
+    if (mode === "empty-response") return async () => null;
     return async request => {
       seen.push(request);
       return Response.json({ method: request.method, ok: true });
@@ -60,7 +61,8 @@ test("maps resolver exceptions, invalid handlers and non-Response results to gen
   for (const mode of ["throw", "invalid", "empty-response"]) {
     const response = await route.POST(request("POST", mode));
     assert.equal(response.status, 503);
-    assert.equal((await response.json()).error.code, "EDITOR_RUNTIME_UNAVAILABLE");
-    assert.equal((await response.clone().text()).includes("private resolver detail"), false);
+    const payload = await response.json();
+    assert.equal(payload.error.code, "EDITOR_RUNTIME_UNAVAILABLE");
+    assert.equal(JSON.stringify(payload).includes("private resolver detail"), false);
   }
 });
