@@ -6,10 +6,11 @@ QAMARIYA is the personal platform and portfolio of Esmail Almekhlafi. The reposi
 
 - `index.html`, `assets/`, `favicon/`, `robots.txt`, and `sitemap.xml`: the existing public GitHub Pages site. These files remain intact during the new application build.
 - `apps/web/`: the new Next.js application, with Arabic, English, and Russian routes.
-- `apps/web/lib/cms/`: CMS domain contracts, validation, optimistic concurrency and permission policy. Persistence and authentication adapters are intentionally not connected yet.
+- `apps/web/lib/cms/`: CMS domain contracts, validation, optimistic concurrency, permission policy, and the isolated Neon-backed preview runtime. Owner access uses Redis-backed email OTP; publish/archive/audit actions remain gated behind the separate AAL2 requirement.
 - `apps/web/lib/ai/`: OpenAI/Anthropic provider registry, cross-vendor routing policy and bounded localized generation request validation. It does not call external AI APIs yet.
 - `apps/web/lib/editor/`: validated visual-page document model, operations, undo/redo history, renderer, and development workbench.
 - `docs/`: architecture contracts, design quality gates, and environment configuration guidance.
+- `apps/web/app/[locale]/brand/`: the multilingual QAMARIYA brand identity guide, covering the brand story, primary marks, colour palette, typography, and experience principles.
 - `assets/` and `favicon/`: preserved source media and brand assets copied into the Next.js public directory during local development/build.
 
 ## Local development
@@ -38,7 +39,7 @@ The build copies required source assets into `apps/web/public/`; generated copie
 
 ## Languages and accessibility
 
-The public application supports Arabic (RTL), English (LTR), and Russian (LTR). Shared navigation includes keyboard support, visible focus states, skip navigation, and responsive controls. Public metadata includes localized canonical/alternate links and schema.org Person/WebSite structured data.
+The public application supports Arabic (RTL), English (LTR), and Russian (LTR). Shared navigation includes keyboard support, visible focus states, skip navigation, responsive controls, and a direct route to the brand identity guide at `/ar/brand`, `/en/brand`, and `/ru/brand`. The admin entry page uses the same identity system and explains the owner sign-in flow. Public metadata includes localized canonical/alternate links and schema.org Person/WebSite structured data.
 
 ## Security and integration boundaries
 
