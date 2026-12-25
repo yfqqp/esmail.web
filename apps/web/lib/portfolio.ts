@@ -20,7 +20,7 @@ export const portfolio = {
         { date: "2019", title: "جائزة الإبداع — مسابقة مدرسية داخلية", description: "تقدير لمبادرة إبداعية ضمن الأنشطة المدرسية." },
         { date: "2020", title: "المركز الأول — البطولة الوطنية الافتراضية للروبوت والذكاء الاصطناعي", description: "مشاركة ضمن فريق من ثمانية أعضاء في منافسة افتراضية، من 28 نوفمبر إلى 17 ديسمبر 2020." },
         { date: "2020", title: "جائزة التميّز — مسابقة الروبوت والذكاء الاصطناعي بمحافظة عدن", description: "تكريم عن المشاركة والتميّز في مجال الروبوتات والذكاء الاصطناعي." },
-        { date: "2025–الآن", title: "الدراسة الهندسية والتطوير المستقل", description: "مواصلة التعلم في روسيا، مع اهتمام بالميكاترونكس والروبوتات والأنظمة الذكية، وبناء مشاريع برمجية مستقلة." }
+        { date: "2026–الآن", title: "الدراسة التحضيرية والتطوير المستقل", description: "مواصلة الدراسة التحضيرية في روسيا، والاستعداد للتخصص في الميكاترونكس والروبوتات والأنظمة الذكية، إلى جانب بناء مشاريع برمجية مستقلة." }
       ],
       skillsTitle: "مجالات أعمل على تطويرها", skills: ["الروبوتات والأنظمة الميكانيكية", "Arduino والإلكترونيات الأساسية", "حل المشكلات والنمذجة الأولية", "الذكاء الاصطناعي وتطبيقاته", "تطوير الويب والمنتجات الرقمية", "التصميم وتجربة المستخدم"],
       note: "التواريخ والأوصاف هنا تلخص المشاركات والجوائز التعليمية. لا تمثل خبرة وظيفية أو اعتماداً مهنياً."
@@ -56,7 +56,7 @@ export const portfolio = {
         { date: "2019", title: "Creativity Award — internal school competition", description: "Recognition for a creative initiative in a school activity." },
         { date: "2020", title: "First Place — First National Virtual Robotics & AI Championship", description: "Competed as part of an eight-member team in the virtual championship, held from November 28 to December 17, 2020." },
         { date: "2020", title: "Excellence Award — Aden Governorate Robotics & AI Competition", description: "Recognition for participation and achievement in robotics and artificial intelligence." },
-        { date: "2025–present", title: "Engineering studies & independent development", description: "Continuing studies in Russia with an interest in mechatronics, robotics and intelligent systems, alongside independent software projects." }
+        { date: "2026–present", title: "Preparatory studies & independent development", description: "Completing preparatory studies in Russia while preparing for further study in mechatronics, robotics and intelligent systems, alongside independent software projects." }
       ],
       skillsTitle: "Areas I'm developing", skills: ["Robotics and mechanical systems", "Arduino and foundational electronics", "Problem-solving and prototyping", "Artificial intelligence applications", "Web and digital product development", "Design and user experience"],
       note: "Dates and descriptions summarize educational participation and awards. They do not represent employment history or professional certification."
@@ -92,7 +92,7 @@ export const portfolio = {
         { date: "2019", title: "Награда за творчество — школьный конкурс", description: "Отмечена творческая инициатива в рамках школьных мероприятий." },
         { date: "2020", title: "Первое место — Национальный виртуальный чемпионат по робототехнике и ИИ", description: "Участие в команде из восьми человек; чемпионат проходил с 28 ноября по 17 декабря 2020 года." },
         { date: "2020", title: "Награда за достижения — конкурс робототехники и ИИ в провинции Аден", description: "Признание участия и достижений в области робототехники и искусственного интеллекта." },
-        { date: "2025–настоящее время", title: "Инженерное образование и самостоятельная разработка", description: "Продолжение обучения в России с интересом к мехатронике, робототехнике и интеллектуальным системам, а также разработка собственных программных проектов." }
+        { date: "2026–настоящее время", title: "Подготовительное обучение и самостоятельная разработка", description: "Продолжение подготовительного обучения в России и подготовка к дальнейшему изучению мехатроники, робототехники и интеллектуальных систем, а также разработка собственных программных проектов." }
       ],
       skillsTitle: "Направления развития", skills: ["Робототехника и механические системы", "Arduino и основы электроники", "Решение задач и прототипирование", "Применение искусственного интеллекта", "Веб-разработка и цифровые продукты", "Дизайн и пользовательский опыт"],
       note: "Даты и описания кратко отражают учебные конкурсы и награды. Это не трудовой стаж и не профессиональная сертификация."
