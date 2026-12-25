@@ -1701,3 +1701,6 @@ button, input, select, textarea { font: inherit; }
   .qam-home-project-card:hover,
   .qam-cms-card:hover { transform: none; }
 }
+
+.qam-nav-group[data-current="true"] > summary { color: var(--qam-cobalt); }
+.qam-nav-group[data-current="true"] > summary::after { content: ""; width: 4px; height: 4px; margin-inline-start: .1rem; border-radius: 50%; background: var(--qam-ruby); }
