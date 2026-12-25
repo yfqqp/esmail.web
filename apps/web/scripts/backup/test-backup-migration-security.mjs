@@ -7,7 +7,7 @@ test("backup ledger is default-deny and only the recorder role can append",()=>{
   assert.match(sql,/REVOKE ALL ON TABLE qamariya_backup_runs FROM PUBLIC, anon, authenticated/i);
   assert.match(sql,/CREATE ROLE qamariya_backup_recorder NOLOGIN/i);
   assert.match(sql,/GRANT INSERT ON TABLE qamariya_backup_runs TO qamariya_backup_recorder/i);
-  assert.match(sql,/FOR INSERT TO qamariya_backup_recorder WITH CHECK/i);
+  assert.match(sql,/FOR INSERT TO qamariya_backup_recorder[\\s\\S]*WITH CHECK/i);
   assert.doesNotMatch(sql,/GRANT\s+SELECT\s*,\s*INSERT\s+ON TABLE qamariya_backup_runs TO qamariya_backup_recorder/i);
 });
 test("backup history is append-only",()=>{
