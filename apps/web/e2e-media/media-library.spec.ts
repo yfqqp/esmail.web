@@ -1,3 +1,38 @@
+test("replaces an image file without losing editorial metadata and restores the replacement after reload", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([{ name: "original.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.getByLabel("Internal title").fill("Campaign hero");
+  await page.getByLabel("Image alternative text").fill("A campaign entrance");
+  await page.getByLabel("Folder", { exact: true }).fill("Campaign");
+  await page.getByLabel("Tags", { exact: true }).fill("hero, launch");
+  await page.getByLabel("Tags", { exact: true }).press("Tab");
+  await page.getByRole("button", { name: "Replace image file" }).click();
+  await page.getByLabel("Replace image file").setInputFiles([{ name: "replacement.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await expect(page.getByText("Image file replaced; its editorial metadata was preserved.")).toBeVisible();
+  await expect(page.locator(".qam-media-tile")).toContainText("replacement.png");
+  await expect(page.getByLabel("Internal title")).toHaveValue("Campaign hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("A campaign entrance");
+  await expect(page.getByLabel("Folder", { exact: true })).toHaveValue("Campaign");
+  await expect(page.getByLabel("Tags", { exact: true })).toHaveValue("hero, launch");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".qam-media-tile")).toContainText("replacement.png");
+  await expect(page.getByLabel("Internal title")).toHaveValue("Campaign hero");
+  await expect(page.getByLabel("Image alternative text")).toHaveValue("A campaign entrance");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect.poll(() => page.locator(".qam-media-image-stage img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+});
+
+test("rejects an invalid replacement without changing the existing media asset", async ({ page }) => {
+  await page.goto("/en/media-preview");
+  await page.locator("#qam-media-files").setInputFiles([{ name: "keep.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await page.getByRole("button", { name: "Replace image file" }).click();
+  await page.getByLabel("Replace image file").setInputFiles([{ name: "rejected.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") }]);
+  await expect(page.getByText("The replacement file is not accepted; the current image was kept.")).toBeVisible();
+  await expect(page.locator(".qam-media-tile")).toContainText("keep.png");
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+});
+
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 

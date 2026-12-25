@@ -81,3 +81,8 @@ The local workbench supports both replacing the current queue from a validated m
 The media workbench localizes its workspace and preview badges, section markers, default Unsorted folder label, session-unit text, search accessible name, and footer label in Arabic, English and Russian. The persisted default folder identifier remains the stable internal value Unsorted; only its visible label is localized.
 
 Folder and tag edits are trimmed and normalized to Unicode NFC before persistence. Tag identity is case-insensitive using locale-independent lowercase comparison. Bulk tag application preserves the spelling of the first existing tag, adds only genuinely new tags, and respects the 12-tag limit. Unit and browser tests cover normalization, duplicate casing, metadata persistence, and the localized labels in all three writing directions.
+
+
+## Replace an original image without rebuilding its editorial record
+
+The inspector includes a replace-file action for the currently selected asset. A replacement must pass the same MIME and byte-size policy as a newly added image; rejected files leave the existing asset and its stored bytes untouched. A valid replacement keeps the stable asset ID and preserves title, alternative text, folder and tags, while refreshing filename, MIME type, byte size, modification time and preview dimensions. The previous object URL is revoked, the upload-session state for that asset is reset, and the replacement bytes overwrite the IndexedDB record under the same ID. The replacement is therefore restored after a page reload without orphaning the old file. This is a local browser operation and does not upload to Cloudinary.
