@@ -105,6 +105,8 @@ test("enforces JSON content type, malformed JSON, body bounds and safe request I
   const h = harness();
   const noType = await h.handler(new Request("https://cms.example.test/api/cms", { method: "POST", body: "{}" }));
   assert.equal(noType.status, 400);
+  const jsonp = await h.handler(new Request("https://cms.example.test/api/cms", { method: "POST", headers: { "content-type": "application/jsonp" }, body: "{}" }));
+  assert.equal(jsonp.status, 400);
   const bad = await h.handler(new Request("https://cms.example.test/api/cms", { method: "POST", headers: { "content-type": "application/json" }, body: "{" }));
   assert.equal(bad.status, 400);
   const large = await h.handler(new Request("https://cms.example.test/api/cms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ document: { body: "x".repeat(2 * 1024 * 1024) } }) }));
