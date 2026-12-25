@@ -338,14 +338,17 @@ test("merge backup preserves the active local file, remaps collisions and skips 
   await expect(page.locator(".qam-media-tile")).not.toContainText("local-original.png");
 });
 
-test("media library explains browser-only metadata persistence and original file recovery", async ({ page }) => {
+test("media library restores original image files from browser storage after reload", async ({ page }) => {
   await page.goto("/en/media-preview");
-  await expect(page.locator(".qam-media-footer").getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+  const persistenceNotice = "Metadata and original image files are stored in this browser; portable JSON backups contain metadata only.";
+  await expect(page.locator(".qam-media-footer").getByText(persistenceNotice)).toBeVisible();
   await page.locator("#qam-media-files").setInputFiles([{ name: "persisted.png", mimeType: "image/png", buffer: onePixelPng }]);
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
   await page.reload();
   await expect(page.locator(".qam-media-tile")).toContainText("persisted.png");
-  await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
-  await expect(page.locator(".qam-media-footer").getByText("Metadata is saved in this browser only; original image files must be selected again after reload.")).toBeVisible();
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect.poll(() => page.locator(".qam-media-image-stage img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(page.locator(".qam-media-footer").getByText(persistenceNotice)).toBeVisible();
 });
 
 
