@@ -82,7 +82,8 @@ export default function SiteHeader({
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>
         {nav.map(([label, href]) => {
-          const isCurrentPage = pathname === href || pathname.startsWith(href + "/");
+          const isLocaleHome = href === "/" + locale;
+          const isCurrentPage = pathname === href || (!isLocaleHome && pathname.startsWith(href + "/"));
           return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
         })}
         <details className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined}>
