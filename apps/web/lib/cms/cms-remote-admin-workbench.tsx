@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
+import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
+import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
 import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
 import { canNavigateAwayFromCmsDraft } from "./cms-workbench-navigation.mjs";
@@ -32,7 +33,7 @@ const words = {
     search: "ابحث في المحتوى…", all: "الكل", create: "مسودة جديدة", reload: "تحديث",
     type: "النوع", status: "الحالة", locale: "اللغة", list: "المحتوى", edit: "تحرير",
     noSelection: "اختر محتوى من القائمة.", noItems: "لا توجد نتائج.", loading: "جارٍ التحميل…",
-    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", coverImage: "صورة الغلاف", uploadCover: "رفع صورة الغلاف", uploadingCover: "جارٍ رفع الصورة والتحقق منها…", coverUploaded: "تم رفع الصورة والتحقق منها. احفظ المسودة لتثبيت التغيير.", coverUploadFailed: "تعذّر رفع الصورة. تحقق من إعدادات Cloudinary وحاول مجددًا.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
     versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.", auditCreated: "إنشاء مسودة", auditUpdated: "تحديث المحتوى", auditSubmitted: "إرسال للمراجعة", auditPublished: "نشر المحتوى", auditArchived: "أرشفة المحتوى", auditRestored: "استعادة المحتوى", auditVersion: "الإصدار", auditActor: "المنفّذ", auditInitial: "البداية", auditUnknownActor: "مستخدم غير معروف", auditUnknownAction: "عملية غير معروفة", auditSource: "المصدر", auditBulkImport: "استيراد جماعي", auditImportedAt: "وقت الاستيراد",
@@ -50,7 +51,7 @@ const words = {
     search: "Search content…", all: "All", create: "New draft", reload: "Refresh",
     type: "Type", status: "Status", locale: "Language", list: "Content", edit: "Edit",
     noSelection: "Choose an item from the list.", noItems: "No matching content.", loading: "Loading…",
-    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", discard: "Discard changes", invalidSlug: "Use lowercase letters, numbers and single hyphens only.", invalidTagsCount: "Use no more than 30 tags.", invalidTag: "Each tag must contain 40 characters or fewer.", duplicateTags: "Tags must be unique, ignoring letter case.", invalidCoverAlt: "Alternative text is required and must be 300 characters or fewer.",
+    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", coverImage: "Cover image", uploadCover: "Upload cover image", uploadingCover: "Uploading and verifying image…", coverUploaded: "Image uploaded and verified. Save the draft to keep the change.", coverUploadFailed: "The image could not be uploaded. Check Cloudinary configuration and try again.", discard: "Discard changes", invalidSlug: "Use lowercase letters, numbers and single hyphens only.", invalidTagsCount: "Use no more than 30 tags.", invalidTag: "Each tag must contain 40 characters or fewer.", duplicateTags: "Tags must be unique, ignoring letter case.", invalidCoverAlt: "Alternative text is required and must be 300 characters or fewer.",
     save: "Save to server", review: "Submit for review", withdraw: "Return to draft",
     publish: "Publish", archive: "Archive", restore: "Restore", restoreVersion: "Restore version",
     versions: "Version history", audit: "Activity log", noHistory: "No history available.", auditCreated: "Draft created", auditUpdated: "Content updated", auditSubmitted: "Submitted for review", auditPublished: "Content published", auditArchived: "Content archived", auditRestored: "Content restored", auditVersion: "Version", auditActor: "By", auditInitial: "Initial", auditUnknownActor: "Unknown user", auditUnknownAction: "Unknown action", auditSource: "Source", auditBulkImport: "Bulk import", auditImportedAt: "Imported at",
@@ -68,7 +69,7 @@ const words = {
     search: "Поиск контента…", all: "Все", create: "Новый черновик", reload: "Обновить",
     type: "Тип", status: "Статус", locale: "Язык", list: "Контент", edit: "Редактирование",
     noSelection: "Выберите материал из списка.", noItems: "Ничего не найдено.", loading: "Загрузка…",
-    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", discard: "Отменить изменения", invalidSlug: "Используйте строчные латинские буквы, цифры и одиночные дефисы.", invalidTagsCount: "Не более 30 тегов.", invalidTag: "Длина каждого тега — не более 40 символов.", duplicateTags: "Теги не должны повторяться с учётом регистра.", invalidCoverAlt: "Альтернативный текст обязателен и не должен превышать 300 символов.",
+    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", coverImage: "Изображение обложки", uploadCover: "Загрузить обложку", uploadingCover: "Загрузка и проверка изображения…", coverUploaded: "Изображение загружено и проверено. Сохраните черновик.", coverUploadFailed: "Не удалось загрузить изображение. Проверьте настройки Cloudinary.", discard: "Отменить изменения", invalidSlug: "Используйте строчные латинские буквы, цифры и одиночные дефисы.", invalidTagsCount: "Не более 30 тегов.", invalidTag: "Длина каждого тега — не более 40 символов.", duplicateTags: "Теги не должны повторяться с учётом регистра.", invalidCoverAlt: "Альтернативный текст обязателен и не должен превышать 300 символов.",
     save: "Сохранить на сервере", review: "Отправить на проверку", withdraw: "Вернуть в черновики",
     publish: "Опубликовать", archive: "В архив", restore: "Восстановить", restoreVersion: "Восстановить версию",
     versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.", auditCreated: "Создан черновик", auditUpdated: "Контент обновлён", auditSubmitted: "Отправлено на проверку", auditPublished: "Контент опубликован", auditArchived: "Контент архивирован", auditRestored: "Контент восстановлен", auditVersion: "Версия", auditActor: "Автор действия", auditInitial: "Начало", auditUnknownActor: "Неизвестный пользователь", auditUnknownAction: "Неизвестное действие", auditSource: "Источник", auditBulkImport: "Массовый импорт", auditImportedAt: "Импортировано",
@@ -193,13 +194,16 @@ function downloadJson(value: unknown, filename: string) {
  */
 export function CmsRemoteAdminWorkbench({
   locale,
-  dataSource
+  dataSource,
+  csrfToken
 }: {
   locale: CmsLocale;
   dataSource: CmsWorkbenchDataSource;
+  csrfToken: string;
 }) {
   const t = words[locale];
   const session = useMemo(() => new CmsWorkbenchSession({ dataSource }), [dataSource]);
+  const mediaClient = useMemo(() => new MediaUploadApiClient({ getCsrfToken: async () => csrfToken }), [csrfToken]);
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -211,6 +215,8 @@ export function CmsRemoteAdminWorkbench({
   const [tagsDraft, setTagsDraft] = useState<string | null>(null);
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
+  const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
@@ -232,7 +238,8 @@ export function CmsRemoteAdminWorkbench({
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
-  const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null;
+  const coverImage = coverImageDraft ?? selected?.coverImage;
+  const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null || coverImageDraft !== null;
   useEffect(() => {
     if (!dirty) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -242,7 +249,7 @@ export function CmsRemoteAdminWorkbench({
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [dirty]);
-  const metadataIssues = selected ? validateMetadataDraft(slugDraft, tagsDraft, coverAltDraft, Boolean(selected.coverImage), t) : [];
+  const metadataIssues = selected ? validateMetadataDraft(slugDraft, tagsDraft, coverAltDraft, Boolean(coverImage), t) : [];
   const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
   const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
   const qualityAudit = useMemo(() => buildCmsContentQualityReport(documents, locale), [documents, locale]);
@@ -251,7 +258,7 @@ export function CmsRemoteAdminWorkbench({
     ...selected,
     ...(slugDraft !== null ? { slug: slugDraft } : {}),
     ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
-    ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {}),
+    ...(coverImageDraft ? { coverImage: { ...coverImageDraft, alt: coverAltDraft ?? coverImageDraft.alt } } : coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {}),
     translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } }
   } : selected;
   const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Parameters<typeof evaluateCmsContentQuality>[0]) : null;
@@ -261,7 +268,7 @@ export function CmsRemoteAdminWorkbench({
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
   const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
-  const isBusy = busy || Boolean(snapshot.busyAction) || snapshot.status === "loading";
+  const isBusy = busy || uploadingCover || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
     setForm({});
@@ -280,6 +287,7 @@ export function CmsRemoteAdminWorkbench({
     setTagsDraft(null);
     setCoverAltDraft(null);
     setSlugDraft(null);
+    setCoverImageDraft(null);
     setNotice("");
   }
 
@@ -303,6 +311,7 @@ export function CmsRemoteAdminWorkbench({
       setTagsDraft(null);
       setCoverAltDraft(null);
       setSlugDraft(null);
+      setCoverImageDraft(null);
       if (success) setNotice(success);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.failed);
@@ -372,6 +381,27 @@ export function CmsRemoteAdminWorkbench({
     }, t.importDone);
   }
 
+  async function uploadCover(file?: File) {
+    if (!file || !selected || currentStatus !== "draft" || uploadingCover) return;
+    setUploadingCover(true);
+    setNotice("");
+    try {
+      const uploaded = await mediaClient.upload(file) as { secureUrl?: string; width?: number; height?: number; mimeType?: string };
+      if (typeof uploaded?.secureUrl !== "string" || !uploaded.secureUrl.startsWith("https://res.cloudinary.com/") ||
+          !Number.isSafeInteger(uploaded.width) || !Number.isSafeInteger(uploaded.height) || typeof uploaded.mimeType !== "string") {
+        throw new Error(t.coverUploadFailed);
+      }
+      const alt = coverImage?.alt || translation?.title || "";
+      setCoverImageDraft({ url: uploaded.secureUrl, alt, width: uploaded.width, height: uploaded.height, mimeType: uploaded.mimeType });
+      setCoverAltDraft(null);
+      setNotice(t.coverUploaded);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.coverUploadFailed);
+    } finally {
+      setUploadingCover(false);
+    }
+  }
+
   async function save() {
     if (!selected || !dirty || metadataIssues.length > 0) return;
     const nextTranslation = { ...translation, ...form };
@@ -379,7 +409,7 @@ export function CmsRemoteAdminWorkbench({
       ...(Object.keys(form).length > 0 ? { translations: { [activeLocale]: nextTranslation } } : {}),
       ...(slugDraft !== null ? { slug: slugDraft } : {}),
       ...(tagsDraft !== null ? { tags: parseTags(tagsDraft) } : {}),
-      ...(coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
+      ...(coverImageDraft ? { coverImage: { ...coverImageDraft, alt: coverAltDraft ?? coverImageDraft.alt } } : coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
     };
     await run(() => session.saveDraft(patch), t.saved);
   }
@@ -538,9 +568,15 @@ export function CmsRemoteAdminWorkbench({
             <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-tags-hint">{t.tagsHint}</small>
           </label>
-          {selected.coverImage && <label className="qam-cms-field">
+          <label className="qam-cms-field">
+            <span>{t.coverImage}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft"} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
+            <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 12 MB"}</small>
+            {coverImage && <a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a>}
+          </label>
+          {coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
-            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? selected.coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === selected.coverImage?.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === coverImage.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small>
           </label>}
           {metadataIssues.length > 0 && <ul className="qam-cms-metadata-errors" role="alert">{metadataIssues.map((message) => <li key={message}>{message}</li>)}</ul>}
