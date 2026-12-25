@@ -25,16 +25,21 @@ const publicRoutes = [
 const productionBase = "https://yfqqp.github.io/esmail.web";
 
 test("every localized public route exposes complete canonical, hreflang, indexing and social metadata", async ({ page }) => {
+  // This matrix visits every route in all three locales against Next's
+  // on-demand development compiler. Allow enough time on constrained CI
+  // runners and wait only for document parsing: metadata is in the head.
+  test.setTimeout(180_000);
+
   for (const locale of locales) {
     for (const route of publicRoutes) {
       const path = "/" + locale + route;
-      const response = await page.goto(path);
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
       expect(response?.status(), path + " should render successfully").toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
 
       const canonical = productionBase + path;
-      await expect(page.locator("link[rel=\"canonical\"]")).toHaveAttribute("href", canonical);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
 
       for (const alternateLocale of locales) {
         await expect(page.locator('link[rel="alternate"][hreflang="' + alternateLocale + '"]'))
