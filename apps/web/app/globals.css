@@ -1026,6 +1026,7 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-header-actions button{min-height:40px;padding:.55rem .8rem;font-size:.68rem}
 .qam-cms-new-draft-type{display:flex;align-items:center;gap:.45rem;padding:.35rem .55rem;border:1px solid rgb(0 45 98 / 18%);background:rgb(255 255 255 / 70%);color:var(--qam-muted);font-size:.65rem}
 .qam-cms-new-draft-type select{max-width:9rem;min-height:34px;border:0;background:transparent;color:var(--qam-ink);font:inherit;font-weight:650;outline-offset:3px}
+.qam-cms-cover-preview{display:block;width:min(100%,520px);height:auto;max-height:340px;object-fit:contain;object-position:start;border:1px solid rgb(14 17 23 / 12%);background:rgb(247 244 236 / 65%)}
 .qam-cms-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
 .qam-cms-workspace-status{margin:-.6rem 0 1rem;color:var(--qam-muted,#626b78);font-size:.72rem;min-height:1rem}
 .qam-cms-workspace-status.is-saved{color:var(--qam-emerald)}
