@@ -12,7 +12,7 @@ const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "audit:
 
 export function hasCmsCapability(principal, capability) {
   if (!principal || principal.authenticated !== true ||
-      typeof principal.id !== "string" || !principal.id.trim() ||
+      typeof principal.id !== "string" || !principal.id.trim() || principal.id.length > 256 ||
       !Array.isArray(principal.roles) || principal.roles.length === 0 ||
       !principal.roles.every((role) => VALID_ROLES.has(role)) ||
       !["aal1", "aal2"].includes(principal.assuranceLevel) ||
