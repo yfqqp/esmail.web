@@ -206,3 +206,37 @@ jobs:
           retention-days: 7
       - name: Smoke test production routes and assets
         run: npm run smoke --workspace @qamariya/web
+
+  backup-ledger-postgres:
+    name: PostgreSQL backup ledger RLS and immutability integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: qamariya_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qamariya_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply migration and verify real PostgreSQL grants, RLS and immutable history
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: qamariya_ci
+          PGSSLMODE: disable
+        run: psql -X -v ON_ERROR_STOP=1 -f apps/web/scripts/backup/test-backup-ledger-postgres.sql

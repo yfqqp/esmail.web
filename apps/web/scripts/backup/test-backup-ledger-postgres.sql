@@ -1,0 +1,107 @@
+\\set ON_ERROR_STOP on
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+
+\\i apps/web/db/migrations/202612250001_qamariya_backup_runs.sql
+
+CREATE ROLE qamariya_backup_test LOGIN PASSWORD 'ci-test-only';
+GRANT qamariya_backup_recorder TO qamariya_backup_test;
+
+SET ROLE qamariya_backup_test;
+INSERT INTO public.qamariya_backup_runs
+  (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
+VALUES
+  ('ci-recorder','backup','success','qamariya-db-20261225T123000Z',repeat('a',64),1,'public','local','2026-12-25T12:00:00Z','2026-12-25T12:00:01Z',1000);
+
+DO $$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.qamariya_backup_runs;
+    RAISE EXCEPTION 'Recorder role unexpectedly read backup history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.qamariya_backup_runs
+      (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
+    VALUES
+      ('ci-invalid','backup','failed','qamariya-db-20261225T123001Z',repeat('b',64),1,'public','local',now(),now(),0);
+    RAISE EXCEPTION 'Recorder role unexpectedly inserted a failed run';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.qamariya_backup_runs SET status='failed' WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Recorder role unexpectedly updated history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.qamariya_backup_runs WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Recorder role unexpectedly deleted history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+SET ROLE anon;
+DO $$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.qamariya_backup_runs;
+    RAISE EXCEPTION 'Anonymous role unexpectedly read backup history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+SET ROLE authenticated;
+DO $$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.qamariya_backup_runs;
+    RAISE EXCEPTION 'Authenticated visitor unexpectedly read backup history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+SET ROLE service_role;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.qamariya_backup_runs WHERE id='ci-recorder') <> 1 THEN
+    RAISE EXCEPTION 'Service role could not read backup history';
+  END IF;
+  BEGIN
+    UPDATE public.qamariya_backup_runs SET status='failed' WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Service role unexpectedly updated backup history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.qamariya_backup_runs WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Service role unexpectedly deleted backup history';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.qamariya_backup_runs SET status='failed' WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Backup ledger trigger did not block owner mutation';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.qamariya_backup_runs WHERE id='ci-recorder';
+    RAISE EXCEPTION 'Backup ledger trigger did not block owner deletion';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+END;
+$$;
+
+REVOKE qamariya_backup_recorder FROM qamariya_backup_test;
+DROP ROLE qamariya_backup_test;
+SELECT 'backup ledger PostgreSQL integration checks passed' AS result;
