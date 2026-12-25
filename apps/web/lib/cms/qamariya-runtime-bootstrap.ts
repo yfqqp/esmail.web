@@ -4,6 +4,7 @@ import { configurePostgresCmsRuntime } from "./cms-postgres-runtime-bootstrap.ts
 import { resolveAdminPrincipal, verifyAdminCsrf } from "../admin/admin-auth.mjs";
 
 const KEY = Symbol.for("qamariya.postgres.runtime.v1");
+type RuntimeState = { configured: boolean; pool: Pool };
 
 function redisConfig() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -13,7 +14,7 @@ function redisConfig() {
   return { url: url.replace(/\/$/, ""), token, secret };
 }
 
-async function redis(command) {
+async function redis(command: unknown[]) {
   const { url, token } = redisConfig();
   const response = await fetch(url, {
     method: "POST",
@@ -27,12 +28,12 @@ async function redis(command) {
   return payload.result;
 }
 
-function requestFingerprint(request, secret) {
+function requestFingerprint(request: Request, secret: string) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   return createHmac("sha256", secret).update(forwarded.slice(0, 100)).digest("hex").slice(0, 32);
 }
 
-async function consume(key, limit, windowSeconds) {
+async function consume(key: string, limit: number, windowSeconds: number) {
   const count = Number(await redis(["INCR", key]));
   if (count === 1) await redis(["EXPIRE", key, String(windowSeconds)]);
   return Number.isSafeInteger(count) && count <= limit;
@@ -60,7 +61,8 @@ function allowedOrigins() {
 
 /** Lazy, process-wide composition. No database connection is opened at build time. */
 export function ensureQamariyaCmsRuntime() {
-  if (globalThis[KEY]?.configured) return;
+  const runtimeStore = globalThis as typeof globalThis & { [KEY]?: RuntimeState };
+  if (runtimeStore[KEY]?.configured) return;
   const pool = createPool();
   const { secret } = redisConfig();
   configurePostgresCmsRuntime({
@@ -69,12 +71,12 @@ export function ensureQamariyaCmsRuntime() {
       resolveSession: resolveAdminPrincipal,
       verifyCsrf: verifyAdminCsrf,
       allowedOrigins: allowedOrigins(),
-      consumeRateLimit: async ({ request, principal }) => {
+      consumeRateLimit: async ({ request, principal }: { request: Request; principal: { id: string } }) => {
         const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
         return consume(`qamariya:cms:admin:${actor}`, 90, 60);
       }
     },
-    publicRateLimit: async request => {
+    publicRateLimit: async (request: Request) => {
       const fingerprint = requestFingerprint(request, secret);
       return consume(`qamariya:cms:public:${fingerprint}`, 120, 60);
     }
