@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 const FORMAT_MIME_TYPES = Object.freeze({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" });
 const MAX_IMAGE_DIMENSION = 12000;
-const MAX_IMAGE_PIXELS = 100_000_000;
+const MAX_IMAGE_PIXELS = 25_000_000;
 
 export class MediaUploadVerificationError extends Error {
   code = "MEDIA_UPLOAD_VERIFICATION_FAILED";
@@ -77,7 +77,7 @@ export class CloudinaryMediaVerificationService {
 
     const mimeType = FORMAT_MIME_TYPES[response.format];
     if (!Object.values(FORMAT_MIME_TYPES).includes(intent.mimeType) ||
-        !Number.isSafeInteger(intent.sizeBytes) || intent.sizeBytes < 1 || intent.sizeBytes > 12 * 1024 * 1024 ||
+        !Number.isSafeInteger(intent.sizeBytes) || intent.sizeBytes < 1 || intent.sizeBytes > 10 * 1024 * 1024 ||
         (response.public_id !== publicId && response.public_id !== (intent.folder || "qamariya/media") + "/" + publicId) || response.resource_type !== "image" ||
         !mimeType || mimeType !== intent.mimeType ||
         !Number.isSafeInteger(response.bytes) || response.bytes < 1 || response.bytes > 12 * 1024 * 1024 ||
