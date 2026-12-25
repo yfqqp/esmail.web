@@ -91,6 +91,21 @@ test("loads document, version history and audit trail concurrently", async () =>
   await assert.rejects(() => source.loadDetail("a", { historyLimit: 51 }), /historyLimit/);
 });
 
+test("AAL1 owner sessions can edit drafts without receiving protected AAL2 audit history", async () => {
+  const restricted = fakeClient({
+    audit: async () => { throw Object.assign(new Error("AAL2 required"), { status: 403, code: "CMS_PERMISSION_DENIED" }); }
+  });
+  const result = await new CmsWorkbenchRemoteDataSource({ client: restricted.client }).loadDetail("a");
+  assert.equal(result.document.version, 3);
+  assert.equal(result.versions[0].version, 2);
+  assert.deepEqual(result.audit, []);
+
+  const unavailable = fakeClient({
+    audit: async () => { throw Object.assign(new Error("database unavailable"), { status: 503, code: "CMS_INTERNAL_ERROR" }); }
+  });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: unavailable.client }).loadDetail("a"), /database unavailable/);
+});
+
 test("rejects malformed remote history payloads", async () => {
   const { client } = fakeClient({ versions: async () => ({ items: [] }) });
   await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /malformed or oversized version and audit history/);
