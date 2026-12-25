@@ -7,7 +7,7 @@ const backupScript=await readFile(new URL("./create-database-backup.mjs",import.
 test("database backups are scheduled/manual only and encrypted before release upload",()=>{
  assert.match(backup,/workflow_dispatch:/);assert.match(backup,/schedule:/);assert.doesNotMatch(backup,/^\s*push:/m);
  assert.match(backup,/create-database-backup\.mjs/);assert.match(backup,/verify-database-backup\.mjs/);assert.match(backup,/gh release create/);
- assert.match(backupScript,/--schema=public/);assert.match(backupScript,/pipeline\\(dump\\.stdout,age\\.stdin\\)/);assert.match(backup,/BACKUP_READER_DB_URL/);assert.match(backup,/AGE_PUBLIC_KEY/);assert.match(backup,/BACKUP_REPO_TOKEN/);
+ assert.match(backupScript,/--schema=public/);assert.ok(backupScript.includes("pipeline(dump.stdout,age.stdin)"));assert.match(backup,/BACKUP_READER_DB_URL/);assert.match(backup,/AGE_PUBLIC_KEY/);assert.match(backup,/BACKUP_REPO_TOKEN/);
 });
 test("restore is manually gated, checksum-verified and limited to scratch databases",()=>{
  assert.match(restore,/workflow_dispatch:/);assert.doesNotMatch(restore,/^\s*push:/m);
