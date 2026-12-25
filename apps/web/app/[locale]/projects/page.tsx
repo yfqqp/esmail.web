@@ -28,7 +28,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
   if (!Object.hasOwn(portfolio, raw)) notFound();
   const locale = raw as PortfolioLocale;
   const t = portfolio[locale];
-  const nav = [[t.nav.home, "/" + locale], [t.nav.about, "/" + locale + "/about"], [t.nav.experience, "/" + locale + "/experience"], [t.nav.contact, "/" + locale + "/contact"]] as const;
+  const nav = [[t.nav.home, "/" + locale], [t.nav.about, "/" + locale + "/about"], [t.nav.projects, "/" + locale + "/projects"], [t.nav.experience, "/" + locale + "/experience"], [t.nav.contact, "/" + locale + "/contact"]] as const;
 
   return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page">
     <SiteHeader locale={locale} nav={nav} />
