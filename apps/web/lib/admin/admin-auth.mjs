@@ -181,7 +181,7 @@ export async function logoutAdmin(request) {
   const token = readCookie(request);
   if (token && /^[a-f0-9]{64}$/.test(token)) await redis(["DEL", sessionKey(token)]);
   return json({ ok: true }, 200, {
-    "Set-Cookie": [secureCookie("", 0), "qam_admin_csrf=; Path=/; Secure; SameSite=Strict; Max-Age=0"]
+    "Set-Cookie": secureCookie("", 0)
   });
 }
 
