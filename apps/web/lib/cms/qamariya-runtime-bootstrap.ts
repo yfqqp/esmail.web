@@ -90,8 +90,12 @@ export function ensureQamariyaCmsRuntime() {
     resolveSession: resolveAdminPrincipal,
     verifyCsrf: verifyAdminCsrf,
     allowedOrigins: allowedOrigins(),
-    consumeRateLimit: async ({ principal }: { request: Request; principal: { id: string } }) => {
-      const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
+    consumeRateLimit: async ({ principal }: { request: Request; principal: unknown }) => {
+      const actorId = principal && typeof principal === "object" && "id" in principal
+        ? (principal as { id?: unknown }).id
+        : null;
+      if (typeof actorId !== "string" || !actorId.trim()) return false;
+      const actor = createHmac("sha256", secret).update(actorId).digest("hex").slice(0, 32);
       return consume(`qamariya:media:upload:${actor}`, 20, 3600);
     }
   });
