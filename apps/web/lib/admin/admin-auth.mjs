@@ -11,8 +11,9 @@ function config() {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   const adminEmail = process.env.QAMARIYA_ADMIN_EMAIL;
   const secret = process.env.QAMARIYA_AUTH_SECRET;
-  if (!url || !token || !adminEmail || !secret) throw new Error("ADMIN_AUTH_NOT_CONFIGURED");
-  return { url: url.replace(/\/$/, ""), token, adminEmail: adminEmail.trim().toLowerCase(), secret };
+  const emailjsPrivateKey = process.env.EMAILJS_PRIVATE_KEY;
+  if (!url || !token || !adminEmail || !secret || !emailjsPrivateKey) throw new Error("ADMIN_AUTH_NOT_CONFIGURED");
+  return { url: url.replace(/\/$/, ""), token, adminEmail: adminEmail.trim().toLowerCase(), secret, emailjsPrivateKey };
 }
 
 async function redis(command) {
@@ -60,6 +61,7 @@ function clientFingerprint(request, secret) {
 }
 
 async function sendOtpEmail(email, code) {
+  const { emailjsPrivateKey } = config();
   const now = new Date();
   const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
     method: "POST",
@@ -68,6 +70,7 @@ async function sendOtpEmail(email, code) {
       service_id: EMAILJS_SERVICE_ID,
       template_id: EMAILJS_TEMPLATE_ID,
       user_id: EMAILJS_PUBLIC_KEY,
+      accessToken: emailjsPrivateKey,
       template_params: {
         from_name: "QAMARIYA Security",
         from_email: email,
