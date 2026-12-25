@@ -41,7 +41,7 @@ function readCookie(request) {
   return item ? decodeURIComponent(item.slice("qam_admin_session=".length)) : "";
 }
 function secureCookie(value, maxAge) {
-  return `qam_admin_session=${encodeURIComponent(value)}; Path=/api/admin/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+  return `qam_admin_session=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
 function json(data, status = 200, headers = {}) {
   return Response.json(data, {
@@ -168,7 +168,10 @@ export async function getAdminSession(request) {
       await redis(["DEL", sessionKey(token)]);
       return json({ authenticated: false }, 401);
     }
-    return json({ authenticated: true, role: "owner" });
+    const csrfToken = digest(`csrf:${token}`, config().secret);
+    return json({ authenticated: true, role: "owner", csrfToken }, 200, {
+      "Set-Cookie": `qam_admin_csrf=${csrfToken}; Path=/; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`
+    });
   } catch {
     return json({ authenticated: false }, 401);
   }
@@ -178,8 +181,38 @@ export async function logoutAdmin(request) {
   const token = readCookie(request);
   if (token && /^[a-f0-9]{64}$/.test(token)) await redis(["DEL", sessionKey(token)]);
   return json({ ok: true }, 200, {
-    "Set-Cookie": secureCookie("", 0)
+    "Set-Cookie": [secureCookie("", 0), "qam_admin_csrf=; Path=/; Secure; SameSite=Strict; Max-Age=0"]
   });
+}
+
+export async function resolveAdminPrincipal(request) {
+  try {
+    const { adminEmail } = config();
+    const response = await getAdminSession(request);
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.authenticated !== true) return null;
+    return { authenticated: true, id: adminEmail, roles: ["owner"], assuranceLevel: "aal1" };
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyAdminCsrf(request) {
+  try {
+    const { secret } = config();
+    const token = readCookie(request);
+    if (!token || !/^[a-f0-9]{64}$/.test(token)) return false;
+    const expected = digest(`csrf:${token}`, secret);
+    const supplied = request.headers.get("x-csrf-token") ?? "";
+    const cookieHeader = request.headers.get("cookie") ?? "";
+    const cookie = cookieHeader.split(";").map(value => value.trim()).find(value => value.startsWith("qam_admin_csrf="));
+    const cookieValue = cookie ? decodeURIComponent(cookie.slice("qam_admin_csrf=".length)) : "";
+    if (!/^[a-f0-9]{64}$/.test(supplied) || supplied !== expected || cookieValue !== expected) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function unauthorizedResponse() {
