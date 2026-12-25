@@ -468,7 +468,7 @@ test("relinks a missing original file from a portable metadata backup without ch
   await page.locator("button.qam-media-backup-button").filter({ hasText: "Import workspace backup" }).click();
   await page.locator('input[aria-label="Import workspace backup"]').setInputFiles(backupFile);
   await expect(page.locator(".qam-media-tile")).toContainText("portable-original.png");
-  await expect(page.getByRole("button", { name: "Relink original file" })).toBeVisible();
+  await expect(page.locator("button.qam-media-backup-button").filter({ hasText: "Relink original file" })).toBeVisible();
   await page.locator('input[aria-label="Relink original file"]').setInputFiles([{ name: "portable-original.png", mimeType: "image/png", buffer: onePixelPng }]);
   await expect(page.getByRole("status")).toContainText("Original file restored and linked while preserving image metadata.");
   await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
