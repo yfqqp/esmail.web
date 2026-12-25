@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import SiteHeader from "../../components/site-header";
 
 const copy = {
   ar: {
@@ -92,15 +93,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
   const rtl = locale === "ar";
   return (
     <main className="brand-page" dir={rtl ? "rtl" : "ltr"} lang={locale}>
-      <header className="brand-header">
-        <Link href={`/${locale}`} className="brand-wordmark"><Image src="/assets/brand/emblem-rosette.svg" alt="" width={42} height={42} /><span>QAMARIYA<small>PERSONAL PLATFORM</small></span></Link>
-        <nav aria-label={locale === "ar" ? "روابط الهوية" : locale === "ru" ? "Навигация по бренду" : "Brand navigation"}>
-          <Link href={`/${locale}`}>{t.back}</Link><Link href={`/${locale}/about`}>{t.about}</Link><Link href={`/${locale}/admin`}>{t.admin}</Link>
-          <div className="brand-locale-switch" aria-label={locale === "ar" ? "لغة الموقع" : locale === "ru" ? "Язык сайта" : "Site language"}>
-            {(["ar", "en", "ru"] as const).map(item => <Link key={item} href={`/${item}/brand`} aria-current={locale === item ? "page" : undefined}>{item.toUpperCase()}</Link>)}
-          </div>
-        </nav>
-      </header>
+      <SiteHeader locale={locale} nav={[[t.back, `/${locale}`] as const, [t.about, `/${locale}/about`] as const]} />
       <section className="brand-hero">
         <div><p className="brand-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="brand-intro">{t.intro}</p><div className="brand-meta"><span>ARABIC ROOTS</span><span>·</span><span>ENGINEERED FOR CURIOSITY</span></div></div>
         <div className="brand-hero-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA radial emblem" width={512} height={512} priority /><span>01 / THE SYMBOL</span></div>
