@@ -11,7 +11,7 @@ The development-only route `/[locale]/media-preview` renders the media workbench
 - Queue summary displays accepted/rejected counts, total local bytes and the number of valid images missing alternative text.\n- Export a versioned JSON metadata manifest for the entire queue, or only selected drafts when a selection exists. The manifest contains filenames, editorial metadata, validation state and dimensions, but deliberately excludes preview object URLs and file bytes.
 - Select individual queue items with accessible checkboxes and remove several selected drafts in one action; object URLs are revoked for every removed file and the active inspector moves to a remaining item when necessary.
 - Object URLs are revoked when individual files are removed, the queue is cleared, or the workbench unmounts.
-- Browser-only drafts are not persisted. The upload control remains disabled. No file bytes or metadata are sent to Cloudinary.
+- Browser-local metadata remains in local storage, while original image bytes are stored separately in IndexedDB and restored into live previews after reload. Removing assets, clearing the queue, replacing a backup or recovering a corrupt workspace also removes the corresponding stored file bytes. The upload control remains disabled. No file bytes or metadata are sent to Cloudinary.
 
 Browser MIME/size checks are a usability aid only and are not proof of actual file contents.
 
@@ -48,7 +48,7 @@ The queue summary reports the percentage of policy-valid images with non-empty a
 
 ## Recoverable local metadata workspace
 
-The development preview now autosaves a versioned, metadata-only queue snapshot in browser local storage and offers JSON backup export/import. Restored records are revalidated against the current MIME/size policy, duplicate IDs and malformed fields are rejected before replacing the current queue, and stale object URLs are never restored. The browser does **not** persist image bytes: after reload/import, restored records retain filename, editorial title, alt text and dimensions but need the original file selected again to preview or upload. Storage is browser/device-local, not server persistence or cross-device sync. The local snapshot is capped at 128 KiB and 24 records. Corrupt stored data is not silently overwritten during initial recovery.
+The development preview now autosaves a versioned, metadata-only queue snapshot in browser local storage and offers JSON backup export/import. Restored records are revalidated against the current MIME/size policy, duplicate IDs and malformed fields are rejected before replacing the current queue, and stale object URLs are never restored. Original image bytes are persisted separately in IndexedDB, keyed by stable asset ID, and reattached to restored metadata after reload so local previews remain available. Portable JSON backups deliberately remain metadata-only; importing one does not recreate original file bytes. Storage is browser/device-local, not server persistence or cross-device sync. If IndexedDB is unavailable or quota is exhausted, the current session remains usable and the workbench warns that image bytes may not survive closing the session. The local snapshot is capped at 128 KiB and 24 records. Corrupt stored data is not silently overwritten during initial recovery.
 
 
 ## Editorial organization: folders and tags

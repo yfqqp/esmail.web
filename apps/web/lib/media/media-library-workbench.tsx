@@ -5,6 +5,7 @@ import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-
 import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest, mergeMediaTags } from "./media-library-model.mjs";
 import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, mergeMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY, MEDIA_WORKSPACE_MAX_BYTES } from "./media-library-workspace.mjs";
 import { createMediaUploadSession } from "./media-library-upload-session.mjs";
+import { loadMediaFiles, saveMediaFiles, removeMediaFiles, clearMediaFiles } from "./media-file-store.mjs";
 
 type Locale = "ar" | "en" | "ru";
 type MediaDraft = ReturnType<typeof createMediaDraft>;
@@ -24,7 +25,7 @@ const messages = {
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
     notImage: "تعذّرت معاينة هذا الملف كصورة", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
-    localOnly: "تُحفظ البيانات الوصفية في هذا المتصفح فقط؛ ملفات الصور الأصلية تحتاج إعادة اختيارها بعد إعادة التحميل.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
+    localOnly: "تُحفظ البيانات الوصفية وملفات الصور في هذا المتصفح؛ نسخة JSON الاحتياطية تتضمن البيانات الوصفية فقط.", filePersistenceWarning: "تعذّر حفظ ملفات الصور محلياً؛ ستبقى متاحة حتى إغلاق هذه الجلسة فقط.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
@@ -44,7 +45,7 @@ const messages = {
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
     titleHint: "A clear name to help find this image later", imagePreview: "Image preview",
     notImage: "This file could not be previewed as an image", emptyAlt: "Add alternative text before using this image in published content",
-    localOnly: "Metadata is saved in this browser only; original image files must be selected again after reload.", storageRecovery: "Reset the corrupted local workspace", storageRecovered: "The local workspace has been initialized again.", bytes: "bytes",
+    localOnly: "Metadata and original image files are stored in this browser; portable JSON backups contain metadata only.", filePersistenceWarning: "Image files could not be stored locally; they remain available only for this session.", storageRecovery: "Reset the corrupted local workspace", storageRecovered: "The local workspace has been initialized again.", bytes: "bytes",
     ready: "Ready for preview", fileInput: "Choose image files", search: "Search file name, title or alternative text",
     all: "All images", validOnly: "Policy compliant", invalidOnly: "Needs review", newest: "Newest first",
     oldest: "Oldest first", nameAsc: "Name A–Z", largest: "Largest first", count: "images in workspace",
@@ -64,7 +65,7 @@ const messages = {
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
     titleHint: "Понятное имя, чтобы позже найти изображение", imagePreview: "Предпросмотр изображения",
     notImage: "Не удалось показать этот файл как изображение", emptyAlt: "Добавьте альтернативный текст перед публикацией изображения",
-    localOnly: "Метаданные сохраняются только в этом браузере; исходные файлы нужно выбрать повторно после перезагрузки.", storageRecovery: "Сбросить повреждённую рабочую область", storageRecovered: "Локальная рабочая область создана заново.", bytes: "байт",
+    localOnly: "Метаданные и исходные изображения хранятся в этом браузере; резервная копия JSON содержит только метаданные.", filePersistenceWarning: "Не удалось сохранить файлы изображений локально; они доступны только до закрытия сеанса.", storageRecovery: "Сбросить повреждённую рабочую область", storageRecovered: "Локальная рабочая область создана заново.", bytes: "байт",
     ready: "Готово к просмотру", fileInput: "Выбрать файлы изображений", search: "Поиск по имени, названию или альтернативному тексту",
     all: "Все изображения", validOnly: "Соответствует требованиям", invalidOnly: "Требует проверки", newest: "Сначала новые",
     oldest: "Сначала старые", nameAsc: "По имени А–Я", largest: "Сначала большие", count: "изображений в рабочей области",
@@ -126,25 +127,49 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const [uploadMessage, setUploadMessage] = useState("");
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(MEDIA_WORKSPACE_STORAGE_KEY);
-      if (stored) {
-        const restored = parseMediaWorkspaceBackup(stored);
-        assetsRef.current = restored;
-        setAssets(restored);
-        setActiveId(restored[0]?.id ?? null);
-        activeIdRef.current = restored[0]?.id ?? null;
-        const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
-        nextId.current = Math.max(0, ...numericIds);
-        setWorkspaceStatus("restored");
+    let cancelled = false;
+    async function restoreWorkspace() {
+      try {
+        const stored = window.localStorage.getItem(MEDIA_WORKSPACE_STORAGE_KEY);
+        let restored: MediaDraft[] = stored ? parseMediaWorkspaceBackup(stored) as MediaDraft[] : [];
+        if (restored.length) {
+          try {
+            const files = await loadMediaFiles(restored.map((asset) => asset.id));
+            if (cancelled) return;
+            restored = restored.map((asset) => {
+              const file = files.get(asset.id);
+              if (!file) return asset;
+              sourceFiles.current.set(asset.id, file);
+              const previewUrl = asset.valid ? URL.createObjectURL(file) : null;
+              if (previewUrl) objectUrls.current.add(previewUrl);
+              return Object.freeze({ ...asset, previewUrl });
+            });
+          } catch {
+            // Metadata remains recoverable even if this browser cannot open IndexedDB.
+          }
+        }
+        if (cancelled) return;
+        if (restored.length) {
+          assetsRef.current = restored;
+          setAssets(restored);
+          setActiveId(restored[0]?.id ?? null);
+          activeIdRef.current = restored[0]?.id ?? null;
+          const numericIds = restored.map((asset) => Number(asset.id.replace(/^media-/, ""))).filter(Number.isSafeInteger);
+          nextId.current = Math.max(0, ...numericIds);
+          setWorkspaceStatus("restored");
+        }
+        setStorageWritable(true);
+      } catch {
+        if (!cancelled) {
+          setWorkspaceStatus("error");
+          setStorageRecoveryRequired(true);
+        }
+      } finally {
+        if (!cancelled) setStorageReady(true);
       }
-      setStorageWritable(true);
-    } catch {
-      setWorkspaceStatus("error");
-      setStorageRecoveryRequired(true);
-    } finally {
-      setStorageReady(true);
     }
+    void restoreWorkspace();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -201,7 +226,11 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     });
     if (incoming.length > room) setLimitMessage(t.maxItems);
     if (!activeIdRef.current && accepted.length) selectActive(accepted[0].id);
-    if (accepted.length) replaceAssets([...currentAssets, ...accepted]);
+    if (accepted.length) {
+      replaceAssets([...currentAssets, ...accepted]);
+      void saveMediaFiles(accepted.map((asset, index) => ({ id: asset.id, file: incoming[index] })))
+        .catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
+    }
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -209,6 +238,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     if (uploadSession.current.isBusy()) return;
     sourceFiles.current.delete(id);
     uploadSession.current.remove(id);
+    void removeMediaFiles([id]).catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     const target = assets.find((asset) => asset.id === id);
@@ -242,6 +272,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     const selected = new Set(selectedIds);
     if (!selected.size || uploadSession.current.isBusy()) return;
     selected.forEach((id) => { sourceFiles.current.delete(id); uploadSession.current.remove(id); });
+    void removeMediaFiles([...selected]).catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assetsRef.current.filter((asset) => selected.has(asset.id)).forEach((asset) => {
@@ -260,6 +291,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     if (uploadSession.current.isBusy()) return;
     sourceFiles.current.clear();
     uploadSession.current.clear();
+    void clearMediaFiles().catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
     setUploadedVersion((value) => value + 1);
     setUploadStatus("idle"); setUploadMessage("");
     assets.forEach((asset) => {
@@ -332,6 +364,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       const restored = parseMediaWorkspaceBackup(backupText);
       sourceFiles.current.clear();
       uploadSession.current.clear();
+      void clearMediaFiles().catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
       setUploadedVersion((value) => value + 1);
       setUploadStatus("idle"); setUploadMessage("");
       objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -360,6 +393,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   function recoverCorruptedWorkspace() {
     try {
       window.localStorage.removeItem(MEDIA_WORKSPACE_STORAGE_KEY);
+      void clearMediaFiles().catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
       sourceFiles.current.clear();
       uploadSession.current.clear();
       objectUrls.current.forEach((url) => URL.revokeObjectURL(url));

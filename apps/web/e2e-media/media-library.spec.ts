@@ -164,7 +164,7 @@ test("media queue reports alt-text coverage and isolates valid images missing al
 });
 
 
-test("media workspace restores metadata after reload and imports portable backups", async ({ page }) => {
+test("media workspace restores metadata and original image bytes after reload and imports portable backups", async ({ page }) => {
   await page.goto("/en/media-preview");
   await page.locator("#qam-media-files").setInputFiles([
     { name: "saved-hero.png", mimeType: "image/png", buffer: onePixelPng }
@@ -176,7 +176,8 @@ test("media workspace restores metadata after reload and imports portable backup
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.locator(".qam-media-tile")).toContainText("Saved hero");
   await expect(page.getByLabel("Image alternative text")).toHaveValue("A saved hero image");
-  await expect(page.locator(".qam-media-image-stage img")).toHaveCount(0);
+  await expect(page.locator(".qam-media-image-stage img")).toBeVisible();
+  await expect.poll(() => page.locator(".qam-media-image-stage img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export workspace backup" }).click();
   const download = await downloadPromise;
@@ -188,6 +189,7 @@ test("media workspace restores metadata after reload and imports portable backup
   expect(backup.count).toBe(1);
   expect(backup.assets[0].name).toBe("saved-hero.png");
   expect(backup.assets[0].altText).toBe("A saved hero image");
+  expect(JSON.stringify(backup)).not.toContain("iVBOR");
 });
 
 
