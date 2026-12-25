@@ -1,4 +1,4 @@
-export const MEDIA_UPLOAD_MAX_BYTES = 12 * 1024 * 1024;
+export const MEDIA_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 export const MEDIA_UPLOAD_MIME_TYPES = Object.freeze(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
 export function validateMediaUploadMetadata(value) {
