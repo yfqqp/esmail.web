@@ -280,6 +280,7 @@ export function CmsRemoteAdminWorkbench({
     setTagsDraft(null);
     setCoverAltDraft(null);
     setSlugDraft(null);
+    setCoverImageDraft(null);
   }, [snapshot.selectedId, selected?.version]);
 
   function discardDraftEdits() {
@@ -393,7 +394,7 @@ export function CmsRemoteAdminWorkbench({
       }
       const alt = coverImage?.alt || translation?.title || "";
       setCoverImageDraft({ url: uploaded.secureUrl, alt, width: uploaded.width, height: uploaded.height, mimeType: uploaded.mimeType });
-      setCoverAltDraft(null);
+      setCoverAltDraft(alt);
       setNotice(t.coverUploaded);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.coverUploadFailed);
@@ -591,7 +592,7 @@ export function CmsRemoteAdminWorkbench({
           </section>}
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
-            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setNotice(""); }}>{t.discard}</button>}
+            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setCoverImageDraft(null); setNotice(""); }}>{t.discard}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => void run(() => session.withdrawFromReview())}>{t.withdraw}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void run(() => session.publish())}>{t.publish}</button>}
