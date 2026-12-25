@@ -85,6 +85,18 @@ test("language switch preserves the current section and changes document directi
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
 
+test("the selected language is remembered when returning to the site root", async ({ page }) => {
+  await page.goto("/en/projects");
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page).toHaveURL(/\\/ar\\/projects$/);
+  await expect.poll(() => page.evaluate(() => document.cookie)).toContain("qamariya-locale=ar");
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\\/ar$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
 test("skip navigation is the first keyboard destination", async ({ page }) => {
   await page.goto("/en");
   await page.keyboard.press("Tab");
