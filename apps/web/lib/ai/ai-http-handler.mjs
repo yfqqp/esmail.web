@@ -63,7 +63,7 @@ export function createAiHttpHandler({ service, verifyRequest, maxBodyBytes = MAX
   return Object.freeze({
     async POST(request) {
       const requestId = requestIdFrom(request);
-      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, requestId);
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, requestId, { Allow: "POST" });
       try {
         const verified = await verifyRequest(request);
         if (verified !== true) return json(403, { error: "REQUEST_FORBIDDEN" }, requestId);

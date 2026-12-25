@@ -48,9 +48,14 @@ test("rejects wrong methods and media types", async () => {
   const h = handler();
   const get = await h.route.handle(new Request("https://example.test/api/ai", { method: "GET" }));
   assert.equal(get.status, 405);
+  assert.equal(get.headers.get("allow"), "POST");
   const wrongType = await h.route.POST(request(validBody, { "content-type": "text/plain" }));
   assert.equal(wrongType.status, 415);
-  assert.equal(h.calls.length, 0);
+  const jsonp = await h.route.POST(request(validBody, { "content-type": "application/jsonp" }));
+  assert.equal(jsonp.status, 415);
+  const parameterizedJson = await h.route.POST(request(validBody, { "content-type": "application/json; charset=utf-8" }));
+  assert.equal(parameterizedJson.status, 200);
+  assert.equal(h.calls.length, 1);
 });
 
 test("rejects malformed, non-object and oversized request bodies", async () => {
