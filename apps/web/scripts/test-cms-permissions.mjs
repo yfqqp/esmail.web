@@ -55,6 +55,7 @@ test("rejects malformed, unauthenticated and partially invalid principals", () =
     principal("owner", "aal2", { authenticated: false }),
     principal("owner", "aal2", { id: "" }),
     principal("owner", "aal2", { id: "   " }),
+    principal("owner", "aal2", { id: "x".repeat(257) }),
     principal("owner", "aal2", { roles: [] }),
     principal("owner", "aal2", { roles: "owner" }),
     principal("owner", "aal2", { roles: ["owner", "root"] }),
