@@ -12,6 +12,8 @@ test("versioned manifests bind retention class and exact per-table row counts",(
  assert.throws(()=>createBackupManifest({archiveName,createdAt,sourceCommit,sha256:"a".repeat(64),bytes:1,retentionClass:"monthly",rowCounts}));
  assert.throws(()=>createBackupManifest({archiveName,createdAt,sourceCommit,sha256:"a".repeat(64),bytes:1,retentionClass:"weekly",rowCounts:{projects:-1}}));
  assert.throws(()=>createBackupManifest({archiveName,createdAt,sourceCommit,sha256:"a".repeat(64),bytes:1,retentionClass:"weekly",rowCounts:{bad:"two"}}));
+ assert.deepEqual(createBackupManifest({archiveName,createdAt,sourceCommit,sha256:"a".repeat(64),bytes:1,retentionClass:"weekly",rowCounts:{projects:"3"}}).rowCounts,{projects:3});
+ assert.throws(()=>createBackupManifest({archiveName,createdAt,sourceCommit,sha256:"a".repeat(64),bytes:1,retentionClass:"weekly",rowCounts:{projects:"9007199254740992"}}));
 });
 test("backup verifier checks exact name, byte count and SHA-256",async()=>{
  const dir=await mkdtemp(path.join(os.tmpdir(),"qamariya-backup-"));
