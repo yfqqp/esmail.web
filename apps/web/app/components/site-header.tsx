@@ -85,7 +85,7 @@ export default function SiteHeader({
           const isCurrentPage = pathname === href || pathname.startsWith(href + "/");
           return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
         })}
-        <details className="qam-nav-group" open={libraryIsCurrent}>
+        <details className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined}>
           <summary>{labels.library}<span aria-hidden="true">⌄</span></summary>
           <div className="qam-nav-group-panel">
             {library.map(([label, path]) => {
