@@ -146,3 +146,23 @@ test("keeps separate security adapter instances isolated from each other", async
   assert.equal(seen.first, "editor-1");
   assert.equal(seen.second, null);
 });
+
+
+test("fails closed when session, CSRF or rate-limit adapters throw or deny", async () => {
+  const sessionFailure = setup({ resolveSession: async () => { throw new Error("session backend detail"); } }).security;
+  assert.equal(await sessionFailure.withPrincipal(request(), () => sessionFailure.verifyRequest()), false);
+
+  const csrfFailure = setup({ verifyCsrf: async () => { throw new Error("csrf backend detail"); } }).security;
+  assert.equal(await csrfFailure.withPrincipal(request("POST", {
+    origin: "https://cms.example.test", "content-type": "application/json"
+  }), () => csrfFailure.verifyRequest()), false);
+
+  const limiterDenial = setup({ consumeRateLimit: async () => false }).security;
+  assert.equal(await limiterDenial.withPrincipal(request(), () => limiterDenial.rateLimit(request())), false);
+});
+
+test("rejects malformed and insecure configured origins before serving requests", () => {
+  for (const origin of ["https://cms.example.test/path", "https://user:pass@cms.example.test", "https://cms.example.test?x=1", "ftp://cms.example.test"]) {
+    assert.throws(() => setup({ allowedOrigins: [origin] }), /bare HTTP\(S\) origins/);
+  }
+});
