@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 3 * * 0"
+    - cron: "0 4 1 * *"
 permissions:
   contents: read
 concurrency:
@@ -26,6 +27,7 @@ jobs:
         env:
           BACKUP_READER_DB_URL: ${{ secrets.BACKUP_READER_DB_URL }}
           AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+          BACKUP_RETENTION_CLASS: ${{ github.event.schedule == '0 4 1 * *' && 'monthly' || 'weekly' }}
           BACKUP_OUTPUT_DIR: ${{ runner.temp }}/qamariya-backup-output
         run: node apps/web/scripts/backup/create-database-backup.mjs
       - name: Verify encrypted backup before publishing
@@ -50,7 +52,7 @@ jobs:
           TAG: ${{ steps.verify.outputs.tag }}
         run: |
           [[ "$BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
-          gh release create "$TAG" "$ARCHIVE" "$MANIFEST" --repo "$BACKUP_REPOSITORY" --title "QAMARIYA database backup $TAG" --notes "Age-encrypted public-schema dump. Verify the manifest SHA-256 before restore."
+          gh release create "$TAG" "$ARCHIVE" "$MANIFEST" --repo "$BACKUP_REPOSITORY" --title "QAMARIYA database backup $TAG" --notes "Age-encrypted public-schema dump with per-table row counts. Verify manifest SHA-256 before restore."
       - name: Record successful backup in the append-only database ledger
         env:
           BACKUP_RECORDER_DB_URL: ${{ secrets.BACKUP_RECORDER_DB_URL }}
@@ -58,13 +60,13 @@ jobs:
           ARCHIVE: ${{ steps.verify.outputs.archive }}
           MANIFEST: ${{ steps.verify.outputs.manifest }}
         run: node apps/web/scripts/backup/record-backup-run.mjs "$ARCHIVE" "$MANIFEST"
-      - name: Retain the eight newest encrypted database releases
+      - name: Retain eight weekly and twelve monthly encrypted releases
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
           BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
         run: |
           gh release list --repo "$BACKUP_REPOSITORY" --limit 100 --json tagName,publishedAt |
-            node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s).filter(x=>/^qamariya-db-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));for(const r of a.slice(8))console.log(r.tagName);});' > "$RUNNER_TEMP/old-backups.txt"
+            node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const w=a.filter(x=>/^qamariya-db-weekly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));const m=a.filter(x=>/^qamariya-db-monthly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));for(const r of [...w.slice(8),...m.slice(12)])console.log(r.tagName);});' > "$RUNNER_TEMP/old-backups.txt"
           while IFS= read -r tag; do
             [ -z "$tag" ] || gh release delete "$tag" --repo "$BACKUP_REPOSITORY" --yes --cleanup-tag
           done < "$RUNNER_TEMP/old-backups.txt"

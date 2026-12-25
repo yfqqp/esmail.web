@@ -12,7 +12,7 @@ SET ROLE qamariya_backup_test;
 INSERT INTO public.qamariya_backup_runs
   (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
 VALUES
-  ('ci-recorder','backup','success','qamariya-db-20261225T123000Z',repeat('a',64),1,'public','local','2026-12-25T12:00:00Z','2026-12-25T12:00:01Z',1000);
+  ('ci-recorder','backup','success','qamariya-db-weekly-20261225T123000Z',repeat('a',64),1,'public','local','2026-12-25T12:00:00Z','2026-12-25T12:00:01Z',1000);
 
 DO $$
 BEGIN
@@ -25,7 +25,7 @@ BEGIN
     INSERT INTO public.qamariya_backup_runs
       (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
     VALUES
-      ('ci-invalid','backup','failed','qamariya-db-20261225T123001Z',repeat('b',64),1,'public','local',now(),now(),0);
+      ('ci-invalid','backup','failed','qamariya-db-weekly-20261225T123001Z',repeat('b',64),1,'public','local',now(),now(),0);
     RAISE EXCEPTION 'Recorder role unexpectedly inserted a failed run';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
@@ -53,7 +53,7 @@ BEGIN
     INSERT INTO public.qamariya_backup_runs
       (id,kind,status,archive_tag,archive_sha256,archive_bytes,schema_name,source_commit,started_at,completed_at,elapsed_ms)
     VALUES
-      ('ci-reader-write','backup','success','qamariya-db-20261225T123002Z',repeat('c',64),1,'public','local',now(),now(),0);
+      ('ci-reader-write','backup','success','qamariya-db-weekly-20261225T123002Z',repeat('c',64),1,'public','local',now(),now(),0);
     RAISE EXCEPTION 'Read-only backup role unexpectedly inserted a row';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;

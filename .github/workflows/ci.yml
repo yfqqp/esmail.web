@@ -240,3 +240,10 @@ jobs:
           PGDATABASE: qamariya_ci
           PGSSLMODE: disable
         run: psql -X -v ON_ERROR_STOP=1 -f apps/web/scripts/backup/test-backup-ledger-postgres.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exported PostgreSQL snapshot and per-table row counts
+        env:
+          BACKUP_READER_DB_URL: postgresql://qamariya_backup_reader:ci-test-only@localhost:5432/qamariya_ci?sslmode=require
+        run: node --test apps/web/scripts/backup/test-postgres-snapshot.mjs
