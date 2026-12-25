@@ -2,6 +2,8 @@ import { Pool } from "@neondatabase/serverless";
 import { createHmac } from "node:crypto";
 import { configurePostgresCmsRuntime } from "./cms-postgres-runtime-bootstrap.ts";
 import { resolveAdminPrincipal, verifyAdminCsrf } from "../admin/admin-auth.mjs";
+import { createPostgresMediaRuntime } from "../media/media-postgres-runtime.mjs";
+import { configureMediaRuntimeResolver } from "../media/media-runtime-provider.mjs";
 
 const KEY = Symbol.for("qamariya.postgres.runtime.v1");
 type RuntimeState = { configured: boolean; pool: Pool };
@@ -65,22 +67,35 @@ export function ensureQamariyaCmsRuntime() {
   if (runtimeStore[KEY]?.configured) return;
   const pool = createPool();
   const { secret } = redisConfig();
+  const adminRateLimit = async ({ principal }: { request: Request; principal: { id: string } }) => {
+    const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
+    return consume(`qamariya:cms:admin:${actor}`, 90, 60);
+  };
   configurePostgresCmsRuntime({
     pool,
     security: {
       resolveSession: resolveAdminPrincipal,
       verifyCsrf: verifyAdminCsrf,
       allowedOrigins: allowedOrigins(),
-      consumeRateLimit: async ({ request, principal }: { request: Request; principal: { id: string } }) => {
-        const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
-        return consume(`qamariya:cms:admin:${actor}`, 90, 60);
-      }
+      consumeRateLimit: adminRateLimit
     },
     publicRateLimit: async (request: Request) => {
       const fingerprint = requestFingerprint(request, secret);
       return consume(`qamariya:cms:public:${fingerprint}`, 120, 60);
     }
   });
+
+  const mediaRuntime = createPostgresMediaRuntime({
+    pool,
+    resolveSession: resolveAdminPrincipal,
+    verifyCsrf: verifyAdminCsrf,
+    allowedOrigins: allowedOrigins(),
+    consumeRateLimit: async ({ principal }: { request: Request; principal: { id: string } }) => {
+      const actor = createHmac("sha256", secret).update(principal.id).digest("hex").slice(0, 32);
+      return consume(`qamariya:media:upload:${actor}`, 20, 3600);
+    }
+  });
+  configureMediaRuntimeResolver(async () => mediaRuntime.handler);
   Object.defineProperty(globalThis, KEY, {
     configurable: false, enumerable: false, writable: false,
     value: Object.freeze({ configured: true, pool })
