@@ -18,6 +18,10 @@ const content = {
     workEyebrow: "SELECTED WORK",
     workTitle: "Five ideas, explored through making.",
     workIntro: "A closer look at robotics, embedded systems and practical experiments. Each project is presented honestly as a prototype or learning exploration.",
+    contentEyebrow: "THE QAMARIYA LIBRARY",
+    contentTitle: "A growing record of ideas, milestones and notes.",
+    contentIntro: "Explore achievements, published articles and useful pages in one calm, organised space.",
+    contentLinks: [["01", "Achievements", "Milestones, awards and certificates.", "/achievements", "Explore achievements"], ["02", "Articles", "Notes, reflections and ideas worth sharing.", "/articles", "Read articles"], ["03", "Pages", "Curated information and useful resources.", "/pages", "Browse pages"]],
     viewProject: "View case study",
     allProjects: "Explore all projects",
     approachEyebrow: "HOW I WORK",
@@ -53,6 +57,10 @@ const content = {
     workEyebrow: "أعمال مختارة",
     workTitle: "خمس أفكار نكتشفها بالتجربة والبناء.",
     workIntro: "نظرة أقرب إلى الروبوتات والأنظمة المدمجة والتجارب العملية. أعرض كل مشروع بوضوح كنموذج أولي أو تجربة تعليمية.",
+    contentEyebrow: "مكتبة قمرية",
+    contentTitle: "مساحة تحفظ الإنجازات وتوثّق الأفكار.",
+    contentIntro: "اكتشف الشهادات والإنجازات والمقالات والصفحات المفيدة في مكان واحد، بتجربة مرتبة وسهلة.",
+    contentLinks: [["01", "الإنجازات", "محطات مهمة وجوائز وشهادات.", "/achievements", "استكشف الإنجازات"], ["02", "المقالات", "أفكار وملاحظات وتجارب تستحق المشاركة.", "/articles", "اقرأ المقالات"], ["03", "الصفحات", "معلومات وموارد مختارة.", "/pages", "تصفّح الصفحات"]],
     viewProject: "عرض تفاصيل المشروع",
     allProjects: "استكشف جميع المشاريع",
     approachEyebrow: "طريقة العمل",
@@ -88,6 +96,10 @@ const content = {
     workEyebrow: "ИЗБРАННЫЕ ПРОЕКТЫ",
     workTitle: "Пять идей, проверенных на практике.",
     workIntro: "Знакомство с робототехникой, встроенными системами и практическими экспериментами. Каждый проект честно представлен как прототип или учебное исследование.",
+    contentEyebrow: "БИБЛИОТЕКА QAMARIYA",
+    contentTitle: "История идей, достижений и заметок.",
+    contentIntro: "Здесь собраны достижения, опубликованные статьи и полезные страницы в одном удобном пространстве.",
+    contentLinks: [["01", "Достижения", "Важные этапы, награды и сертификаты.", "/achievements", "Все достижения"], ["02", "Статьи", "Заметки, размышления и идеи.", "/articles", "Читать статьи"], ["03", "Страницы", "Подборки информации и полезных ресурсов.", "/pages", "Открыть страницы"]],
     viewProject: "Подробнее о проекте",
     allProjects: "Все проекты",
     approachEyebrow: "ПОДХОД К РАБОТЕ",
@@ -179,6 +191,28 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {project.tags.map((tag) => <span key={tag}>{tag}</span>)}
               </div>
               <Link className="qam-home-project-link" href={"/" + locale + "/projects/" + projectSlugs[index]}>{t.viewProject}<span aria-hidden="true">↗</span></Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="qam-home-library" aria-labelledby="home-library-title">
+        <div className="qam-home-library-heading">
+          <div>
+            <p className="qam-eyebrow"><span />{t.contentEyebrow}</p>
+            <h2 id="home-library-title">{t.contentTitle}</h2>
+            <p>{t.contentIntro}</p>
+          </div>
+        </div>
+        <div className="qam-home-library-grid">
+          {t.contentLinks.map(([number, title, description, path, action]) => (
+            <article className="qam-home-library-card" key={path}>
+              <span className="qam-home-library-number">{number}</span>
+              <div>
+                <h3><Link href={`/${locale}${path}`}>{title}</Link></h3>
+                <p>{description}</p>
+                <Link className="qam-home-library-action" href={`/${locale}${path}`}>{action}<span aria-hidden="true">↗</span></Link>
+              </div>
             </article>
           ))}
         </div>
