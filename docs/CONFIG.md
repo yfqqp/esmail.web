@@ -37,7 +37,7 @@ The encrypted backup and scratch-restore workflows are manual/scheduled only. Th
 
 Migration `202612250001_qamariya_backup_runs.sql` creates an append-only backup ledger and the non-login role `qamariya_backup_recorder`. Create a dedicated login role in the database dashboard and grant it membership in `qamariya_backup_recorder`; do not give it read, update or delete privileges.
 
-The backup workflow runs weekly after it exists on the default branch and can also be started manually. It dumps only the `public` schema, encrypts the custom-format dump with age before publishing, verifies SHA-256 and byte count, and retains the eight newest encrypted releases in the private repository. The unencrypted temporary dump is deleted by the backup script.
+The backup workflow runs weekly after it exists on the default branch and can also be started manually. It streams the `public` schema dump directly into age encryption (the unencrypted dump is never written as a temporary file), verifies SHA-256 and byte count without loading the archive into memory, and retains the eight newest encrypted releases in the private repository.
 
 The restore workflow requires the exact confirmation `RESTORE_TO_SCRATCH`, verifies the release manifest, decrypts with `AGE_IDENTITY`, and restores without `--clean` into a database whose name ends in `_restore_test`. Configure the GitHub `restore-test` environment with required reviewers before enabling manual restore runs.
 

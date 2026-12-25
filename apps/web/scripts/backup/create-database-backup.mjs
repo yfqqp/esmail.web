@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir,chmod,rename,rm,writeFile } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { createBackupManifest,hashFile,postgresClientEnvironment } from "./backup-contract.mjs";
 function required(n){const v=process.env[n];if(typeof v!=="string"||!v.trim())throw new Error("Required backup configuration is missing: "+n);return v.trim();}
@@ -13,7 +14,7 @@ async function streamDumpIntoAge(recipient,archive,env){
  const dumpClosed=new Promise((resolve,reject)=>{dump.once("error",reject);dump.once("close",resolve)});
  const ageClosed=new Promise((resolve,reject)=>{age.once("error",reject);age.once("close",resolve)});
  try{
-  const [dumpCode,ageCode]=await Promise.all([dumpClosed,ageClosed,new Promise((resolve,reject)=>{import("node:stream/promises").then(({pipeline})=>pipeline(dump.stdout,age.stdin)).then(resolve,reject)})]);
+  const [dumpCode,ageCode]=await Promise.all([dumpClosed,ageClosed,pipeline(dump.stdout,age.stdin)]);
   if(dumpCode!==0)throw new Error("pg_dump failed with exit code "+dumpCode+(dumpDiagnostic?"; diagnostic output was suppressed.":"."));
   if(ageCode!==0)throw new Error("age encryption failed with exit code "+ageCode+(ageDiagnostic?"; diagnostic output was suppressed.":"."));
  }catch(error){
