@@ -71,9 +71,9 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
     <section className={compact ? "qam-heritage qam-heritage-compact" : "qam-heritage"} aria-labelledby="qam-heritage-title">
       <div className="qam-heritage-art" aria-label={t.alt}>
         <div className="qam-heritage-art-frame">
-          <Image className="qam-heritage-arch" src="/assets/brand/emblem-arch.png" alt="" width={720} height={560} />
-          <Image className="qam-heritage-rosette" src="/assets/brand/emblem-rosette.png" alt="" width={320} height={320} />
-          <Image className="qam-heritage-composition" src="/assets/brand/og-image.png" alt={t.alt} width={1200} height={630} />
+          <Image className="qam-heritage-arch" src="/assets/brand/emblem-arch.svg" alt="" width={720} height={560} />
+          <Image className="qam-heritage-rosette" src="/assets/brand/emblem-rosette.svg" alt="" width={320} height={320} />
+          <Image className="qam-heritage-composition" src="/assets/brand/og-image.svg" alt={t.alt} width={1200} height={630} />
         </div>
         <figure className="qam-heritage-source-detail">
           <Image src="/assets/heritage/janbiya-detail-01.webp" alt={t.janbiyaAlt} width={239} height={455} sizes="(max-width: 800px) 28vw, 150px" />
