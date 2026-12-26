@@ -86,3 +86,16 @@ test("keeps bounded exports directly re-importable as normalized JSON objects",(
  const preview=prepareCmsContentImport(payload);
  assert.equal(preview.counts.ready,1);
 });
+
+
+test("exports and re-imports multilingual drafts when some locales are not yet translated",()=>{
+ const incomplete={...doc("partial","partial"),status:"draft",translations:{ar:translations.ar,en:translations.en}};
+ const payload=JSON.parse(serializeCmsContentExport([incomplete]));
+ assert.equal(payload.documents.length,1);
+ assert.deepEqual(Object.keys(payload.documents[0].translations),["ar","en"]);
+ const preview=prepareCmsContentImport(payload);
+ assert.equal(preview.counts.ready,1);
+ assert.deepEqual(Object.keys(applyCmsContentImport(preview,[])[0].translations),["ar","en"]);
+ const noComplete={...incomplete,id:"empty-translation",translations:{en:{title:"",summary:"",body:""}}};
+ assert.throws(()=>serializeCmsContentExport([noComplete]),/invalid CMS content/);
+});
