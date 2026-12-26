@@ -2425,3 +2425,38 @@ button, input, select, textarea { font: inherit; }
   .qam-heritage-gallery img { height: 118px; }
   .qam-heritage-gallery figcaption { font-size: .62rem; }
 }
+
+
+/* Brand craft reference pair: original Janbiya design and sash studies. */
+.brand-craft-reference-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem;
+  margin-top: 1.4rem;
+}
+.brand-craft-reference-grid figure {
+  min-width: 0;
+  margin: 0;
+  padding: .55rem;
+  border: 1px solid rgb(0 45 98 / 16%);
+  background: var(--qam-ground, #f7f4ec);
+  box-shadow: 0 10px 24px rgb(14 17 23 / 8%);
+}
+.brand-craft-reference-grid img {
+  display: block;
+  width: 100%;
+  height: clamp(130px, 19vw, 230px);
+  object-fit: cover;
+}
+.brand-craft-reference-grid figcaption {
+  padding: .6rem .2rem .15rem;
+  color: var(--qam-ink, #202126);
+  font-size: .78rem;
+  line-height: 1.65;
+}
+@media (max-width: 560px) {
+  .brand-craft-reference-grid { gap: .55rem; }
+  .brand-craft-reference-grid figure { padding: .35rem; }
+  .brand-craft-reference-grid img { height: 118px; }
+  .brand-craft-reference-grid figcaption { font-size: .65rem; }
+}
