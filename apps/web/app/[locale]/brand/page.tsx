@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import QamariyaHeritage from "../../components/qamariya-heritage";
 
 const copy = {
   ar: {
@@ -98,7 +99,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
         <div><p className="brand-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="brand-intro">{t.intro}</p><div className="brand-meta"><span>ARABIC ROOTS</span><span>·</span><span>ENGINEERED FOR CURIOSITY</span></div></div>
         <div className="brand-hero-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA radial emblem" width={512} height={512} priority /><span>01 / THE SYMBOL</span></div>
       </section>
-      <section className="brand-story"><p className="brand-eyebrow">01 — THE IDEA</p><div><h2>{t.storyTitle}</h2><p>{t.story}</p></div></section>
+      <QamariyaHeritage locale={locale} compact />
       <section className="brand-marks"><div className="brand-section-head"><p className="brand-eyebrow">02 — THE MARKS</p><h2>{t.markTitle}</h2></div>
         <article className="brand-mark-card arch-card"><div className="mark-art"><Image src="/assets/brand/emblem-arch.svg" alt="QAMARIYA arch emblem" width={320} height={176} /></div><div><h3>{t.arch}</h3><p>{t.archBody}</p></div></article>
         <article className="brand-mark-card rosette-card"><div className="mark-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA rosette emblem" width={240} height={240} /></div><div><h3>{t.rosette}</h3><p>{t.rosetteBody}</p></div></article>
