@@ -16,6 +16,8 @@ const copy = {
     craftCaption: "تفصيل أصلي من مرجع الجنبية اليمنية المرفق؛ أُدرج في قصة العلامة بوصفه مرجعاً بصرياً للحرفة والنقش.",
     craftAlt: "تفصيل زخرفي أصلي من دراسة تصميم الجنبية اليمنية",
     craftStudyCaption: "دراسة شكل الجنبية وتفاصيلها الزخرفية.",
+    craftStudyAlt: "لوحة مرجعية تضم أشكال الجنبية اليمنية وتفاصيل مقابضها وأغمادها.",
+    beltStudyAlt: "نقش حزام الجنبية اليمني بوحدات زخرفية متكررة.",
     beltStudyCaption: "تفاصيل زخرفة الحزام وتكرار الوحدات الهندسية.",
     qamariyaStudyTitle: "القمرية بوصفها عمارةً للضوء",
     qamariyaStudyBody: "القوس والزجاج الملوّن ليسا مجرد شكل؛ إنهما طريقة يمنية لصناعة الضوء داخل البيت. نستخدم هذه الصورة مرجعاً لتكوينات القوس وتدرّج الألوان، ونحافظ على حضورها إلى جانب مرجع الحرفة والنقش.",
@@ -48,6 +50,8 @@ const copy = {
     craftCaption: "An original detail from the supplied Yemeni Janbiya reference, included as a visual source for craft and engraving.",
     craftAlt: "Original ornamental detail from a Yemeni Janbiya design study",
     craftStudyCaption: "A study of Janbiya forms and their ornamental details.",
+    craftStudyAlt: "Reference sheet of Yemeni Janbiya forms, handles and sheaths.",
+    beltStudyAlt: "Yemeni Janbiya belt engraving with repeated ornamental motifs.",
     beltStudyCaption: "Belt ornament details and repeated geometric units.",
     qamariyaStudyTitle: "The Qamariya as an architecture of light",
     qamariyaStudyBody: "The arch and coloured glass are more than a shape: they are a Yemeni way of shaping daylight inside the home. This original image informs the arch proportions and colour rhythm, sitting alongside the craft and engraving reference.",
@@ -80,6 +84,8 @@ const copy = {
     craftCaption: "Оригинальная деталь из предоставленного изображения йеменской джамбии — визуальный источник для темы ремесла и гравировки.",
     craftAlt: "Оригинальная декоративная деталь из эскиза йеменской джамбии",
     craftStudyCaption: "Исследование формы джамбии и декоративных деталей.",
+    craftStudyAlt: "Подборка форм йеменской джамбии, рукоятей и ножен.",
+    beltStudyAlt: "Гравировка пояса йеменской джамбии с повторяющимися орнаментами.",
     beltStudyCaption: "Детали орнамента пояса и повторяющиеся геометрические элементы.",
     qamariyaStudyTitle: "Камария как архитектура света",
     qamariyaStudyBody: "Арка и цветное стекло — это не просто форма, а йеменский способ создавать свет внутри дома. Этот оригинальный образ задаёт пропорции арки и ритм цвета, дополняя визуальный источник ремесла и гравировки.",
@@ -142,8 +148,8 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <p className="brand-craft-caption">{t.craftCaption}</p>
           <div className="brand-craft-rule" aria-hidden="true" />
           <div className="brand-craft-reference-grid">
-            <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.craftAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.craftStudyCaption}</figcaption></figure>
-            <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.craftAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.beltStudyCaption}</figcaption></figure>
+            <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.craftStudyAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.craftStudyCaption}</figcaption></figure>
+            <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.beltStudyAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.beltStudyCaption}</figcaption></figure>
           </div>
         </div>
       </section>
