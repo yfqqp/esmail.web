@@ -107,6 +107,7 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.janbiyaAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.sashCaption}</figcaption></figure>
           <figure><Image src="/assets/heritage/qamariya-window-design-02.webp" alt={t.qamariyaAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
         </div>
+        <div className="qam-heritage-divider" aria-hidden="true" />
         <p className="qam-heritage-signature">{t.signature}</p>
         <Link className="qam-button qam-button-quiet" href={base + t.actionHref}>{t.action}<span aria-hidden="true">↗</span></Link>
       </div>
