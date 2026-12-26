@@ -2087,6 +2087,32 @@ button, input, select, textarea { font: inherit; }
   box-shadow: 0 12px 30px rgb(14 17 23 / 17%);
   transform: rotate(3deg);
 }
+.qam-heritage-source-detail {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  bottom: .15rem;
+  width: 104px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid rgb(0 45 98 / 18%);
+  background: var(--qam-ground, #f7f4ec);
+  box-shadow: 0 12px 28px rgb(14 17 23 / 16%);
+  transform: rotate(3deg);
+}
+.qam-heritage-source-detail img {
+  display: block;
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+  object-position: center;
+}
+.qam-heritage-source-detail figcaption {
+  padding: 6px 2px 1px;
+  color: var(--qam-ink, #0e1117);
+  font-size: .56rem;
+  line-height: 1.45;
+}
 .qam-janbiya-engraving {
   position: absolute;
   inset-inline-start: -1.2rem;
@@ -2138,6 +2164,9 @@ button, input, select, textarea { font: inherit; }
   .qam-heritage-art-frame { width: min(82vw, 350px); }
   .qam-heritage-arch { width: 75%; }
   .qam-heritage-composition { width: 66%; height: 42%; }
+  .qam-heritage-source-detail { width: 76px; bottom: -.1rem; padding: 4px; }
+  .qam-heritage-source-detail img { height: 88px; }
+  .qam-heritage-source-detail figcaption { font-size: .48rem; }
   .qam-janbiya-engraving { inset-inline-start: -.5rem; bottom: -1.2rem; width: 58px; }
   .qam-janbiya-engraving svg { width: 55px; height: 150px; }
   .qam-janbiya-engraving span { font-size: .54rem; }
