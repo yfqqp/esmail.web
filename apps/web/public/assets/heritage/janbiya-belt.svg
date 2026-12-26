@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" fill="none">
+<defs>
+ <pattern id="belt" width="120" height="120" patternUnits="userSpaceOnUse">
+  <path d="M0 8H120M0 112H120" stroke="#C99A45" stroke-width="5"/>
+  <path d="M0 18H120M0 102H120" stroke="#8E242D" stroke-width="4"/>
+  <path d="M0 30H120M0 90H120" stroke="#D7B66D" stroke-width="2"/>
+  <path d="M0 60H120" stroke="#C99A45" stroke-width="2" opacity=".8"/>
+  <path d="M60 30 88 60 60 90 32 60Z" stroke="#C99A45" stroke-width="5"/>
+  <path d="M60 42 76 60 60 78 44 60Z" stroke="#F0D9A2" stroke-width="2"/>
+  <circle cx="60" cy="60" r="7" fill="#8E242D" stroke="#D7B66D" stroke-width="2"/>
+  <path d="M0 30 30 60 0 90M120 30 90 60 120 90" stroke="#C99A45" stroke-width="3"/>
+  <path d="M12 30 30 48 48 30M72 90 90 72 108 90M12 90 30 72 48 90M72 30 90 48 108 30" stroke="#F0D9A2" stroke-width="2"/>
+ </pattern>
+</defs>
+<rect width="1200" height="120" fill="url(#belt)"/>
+</svg>
