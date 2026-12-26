@@ -2218,3 +2218,43 @@ button, input, select, textarea { font: inherit; }
   .brand-page .brand-hero::after, .brand-page .brand-marks::after,
   .brand-page .brand-palette::after, .brand-page .brand-principles::after { width: 26px; height: 26px; }
 }
+
+/* Official typography and Janbiya-inspired engraving are shared by every route. */
+.qam-page :is(h1, h2, h3, h4),
+.brand-page :is(h1, h2, h3, h4),
+.qam-heritage-copy :is(h1, h2, h3, h4) {
+  font-family: var(--font-display), Georgia, serif;
+}
+.qam-page, .brand-page, .qam-page button, .brand-page button,
+.qam-page input, .qam-page textarea, .brand-page input, .brand-page textarea {
+  font-family: var(--font-body), Arial, sans-serif;
+}
+.qam-eyebrow::after, .brand-eyebrow::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: .45rem;
+  border: 1px solid var(--qam-ruby, #B00020);
+  transform: rotate(45deg);
+  vertical-align: middle;
+  opacity: .8;
+}
+.qam-section-heading, .qam-home-section-head, .qam-about-section-heading {
+  position: relative;
+}
+.qam-section-heading::after, .qam-home-section-head::after, .qam-about-section-heading::after {
+  content: "";
+  display: block;
+  width: min(150px, 30vw);
+  height: 8px;
+  margin-top: 1.15rem;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgb(176 0 32 / 40%) 5px 6px, transparent 6px 11px),
+    repeating-linear-gradient(-45deg, transparent 0 5px, rgb(0 45 98 / 32%) 5px 6px, transparent 6px 11px);
+  mask-image: linear-gradient(90deg, #000, transparent);
+}
+[dir="rtl"] .qam-section-heading::after, [dir="rtl"] .qam-home-section-head::after,
+[dir="rtl"] .qam-about-section-heading::after {
+  mask-image: linear-gradient(270deg, #000, transparent);
+}
