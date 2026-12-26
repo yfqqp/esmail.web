@@ -15,6 +15,10 @@ const copy = {
     craftBody: "تفاصيل الجنبية اليمنية ليست زخرفة عابرة؛ إنها أثر يدٍ تعرف المادة والصبر والتوازن. نقرأ في هذا التفصيل إيقاع الخطوط وتكرار الوحدات ودقة الحفر، ثم نترجم هذه المبادئ إلى فواصل الموقع وإطاراته وتفاصيله الصغيرة. هكذا تبقى الحرفة حاضرة في التجربة الرقمية من دون أن تتحول إلى زينة تطغى على المحتوى.",
     craftCaption: "تفصيل أصلي من مرجع الجنبية اليمنية المرفق؛ أُدرج في قصة العلامة بوصفه مرجعاً بصرياً للحرفة والنقش.",
     craftAlt: "تفصيل زخرفي أصلي من دراسة تصميم الجنبية اليمنية",
+    qamariyaStudyTitle: "القمرية بوصفها عمارةً للضوء",
+    qamariyaStudyBody: "القوس والزجاج الملوّن ليسا مجرد شكل؛ إنهما طريقة يمنية لصناعة الضوء داخل البيت. نستخدم هذه الصورة مرجعاً لتكوينات القوس وتدرّج الألوان، ونحافظ على حضورها إلى جانب مرجع الحرفة والنقش.",
+    qamariyaStudyCaption: "مرجع بصري أصلي للقمرية اليمنية — دراسة القوس والزجاج الملوّن.",
+    qamariyaStudyAlt: "تصميم قمرية يمنية بزجاج ملوّن داخل قوس معماري",
     markTitle: "العلامات الأساسية",
     arch: "القوس · علامة الواجهة",
     archBody: "إطار معماري يرمز إلى المساحة والاحتواء والبداية. يستخدم في الواجهات والعناوين والمساحات التحريرية.",
@@ -41,6 +45,10 @@ const copy = {
     craftBody: "The details of the Yemeni Janbiya are not incidental decoration. They carry the trace of a hand trained by material, patience and balance. In this original detail, we read the rhythm of lines, repeated units and careful engraving, then translate those principles into the site’s dividers, frames and small interface details. Craft remains part of the digital experience without overpowering its content.",
     craftCaption: "An original detail from the supplied Yemeni Janbiya reference, included as a visual source for craft and engraving.",
     craftAlt: "Original ornamental detail from a Yemeni Janbiya design study",
+    qamariyaStudyTitle: "The Qamariya as an architecture of light",
+    qamariyaStudyBody: "The arch and coloured glass are more than a shape: they are a Yemeni way of shaping daylight inside the home. This original image informs the arch proportions and colour rhythm, sitting alongside the craft and engraving reference.",
+    qamariyaStudyCaption: "Original Yemeni Qamariya visual reference — arch and coloured-glass study.",
+    qamariyaStudyAlt: "Yemeni Qamariya window design with coloured glass in an architectural arch",
     markTitle: "Core marks",
     arch: "The arch · Interface mark",
     archBody: "An architectural frame representing space, welcome and beginnings. Used across the website, editorial layouts and section introductions.",
@@ -67,6 +75,10 @@ const copy = {
     craftBody: "Детали йеменской джамбии — не случайное украшение. В них сохраняется след руки, знающей материал, терпение и равновесие. В этом фрагменте мы видим ритм линий, повторение элементов и точность гравировки, а затем переносим эти принципы в разделители, рамки и небольшие детали интерфейса. Так ремесло остаётся частью цифрового опыта, не заслоняя содержание.",
     craftCaption: "Оригинальная деталь из предоставленного изображения йеменской джамбии — визуальный источник для темы ремесла и гравировки.",
     craftAlt: "Оригинальная декоративная деталь из эскиза йеменской джамбии",
+    qamariyaStudyTitle: "Камария как архитектура света",
+    qamariyaStudyBody: "Арка и цветное стекло — это не просто форма, а йеменский способ создавать свет внутри дома. Этот оригинальный образ задаёт пропорции арки и ритм цвета, дополняя визуальный источник ремесла и гравировки.",
+    qamariyaStudyCaption: "Оригинальный визуальный источник йеменской камарии — арка и цветное стекло.",
+    qamariyaStudyAlt: "Йеменская камария с цветным стеклом в архитектурной арке",
     markTitle: "Основные знаки",
     arch: "Арка · Знак интерфейса",
     archBody: "Архитектурная форма, символизирующая пространство, гостеприимство и начало. Используется в интерфейсе и редакционных блоках.",
@@ -125,6 +137,19 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <div className="brand-craft-rule" aria-hidden="true" />
         </div>
       </section>
+      <section className="brand-qamariya-study" aria-labelledby="brand-qamariya-study-title">
+        <div className="brand-qamariya-study-image">
+          <Image src="/assets/heritage/qamariya-window-design-01.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 800px) 88vw, 440px" />
+          <span>HERITAGE STUDY · 02</span>
+        </div>
+        <div className="brand-qamariya-study-copy">
+          <p className="brand-eyebrow">07 — THE WINDOW</p>
+          <h2 id="brand-qamariya-study-title">{t.qamariyaStudyTitle}</h2>
+          <p>{t.qamariyaStudyBody}</p>
+          <p className="brand-craft-caption">{t.qamariyaStudyCaption}</p>
+          <div className="brand-craft-rule" aria-hidden="true" />
+        </div>
+      </section>
       <section className="brand-marks"><div className="brand-section-head"><p className="brand-eyebrow">02 — THE MARKS</p><h2>{t.markTitle}</h2></div>
         <article className="brand-mark-card arch-card"><div className="mark-art"><Image src="/assets/brand/emblem-arch.svg" alt="QAMARIYA arch emblem" width={320} height={176} /></div><div><h3>{t.arch}</h3><p>{t.archBody}</p></div></article>
         <article className="brand-mark-card rosette-card"><div className="mark-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA rosette emblem" width={240} height={240} /></div><div><h3>{t.rosette}</h3><p>{t.rosetteBody}</p></div></article>
@@ -162,10 +187,15 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
         .brand-craft-copy{max-width:760px}.brand-craft-copy h2{max-width:14ch}.brand-craft-copy>p:not(.brand-eyebrow){color:#0e1117b8;font-size:15px;line-height:2}
         .brand-craft-caption{padding-inline-start:14px;border-inline-start:2px solid #FFBF00;font-size:12px!important}
         .brand-craft-rule{height:18px;max-width:260px;margin-top:28px;background:url("/assets/heritage/janbiya-belt.svg") center / auto 18px repeat-x}
+        .brand-qamariya-study{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(34px,7vw,100px);align-items:center;padding:clamp(64px,9vw,120px) clamp(24px,10vw,150px);background:#F7F4EC;border-bottom:1px solid #0e11171b}
+        .brand-qamariya-study-image{position:relative;max-width:560px;padding:14px;background:#fff;border:1px solid #0e11171b;box-shadow:0 24px 60px #0e11171a}
+        .brand-qamariya-study-image img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+        .brand-qamariya-study-image span{display:block;padding:12px 4px 2px;text-align:center;color:#002D62;font-size:8px;letter-spacing:.18em}
+        .brand-qamariya-study-copy{max-width:680px}.brand-qamariya-study-copy h2{max-width:14ch}.brand-qamariya-study-copy>p:not(.brand-eyebrow){color:#0e1117b8;font-size:15px;line-height:2}
         .brand-footer{min-height:78px;padding:20px clamp(24px,6vw,90px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #0e11171b;color:#0e11177a;font-size:10px;letter-spacing:.08em}
         [dir=rtl] .brand-page h1,[dir=rtl] .brand-page h2,[dir=rtl] .brand-page h3{letter-spacing:0;line-height:1.35}[dir=rtl] .brand-eyebrow{letter-spacing:0}
         .brand-page a:focus-visible{outline:3px solid var(--red);outline-offset:4px}
-        @media(max-width:800px){.brand-header{align-items:flex-start}.brand-header nav{flex-wrap:wrap;justify-content:flex-end;font-size:11px}.brand-hero{min-height:auto;grid-template-columns:1fr;gap:28px;padding-top:68px;padding-bottom:62px}.brand-craft-image{width:min(72vw,260px)}.brand-hero-art{min-height:260px}.brand-hero-art img{width:min(72vw,280px)}.brand-story,.brand-type,.brand-craft-story{grid-template-columns:1fr;gap:24px;padding-top:62px;padding-bottom:62px}.brand-marks,.brand-palette,.brand-principles{padding-top:66px;padding-bottom:66px}.brand-mark-card{grid-template-columns:1fr;gap:24px}.palette-grid{grid-template-columns:repeat(2,1fr)}.principle-grid{grid-template-columns:repeat(2,1fr)}}
+        @media(max-width:800px){.brand-header{align-items:flex-start}.brand-header nav{flex-wrap:wrap;justify-content:flex-end;font-size:11px}.brand-hero{min-height:auto;grid-template-columns:1fr;gap:28px;padding-top:68px;padding-bottom:62px}.brand-craft-image{width:min(72vw,260px)}.brand-hero-art{min-height:260px}.brand-hero-art img{width:min(72vw,280px)}.brand-story,.brand-type,.brand-craft-story,.brand-qamariya-study{grid-template-columns:1fr;gap:24px;padding-top:62px;padding-bottom:62px}.brand-marks,.brand-palette,.brand-principles{padding-top:66px;padding-bottom:66px}.brand-mark-card{grid-template-columns:1fr;gap:24px}.palette-grid{grid-template-columns:repeat(2,1fr)}.principle-grid{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:480px){.brand-header{flex-direction:column}.brand-header nav{justify-content:flex-start}.brand-meta{font-size:8px}.brand-logo-row{grid-template-columns:1fr}.principle-grid{grid-template-columns:1fr}.swatch-colour{height:92px}.brand-footer{align-items:flex-start;flex-direction:column}}
       `}</style>
     </main>
