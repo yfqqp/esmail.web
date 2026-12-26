@@ -7,10 +7,12 @@ const hasCompleteLocale = (translations) => ["ar", "en", "ru"].some(locale => {
   const entry = translations?.[locale];
   return entry && ["title", "summary", "body"].every(field => typeof entry[field] === "string" && entry[field].trim().length > 0);
 });
-const hasValidPresentLocales = (translations) => ["ar", "en", "ru"].every(locale => {
+const incompleteLocaleIssues = (translations) => ["ar", "en", "ru"].flatMap(locale => {
   const entry = translations?.[locale];
-  return entry === undefined || (entry && ["title", "summary", "body"].every(field => typeof entry[field] === "string" && entry[field].trim().length > 0));
+  if (!entry) return [];
+  return ["title", "summary", "body"].filter(field => typeof entry[field] !== "string" || !entry[field].trim()).map(field => ({ path: locale + "." + field, code: "required", message: field + " is required." }));
 });
+const hasValidPresentLocales = (translations) => incompleteLocaleIssues(translations).length === 0;
 function safeDraft(raw) {
   const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...document } = raw;
   return { ...document, status: "draft", publishedAt: undefined, publishedBy: undefined };
@@ -60,7 +62,7 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
     const validation = validateContentDocument({ ...candidate, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: false });
     issues.push(...validation);
     if (!hasCompleteLocale(candidate.translations)) issues.push({ path: "translations", code: "missing_translation", message: "At least one complete supported-language translation is required." });
-    if (!hasValidPresentLocales(candidate.translations)) issues.push({ path: "translations", code: "incomplete_translation", message: "Every supplied language translation must include a title, summary and body." });
+    issues.push(...incompleteLocaleIssues(candidate.translations));
     const conflict = identityIssue(candidate, existingDocuments, accepted);
     if (conflict) issues.push({ path: conflict === "duplicate_id" ? "id" : "slug", code: conflict, message: conflict === "duplicate_id" ? "An item with this ID already exists." : "An item with this content type and slug already exists." });
     const ready = issues.length === 0;
