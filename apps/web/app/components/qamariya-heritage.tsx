@@ -15,7 +15,9 @@ const copy = {
     references: ["القمرية اليمنية", "زخارف العمارة اليمنية", "أنواع الجنبية اليمنية", "نقوش حزام الجنبية"],
     referenceNote: "مفردات مستلهمة من المراجع المصوّرة: القوس الزجاجي، الوردة الهندسية، زخارف الحزام، وتفاصيل غمد الجنبية.",
     janbiyaCaption: "تفصيل مصوّر من زخرفة الجنبية وحرفية النقش.",
-    janbiyaAlt: "تفصيل قريب لنقش زخرفي على الجنبية اليمنية"
+    janbiyaAlt: "تفصيل قريب لنقش زخرفي على الجنبية اليمنية",
+    qamariyaCaption: "قمرية يمنية أصلية: الضوء الملوّن داخل القوس المعماري.",
+    qamariyaAlt: "نافذة قمرية يمنية بزجاج ملوّن داخل قوس أبيض"
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
@@ -30,7 +32,9 @@ const copy = {
     references: ["Yemeni Qamariya", "Yemeni architectural ornament", "Janbiya forms", "Janbiya belt engraving"],
     referenceNote: "Visual vocabulary drawn from the supplied references: stained-glass arches, geometric rosettes, belt ornament and Janbiya sheath details.",
     janbiyaCaption: "A close-up study of Janbiya ornament and engraving craft.",
-    janbiyaAlt: "Close-up detail of Yemeni Janbiya ornamental engraving"
+    janbiyaAlt: "Close-up detail of Yemeni Janbiya ornamental engraving",
+    qamariyaCaption: "An original Yemeni Qamariya: coloured light within an architectural arch.",
+    qamariyaAlt: "Yemeni stained-glass Qamariya window set within a white arch"
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
@@ -45,7 +49,9 @@ const copy = {
     references: ["Йеменская камария", "Йеменский архитектурный орнамент", "Формы джамбии", "Гравировка пояса джамбии"],
     referenceNote: "Визуальный язык основан на цветных стеклянных арках, геометрических розетках, орнаменте пояса и деталях ножен джамбии.",
     janbiyaCaption: "Фрагмент орнамента джамбии и мастерства гравировки.",
-    janbiyaAlt: "Крупный план декоративной гравировки йеменской джамбии"
+    janbiyaAlt: "Крупный план декоративной гравировки йеменской джамбии",
+    qamariyaCaption: "Подлинная йеменская камария: цветной свет в архитектурной арке.",
+    qamariyaAlt: "Йеменское окно камария с цветным стеклом в белой арке"
   }
 } as const;
 
@@ -63,6 +69,10 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
         <figure className="qam-heritage-source-detail">
           <Image src="/assets/heritage/janbiya-detail-01.webp" alt={t.janbiyaAlt} width={239} height={455} sizes="(max-width: 800px) 28vw, 150px" />
           <figcaption>{t.janbiyaCaption}</figcaption>
+        </figure>
+        <figure className="qam-heritage-source-detail qam-heritage-qamariya-detail">
+          <Image src="/assets/heritage/qamariya-window-design-01.webp" alt={t.qamariyaAlt} width={640} height={640} sizes="(max-width: 800px) 42vw, 220px" />
+          <figcaption>{t.qamariyaCaption}</figcaption>
         </figure>
         <div className="qam-janbiya-engraving" aria-hidden="true">
           <svg viewBox="0 0 100 300" role="presentation">
