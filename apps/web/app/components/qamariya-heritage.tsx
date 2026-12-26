@@ -18,6 +18,9 @@ const copy = {
     janbiyaAlt: "تفصيل قريب لنقش زخرفي على الجنبية اليمنية",
     qamariyaCaption: "قمرية يمنية أصلية: الضوء الملوّن داخل القوس المعماري.",
     qamariyaAlt: "نافذة قمرية يمنية بزجاج ملوّن داخل قوس أبيض"
+    janbiyaStudyCaption: "دراسة تصميمية تُظهر تنوّع أشكال الجنبية وتفاصيلها.",
+    sashCaption: "نقش الحزام: تكرار هندسي وألوان مستوحاة من الحرفة اليمنية.",
+    qamariyaStudyCaption: "دراسة ثانية لتكوينات القمرية والزجاج الملوّن.",
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
@@ -35,6 +38,9 @@ const copy = {
     janbiyaAlt: "Close-up detail of Yemeni Janbiya ornamental engraving",
     qamariyaCaption: "An original Yemeni Qamariya: coloured light within an architectural arch.",
     qamariyaAlt: "Yemeni stained-glass Qamariya window set within a white arch"
+    janbiyaStudyCaption: "A design study exploring Janbiya forms and details.",
+    sashCaption: "Belt ornament: repeated geometry and colours drawn from Yemeni craft.",
+    qamariyaStudyCaption: "A second study of Qamariya forms and coloured glass.",
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
@@ -52,6 +58,9 @@ const copy = {
     janbiyaAlt: "Крупный план декоративной гравировки йеменской джамбии",
     qamariyaCaption: "Подлинная йеменская камария: цветной свет в архитектурной арке.",
     qamariyaAlt: "Йеменское окно камария с цветным стеклом в белой арке"
+    janbiyaStudyCaption: "Дизайн-исследование форм и деталей джамбии.",
+    sashCaption: "Орнамент пояса: повторяющаяся геометрия и цвета йеменского ремесла.",
+    qamariyaStudyCaption: "Второе исследование форм камарии и цветного стекла.",
   }
 } as const;
 
@@ -92,6 +101,11 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
         <div className="qam-heritage-reference" aria-label={t.referenceNote}>
           <p>{t.referenceNote}</p>
           <ul>{t.references.map((item) => <li key={item}>{item}</li>)}</ul>
+        </div>
+        <div className="qam-heritage-gallery" aria-label={t.referenceNote}>
+          <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.janbiyaAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.janbiyaStudyCaption}</figcaption></figure>
+          <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.janbiyaAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.sashCaption}</figcaption></figure>
+          <figure><Image src="/assets/heritage/qamariya-window-design-02.webp" alt={t.qamariyaAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
         </div>
         <p className="qam-heritage-signature">{t.signature}</p>
         <Link className="qam-button qam-button-quiet" href={base + t.actionHref}>{t.action}<span aria-hidden="true">↗</span></Link>
