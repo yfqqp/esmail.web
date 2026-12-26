@@ -14,7 +14,9 @@ const copy = {
     craftTitle: "من النقش إلى لغة الهوية",
     craftBody: "تفاصيل الجنبية اليمنية ليست زخرفة عابرة؛ إنها أثر يدٍ تعرف المادة والصبر والتوازن. نقرأ في هذا التفصيل إيقاع الخطوط وتكرار الوحدات ودقة الحفر، ثم نترجم هذه المبادئ إلى فواصل الموقع وإطاراته وتفاصيله الصغيرة. هكذا تبقى الحرفة حاضرة في التجربة الرقمية من دون أن تتحول إلى زينة تطغى على المحتوى.",
     craftCaption: "تفصيل أصلي من مرجع الجنبية اليمنية المرفق؛ أُدرج في قصة العلامة بوصفه مرجعاً بصرياً للحرفة والنقش.",
-    craftAlt: "تفصيل زخرفي أصلي من دراسة تصميم الجنبية اليمنية",
+    craftAlt: "تفصيل زخرفي أصلي من دراسة تصميم الجنبية اليمنية"
+    craftStudyCaption: "دراسة شكل الجنبية وتفاصيلها الزخرفية.",
+    beltStudyCaption: "تفاصيل زخرفة الحزام وتكرار الوحدات الهندسية.",,
     qamariyaStudyTitle: "القمرية بوصفها عمارةً للضوء",
     qamariyaStudyBody: "القوس والزجاج الملوّن ليسا مجرد شكل؛ إنهما طريقة يمنية لصناعة الضوء داخل البيت. نستخدم هذه الصورة مرجعاً لتكوينات القوس وتدرّج الألوان، ونحافظ على حضورها إلى جانب مرجع الحرفة والنقش.",
     qamariyaStudyCaption: "مرجع بصري أصلي للقمرية اليمنية — دراسة القوس والزجاج الملوّن.",
@@ -44,7 +46,9 @@ const copy = {
     craftTitle: "From engraving to a visual language",
     craftBody: "The details of the Yemeni Janbiya are not incidental decoration. They carry the trace of a hand trained by material, patience and balance. In this original detail, we read the rhythm of lines, repeated units and careful engraving, then translate those principles into the site’s dividers, frames and small interface details. Craft remains part of the digital experience without overpowering its content.",
     craftCaption: "An original detail from the supplied Yemeni Janbiya reference, included as a visual source for craft and engraving.",
-    craftAlt: "Original ornamental detail from a Yemeni Janbiya design study",
+    craftAlt: "Original ornamental detail from a Yemeni Janbiya design study"
+    craftStudyCaption: "A study of Janbiya forms and their ornamental details.",
+    beltStudyCaption: "Belt ornament details and repeated geometric units.",,
     qamariyaStudyTitle: "The Qamariya as an architecture of light",
     qamariyaStudyBody: "The arch and coloured glass are more than a shape: they are a Yemeni way of shaping daylight inside the home. This original image informs the arch proportions and colour rhythm, sitting alongside the craft and engraving reference.",
     qamariyaStudyCaption: "Original Yemeni Qamariya visual reference — arch and coloured-glass study.",
@@ -74,7 +78,9 @@ const copy = {
     craftTitle: "От гравировки к языку айдентики",
     craftBody: "Детали йеменской джамбии — не случайное украшение. В них сохраняется след руки, знающей материал, терпение и равновесие. В этом фрагменте мы видим ритм линий, повторение элементов и точность гравировки, а затем переносим эти принципы в разделители, рамки и небольшие детали интерфейса. Так ремесло остаётся частью цифрового опыта, не заслоняя содержание.",
     craftCaption: "Оригинальная деталь из предоставленного изображения йеменской джамбии — визуальный источник для темы ремесла и гравировки.",
-    craftAlt: "Оригинальная декоративная деталь из эскиза йеменской джамбии",
+    craftAlt: "Оригинальная декоративная деталь из эскиза йеменской джамбии"
+    craftStudyCaption: "Исследование формы джамбии и декоративных деталей.",
+    beltStudyCaption: "Детали орнамента пояса и повторяющиеся геометрические элементы.",,
     qamariyaStudyTitle: "Камария как архитектура света",
     qamariyaStudyBody: "Арка и цветное стекло — это не просто форма, а йеменский способ создавать свет внутри дома. Этот оригинальный образ задаёт пропорции арки и ритм цвета, дополняя визуальный источник ремесла и гравировки.",
     qamariyaStudyCaption: "Оригинальный визуальный источник йеменской камарии — арка и цветное стекло.",
@@ -135,6 +141,10 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <p>{t.craftBody}</p>
           <p className="brand-craft-caption">{t.craftCaption}</p>
           <div className="brand-craft-rule" aria-hidden="true" />
+          <div className="brand-craft-reference-grid">
+            <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.craftAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.craftStudyCaption}</figcaption></figure>
+            <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.craftAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.beltStudyCaption}</figcaption></figure>
+          </div>
         </div>
       </section>
       <section className="brand-qamariya-study" aria-labelledby="brand-qamariya-study-title">
