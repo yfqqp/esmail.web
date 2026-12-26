@@ -1,2 +1,0 @@
-export interface EditorSecurity{withPrincipal(request:Request,callback:()=>Promise<Response>):Promise<Response>;verifyRequest(request:Request):Promise<boolean>|boolean;rateLimit(request:Request):Promise<boolean>|boolean;authorizer:{resolvePrincipal(context?:{request:Request}):Promise<{id:string;roles:string[];authenticated:boolean;assuranceLevel:"aal1"|"aal2"}|null>}}
-export declare function createEditorHttpHandler(options:{repository:Record<string,(...args:any[])=>any>;security:EditorSecurity}):(request:Request)=>Promise<Response>;

@@ -1,3 +1,0 @@
-# CMS local workspace cross-tab protection
-
-The preview CMS listens for browser `storage` events on its local workspace key. When another tab changes or clears that key, the current tab pauses autosave and manual save rather than silently overwriting the other tab's work. The editor offers two explicit resolutions: load the latest stored workspace (discarding the current tab's unsaved state), or confirm and overwrite the stored workspace with the current tab's state. Workspace backup import remains an explicit replacement flow; backup merge is blocked while a conflict is unresolved. This protects browser-local preview data only and is not a substitute for server-side optimistic concurrency.
