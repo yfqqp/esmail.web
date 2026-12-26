@@ -2100,6 +2100,17 @@ button, input, select, textarea { font: inherit; }
   box-shadow: 0 12px 28px rgb(14 17 23 / 16%);
   transform: rotate(3deg);
 }
+.qam-heritage-qamariya-detail {
+  inset-inline-end: auto;
+  inset-inline-start: .4rem;
+  top: .35rem;
+  bottom: auto;
+  width: 132px;
+  transform: rotate(-3deg);
+}
+.qam-heritage-qamariya-detail img {
+  height: 126px;
+}
 .qam-heritage-source-detail img {
   display: block;
   width: 100%;
