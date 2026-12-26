@@ -140,6 +140,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
       <section className="brand-qamariya-study" aria-labelledby="brand-qamariya-study-title">
         <div className="brand-qamariya-study-image">
           <Image src="/assets/heritage/qamariya-window-design-01.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 800px) 88vw, 440px" />
+          <Image className="brand-qamariya-study-secondary" src="/assets/heritage/qamariya-window-design-02.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 800px) 88vw, 440px" />
           <span>HERITAGE STUDY · 02</span>
         </div>
         <div className="brand-qamariya-study-copy">
@@ -189,7 +190,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
         .brand-craft-rule{height:18px;max-width:260px;margin-top:28px;background:url("/assets/heritage/janbiya-belt.svg") center / auto 18px repeat-x}
         .brand-qamariya-study{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(34px,7vw,100px);align-items:center;padding:clamp(64px,9vw,120px) clamp(24px,10vw,150px);background:#F7F4EC;border-bottom:1px solid #0e11171b}
         .brand-qamariya-study-image{position:relative;max-width:560px;padding:14px;background:#fff;border:1px solid #0e11171b;box-shadow:0 24px 60px #0e11171a}
-        .brand-qamariya-study-image img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+        .brand-qamariya-study-image img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.brand-qamariya-study-image img+img{margin-top:14px;padding-top:14px;border-top:1px solid #0e11171b}.brand-qamariya-study-image .brand-qamariya-study-secondary{max-height:300px;object-fit:contain}
         .brand-qamariya-study-image span{display:block;padding:12px 4px 2px;text-align:center;color:#002D62;font-size:8px;letter-spacing:.18em}
         .brand-qamariya-study-copy{max-width:680px}.brand-qamariya-study-copy h2{max-width:14ch}.brand-qamariya-study-copy>p:not(.brand-eyebrow){color:#0e1117b8;font-size:15px;line-height:2}
         .brand-footer{min-height:78px;padding:20px clamp(24px,6vw,90px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #0e11171b;color:#0e11177a;font-size:10px;letter-spacing:.08em}
