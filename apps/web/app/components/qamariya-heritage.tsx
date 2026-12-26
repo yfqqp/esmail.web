@@ -17,7 +17,7 @@ const copy = {
     janbiyaCaption: "تفصيل مصوّر من زخرفة الجنبية وحرفية النقش.",
     janbiyaAlt: "تفصيل قريب لنقش زخرفي على الجنبية اليمنية",
     qamariyaCaption: "قمرية يمنية أصلية: الضوء الملوّن داخل القوس المعماري.",
-    qamariyaAlt: "نافذة قمرية يمنية بزجاج ملوّن داخل قوس أبيض"
+    qamariyaAlt: "نافذة قمرية يمنية بزجاج ملوّن داخل قوس أبيض",
     janbiyaStudyCaption: "دراسة تصميمية تُظهر تنوّع أشكال الجنبية وتفاصيلها.",
     sashCaption: "نقش الحزام: تكرار هندسي وألوان مستوحاة من الحرفة اليمنية.",
     qamariyaStudyCaption: "دراسة ثانية لتكوينات القمرية والزجاج الملوّن.",
@@ -37,7 +37,7 @@ const copy = {
     janbiyaCaption: "A close-up study of Janbiya ornament and engraving craft.",
     janbiyaAlt: "Close-up detail of Yemeni Janbiya ornamental engraving",
     qamariyaCaption: "An original Yemeni Qamariya: coloured light within an architectural arch.",
-    qamariyaAlt: "Yemeni stained-glass Qamariya window set within a white arch"
+    qamariyaAlt: "Yemeni stained-glass Qamariya window set within a white arch",
     janbiyaStudyCaption: "A design study exploring Janbiya forms and details.",
     sashCaption: "Belt ornament: repeated geometry and colours drawn from Yemeni craft.",
     qamariyaStudyCaption: "A second study of Qamariya forms and coloured glass.",
@@ -57,7 +57,7 @@ const copy = {
     janbiyaCaption: "Фрагмент орнамента джамбии и мастерства гравировки.",
     janbiyaAlt: "Крупный план декоративной гравировки йеменской джамбии",
     qamariyaCaption: "Подлинная йеменская камария: цветной свет в архитектурной арке.",
-    qamariyaAlt: "Йеменское окно камария с цветным стеклом в белой арке"
+    qamariyaAlt: "Йеменское окно камария с цветным стеклом в белой арке",
     janbiyaStudyCaption: "Дизайн-исследование форм и деталей джамбии.",
     sashCaption: "Орнамент пояса: повторяющаяся геометрия и цвета йеменского ремесла.",
     qamariyaStudyCaption: "Второе исследование форм камарии и цветного стекла.",
