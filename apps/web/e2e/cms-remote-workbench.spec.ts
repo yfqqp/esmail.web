@@ -681,16 +681,18 @@ test("remote CMS protects dirty translations when switching the editor locale", 
   await installRemoteApi(page);
   await page.goto("/en/cms-remote-preview");
   const title = page.getByLabel("Title", { exact: true });
-  const locale = page.locator(".qam-cms-editor-heading select");
+  const englishTab = page.locator(".qam-cms-editor-heading").getByRole("button", { name: /English/ });
+  const russianTab = page.locator(".qam-cms-editor-heading").getByRole("button", { name: /Русский/ });
 
+  await expect(englishTab).toHaveAttribute("aria-pressed", "true");
   await title.fill("Unsaved English translation");
   page.once("dialog", dialog => dialog.dismiss());
-  await locale.selectOption("ru");
-  await expect(locale).toHaveValue("en");
+  await russianTab.click();
+  await expect(englishTab).toHaveAttribute("aria-pressed", "true");
   await expect(title).toHaveValue("Unsaved English translation");
 
   page.once("dialog", dialog => dialog.accept());
-  await locale.selectOption("ru");
-  await expect(locale).toHaveValue("ru");
+  await russianTab.click();
+  await expect(russianTab).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Статья CMS");
 });
