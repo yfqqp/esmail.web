@@ -2258,3 +2258,45 @@ button, input, select, textarea { font: inherit; }
 [dir="rtl"] .qam-about-section-heading::after {
   mask-image: linear-gradient(270deg, #000, transparent);
 }
+
+
+/* The Janbiya belt motif becomes a recurring identity thread, not a one-off illustration. */
+.qam-page .qam-section-heading::after,
+.qam-page .qam-home-section-head::after,
+.qam-page .qam-about-section-heading::after,
+.brand-page .brand-section-heading::after {
+  width: min(230px, 42vw);
+  height: 22px;
+  margin-top: 1.1rem;
+  background: url("/assets/heritage/janbiya-belt.svg") center left / auto 100% repeat-x;
+  mask-image: linear-gradient(90deg, #000 0%, #000 78%, transparent 100%);
+  opacity: .92;
+}
+[dir="rtl"] .qam-page .qam-section-heading::after,
+[dir="rtl"] .qam-page .qam-home-section-head::after,
+[dir="rtl"] .qam-page .qam-about-section-heading::after,
+[dir="rtl"] .brand-page .brand-section-heading::after {
+  background-position: center right;
+  mask-image: linear-gradient(270deg, #000 0%, #000 78%, transparent 100%);
+}
+.qam-page .qam-card, .qam-page .qam-panel, .brand-page .brand-mark-card {
+  position: relative;
+  isolation: isolate;
+}
+.qam-page .qam-card::before, .qam-page .qam-panel::before,
+.brand-page .brand-mark-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 1rem;
+  top: 0;
+  height: 5px;
+  background: url("/assets/heritage/janbiya-belt.svg") center / auto 28px repeat-x;
+  opacity: .58;
+}
+@media (max-width: 560px) {
+  .qam-page .qam-section-heading::after,
+  .qam-page .qam-home-section-head::after,
+  .qam-page .qam-about-section-heading::after,
+  .brand-page .brand-section-heading::after { height: 15px; }
+}
