@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
-const catalogPath = path.join(root, "content/heritage/source-catalog.json");
+const catalogPath = path.join(root, "apps/web/content/heritage/source-catalog.json");
 const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
 const locales = ["ar", "en", "ru"];
 
@@ -50,8 +50,8 @@ test("assets stay unpublished until their binary files are actually present", ()
   for (const asset of catalog.assets) {
     assert.ok(["awaiting-binary-upload", "published"].includes(asset.publicationStatus));
     if (asset.publicationStatus === "published") {
-      const publicPath = path.join(root, "public/assets/heritage", asset.sourceFile);
-      assert.ok(publicPath.startsWith(path.join(root, "public/assets/heritage") + path.sep));
+      const publicPath = path.join(root, "apps/web/public/assets/heritage", asset.sourceFile);
+      assert.ok(publicPath.startsWith(path.join(root, "apps/web/public/assets/heritage") + path.sep));
     }
   }
   assert.equal(catalog.policy?.preserveCompositeBoards, true);
