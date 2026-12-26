@@ -2389,3 +2389,39 @@ button, input, select, textarea { font: inherit; }
   .qam-heritage-reference { padding: .8rem; }
   .qam-heritage-reference li { font-size: .72rem; }
 }
+
+
+/* Editorial source gallery: the supplied craft studies are shown as real assets. */
+.qam-heritage-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-block: 1.25rem 1.5rem;
+}
+.qam-heritage-gallery figure {
+  min-width: 0;
+  margin: 0;
+  padding: .45rem;
+  border: 1px solid rgb(0 45 98 / 15%);
+  background: color-mix(in srgb, var(--qam-ground, #f7f4ec) 88%, white);
+  box-shadow: 0 7px 20px rgb(14 17 23 / 7%);
+}
+.qam-heritage-gallery img {
+  display: block;
+  width: 100%;
+  height: clamp(92px, 13vw, 154px);
+  object-fit: cover;
+  background: rgb(0 45 98 / 4%);
+}
+.qam-heritage-gallery figcaption {
+  padding: .45rem .15rem .1rem;
+  color: var(--qam-ink, #202126);
+  font-size: .68rem;
+  line-height: 1.55;
+}
+@media (max-width: 560px) {
+  .qam-heritage-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .qam-heritage-gallery figure:last-child { grid-column: 1 / -1; }
+  .qam-heritage-gallery img { height: 118px; }
+  .qam-heritage-gallery figcaption { font-size: .62rem; }
+}
