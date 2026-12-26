@@ -2300,3 +2300,52 @@ button, input, select, textarea { font: inherit; }
   .qam-page .qam-about-section-heading::after,
   .brand-page .brand-section-heading::after { height: 15px; }
 }
+
+
+/* Heritage reference captions: source vocabulary is treated as editorial content. */
+.qam-heritage-reference {
+  margin-block: 1.4rem;
+  padding: 1rem 1.15rem 1.1rem;
+  border-inline-start: 3px solid var(--qam-amber, #C99A45);
+  background: color-mix(in srgb, var(--qam-ground, #F7F2E7) 76%, transparent);
+}
+.qam-heritage-reference p {
+  margin: 0 0 .75rem !important;
+  color: var(--qam-ink, #202126) !important;
+  font-size: .88rem !important;
+  line-height: 1.8 !important;
+}
+.qam-heritage-reference ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qam-heritage-reference li {
+  padding: .35rem .7rem;
+  border: 1px solid rgb(142 36 45 / 24%);
+  border-radius: 999px;
+  color: var(--qam-ruby, #8E242D);
+  font: 500 .78rem/1.5 var(--font-display, serif);
+  background: rgb(255 255 255 / 42%);
+}
+.qam-page .qam-section-heading::after,
+.qam-page .qam-home-section-head::after,
+.qam-page .qam-about-section-heading::after,
+.brand-page .brand-section-heading::after {
+  height: 18px;
+  background: url("/assets/heritage/janbiya-belt.svg") center left / auto 18px repeat-x;
+  opacity: .9;
+}
+[dir="rtl"] .qam-page .qam-section-heading::after,
+[dir="rtl"] .qam-page .qam-home-section-head::after,
+[dir="rtl"] .qam-page .qam-about-section-heading::after,
+[dir="rtl"] .brand-page .brand-section-heading::after {
+  background-position: center right;
+}
+@media (max-width: 560px) {
+  .qam-heritage-reference { padding: .8rem; }
+  .qam-heritage-reference li { font-size: .72rem; }
+}
