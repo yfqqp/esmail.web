@@ -7,6 +7,10 @@ const hasCompleteLocale = (translations) => ["ar", "en", "ru"].some(locale => {
   const entry = translations?.[locale];
   return entry && ["title", "summary", "body"].every(field => typeof entry[field] === "string" && entry[field].trim().length > 0);
 });
+const hasValidPresentLocales = (translations) => ["ar", "en", "ru"].every(locale => {
+  const entry = translations?.[locale];
+  return entry === undefined || (entry && ["title", "summary", "body"].every(field => typeof entry[field] === "string" && entry[field].trim().length > 0));
+});
 function safeDraft(raw) {
   const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...document } = raw;
   return { ...document, status: "draft", publishedAt: undefined, publishedBy: undefined };
@@ -56,6 +60,7 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
     const validation = validateContentDocument({ ...candidate, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: false });
     issues.push(...validation);
     if (!hasCompleteLocale(candidate.translations)) issues.push({ path: "translations", code: "missing_translation", message: "At least one complete supported-language translation is required." });
+    if (!hasValidPresentLocales(candidate.translations)) issues.push({ path: "translations", code: "incomplete_translation", message: "Every supplied language translation must include a title, summary and body." });
     const conflict = identityIssue(candidate, existingDocuments, accepted);
     if (conflict) issues.push({ path: conflict === "duplicate_id" ? "id" : "slug", code: conflict, message: conflict === "duplicate_id" ? "An item with this ID already exists." : "An item with this content type and slug already exists." });
     const ready = issues.length === 0;
@@ -79,7 +84,7 @@ export function applyCmsContentImport(preview, existingDocuments, selectedIndexe
     const doc = safeDraft(row.document), slug = key(doc);
     if (seenIds.has(doc.id) || seenSlugs.has(slug)) throw new Error("The import preview is stale; an ID or slug now exists. Review the file again.");
     const issues = validateContentDocument({ ...doc, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: false });
-    if (issues.length || !hasCompleteLocale(doc.translations)) throw new TypeError("A selected import record is no longer valid.");
+    if (issues.length || !hasCompleteLocale(doc.translations) || !hasValidPresentLocales(doc.translations)) throw new TypeError("A selected import record is no longer valid.");
     seenIds.add(doc.id); seenSlugs.add(slug); additions.push(doc);
   }
   if (!additions.length) throw new RangeError("Select at least one valid record to import.");
@@ -91,7 +96,7 @@ export function serializeCmsContentExport(documents) {
   const exported = documents.map(document => {
     const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...content } = document;
     const issues = validateContentDocument({ ...content, status: "draft", version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "export-validation" }, { requireAllLocales: false });
-    if (issues.length || !hasCompleteLocale(content.translations)) throw new TypeError("Cannot export invalid CMS content: " + (issues[0]?.path ?? "translations"));
+    if (issues.length || !hasCompleteLocale(content.translations) || !hasValidPresentLocales(content.translations)) throw new TypeError("Cannot export invalid CMS content: " + (issues[0]?.path ?? "translations"));
     return content;
   });
   const serialized = JSON.stringify({ schemaVersion: 1, documents: exported }, null, 2);
