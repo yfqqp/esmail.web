@@ -342,8 +342,32 @@ export function CmsRemoteAdminWorkbench({
       if (!globalThis.crypto?.randomUUID) throw new Error("Secure draft IDs are unavailable in this browser.");
       const draft = createCmsPreviewDraft("cms-" + globalThis.crypto.randomUUID(), "cms-editor") as CmsContentDocument;
       draft.type = newDraftType;
-      // New drafts start empty. Each locale is authored independently in the editor tabs.
-      draft.translations = {};
+      // Seed the active locale with editable starter copy so the new-draft
+      // editor is immediately usable; other locales remain independently authored.
+      const starterCopy: Record<CmsLocale, Record<Field, string>> = {
+        ar: {
+          title: "مسودة جديدة",
+          summary: "أضف ملخصًا واضحًا يشرح موضوع المحتوى وسياقه للقارئ.",
+          body: "ابدأ بكتابة المحتوى هنا، ثم أضف التفاصيل والمعلومات التي يحتاجها القارئ.",
+          seoTitle: "",
+          seoDescription: ""
+        },
+        en: {
+          title: "Untitled draft",
+          summary: "Add a clear summary explaining what this content is about.",
+          body: "Start writing the content here, then add the details and context readers need.",
+          seoTitle: "",
+          seoDescription: ""
+        },
+        ru: {
+          title: "Новый черновик",
+          summary: "Добавьте понятное описание темы и контекста материала для читателя.",
+          body: "Начните писать материал здесь, затем добавьте необходимые подробности и контекст.",
+          seoTitle: "",
+          seoDescription: ""
+        }
+      };
+      draft.translations = { [locale]: starterCopy[locale] };
       await session.createDraft(draft);
     }, t.created);
   }
