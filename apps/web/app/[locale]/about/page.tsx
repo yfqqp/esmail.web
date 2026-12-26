@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
+import QamariyaHeritage from "../../components/qamariya-heritage";
 import LegalFooterLinks from "../../components/legal-footer-links";
 import { siteUrl } from "../../../lib/site";
 import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
@@ -165,6 +166,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </div>
         </article>
       </section>
+
+      <QamariyaHeritage locale={locale} compact />
 
       <section className="qam-about-section qam-about-approach" aria-labelledby="about-approach-title">
         <div className="qam-about-section-heading">
