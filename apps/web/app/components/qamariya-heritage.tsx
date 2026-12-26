@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const copy = {
@@ -43,9 +44,9 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
     <section className={compact ? "qam-heritage qam-heritage-compact" : "qam-heritage"} aria-labelledby="qam-heritage-title">
       <div className="qam-heritage-art" aria-label={t.alt}>
         <div className="qam-heritage-art-frame">
-          <img className="qam-heritage-arch" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/emblem-arch.png" alt="" loading="lazy" />
-          <img className="qam-heritage-rosette" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/emblem-rosette.png" alt="" loading="lazy" />
-          <img className="qam-heritage-composition" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/og-image.png" alt={t.alt} loading="lazy" />
+          <Image className="qam-heritage-arch" src="/assets/brand/emblem-arch.png" alt="" width={720} height={560} />
+          <Image className="qam-heritage-rosette" src="/assets/brand/emblem-rosette.png" alt="" width={320} height={320} />
+          <Image className="qam-heritage-composition" src="/assets/brand/og-image.png" alt={t.alt} width={1200} height={630} />
         </div>
         <div className="qam-janbiya-engraving" aria-hidden="true">
           <svg viewBox="0 0 100 300" role="presentation">
