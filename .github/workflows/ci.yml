@@ -1,0 +1,255 @@
+name: QAMARIYA CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "qamariya/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qamariya-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web typecheck, lint and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/qamariya-npm-audit.json || true
+          node -e 'const a=require("/tmp/qamariya-npm-audit.json"); const issues=Object.entries(a.vulnerabilities ?? {}); for (const [name, issue] of issues) console.log(JSON.stringify({name, severity:issue.severity, direct:issue.isDirect, range:issue.range, fixAvailable:issue.fixAvailable})); if (issues.length) process.exit(1); console.log("npm audit passed: no known vulnerabilities")'
+      - name: Check design contrast and touch targets
+        run: npm run design-check --workspace @qamariya/web
+      - name: Verify every web test is included in CI
+        run: npm run check:ci-coverage --workspace @qamariya/web
+      - name: Test CI coverage checker
+        run: npm run test:ci-coverage --workspace @qamariya/web
+      - name: Test site URL normalization
+        run: npm run test:site --workspace @qamariya/web
+      - name: Test production indexing policy across GitHub Pages and Vercel
+        run: npm run test:indexing --workspace @qamariya/web
+      - name: Test localized static sitemap generation
+        run: npm run test:static-sitemap --workspace @qamariya/web
+      - name: Test localized static page metadata and social cards
+        run: npm run test:static-page-metadata --workspace @qamariya/web
+      - name: Test multilingual project search model
+        run: npm run test:projects --workspace @qamariya/web
+      - name: Test Cloudinary media URL builder
+        run: npm run test:media --workspace @qamariya/web
+      - name: Test Cloudinary server-side upload signing
+        run: npm run test:media-signing --workspace @qamariya/web
+      - name: Test authorized Cloudinary upload service
+        run: npm run test:media-service --workspace @qamariya/web
+      - name: Test shared media upload policy
+        run: npm run test:media-policy --workspace @qamariya/web
+      - name: Test verified Cloudinary asset ingestion boundary
+        run: npm run test:media-verification --workspace @qamariya/web
+      - name: Test authenticated media upload HTTP boundary
+        run: npm run test:media-http --workspace @qamariya/web
+      - name: Test fail-closed media route runtime
+        run: npm run test:media-runtime --workspace @qamariya/web
+      - name: Test transactional PostgreSQL media repository
+        run: npm run test:media-postgres --workspace @qamariya/web
+      - name: Test media migration security and append-only audit
+        run: npm run test:media-migration-security --workspace @qamariya/web
+      - name: Test transactional PostgreSQL media upload rate limits
+        run: npm run test:media-postgres-rate-limit --workspace @qamariya/web
+      - name: Test PostgreSQL media runtime composition and fail-closed security
+        run: npm run test:media-postgres-runtime --workspace @qamariya/web
+      - name: Test browser-to-Cloudinary upload client
+        run: npm run test:media-client --workspace @qamariya/web
+      - name: Test media library queue and metadata model
+        run: npm run test:media-library --workspace @qamariya/web
+      - name: Test media upload session locking and idempotency
+        run: npm run test:media-upload-session --workspace @qamariya/web
+      - name: Test recoverable local media workspace and backups
+        run: npm run test:media-workspace --workspace @qamariya/web
+      - name: Test AI provider registry and routing policy
+        run: npm run test:ai --workspace @qamariya/web
+      - name: Test AI control center task and routing policies
+        run: npm run test:ai-control --workspace @qamariya/web
+      - name: Test localized AI task prompt boundaries
+        run: npm run test:ai-prompts --workspace @qamariya/web
+      - name: Test AI generation execution, access and fallback controls
+        run: npm run test:ai-service --workspace @qamariya/web
+      - name: Test bounded AI rate limiting and shared-store contract
+        run: npm run test:ai-rate-limit --workspace @qamariya/web
+      - name: Test transactional PostgreSQL AI rate-limit store
+        run: npm run test:ai-postgres-rate-limit --workspace @qamariya/web
+      - name: Test PostgreSQL AI runtime composition and request-scoped authorization
+        run: npm run test:ai-postgres-runtime --workspace @qamariya/web
+      - name: Test fail-closed server AI task policy
+        run: npm run test:ai-policy --workspace @qamariya/web
+      - name: Test server-side AI provider HTTP adapters
+        run: npm run test:ai-adapters --workspace @qamariya/web
+      - name: Test authenticated AI generation HTTP boundary
+        run: npm run test:ai-http --workspace @qamariya/web
+      - name: Test fail-closed AI route runtime resolver
+        run: npm run test:ai-runtime-provider --workspace @qamariya/web
+      - name: Test typed AI browser generation API client
+        run: npm run test:ai-generation-api --workspace @qamariya/web
+      - name: Test CMS domain rules
+        run: npm run test:cms --workspace @qamariya/web
+      - name: Test CMS application service and audit contract
+        run: npm run test:cms-service --workspace @qamariya/web
+      - name: Test CMS role capabilities and assurance-level authorization matrix
+        run: npm run test:cms-permissions --workspace @qamariya/web
+      - name: Test CMS in-memory transactional repository contract
+        run: npm run test:cms-memory --workspace @qamariya/web
+      - name: Test transactional PostgreSQL CMS repository contract
+        run: npm run test:cms-postgres --workspace @qamariya/web
+      - name: Test PostgreSQL CMS runtime composition without external services
+        run: npm run test:cms-postgres-runtime --workspace @qamariya/web
+      - name: Test canonical PostgreSQL CMS server bootstrap and mounted routes
+        run: npm run test:cms-postgres-bootstrap --workspace @qamariya/web
+      - name: Test default-deny database migration security and append-only audit
+        run: npm run test:cms-migration-security --workspace @qamariya/web
+      - name: Test CMS service against transactional repository
+        run: npm run test:cms-integration --workspace @qamariya/web
+      - name: Test CMS editorial workbench filtering and workflow rules
+        run: npm run test:cms-workbench --workspace @qamariya/web
+      - name: Test remote CMS workbench data source and optimistic lifecycle
+        run: npm run test:cms-workbench-remote --workspace @qamariya/web
+      - name: Test remote CMS workbench session and lifecycle orchestration
+        run: npm run test:cms-workbench-session --workspace @qamariya/web
+      - name: Test integrated remote CMS API lifecycle, conflicts and authorization
+        run: npm run test:cms-workbench-remote-integration --workspace @qamariya/web
+      - name: Test CMS content import preflight and conflict handling
+        run: npm run test:cms-import --workspace @qamariya/web
+      - name: Test typed CMS browser API client
+        run: npm run test:cms-api --workspace @qamariya/web
+      - name: Test CMS HTTP boundary and security contract
+        run: npm run test:cms-http --workspace @qamariya/web
+      - name: Test public CMS content delivery boundary
+        run: npm run test:cms-public --workspace @qamariya/web
+      - name: Test typed public CMS delivery client
+        run: npm run test:cms-public-api --workspace @qamariya/web
+      - name: Test server-side CMS deployment origin resolution
+        run: npm run test:cms-public-origin --workspace @qamariya/web
+      - name: Test request-scoped CMS session, origin, CSRF and rate-limit adapter
+        run: npm run test:cms-security --workspace @qamariya/web
+      - name: Test Next.js CMS route adapter and fail-closed runtime composition
+        run: npm run test:cms-next-route --workspace @qamariya/web
+      - name: Test configured CMS runtime provider and mounted route fallback
+        run: npm run test:cms-runtime --workspace @qamariya/web
+      - name: Test recoverable CMS local workspace and backups
+        run: npm run test:cms-workspace --workspace @qamariya/web
+      - name: Test CMS version comparison model
+        run: npm run test:cms-diff --workspace @qamariya/web
+      - name: Test CMS content quality analysis
+        run: npm run test:cms-quality --workspace @qamariya/web
+      - name: Test localized achievement catalogue and routes
+        run: npm run test:achievements --workspace @qamariya/web
+      - name: Test published CMS SEO metadata generation
+        run: npm run test:cms-seo --workspace @qamariya/web
+      - name: Test published CMS sitemap generation
+        run: npm run test:cms-sitemap --workspace @qamariya/web
+      - name: Test published CMS structured data and safe JSON-LD serialization
+        run: npm run test:cms-structured-data --workspace @qamariya/web
+      - name: Test visual editor document and operations
+        run: npm run test:editor --workspace @qamariya/web
+      - name: Test cryptographically secure visual editor node IDs
+        run: npm run test:editor-node-id --workspace @qamariya/web
+      - name: Test authenticated visual editor HTTP boundary
+        run: npm run test:editor-http --workspace @qamariya/web
+      - name: Test fail-closed visual editor runtime resolver
+        run: npm run test:editor-runtime --workspace @qamariya/web
+      - name: Test request-scoped editor session, origin, CSRF and rate-limit adapter
+        run: npm run test:editor-security --workspace @qamariya/web
+      - name: Test transactional visual editor PostgreSQL repository
+        run: npm run test:editor-postgres --workspace @qamariya/web
+      - name: Test visual editor migration security
+        run: npm run test:editor-migration-security --workspace @qamariya/web
+      - name: Test visual editor browser API client
+        run: npm run test:editor-api --workspace @qamariya/web
+      - name: Test recoverable local editor drafts
+        run: npm run test:editor-drafts --workspace @qamariya/web
+      - name: Test bounded visual editor page revision history
+        run: npm run test:editor-revisions --workspace @qamariya/web
+      - name: Test multi-page local visual editor workspace
+        run: npm run test:editor-workspace --workspace @qamariya/web
+      - name: Test complete visual editor workspace backup and restore
+        run: npm run test:editor-workspace-backup --workspace @qamariya/web
+      - name: Test atomic visual editor workspace mutations
+        run: npm run test:editor-workspace-transaction --workspace @qamariya/web
+      - name: Test encrypted backup manifest, integrity and scratch-target guards
+        run: node --test apps/web/scripts/backup/test-backup-contract.mjs
+      - name: Test backup ledger migration security
+        run: node --test apps/web/scripts/backup/test-backup-migration-security.mjs
+      - name: Test backup and restore workflow safety contracts
+        run: node --test apps/web/scripts/backup/test-backup-workflow-contract.mjs
+      - name: Test Redis-backed owner OTP authentication and session security
+        run: node --test apps/web/scripts/test-admin-auth.mjs
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Test local media library, CMS workspace and published-content discovery interactions
+        run: npm run test:media-e2e --workspace @qamariya/web
+      - name: Test CMS cross-tab workspace conflict protection
+        run: npm run test:cms-e2e --workspace @qamariya/web
+      - run: npm run build
+      - name: Run Playwright end-to-end tests
+        run: npm run test:e2e --workspace @qamariya/web
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qamariya-playwright-report
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Smoke test production routes and assets
+        run: npm run smoke --workspace @qamariya/web
+
+  backup-ledger-postgres:
+    name: PostgreSQL backup ledger RLS and immutability integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: qamariya_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qamariya_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply migration and verify real PostgreSQL grants, RLS and immutable history
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: qamariya_ci
+          PGSSLMODE: disable
+        run: psql -X -v ON_ERROR_STOP=1 -f apps/web/scripts/backup/test-backup-ledger-postgres.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exported PostgreSQL snapshot and per-table row counts
+        env:
+          BACKUP_READER_DB_URL: postgresql://qamariya_backup_reader:ci-test-only@localhost:5432/qamariya_ci?sslmode=require
+        run: node --test apps/web/scripts/backup/test-postgres-snapshot.mjs

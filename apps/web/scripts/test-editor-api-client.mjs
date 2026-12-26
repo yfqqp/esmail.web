@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { editorApi, EditorApiError } from "../lib/editor/editor-api-client.mjs";
+const originalFetch = globalThis.fetch;
+const originalCryptoDescriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+const mockCrypto = (value) => Object.defineProperty(globalThis, "crypto", { configurable: true, enumerable: true, writable: true, value });
+const page = (overrides = {}) => ({ id: "page-valid-1", slug: "api-valid-page", status: "draft", version: 1, updatedAt: "2026-12-23T10:00:00.000Z", updatedBy: "actor-1", nodes: [], ...overrides });
+const ok = (data, status = 200) => Response.json({ data }, { status });
+test.afterEach(() => {
+  globalThis.fetch = originalFetch;
+  if (originalCryptoDescriptor) Object.defineProperty(globalThis, "crypto", originalCryptoDescriptor);
+  else delete globalThis.crypto;
+});
+test("lists validated pages using same-origin no-store and secure request IDs", async () => {
+  const seen = []; mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  globalThis.fetch = async (url, init) => { seen.push({ url, init }); return ok({ items: [page()], total: 1, nextCursor: null }); };
+  const result = await editorApi.list({ search: "about" });
+  assert.equal(result.total, 1); assert.match(seen[0].url, /search=about/);
+  assert.equal(seen[0].init.credentials, "same-origin"); assert.equal(seen[0].init.cache, "no-store");
+  assert.equal(seen[0].init.redirect, "error"); assert.ok(seen[0].init.headers["x-request-id"]);
+});
+test("creates and updates with explicit versioned payloads", async () => {
+  const seen = []; mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  globalThis.fetch = async (_url, init) => { seen.push(init); const body = JSON.parse(init.body); return ok(page({ id: body.document.id, slug: body.document.slug, version: seen.length })); };
+  const doc = page({ id: "page-create-1", slug: "api-create-page" }); await editorApi.create(doc);
+  const updateDoc = { ...doc, slug: "api-update-page" }; await editorApi.update(doc.id, updateDoc, 1);
+  assert.deepEqual(JSON.parse(seen[0].body), { document: doc });
+  assert.deepEqual(JSON.parse(seen[1].body), { id: doc.id, document: updateDoc, expectedVersion: 1 });
+});
+test("retains structured optimistic-lock conflicts and request IDs", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: "EDITOR_VERSION_CONFLICT", message: "Version conflict", actualVersion: 7 } }), { status: 409, headers: { "content-type": "application/json", "x-request-id": "response-12345678" } });
+  await assert.rejects(editorApi.update("page-conflict", page({ id: "page-conflict", slug: "api-conflict" }), 4), (error) => error instanceof EditorApiError && error.status === 409 && error.code === "EDITOR_VERSION_CONFLICT" && error.actualVersion === 7 && error.requestId === "response-12345678");
+});
+test("rejects malformed success payloads, malformed pages and missing secure request IDs", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  globalThis.fetch = async () => new Response("bad", { status: 200 }); await assert.rejects(editorApi.list(), { code: "EDITOR_INVALID_RESPONSE" });
+  globalThis.fetch = async () => ok({ items: [{ ...page(), nodes: "not-an-array" }], total: 1, nextCursor: null });
+  await assert.rejects(editorApi.list(), { code: "EDITOR_INVALID_RESPONSE" });
+  mockCrypto({}); await assert.rejects(editorApi.list(), /Secure random request IDs/);
+});
+test("validates list limits, cursors and search bounds before network access", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return ok({ items: [], total: 0, nextCursor: null }); };
+  await assert.rejects(editorApi.list({ limit: 101 }), /limit/); await assert.rejects(editorApi.list({ cursor: "../1" }), /cursor/);
+  await assert.rejects(editorApi.list({ search: "x".repeat(101) }), /search/); assert.equal(calls, 0);
+});
+test("serializes concurrent edits and advances the server version between writes", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const requests = []; let version = 1;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body); requests.push({ expectedVersion: body.expectedVersion, text: body.document.nodes[0].text });
+    await new Promise((resolve) => setTimeout(resolve, 8)); assert.equal(body.expectedVersion, version); version += 1;
+    return ok(page({ id: "page-serial-1", slug: "api-serial-queue", version, nodes: body.document.nodes }));
+  };
+  const first = page({ id: "page-serial-1", slug: "api-serial-queue", nodes: [{ text: "first" }] });
+  const second = { ...first, nodes: [{ text: "second" }] }; const third = { ...first, nodes: [{ text: "third" }] };
+  const results = await Promise.all([editorApi.update(first.id, first, 1), editorApi.update(first.id, second, 1), editorApi.update(first.id, third, 1)]);
+  assert.deepEqual(requests.map((request) => request.expectedVersion), [1, 2, 3]);
+  assert.deepEqual(requests.map((request) => request.text), ["first", "second", "third"]);
+  assert.deepEqual(results.map((result) => result.version), [2, 3, 4]);
+});
+test("serializes initial creates so concurrent initialization creates once then updates", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const requests = []; let version = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body); requests.push(init.method); await new Promise((resolve) => setTimeout(resolve, 8)); version += 1;
+    return ok(page({ id: body.document.id, slug: body.document.slug, version, nodes: body.document.nodes }), init.method === "POST" ? 201 : 200);
+  };
+  const one = page({ id: "page-local-1", slug: "api-create-queue" });
+  const two = { ...one, nodes: [{ id: "new", type: "heading" }] };
+  const results = await Promise.all([editorApi.create(one), editorApi.create(two)]);
+  assert.deepEqual(requests, ["POST", "PUT"]); assert.deepEqual(results.map((result) => result.version), [1, 2]);
+});
+test("keeps the newest known version when a stale list response arrives late", async () => {
+  const slug = "api-stale-list"; mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  let phase = "list"; let updateCount = 0;
+  globalThis.fetch = async (_url, init) => {
+    if (phase === "list") return ok({ items: [page({ id: "page-stale-1", slug, version: 2 })], total: 1, nextCursor: null });
+    const body = JSON.parse(init.body); updateCount += 1; assert.equal(body.expectedVersion, updateCount === 1 ? 2 : 3);
+    return ok(page({ id: "page-stale-1", slug, version: updateCount + 2 }));
+  };
+  await editorApi.list({ search: slug }); phase = "update";
+  await editorApi.update("page-stale-1", page({ id: "page-stale-1", slug, version: 2 }), 2);
+  phase = "list"; await editorApi.list({ search: slug }); phase = "update";
+  await editorApi.update("page-stale-1", page({ id: "page-stale-1", slug, version: 2 }), 2);
+  assert.equal(updateCount, 2);
+});
+test("serializes different pages independently", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  const active = new Set(); const overlaps = [];
+  globalThis.fetch = async (_url, init) => {
+    const doc = JSON.parse(init.body).document; if (active.has(doc.slug)) overlaps.push(doc.slug);
+    active.add(doc.slug); await new Promise((resolve) => setTimeout(resolve, 12)); active.delete(doc.slug);
+    return ok(page({ id: doc.id, slug: doc.slug, nodes: doc.nodes }), init.method === "POST" ? 201 : 200);
+  };
+  await Promise.all([editorApi.create(page({ id: "page-parallel-a", slug: "api-parallel-a" })), editorApi.create(page({ id: "page-parallel-b", slug: "api-parallel-b" }))]);
+  assert.deepEqual(overlaps, []);
+});
+import { createEditorSyncGate } from "../lib/editor/editor-sync-gate.mjs";
+test("does not allow a page to autosave before its remote lookup completes", () => {
+  const gate = createEditorSyncGate(); const token = gate.begin("about");
+  assert.equal(gate.capture("about"), null); assert.equal(gate.isReady("about"), false);
+  assert.equal(gate.markReady(token), true); assert.equal(gate.capture("about"), token);
+});
+test("ignores stale remote lookups after switching pages", () => {
+  const gate = createEditorSyncGate(); const oldToken = gate.begin("about"); const newToken = gate.begin("projects");
+  assert.equal(gate.markReady(oldToken), false); assert.equal(gate.isCurrent("about", oldToken), false);
+  assert.equal(gate.isReady("projects"), false); assert.equal(gate.markReady(newToken), true);
+  assert.equal(gate.capture("projects"), newToken);
+});
+test("invalidates old save callbacks when the active page changes", () => {
+  const gate = createEditorSyncGate(); const oldToken = gate.begin("about"); gate.markReady(oldToken);
+  assert.equal(gate.isCurrent("about", oldToken), true); gate.begin("contact");
+  assert.equal(gate.isCurrent("about", oldToken), false); assert.equal(gate.isReady("contact"), false);
+});
+test("only the matching effect cleanup can invalidate its own page generation", () => {
+  const gate = createEditorSyncGate(); const stale = gate.begin("home"); const current = gate.begin("home");
+  assert.equal(gate.invalidateIfCurrent("home", stale), false); assert.equal(gate.isCurrent("home", current), true);
+  assert.equal(gate.invalidateIfCurrent("home", current), true); assert.equal(gate.capture("home"), null);
+});

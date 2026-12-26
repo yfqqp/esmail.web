@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createPostgresMediaRateLimitStore,createMediaUploadRateLimiter,MediaUploadRateLimitError} from "../lib/media/postgres-media-rate-limit-store.mjs";
+function poolHarness({count=0,bytes=0,oldest=new Date(1_800_000_000_000-20_000),failAt=null}={}){
+ const calls=[];let released=0,committed=0,rolled=0;
+ const pool={calls,get released(){return released},get committed(){return committed},get rolled(){return rolled},
+ async connect(){return{async query(sql,values=[]){calls.push({sql,values});if(failAt&&sql.includes(failAt))throw Error("postgres://secret");if(sql.startsWith("SELECT COUNT"))return{rows:[{event_count:count,total_bytes:bytes,oldest_event:oldest}]};if(sql.startsWith("COMMIT"))committed++;if(sql.startsWith("ROLLBACK"))rolled++;return{rows:[],rowCount:0};},release(){released++;}};},
+ async query(sql,values=[]){calls.push({sql,values});return{rowCount:4};}};
+ return pool;
+}
+const input={actorId:"owner-1",resource:"cloudinary-image-upload",sizeBytes:1024,maxUploads:3,maxBytes:10_000,windowMs:60_000,now:1_800_000_000_000};
+test("uses a transaction-scoped actor/resource lock and records accepted bytes",async()=>{const p=poolHarness({count:1,bytes:100});const r=await createPostgresMediaRateLimitStore(p).consume(input);assert.deepEqual(r,{allowed:true,remainingUploads:1,remainingBytes:8876});assert.equal(p.calls[0].sql,"BEGIN");assert.match(p.calls[1].sql,/pg_advisory_xact_lock/);assert.match(p.calls[2].sql,/DELETE FROM qamariya_media_rate_limit_events/);assert.match(p.calls[3].sql,/SUM\(size_bytes\)/);assert.match(p.calls[4].sql,/INSERT INTO qamariya_media_rate_limit_events/);assert.equal(p.calls.at(-1).sql,"COMMIT");assert.equal(p.released,1);});
+test("blocks count and byte ceilings with bounded retry and no insert",async()=>{for(const cfg of [{count:3,bytes:0},{count:1,bytes:9500}]){const p=poolHarness(cfg);const r=await createPostgresMediaRateLimitStore(p).consume(input);assert.equal(r.allowed,false);assert.equal(r.retryAfterSeconds,40);assert.equal(p.calls.some(x=>x.sql.startsWith("INSERT")),false);}});
+test("uses exact parameterized actor/resource lock key",async()=>{const p=poolHarness();await createPostgresMediaRateLimitStore(p).consume({...input,actorId:"x'; DROP TABLE users;--"});assert.deepEqual(p.calls[1].values,[JSON.stringify(["x'; DROP TABLE users;--","cloudinary-image-upload"])]);});
+test("rolls back and sanitizes database failures",async()=>{const p=poolHarness({failAt:"SUM("});await assert.rejects(()=>createPostgresMediaRateLimitStore(p).consume(input),e=>e.code==="MEDIA_RATE_LIMIT_STORAGE_FAILED"&&!e.message.includes("secret"));assert.equal(p.rolled,1);assert.equal(p.released,1);});
+test("validates bounds before acquiring a connection",async()=>{const p=poolHarness(),s=createPostgresMediaRateLimitStore(p);for(const v of [{...input,actorId:""},{...input,sizeBytes:0},{...input,maxUploads:0},{...input,windowMs:999},{...input,resource:"other"}])await assert.rejects(()=>s.consume(v),TypeError);assert.equal(p.calls.length,0);});
+test("provides an upload-service adapter that throws a typed 429 error",async()=>{const p=poolHarness({count:20});const limiter=createMediaUploadRateLimiter(createPostgresMediaRateLimitStore(p),{now:()=>input.now,maxUploads:3,maxBytes:10_000,windowMs:60_000});await assert.rejects(()=>limiter.consume({actorId:"owner-1",resource:input.resource,sizeBytes:1024}),e=>e instanceof MediaUploadRateLimitError&&e.retryAfterSeconds===40);});

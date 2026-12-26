@@ -1,0 +1,43 @@
+export interface CmsWorkbenchDetail {
+  document: Record<string, unknown> & { id: string; version: number };
+  versions: readonly unknown[];
+  audit: readonly unknown[];
+}
+export interface CmsWorkbenchSessionSnapshot {
+  status: "idle" | "loading" | "ready" | "error";
+  items: readonly (Record<string, unknown> & { id: string; version: number })[];
+  selectedId: string | null;
+  detail: CmsWorkbenchDetail | null;
+  error: unknown;
+  busyAction: string | null;
+  filters: Record<string, unknown>;
+}
+export interface CmsWorkbenchDataSource {
+  listAll(filters?: Record<string, unknown>): Promise<{ items: unknown[]; total: number; loaded: number }>;
+  loadDetail(id: string): Promise<CmsWorkbenchDetail>;
+  createDraft(document: unknown, options?: unknown): Promise<unknown>;
+  importDrafts(documents: unknown[], options?: unknown): Promise<unknown>;
+  saveDraft(document: unknown, patch: unknown, options?: unknown): Promise<unknown>;
+  submitForReview(document: unknown, options?: unknown): Promise<unknown>;
+  withdrawFromReview(document: unknown, options?: unknown): Promise<unknown>;
+  publish(document: unknown, options?: unknown): Promise<unknown>;
+  archive(document: unknown, options?: unknown): Promise<unknown>;
+  restoreArchived(document: unknown, options?: unknown): Promise<unknown>;
+  restoreVersion(document: unknown, sourceVersion: number, options?: unknown): Promise<unknown>;
+}
+export declare class CmsWorkbenchSession {
+  constructor(options: { dataSource: CmsWorkbenchDataSource });
+  getSnapshot: () => CmsWorkbenchSessionSnapshot;
+  subscribe: (listener: () => void) => () => boolean;
+  load(filters?: Record<string, unknown>): Promise<CmsWorkbenchSessionSnapshot>;
+  select(id: string): Promise<CmsWorkbenchSessionSnapshot>;
+  createDraft(document: unknown, options?: unknown): Promise<unknown>;
+  importDrafts(documents: unknown[], options?: unknown): Promise<unknown>;
+  saveDraft(patch: unknown, options?: unknown): Promise<unknown>;
+  submitForReview(options?: unknown): Promise<unknown>;
+  withdrawFromReview(options?: unknown): Promise<unknown>;
+  publish(options?: unknown): Promise<unknown>;
+  archive(options?: unknown): Promise<unknown>;
+  restoreArchived(options?: unknown): Promise<unknown>;
+  restoreVersion(sourceVersion: number, options?: unknown): Promise<unknown>;
+}
