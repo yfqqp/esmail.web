@@ -1941,3 +1941,208 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-locale-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qam-cms-locale-tabs button { min-width: 0; padding: .5rem; }
 }
+
+/* QAMARIYA heritage system — stained glass, Yemeni engraving and editorial rhythm */
+.qam-page {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse at 82% 18%, rgb(0 163 108 / 7%), transparent 32rem),
+    radial-gradient(ellipse at 8% 82%, rgb(255 191 0 / 9%), transparent 28rem),
+    repeating-linear-gradient(135deg, transparent 0 42px, rgb(0 45 98 / 1.8%) 42px 43px, transparent 43px 86px),
+    linear-gradient(var(--qam-ground), var(--qam-ground));
+}
+.qam-page::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 7px;
+  pointer-events: none;
+  opacity: .8;
+  background: linear-gradient(to bottom, var(--qam-cobalt) 0 20%, var(--qam-ruby) 20% 40%, var(--qam-amber) 40% 60%, var(--qam-emerald) 60% 80%, var(--qam-turquoise) 80%);
+}
+.qam-header {
+  position: relative;
+  background-image: repeating-linear-gradient(135deg, transparent 0 13px, rgb(0 45 98 / 3%) 13px 14px, transparent 14px 27px);
+}
+.qam-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--qam-cobalt), var(--qam-ruby), var(--qam-amber), var(--qam-emerald), var(--qam-turquoise));
+  opacity: .82;
+}
+.qam-brand img { filter: drop-shadow(0 3px 7px rgb(14 17 23 / 12%)); }
+.qam-brand strong { font-family: var(--font-display); letter-spacing: .11em; }
+.qam-brand small { letter-spacing: .12em; }
+.qam-footer {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgb(14 17 23 / 12%);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 18px, rgb(0 45 98 / 3%) 18px 19px, transparent 19px 38px),
+    linear-gradient(90deg, rgb(0 45 98 / 3%), transparent 28%, rgb(176 0 32 / 2%));
+}
+.qam-footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--qam-cobalt), var(--qam-ruby), var(--qam-amber), var(--qam-emerald), var(--qam-turquoise));
+}
+.qam-home-project-card, .qam-home-library-card, .qam-home-approach-card,
+.qam-about-method-card, .qam-about-focus-card, .qam-portfolio-note,
+.qam-cms-public-section, .qam-achievements-section {
+  position: relative;
+  overflow: hidden;
+}
+.qam-home-project-card::before, .qam-home-library-card::before, .qam-home-approach-card::before,
+.qam-about-method-card::before, .qam-about-focus-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--qam-cobalt), var(--qam-ruby), var(--qam-amber), var(--qam-emerald));
+  opacity: .78;
+}
+.qam-heritage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  max-width: 1500px;
+  margin: clamp(3rem, 7vw, 7rem) auto;
+  padding: clamp(1.5rem, 5vw, 4.5rem) var(--page-gutter);
+  border-block: 1px solid rgb(14 17 23 / 11%);
+  background:
+    radial-gradient(ellipse at 18% 50%, rgb(255 191 0 / 10%), transparent 50%),
+    radial-gradient(ellipse at 86% 20%, rgb(0 45 98 / 5%), transparent 45%);
+}
+.qam-heritage::before, .qam-heritage::after {
+  content: "";
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  border-color: var(--qam-ruby);
+  opacity: .7;
+}
+.qam-heritage::before { inset-block-start: 14px; inset-inline-start: var(--page-gutter); border-block-start: 1px solid; border-inline-start: 1px solid; }
+.qam-heritage::after { inset-block-end: 14px; inset-inline-end: var(--page-gutter); border-block-end: 1px solid; border-inline-end: 1px solid; }
+.qam-heritage-art { position: relative; min-height: 390px; display: grid; place-items: center; }
+.qam-heritage-art-frame {
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: 1.12 / 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(0 45 98 / 20%);
+  border-radius: 48% 48% 8px 8px;
+  background:
+    radial-gradient(circle at 50% 34%, rgb(255 191 0 / 13%), transparent 36%),
+    linear-gradient(145deg, rgb(0 45 98 / 5%), rgb(176 0 32 / 3%) 48%, rgb(9 121 105 / 6%));
+  box-shadow: 0 25px 65px rgb(14 17 23 / 8%);
+  overflow: hidden;
+}
+.qam-heritage-art-frame::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgb(0 45 98 / 16%);
+  border-radius: 48% 48% 4px 4px;
+  pointer-events: none;
+}
+.qam-heritage-arch {
+  position: absolute;
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+  inset-inline-start: 2%;
+  top: 8%;
+  opacity: .92;
+  mix-blend-mode: multiply;
+}
+.qam-heritage-rosette {
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  object-fit: contain;
+  inset-inline-end: 9%;
+  top: 12%;
+  filter: drop-shadow(0 8px 16px rgb(14 17 23 / 10%));
+}
+.qam-heritage-composition {
+  position: absolute;
+  width: 63%;
+  height: 47%;
+  object-fit: contain;
+  inset-inline-end: 5%;
+  bottom: 4%;
+  border: 5px solid var(--qam-ground);
+  box-shadow: 0 12px 30px rgb(14 17 23 / 17%);
+  transform: rotate(3deg);
+}
+.qam-janbiya-engraving {
+  position: absolute;
+  inset-inline-start: -1.2rem;
+  bottom: -1.5rem;
+  width: 94px;
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  color: var(--qam-ruby);
+  transform: rotate(-7deg);
+}
+.qam-janbiya-engraving svg { width: 76px; height: 220px; overflow: visible; }
+.qam-janbiya-outline { fill: rgb(176 0 32 / 3%); stroke: currentColor; stroke-width: 1.3; }
+.qam-janbiya-detail { fill: none; stroke: var(--qam-amber); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.qam-janbiya-engraving span { font: 600 .65rem var(--font-display); white-space: nowrap; }
+.qam-heritage-copy { max-width: 650px; }
+.qam-heritage-copy h2 {
+  margin: 0 0 1.2rem;
+  font: 600 clamp(2.2rem, 4.2vw, 4.4rem)/1.16 var(--font-display);
+  letter-spacing: -.025em;
+}
+.qam-heritage-copy > p:not(.qam-eyebrow) { color: rgb(14 17 23 / 72%); font-size: .98rem; line-height: 2; margin: 0 0 1rem; }
+.qam-heritage-copy .qam-heritage-lead { color: var(--qam-cobalt); font-size: 1.08rem; font-weight: 500; }
+.qam-heritage-signature {
+  margin-block: 1.6rem !important;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--qam-amber);
+  color: var(--qam-ruby) !important;
+  font: 600 1.15rem/1.7 var(--font-display) !important;
+}
+.qam-heritage-copy .qam-button { margin-top: .5rem; }
+.qam-heritage-compact { margin-block: 2.5rem 5rem; }
+.qam-heritage-compact .qam-heritage-art { min-height: 300px; }
+.qam-heritage-compact .qam-heritage-art-frame { max-width: 390px; }
+.qam-heritage-compact .qam-janbiya-engraving { width: 72px; }
+.qam-heritage-compact .qam-janbiya-engraving svg { height: 170px; }
+[dir="rtl"] .qam-heritage-copy h2 { letter-spacing: 0; line-height: 1.28; }
+[dir="rtl"] .qam-heritage-copy > p { line-height: 2.05; }
+@media (max-width: 900px) {
+  .qam-heritage { grid-template-columns: 1fr; gap: 2rem; }
+  .qam-heritage-art { min-height: 330px; }
+  .qam-heritage-art-frame { width: min(82vw, 470px); }
+  .qam-heritage-copy { max-width: 760px; }
+}
+@media (max-width: 560px) {
+  .qam-page::before { width: 4px; }
+  .qam-heritage { margin-block: 2.5rem; padding-inline: 1.15rem; }
+  .qam-heritage-art { min-height: 270px; }
+  .qam-heritage-art-frame { width: min(82vw, 350px); }
+  .qam-heritage-arch { width: 75%; }
+  .qam-heritage-composition { width: 66%; height: 42%; }
+  .qam-janbiya-engraving { inset-inline-start: -.5rem; bottom: -1.2rem; width: 58px; }
+  .qam-janbiya-engraving svg { width: 55px; height: 150px; }
+  .qam-janbiya-engraving span { font-size: .54rem; }
+  .qam-heritage-copy h2 { font-size: clamp(2rem, 10vw, 3rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qam-heritage-art-frame, .qam-heritage-arch, .qam-heritage-rosette, .qam-heritage-composition { transition: none !important; }
+}
