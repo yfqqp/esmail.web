@@ -1,0 +1,70 @@
+import Link from "next/link";
+
+const copy = {
+  ar: {
+    eyebrow: "حكاية قمرية",
+    title: "من نافذةٍ يمنية، إلى مساحةٍ تتّسع للحلم.",
+    intro: "قمرية ليست اسماً عابراً؛ إنها نافذة الضوء في البيت اليمني، حيث يعبر النهار من الزجاج الملوّن ويتحوّل إلى حكاية من ألوان وظلال.",
+    body: "استلهمنا من القمرية قوسها وتكويناتها الزجاجية؛ ومن الجنبية خطوط النقش ودقّة الحرفة ووقار التفاصيل. لم نأخذ الرمز بوصفه زينة، بل جعلناه لغة تصميم: ضوءٌ يفتح الطريق، ونقشٌ يحفظ الأثر، ومساحة تجمعهما.",
+    home: "ومن عدن واليمن تبدأ الحكاية: جذورٌ لا تُختصر في صورة، وبيتٌ نحمله معنا أينما اتّسعت خطانا. هنا تلتقي الذاكرة بالمعرفة، والحرفة بالتقنية، لتصبح قمرية بيتاً رقمياً للأفكار والإنجازات والمشاريع.",
+    signature: "ضوءٌ من البيت. أثرٌ من الجذور. وأفقٌ مفتوح.",
+    action: "اكتشف حكاية الهوية",
+    actionHref: "/brand",
+    alt: "تفاصيل هوية قمرية والزجاج المعماري الملوّن"
+  },
+  en: {
+    eyebrow: "THE QAMARIYA STORY",
+    title: "From a Yemeni window to a space made for possibility.",
+    intro: "Qamariya is more than a name. It is the light-filled stained-glass fanlight found in Yemeni homes, where daylight becomes a quiet composition of colour and shadow.",
+    body: "The Qamariya lends us its arch and glass geometry; the Janbiya lends us the rhythm of its engraving, the patience of its craft and the dignity of its details. These are not decorations added at the end. They form a visual language: light that opens a path, patterns that carry memory, and a space where both belong.",
+    home: "The story begins in Aden and Yemen: roots that cannot be reduced to a single image, and a sense of home carried wherever the journey leads. Here, memory meets learning, craft meets technology, and QAMARIYA becomes a digital home for ideas, milestones and work in progress.",
+    signature: "Light from home. A mark of heritage. An open horizon.",
+    action: "Explore the brand story",
+    actionHref: "/brand",
+    alt: "QAMARIYA identity details and coloured architectural glass"
+  },
+  ru: {
+    eyebrow: "ИСТОРИЯ QAMARIYA",
+    title: "Из йеменского окна — в пространство новых возможностей.",
+    intro: "Qamariya — это не просто имя. Это цветное стеклянное окно-фрамуга в йеменском доме, через которое дневной свет превращается в тихую композицию цвета и тени.",
+    body: "У Qamariya мы заимствуем арку и геометрию цветного стекла; у джамбии — ритм гравировки, терпение ремесла и достоинство деталей. Это не просто украшения: они становятся визуальным языком — свет открывает путь, орнамент хранит память, а пространство соединяет их.",
+    home: "Эта история начинается в Адене и Йемене: корни невозможно свести к одной картинке, а чувство дома мы несём с собой, куда бы ни вела дорога. Здесь память встречается с познанием, ремесло — с технологиями, а QAMARIYA становится цифровым домом для идей, достижений и новых проектов.",
+    signature: "Свет родного дома. След наследия. Открытый горизонт.",
+    action: "История фирменного стиля",
+    actionHref: "/brand",
+    alt: "Элементы айдентики QAMARIYA и цветное архитектурное стекло"
+  }
+} as const;
+
+export default function QamariyaHeritage({ locale, compact = false }: { locale: "ar" | "en" | "ru"; compact?: boolean }) {
+  const t = copy[locale];
+  const base = `/${locale}`;
+  return (
+    <section className={compact ? "qam-heritage qam-heritage-compact" : "qam-heritage"} aria-labelledby="qam-heritage-title">
+      <div className="qam-heritage-art" aria-label={t.alt}>
+        <div className="qam-heritage-art-frame">
+          <img className="qam-heritage-arch" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/emblem-arch.png" alt="" loading="lazy" />
+          <img className="qam-heritage-rosette" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/emblem-rosette.png" alt="" loading="lazy" />
+          <img className="qam-heritage-composition" src="https://raw.githubusercontent.com/yfqqp/esmail.web/qamariya/phase-1-foundation/assets/brand/og-image.png" alt={t.alt} loading="lazy" />
+        </div>
+        <div className="qam-janbiya-engraving" aria-hidden="true">
+          <svg viewBox="0 0 100 300" role="presentation">
+            <path className="qam-janbiya-outline" d="M50 12 C39 12 35 25 39 38 L44 55 L44 85 C27 108 19 135 22 169 C24 208 35 249 50 284 C65 249 76 208 78 169 C81 135 73 108 56 85 L56 55 L61 38 C65 25 61 12 50 12Z" />
+            <path className="qam-janbiya-detail" d="M39 39 Q50 48 61 39 M44 59 Q50 68 56 59 M29 126 Q50 139 71 126 M25 153 Q50 166 75 153 M28 181 Q50 194 72 181 M34 211 Q50 224 66 211 M42 242 Q50 250 58 242" />
+            <path className="qam-janbiya-detail" d="M50 91 L50 267 M38 112 L50 124 L62 112 M32 145 L50 158 L68 145 M34 176 L50 189 L66 176 M40 207 L50 220 L60 207" />
+          </svg>
+          <span>نقشٌ من الذاكرة</span>
+        </div>
+      </div>
+      <div className="qam-heritage-copy">
+        <p className="qam-eyebrow"><span />{t.eyebrow}</p>
+        <h2 id="qam-heritage-title">{t.title}</h2>
+        <p className="qam-heritage-lead">{t.intro}</p>
+        <p>{t.body}</p>
+        <p>{t.home}</p>
+        <p className="qam-heritage-signature">{t.signature}</p>
+        <Link className="qam-button qam-button-quiet" href={base + t.actionHref}>{t.action}<span aria-hidden="true">↗</span></Link>
+      </div>
+    </section>
+  );
+}
