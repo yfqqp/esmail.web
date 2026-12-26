@@ -11,7 +11,9 @@ const copy = {
     signature: "ضوءٌ من البيت. أثرٌ من الجذور. وأفقٌ مفتوح.",
     action: "اكتشف حكاية الهوية",
     actionHref: "/brand",
-    alt: "تفاصيل هوية قمرية والزجاج المعماري الملوّن"
+    alt: "تفاصيل هوية قمرية والزجاج المعماري الملوّن",
+    references: ["القمرية اليمنية", "زخارف العمارة اليمنية", "أنواع الجنبية اليمنية", "نقوش حزام الجنبية"],
+    referenceNote: "مفردات مستلهمة من المراجع المصوّرة: القوس الزجاجي، الوردة الهندسية، زخارف الحزام، وتفاصيل غمد الجنبية."
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
@@ -22,7 +24,9 @@ const copy = {
     signature: "Light from home. A mark of heritage. An open horizon.",
     action: "Explore the brand story",
     actionHref: "/brand",
-    alt: "QAMARIYA identity details and coloured architectural glass"
+    alt: "QAMARIYA identity details and coloured architectural glass",
+    references: ["Yemeni Qamariya", "Yemeni architectural ornament", "Janbiya forms", "Janbiya belt engraving"],
+    referenceNote: "Visual vocabulary drawn from the supplied references: stained-glass arches, geometric rosettes, belt ornament and Janbiya sheath details."
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
@@ -33,7 +37,9 @@ const copy = {
     signature: "Свет родного дома. След наследия. Открытый горизонт.",
     action: "История фирменного стиля",
     actionHref: "/brand",
-    alt: "Элементы айдентики QAMARIYA и цветное архитектурное стекло"
+    alt: "Элементы айдентики QAMARIYA и цветное архитектурное стекло",
+    references: ["Йеменская камария", "Йеменский архитектурный орнамент", "Формы джамбии", "Гравировка пояса джамбии"],
+    referenceNote: "Визуальный язык основан на цветных стеклянных арках, геометрических розетках, орнаменте пояса и деталях ножен джамбии."
   }
 } as const;
 
@@ -63,6 +69,10 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
         <p className="qam-heritage-lead">{t.intro}</p>
         <p>{t.body}</p>
         <p>{t.home}</p>
+        <div className="qam-heritage-reference" aria-label={t.referenceNote}>
+          <p>{t.referenceNote}</p>
+          <ul>{t.references.map((item) => <li key={item}>{item}</li>)}</ul>
+        </div>
         <p className="qam-heritage-signature">{t.signature}</p>
         <Link className="qam-button qam-button-quiet" href={base + t.actionHref}>{t.action}<span aria-hidden="true">↗</span></Link>
       </div>
