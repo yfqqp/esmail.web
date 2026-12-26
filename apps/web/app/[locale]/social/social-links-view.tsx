@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import SiteHeader from "../../components/site-header";
+import LegalFooterLinks from "../../components/legal-footer-links";
+
+type Locale = "ar" | "en" | "ru";
+type Item = { id: string; platform: string; displayName: string; username: string; url: string; sortOrder: number };
+const labels = {
+  ar: { nav: [["الرئيسية","/ar"],["من أنا","/ar/about"],["المشاريع","/ar/projects"],["الخبرة","/ar/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "مساحات أشاركك فيها عملي وأفكاري.", intro: "حساباتي وروابطي العامة. اختر المنصة التي تفضلها للتواصل أو متابعة المشاريع.", empty: "لا توجد حسابات معروضة حاليًا.", failed: "تعذر تحميل الحسابات الآن. حاول مرة أخرى لاحقًا.", back: "العودة إلى قمرية" },
+  en: { nav: [["Home","/en"],["About","/en/about"],["Projects","/en/projects"],["Experience","/en/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Find me across the places I share my work.", intro: "My public profiles and links. Choose a platform to follow projects or get in touch.", empty: "No public accounts are available yet.", failed: "Accounts could not be loaded right now. Please try again later.", back: "Back to QAMARIYA" },
+  ru: { nav: [["Главная","/ru"],["Обо мне","/ru/about"],["Проекты","/ru/projects"],["Опыт","/ru/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Мои площадки для общения и проектов.", intro: "Публичные профили и ссылки. Выберите платформу, чтобы следить за проектами или связаться со мной.", empty: "Публичных аккаунтов пока нет.", failed: "Не удалось загрузить аккаунты. Попробуйте позже.", back: "На главную QAMARIYA" }
+} as const;
+const symbols: Record<string,string> = { github: "GH", instagram: "IG", linkedin: "in", telegram: "TG", youtube: "YT", x: "𝕏", tiktok: "TT", website: "↗", other: "✳" };
+
+export default function SocialLinksView({ locale }: { locale: Locale }) {
+  const t = labels[locale];
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/social-links", { cache: "no-store" }).then(async r => {
+      if (!r.ok) throw new Error("load");
+      const p = await r.json();
+      if (active) setItems(Array.isArray(p.data) ? p.data : []);
+    }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const nav = t.nav as readonly (readonly [string,string])[];
+  return <main id="main-content" tabIndex={-1} className="qam-page qam-social-page" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+    <SiteHeader locale={locale} nav={nav}/>
+    <section style={{ maxWidth: 1120, margin: "0 auto", padding: "clamp(56px,9vw,110px) clamp(20px,5vw,64px) 90px" }}>
+      <p className="qam-eyebrow"><span/>{t.eyebrow}</p>
+      <h1 style={{ maxWidth: "14ch", fontSize: "clamp(2.6rem,6vw,5.4rem)" }}>{t.title}</h1>
+      <p style={{ maxWidth: 650, marginTop: 22, color: "#5b6470", lineHeight: 1.9 }}>{t.intro}</p>
+      {loading ? <p role="status" style={{ marginTop: 42 }}>…</p> : failed ? <p role="alert" style={{ marginTop: 42, color: "#b00020" }}>{t.failed}</p> : items.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,250px),1fr))", gap: 14, marginTop: 42 }}>
+        {items.map(item => <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 16, minHeight: 112, padding: 20, border: "1px solid #d9dedf", borderRadius: 18, background: "rgba(255,255,255,.55)", transition: "transform .2s ease, border-color .2s ease" }}>
+          <span aria-hidden="true" style={{ width: 52, height: 52, display: "grid", placeItems: "center", flex: "0 0 auto", borderRadius: 16, background: "#002d62", color: "#fff", fontWeight: 700 }}>{symbols[item.platform] ?? "↗"}</span>
+          <span style={{ display: "grid", gap: 5, minWidth: 0 }}><strong>{item.displayName}</strong><span style={{ color: "#667085", fontSize: 13, overflowWrap: "anywhere" }}>{item.username}</span></span><span aria-hidden="true" style={{ marginInlineStart: "auto", color: "#b00020" }}>↗</span>
+        </a>)}
+      </div> : <p style={{ marginTop: 42, padding: 22, border: "1px dashed #c8cdd3", borderRadius: 16, color: "#667085" }}>{t.empty}</p>}
+      <Link href={"/" + locale} style={{ display: "inline-flex", marginTop: 38, color: "#002d62" }}>{t.back} ↗</Link>
+    </section>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale}/><span>QAMARIYA · CONNECT</span></footer>
+  </main>;
+}

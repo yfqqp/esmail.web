@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" fill="none">
+<defs>
+ <pattern id="belt" width="120" height="120" patternUnits="userSpaceOnUse">
+  <rect width="120" height="120" fill="#B51625"/>
+  <path d="M0 10H120M0 110H120" stroke="#F2D8A0" stroke-width="3"/>
+  <path d="M0 18H120M0 102H120" stroke="#74121D" stroke-width="5"/>
+  <path d="M7 0V30M19 0V30M31 0V30M43 0V30M55 0V30M67 0V30M79 0V30M91 0V30M103 0V30M115 0V30M7 90V120M19 90V120M31 90V120M43 90V120M55 90V120M67 90V120M79 90V120M91 90V120M103 90V120M115 90V120" stroke="#F3E9D7" stroke-width="5"/>
+  <rect x="0" y="35" width="120" height="50" fill="#111317"/>
+  <path d="M0 36H120M0 84H120" stroke="#D3A64D" stroke-width="2"/>
+  <circle cx="60" cy="60" r="17" fill="#9A1422" stroke="#D6B05C" stroke-width="3"/>
+  <path d="M60 48 72 60 60 72 48 60Z" fill="#F4E7CE" stroke="#D6B05C" stroke-width="1.5"/>
+  <path d="M0 42 18 60 0 78M120 42 102 60 120 78" stroke="#D6B05C" stroke-width="2"/>
+  <path d="M60 2 65 8 60 14 55 8Z M60 106 65 112 60 118 55 112Z" fill="#F4E7CE"/>
+  <path d="M24 92Q30 84 36 92Q30 100 24 92ZM84 92Q90 84 96 92Q90 100 84 92Z" fill="#F4E7CE" stroke="#D6B05C" stroke-width="1"/>
+ </pattern>
+</defs>
+<rect width="1200" height="120" fill="url(#belt)"/>
+</svg>
