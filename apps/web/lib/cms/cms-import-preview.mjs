@@ -3,6 +3,10 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RECORDS = 50;
 const clean = (value) => typeof value === "string" ? value.normalize("NFC").trim() : "";
 const key = (doc) => doc.type + ":" + clean(doc.slug).toLocaleLowerCase("en");
+const hasCompleteLocale = (translations) => ["ar", "en", "ru"].some(locale => {
+  const entry = translations?.[locale];
+  return entry && ["title", "summary", "body"].every(field => typeof entry[field] === "string" && entry[field].trim().length > 0);
+});
 function safeDraft(raw) {
   const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...document } = raw;
   return { ...document, status: "draft", publishedAt: undefined, publishedBy: undefined };
@@ -49,8 +53,9 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
       return;
     }
     const candidate = safeDraft(raw);
-    const validation = validateContentDocument({ ...candidate, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: true });
+    const validation = validateContentDocument({ ...candidate, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: false });
     issues.push(...validation);
+    if (!hasCompleteLocale(candidate.translations)) issues.push({ path: "translations", code: "missing_translation", message: "At least one complete supported-language translation is required." });
     const conflict = identityIssue(candidate, existingDocuments, accepted);
     if (conflict) issues.push({ path: conflict === "duplicate_id" ? "id" : "slug", code: conflict, message: conflict === "duplicate_id" ? "An item with this ID already exists." : "An item with this content type and slug already exists." });
     const ready = issues.length === 0;
@@ -73,8 +78,8 @@ export function applyCmsContentImport(preview, existingDocuments, selectedIndexe
     if (!row.ready || !row.document) throw new TypeError("Only valid, conflict-free records can be imported.");
     const doc = safeDraft(row.document), slug = key(doc);
     if (seenIds.has(doc.id) || seenSlugs.has(slug)) throw new Error("The import preview is stale; an ID or slug now exists. Review the file again.");
-    const issues = validateContentDocument({ ...doc, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: true });
-    if (issues.length) throw new TypeError("A selected import record is no longer valid.");
+    const issues = validateContentDocument({ ...doc, version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "import-preview" }, { requireAllLocales: false });
+    if (issues.length || !hasCompleteLocale(doc.translations)) throw new TypeError("A selected import record is no longer valid.");
     seenIds.add(doc.id); seenSlugs.add(slug); additions.push(doc);
   }
   if (!additions.length) throw new RangeError("Select at least one valid record to import.");
@@ -85,8 +90,8 @@ export function serializeCmsContentExport(documents) {
   if (!Array.isArray(documents) || !documents.length || documents.length > MAX_RECORDS) throw new RangeError("CMS content export must contain between 1 and 50 records.");
   const exported = documents.map(document => {
     const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...content } = document;
-    const issues = validateContentDocument({ ...content, status: "draft", version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "export-validation" }, { requireAllLocales: true });
-    if (issues.length) throw new TypeError("Cannot export invalid CMS content: " + issues[0].path);
+    const issues = validateContentDocument({ ...content, status: "draft", version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "export-validation" }, { requireAllLocales: false });
+    if (issues.length || !hasCompleteLocale(content.translations)) throw new TypeError("Cannot export invalid CMS content: " + (issues[0]?.path ?? "translations"));
     return content;
   });
   const serialized = JSON.stringify({ schemaVersion: 1, documents: exported }, null, 2);
