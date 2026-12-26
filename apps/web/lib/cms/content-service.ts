@@ -290,7 +290,7 @@ export class CmsContentService {
     for (const raw of value) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new CmsRequestError("Every imported record must be an object.");
       const candidate = { ...raw, status: "draft" as const, publishedAt: undefined, publishedBy: undefined, version: 1, updatedAt: new Date().toISOString(), updatedBy: principal.id } as unknown as CmsContentDocument;
-      const issues = validateContentDocument(candidate);
+      const issues = validateContentDocument(candidate, { requireAllLocales: true });
       if (issues.length) throw new CmsValidationError(issues);
       if (ids.has(candidate.id)) throw new CmsRequestError("The import contains duplicate content identifiers.");
       const slugKey = candidate.type + ":" + candidate.slug;
