@@ -253,7 +253,7 @@ function CmsPreviewAdminWorkbench({ locale }: { locale: Locale }) {
     try {
       const payload = serializeCmsContentExport(documents);
       const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-      const anchor = window.document.createElement("a"); anchor.href = url; anchor.download = "qamariya-content-export.json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const anchor = window.document.createElement("a"); anchor.href = url; anchor.download = "qamariya-content-export.json"; anchor.style.display = "none"; window.document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.exportContent);
     } catch (error) { setNotice(error instanceof Error ? error.message : t.workspaceSaveError); }
   }
