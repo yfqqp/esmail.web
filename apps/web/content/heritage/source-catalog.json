@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "sourceDocument": "PDFReader_20261226_1356.pdf",
+  "sourcePageCount": 22,
+  "assetCount": 22,
+  "policy": {
+    "preserveCompositeBoards": true,
+    "doNotInventCrops": true,
+    "keepSourceAttribution": true,
+    "publicationStatus": "not-yet-published"
+  },
+  "themes": {
+    "qamariya": "القمريات والزجاج الملوّن",
+    "janbiya": "الجنبية والحزام والنقش",
+    "architecture": "الزخارف المعمارية اليمنية"
+  },
+  "assets": [
+    {
+      "sourcePage": 1,
+      "id": "janbiya-design-study",
+      "sourceFile": "janbiya/janbiya-design-study.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 1",
+        "en": "Original QAMARIYA heritage reference — source page 1",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 1"
+      }
+    },
+    {
+      "sourcePage": 2,
+      "id": "qamariya-infographic",
+      "sourceFile": "source-posters/qamariya-infographic.webp",
+      "theme": "qamariya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 2",
+        "en": "Original QAMARIYA heritage reference — source page 2",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 2"
+      }
+    },
+    {
+      "sourcePage": 3,
+      "id": "yemeni-daggers-reference",
+      "sourceFile": "source-posters/yemeni-daggers-reference.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 3",
+        "en": "Original QAMARIYA heritage reference — source page 3",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 3"
+      }
+    },
+    {
+      "sourcePage": 4,
+      "id": "yemeni-architecture-patterns",
+      "sourceFile": "source-posters/yemeni-architecture-patterns.webp",
+      "theme": "architecture",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 4",
+        "en": "Original QAMARIYA heritage reference — source page 4",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 4"
+      }
+    },
+    {
+      "sourcePage": 5,
+      "id": "belt-textile-patterns",
+      "sourceFile": "janbiya/belt-textile-patterns.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 5",
+        "en": "Original QAMARIYA heritage reference — source page 5",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 5"
+      }
+    },
+    {
+      "sourcePage": 6,
+      "id": "qamariya-interior-reference",
+      "sourceFile": "qamariya/qamariya-interior-reference.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 6",
+        "en": "Original QAMARIYA heritage reference — source page 6",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 6"
+      }
+    },
+    {
+      "sourcePage": 7,
+      "id": "round-stained-glass-window",
+      "sourceFile": "qamariya/round-stained-glass-window.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 7",
+        "en": "Original QAMARIYA heritage reference — source page 7",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 7"
+      }
+    },
+    {
+      "sourcePage": 8,
+      "id": "stained-glass-design-collection",
+      "sourceFile": "qamariya/stained-glass-design-collection.webp",
+      "theme": "qamariya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 8",
+        "en": "Original QAMARIYA heritage reference — source page 8",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 8"
+      }
+    },
+    {
+      "sourcePage": 9,
+      "id": "wooden-qamariya-window",
+      "sourceFile": "qamariya/wooden-qamariya-window.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 9",
+        "en": "Original QAMARIYA heritage reference — source page 9",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 9"
+      }
+    },
+    {
+      "sourcePage": 10,
+      "id": "janbiya-belt-pattern-study",
+      "sourceFile": "janbiya/janbiya-belt-pattern-study.webp",
+      "theme": "janbiya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 10",
+        "en": "Original QAMARIYA heritage reference — source page 10",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 10"
+      }
+    },
+    {
+      "sourcePage": 11,
+      "id": "traditional-yemeni-jambiya-poster",
+      "sourceFile": "source-posters/traditional-yemeni-jambiya-poster.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 11",
+        "en": "Original QAMARIYA heritage reference — source page 11",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 11"
+      }
+    },
+    {
+      "sourcePage": 12,
+      "id": "jambiya-craft-history-poster",
+      "sourceFile": "source-posters/jambiya-craft-history-poster.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 12",
+        "en": "Original QAMARIYA heritage reference — source page 12",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 12"
+      }
+    },
+    {
+      "sourcePage": 13,
+      "id": "jambiya-types-poster",
+      "sourceFile": "source-posters/jambiya-types-poster.webp",
+      "theme": "janbiya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 13",
+        "en": "Original QAMARIYA heritage reference — source page 13",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 13"
+      }
+    },
+    {
+      "sourcePage": 14,
+      "id": "jambiya-belt-horizontal-design",
+      "sourceFile": "janbiya/jambiya-belt-horizontal-design.webp",
+      "theme": "janbiya",
+      "display": "ornament-detail",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 14",
+        "en": "Original QAMARIYA heritage reference — source page 14",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 14"
+      }
+    },
+    {
+      "sourcePage": 15,
+      "id": "jambiya-belt-vertical-design",
+      "sourceFile": "janbiya/jambiya-belt-vertical-design.webp",
+      "theme": "janbiya",
+      "display": "ornament-detail",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 15",
+        "en": "Original QAMARIYA heritage reference — source page 15",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 15"
+      }
+    },
+    {
+      "sourcePage": 16,
+      "id": "qamariya-semicircle-glass-detail",
+      "sourceFile": "qamariya/qamariya-semicircle-glass-detail.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 16",
+        "en": "Original QAMARIYA heritage reference — source page 16",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 16"
+      }
+    },
+    {
+      "sourcePage": 17,
+      "id": "qamariya-window-triptych",
+      "sourceFile": "qamariya/qamariya-window-triptych.webp",
+      "theme": "qamariya",
+      "display": "editorial-plate",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 17",
+        "en": "Original QAMARIYA heritage reference — source page 17",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 17"
+      }
+    },
+    {
+      "sourcePage": 18,
+      "id": "qamariya-sunlight-interior",
+      "sourceFile": "qamariya/qamariya-sunlight-interior.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 18",
+        "en": "Original QAMARIYA heritage reference — source page 18",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 18"
+      }
+    },
+    {
+      "sourcePage": 19,
+      "id": "qamariya-interior-window",
+      "sourceFile": "qamariya/qamariya-interior-window.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 19",
+        "en": "Original QAMARIYA heritage reference — source page 19",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 19"
+      }
+    },
+    {
+      "sourcePage": 20,
+      "id": "qamariya-ornamental-arch-detail",
+      "sourceFile": "qamariya/qamariya-ornamental-arch-detail.webp",
+      "theme": "qamariya",
+      "display": "ornament-detail",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 20",
+        "en": "Original QAMARIYA heritage reference — source page 20",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 20"
+      }
+    },
+    {
+      "sourcePage": 21,
+      "id": "qamariya-mosaic-window-detail",
+      "sourceFile": "qamariya/qamariya-mosaic-window-detail.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 21",
+        "en": "Original QAMARIYA heritage reference — source page 21",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 21"
+      }
+    },
+    {
+      "sourcePage": 22,
+      "id": "qamariya-triple-window-interior",
+      "sourceFile": "qamariya/qamariya-triple-window-interior.webp",
+      "theme": "qamariya",
+      "display": "story-gallery",
+      "publicationStatus": "awaiting-binary-upload",
+      "alt": {
+        "ar": "مرجع بصري من الملف الأصلي لهوية قمرية — صفحة 22",
+        "en": "Original QAMARIYA heritage reference — source page 22",
+        "ru": "Оригинальный визуальный источник QAMARIYA — страница 22"
+      }
+    }
+  ]
+}
