@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../components/site-header";
+import QamariyaHeritage from "../components/qamariya-heritage";
 import LegalFooterLinks from "../components/legal-footer-links";
 import { portfolio } from "../../lib/portfolio";
 
@@ -167,6 +168,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <span className="qam-portrait-caption">{locale === "ar" ? "المؤسس • المطوّر" : locale === "ru" ? "ОСНОВАТЕЛЬ • РАЗРАБОТЧИК" : "FOUNDER • DEVELOPER"}</span>
         </div>
       </section>
+
+      <QamariyaHeritage locale={locale} />
 
       <section className="qam-home-work" aria-labelledby="home-work-title">
         <div className="qam-home-section-head">
