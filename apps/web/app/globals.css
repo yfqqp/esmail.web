@@ -2146,3 +2146,75 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .qam-heritage-art-frame, .qam-heritage-arch, .qam-heritage-rosette, .qam-heritage-composition { transition: none !important; }
 }
+
+/* Brand book pages share the same engraved frame and stained-glass rhythm. */
+.brand-page {
+  position: relative;
+  overflow: hidden;
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 42px, rgb(0 45 98 / 2%) 42px 43px, transparent 43px 86px),
+    linear-gradient(var(--ivory, #F7F4EC), var(--ivory, #F7F4EC));
+}
+.brand-page::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto 0 0;
+  width: 7px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--blue, #002D62) 0 20%, var(--red, #B00020) 20% 40%, var(--gold, #FFBF00) 40% 60%, var(--green, #097969) 60% 80%, #00A36C 80%);
+}
+.brand-page > * { position: relative; }
+.brand-page .brand-hero, .brand-page .brand-marks, .brand-page .brand-palette,
+.brand-page .brand-principles, .brand-page .brand-type {
+  position: relative;
+}
+.brand-page .brand-hero::after, .brand-page .brand-marks::after,
+.brand-page .brand-palette::after, .brand-page .brand-principles::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: clamp(18px, 4vw, 58px);
+  top: 28px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(176 0 32 / 38%);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.brand-page .brand-hero-art::before {
+  content: "";
+  position: absolute;
+  inset: 8% 12%;
+  border: 1px solid rgb(0 45 98 / 16%);
+  border-radius: 48% 48% 3px 3px;
+  pointer-events: none;
+}
+.brand-page .brand-mark-card { position: relative; }
+.brand-page .brand-mark-card::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: -1px;
+  width: min(28%, 180px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--blue), var(--red), var(--gold), var(--green));
+}
+.brand-page .brand-type { position: relative; overflow: hidden; }
+.brand-page .brand-type::after {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  inset-inline-end: -90px;
+  bottom: -130px;
+  border: 1px solid rgb(255 191 0 / 35%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px rgb(255 191 0 / 5%), 0 0 0 36px rgb(255 191 0 / 4%);
+  pointer-events: none;
+}
+[dir="rtl"] .brand-page .brand-meta { letter-spacing: 0; }
+@media (max-width: 560px) {
+  .brand-page::before { width: 4px; }
+  .brand-page .brand-hero::after, .brand-page .brand-marks::after,
+  .brand-page .brand-palette::after, .brand-page .brand-principles::after { width: 26px; height: 26px; }
+}
