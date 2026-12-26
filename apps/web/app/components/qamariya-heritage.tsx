@@ -13,7 +13,9 @@ const copy = {
     actionHref: "/brand",
     alt: "تفاصيل هوية قمرية والزجاج المعماري الملوّن",
     references: ["القمرية اليمنية", "زخارف العمارة اليمنية", "أنواع الجنبية اليمنية", "نقوش حزام الجنبية"],
-    referenceNote: "مفردات مستلهمة من المراجع المصوّرة: القوس الزجاجي، الوردة الهندسية، زخارف الحزام، وتفاصيل غمد الجنبية."
+    referenceNote: "مفردات مستلهمة من المراجع المصوّرة: القوس الزجاجي، الوردة الهندسية، زخارف الحزام، وتفاصيل غمد الجنبية.",
+    janbiyaCaption: "تفصيل مصوّر من زخرفة الجنبية وحرفية النقش.",
+    janbiyaAlt: "تفصيل قريب لنقش زخرفي على الجنبية اليمنية"
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
@@ -26,7 +28,9 @@ const copy = {
     actionHref: "/brand",
     alt: "QAMARIYA identity details and coloured architectural glass",
     references: ["Yemeni Qamariya", "Yemeni architectural ornament", "Janbiya forms", "Janbiya belt engraving"],
-    referenceNote: "Visual vocabulary drawn from the supplied references: stained-glass arches, geometric rosettes, belt ornament and Janbiya sheath details."
+    referenceNote: "Visual vocabulary drawn from the supplied references: stained-glass arches, geometric rosettes, belt ornament and Janbiya sheath details.",
+    janbiyaCaption: "A close-up study of Janbiya ornament and engraving craft.",
+    janbiyaAlt: "Close-up detail of Yemeni Janbiya ornamental engraving"
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
@@ -39,7 +43,9 @@ const copy = {
     actionHref: "/brand",
     alt: "Элементы айдентики QAMARIYA и цветное архитектурное стекло",
     references: ["Йеменская камария", "Йеменский архитектурный орнамент", "Формы джамбии", "Гравировка пояса джамбии"],
-    referenceNote: "Визуальный язык основан на цветных стеклянных арках, геометрических розетках, орнаменте пояса и деталях ножен джамбии."
+    referenceNote: "Визуальный язык основан на цветных стеклянных арках, геометрических розетках, орнаменте пояса и деталях ножен джамбии.",
+    janbiyaCaption: "Фрагмент орнамента джамбии и мастерства гравировки.",
+    janbiyaAlt: "Крупный план декоративной гравировки йеменской джамбии"
   }
 } as const;
 
@@ -54,6 +60,10 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <Image className="qam-heritage-rosette" src="/assets/brand/emblem-rosette.png" alt="" width={320} height={320} />
           <Image className="qam-heritage-composition" src="/assets/brand/og-image.png" alt={t.alt} width={1200} height={630} />
         </div>
+        <figure className="qam-heritage-source-detail">
+          <Image src="/assets/heritage/janbiya-detail-01.webp" alt={t.janbiyaAlt} width={239} height={455} sizes="(max-width: 800px) 28vw, 150px" />
+          <figcaption>{t.janbiyaCaption}</figcaption>
+        </figure>
         <div className="qam-janbiya-engraving" aria-hidden="true">
           <svg viewBox="0 0 100 300" role="presentation">
             <path className="qam-janbiya-outline" d="M50 12 C39 12 35 25 39 38 L44 55 L44 85 C27 108 19 135 22 169 C24 208 35 249 50 284 C65 249 76 208 78 169 C81 135 73 108 56 85 L56 55 L61 38 C65 25 61 12 50 12Z" />
