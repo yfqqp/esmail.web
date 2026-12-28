@@ -29,6 +29,7 @@ const messages = {
     privacy: "لا نطلب كلمة مرور، ولا نعرض بريد المالك كاملًا.",
     back: "العودة إلى الموقع",
     identity: "اكتشف هوية قمرية",
+    projects: "المشاريع", contact: "تواصل", articles: "المقالات",
     secure: "دخول خاص ومحمي",
     time: "الرمز صالح لمدة 5 دقائق ويُستخدم مرة واحدة.",
     label: "مساحة المالك",
@@ -57,6 +58,7 @@ const messages = {
     privacy: "No password is required, and the full owner email is never shown.",
     back: "Back to the website",
     identity: "Explore the QAMARIYA identity",
+    projects: "Projects", contact: "Contact", articles: "Articles",
     secure: "Private and protected access",
     time: "The code expires in 5 minutes and can only be used once.",
     label: "OWNER WORKSPACE",
@@ -85,6 +87,7 @@ const messages = {
     privacy: "Пароль не нужен, полный адрес почты владельца не отображается.",
     back: "На сайт",
     identity: "Фирменный стиль QAMARIYA",
+    projects: "Проекты", contact: "Контакты", articles: "Статьи",
     secure: "Закрытый и защищённый доступ",
     time: "Код действует 5 минут и используется только один раз.",
     label: "ПРОСТРАНСТВО ВЛАДЕЛЬЦА",
@@ -182,7 +185,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     <main className="admin-root" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
       <header className="admin-topbar">
         <a href={`/${locale}`} className="admin-brand"><Image src="/assets/brand/emblem-rosette.svg" alt="" width={38} height={38}/><span>QAMARIYA<small>{t.label}</small></span></a>
-        <div className="top-actions"><a href={`/${locale}/brand`}>{t.identity}</a><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div>
+        <div className="top-actions"><a href={`/${locale}/projects`}>{t.projects}</a><a href={`/${locale}/articles`}>{t.articles}</a><a href={`/${locale}/contact`}>{t.contact}</a><a href={`/${locale}/brand`}>{t.identity}</a><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div>
       </header>
       <section className="workspace-heading"><div><p className="eyebrow">{t.label}</p><h1>{t.panel}</h1><p>{t.pending}</p></div><div className="workspace-seal"><Image src="/assets/brand/emblem-arch.svg" alt="" width={180} height={100}/></div></section>
       <section className="workspace-content"><AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /></section>
@@ -198,6 +201,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
           <div className="locale-switch" aria-label="Language">
             {(["ar","en","ru"] as const).map(item => <a key={item} aria-current={locale === item ? "page" : undefined} href={`/${item}/admin`}>{item.toUpperCase()}</a>)}
           </div>
+          <a className="back-link" href={`/${locale}/projects`}>{t.projects}</a>
+          <a className="back-link" href={`/${locale}/contact`}>{t.contact}</a>
           <a className="back-link" href={`/${locale}`}>{t.back}</a>
         </div>
       </header>
