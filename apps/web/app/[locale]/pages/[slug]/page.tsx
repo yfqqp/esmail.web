@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../../components/site-header";
 import LegalFooterLinks from "../../../components/legal-footer-links";
@@ -22,6 +23,6 @@ export default async function CmsPageDetail({ params }: { params: Promise<{ loca
   return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
     <SiteHeader locale={code} nav={nav} />
     <CmsPublicDetail locale={code} type="page" slug={slug} />
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><span>Q / PAGES</span></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><nav aria-label={code === "ar" ? "روابط الصفحة" : code === "ru" ? "Навигация по страницам" : "Page navigation"} className="qam-related-links"><Link href={"/"+code+"/pages"}>{code === "ar" ? "كل الصفحات" : code === "ru" ? "Все страницы" : "All pages"} ↗</Link><Link href={"/"+code+"/projects"}>{code === "ar" ? "المشاريع" : code === "ru" ? "Проекты" : "Projects"} ↗</Link><Link href={"/"+code+"/contact"}>{code === "ar" ? "تواصل" : code === "ru" ? "Контакты" : "Contact"} ↗</Link></nav></footer>
   </main>;
 }
