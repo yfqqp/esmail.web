@@ -12,6 +12,7 @@ export interface PostgresAiRuntimeOptions {
   adapters: Partial<Record<AiProviderId, AiProviderAdapter>>;
   audit: { record(event: AiGenerationAuditEvent): Promise<void> };
   verifyRequest: (request: Request) => boolean | Promise<boolean>;
+  taskPolicy?: { resolvePolicy(input: { actorId: string; task: string }): Promise<{ enabled: boolean; maxOutputTokens: number }> };
   limits?: Record<AiRateLimitTask, AiRateLimitPolicy>;
   clock?: () => number;
   timeoutMs?: number;
