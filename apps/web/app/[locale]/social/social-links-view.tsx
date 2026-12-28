@@ -1,4 +1,4 @@
-import { SocialPlatformIcon } from "../../components/social-platform-icon";
+import { SocialPlatformIcon } from "../../../components/social-platform-icon";
 "use client";
 
 import { useEffect, useState } from "react";
