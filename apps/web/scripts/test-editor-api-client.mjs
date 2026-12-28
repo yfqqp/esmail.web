@@ -108,8 +108,11 @@ test("keeps the newest known version when a stale list response arrives late", a
   await editorApi.list({ search: slug }); phase = "update";
   await editorApi.update("page-stale-1", page({ id: "page-stale-1", slug, version: 2 }), 2);
   phase = "list"; await editorApi.list({ search: slug }); phase = "update";
-  await editorApi.update("page-stale-1", page({ id: "page-stale-1", slug, version: 2 }), 2);
-  assert.equal(updateCount, 2);
+  await assert.rejects(
+    editorApi.update("page-stale-1", page({ id: "page-stale-1", slug, version: 2 }), 2),
+    (error) => error.code === "EDITOR_VERSION_CONFLICT" && error.actualVersion === 3
+  );
+  assert.equal(updateCount, 1);
 });
 test("serializes different pages independently", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
@@ -146,3 +149,37 @@ test("only the matching effect cleanup can invalidate its own page generation", 
 });
 
 test("enforces the same 64-character page ID and 60-character slug limits as the document schema",async()=>{mockCrypto({randomUUID:()=> "12345678-1234-4234-8234-123456789abc"});let calls=0;globalThis.fetch=async()=>{calls++;return ok(page());};await assert.rejects(editorApi.get("a".repeat(65)),/page ID/);await assert.rejects(editorApi.create(page({slug:"a".repeat(61)})),/slug/);assert.equal(calls,0);});
+
+
+test("rejects a stale edit when a newer remote version was already known before save was queued", async () => {
+  const slug="api-stale-edit"; mockCrypto({randomUUID:()=> "12345678-1234-4234-8234-123456789abc"});
+  let requests=0;
+  globalThis.fetch=async (_url,init)=>{
+    requests++;
+    if(init.method==="GET" || !init.method) return ok({items:[page({id:"page-stale-2",slug,version:5})],total:1,nextCursor:null});
+    return ok(page({id:"page-stale-2",slug,version:6}));
+  };
+  await editorApi.list({search:slug});
+  await assert.rejects(
+    editorApi.update("page-stale-2",page({id:"page-stale-2",slug,version:4}),4),
+    error=>error.code==="EDITOR_VERSION_CONFLICT" && error.actualVersion===5
+  );
+  assert.equal(requests,1);
+});
+
+test("still chains saves that were queued together before the first response advanced the cache", async () => {
+  mockCrypto({randomUUID:()=> "12345678-1234-4234-8234-123456789abc"});
+  let version=1; const expected=[];
+  globalThis.fetch=async (_url,init)=>{
+    const body=JSON.parse(init.body); expected.push(body.expectedVersion);
+    assert.equal(body.expectedVersion,version); version++;
+    return ok(page({id:"page-queue-2",slug:"api-queue-2",version,nodes:body.document.nodes}));
+  };
+  const base=page({id:"page-queue-2",slug:"api-queue-2",version:1});
+  await Promise.all([
+    editorApi.update(base.id,base,1),
+    editorApi.update(base.id,{...base,nodes:[{id:"node-a",type:"heading",props:{level:1}}]},1),
+    editorApi.update(base.id,{...base,nodes:[{id:"node-b",type:"heading",props:{level:1}}]},1)
+  ]);
+  assert.deepEqual(expected,[1,2,3]);
+});

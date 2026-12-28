@@ -111,13 +111,21 @@ export const editorApi = Object.freeze({
   },
   get: async (id, { signal } = {}) => { assertId(id); return remember(assertPage(await call("?id=" + encode(id), { signal }), id)); },
   create: (document, { signal } = {}) => enqueueSave(document?.slug, () => persistPage(document, signal)),
-  update: (id, document, expectedVersion, { signal } = {}) => enqueueSave(document?.slug, async () => {
+  update: (id, document, expectedVersion, { signal } = {}) => {
+    const knownAtRequest = remotePages.get(document?.slug);
+    return enqueueSave(document?.slug, async () => {
     assertId(id); assertDocumentInput(document);
     if (document.id !== id) throw new TypeError("Editor page ID must match the document ID.");
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new TypeError("A positive expected page version is required.");
+    if (knownAtRequest && knownAtRequest.id === id && knownAtRequest.version > expectedVersion) {
+      throw new EditorApiError("This page changed after the current edit was loaded. Reload it before saving.", {
+        status: 409, code: "EDITOR_VERSION_CONFLICT", actualVersion: knownAtRequest.version
+      });
+    }
     const known = remotePages.get(document.slug);
     if (known && known.id !== id) throw new EditorApiError("This page slug is already associated with a different page ID.", { code: "EDITOR_PAGE_ID_CONFLICT" });
     const saved = await call("", { method: "PUT", body: { id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
     return remember(assertPage(saved, id));
-  })
+    });
+  }
 });
