@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
+import { AdminAiWorkspace } from "../../../lib/ai/admin-ai-workspace";
 
 type Locale = "ar" | "en" | "ru";
 const messages = {
@@ -242,6 +243,13 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
 }
 
 const styles = `
+  .admin-dashboard-nav{max-width:1600px;margin:0 auto;padding:0 clamp(20px,5vw,76px);display:flex;gap:10px;border-bottom:1px solid #0e11171b;background:#f7f4ec}
+  .admin-dashboard-nav button{min-height:58px;padding:0 20px;display:inline-flex;align-items:center;gap:10px;border:0;border-bottom:2px solid transparent;background:transparent;color:#0e11177e;font:600 13px var(--font-body,system-ui,sans-serif);cursor:pointer}
+  .admin-dashboard-nav button span{font-size:18px;color:#b00020}
+  .admin-dashboard-nav button.is-active{border-bottom-color:#002d62;color:#002d62}
+  .workspace-heading{max-width:1600px;margin:0 auto;padding-inline:clamp(20px,5vw,76px)}
+  .workspace-content{max-width:1600px;margin:0 auto;padding:28px clamp(20px,5vw,76px) 72px}
+  @media(max-width:680px){.admin-dashboard-nav{overflow-x:auto;padding-inline:18px}.admin-dashboard-nav button{white-space:nowrap;padding-inline:14px}.workspace-content{padding:18px 16px 48px}}
   .admin-root{--ivory:#F7F4EC;--ink:#0E1117;--blue:#002D62;--red:#B00020;--gold:#FFBF00;--green:#097969;min-height:100svh;background:var(--ivory);color:var(--ink);font-family:var(--font-body,system-ui,sans-serif)}
   .admin-topbar{min-height:82px;padding:12px clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid #0e11171b;background:#f7f4eced}
   .admin-brand{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:750;letter-spacing:.14em}.admin-brand img{width:42px;height:42px}.admin-brand span{display:grid;gap:4px}.admin-brand small{font-size:8px;letter-spacing:.16em;color:var(--green)}
