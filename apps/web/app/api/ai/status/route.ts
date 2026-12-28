@@ -1,5 +1,5 @@
-import { getAiProviderStatus, resolveAiRoutingPolicy } from "../../../../lib/ai/provider-registry.mjs";
 import { getAiRuntimeResolver } from "../../../../lib/ai/ai-runtime-provider.mjs";
+import { readAiSettings, sanitizeAiSettings } from "../../../../lib/ai/ai-settings-store.mjs";
 import { resolveAdminPrincipal } from "../../../../lib/admin/admin-auth.mjs";
 
 export const runtime = "nodejs";
@@ -13,18 +13,26 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
     });
   }
-  const providers = getAiProviderStatus(process.env).map(({ id, company, label, model, configured, keyPresent, modelValid }) => ({
-    id, company, label, model, configured, keyPresent, modelValid
-  }));
-  let routing;
   try {
-    routing = resolveAiRoutingPolicy(process.env);
+    const settings = sanitizeAiSettings(await readAiSettings());
+    const primary = settings.providers[settings.primary];
+    const fallback = settings.providers[settings.fallback];
+    const routing = {
+      primary: primary.configured ? settings.primary : null,
+      fallback: fallback.configured ? settings.fallback : null,
+      ready: primary.configured,
+      fallbackReady: fallback.configured,
+      crossCompanyFallback: settings.primary !== settings.fallback
+    };
+    const runtimeConfigured = typeof getAiRuntimeResolver() === "function";
+    const open = runtimeConfigured && routing.ready && routing.fallbackReady && routing.crossCompanyFallback;
+    return Response.json({ open, state: open ? "open" : "closed", runtimeConfigured, providers: Object.values(settings.providers), routing, tasks: settings.tasks }, {
+      headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
+    });
   } catch {
-    routing = { primary: null, fallback: null, ready: false, fallbackReady: false, crossCompanyFallback: false };
+    return Response.json({ error: "AI_SETTINGS_UNAVAILABLE" }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
+    });
   }
-  const runtimeConfigured = typeof getAiRuntimeResolver() === "function";
-  const open = runtimeConfigured && routing.ready && routing.fallbackReady && routing.crossCompanyFallback;
-  return Response.json({ open, state: open ? "open" : "closed", runtimeConfigured, providers, routing }, {
-    headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
-  });
 }
