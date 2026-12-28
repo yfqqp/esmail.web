@@ -24,7 +24,7 @@ export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"pa
  return <article className="qam-cms-public-detail">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:structuredData}}/>
   <Link className="qam-cms-detail-back" href={"/"+locale+"/"+routeSegment}>← {t.back}</Link>
-  <header><p className="qam-cms-detail-date">{document.publishedAt?t.published+" · "+new Date(document.publishedAt).toLocaleDateString(locale):""}</p>
+  <header>{document.publishedAt?<p className="qam-cms-detail-date">{t.published} · <time dateTime={document.publishedAt}>{new Date(document.publishedAt).toLocaleDateString(locale)}</time></p>:null}
    <h1>{document.title}</h1><p className="qam-cms-detail-summary">{document.summary}</p></header>
   {document.coverImage?<div className="qam-cms-detail-cover"><Image src={document.coverImage} alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority unoptimized/></div>:null}
   <div className="qam-cms-detail-body">{body.length?body.map((paragraph,index)=><p key={index}>{paragraph}</p>):<p>{document.summary}</p>}</div>

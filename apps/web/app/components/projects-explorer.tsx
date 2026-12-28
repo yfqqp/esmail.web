@@ -34,7 +34,7 @@ export default function ProjectsExplorer({locale,items,status}:{locale:Portfolio
  const filtered=useMemo(()=>filterProjects(items,{query,category}),[category,items,query]);
  return <>
   <div className="qam-project-explorer" role="search" aria-label={labels.search}>
-   <label className="qam-project-search"><span>{labels.search}</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={labels.searchHint} autoComplete="off" maxLength={120} aria-controls={resultsId}/></label>
+   <label className="qam-project-search"><span>{labels.search}</span><input name="project-search" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={labels.searchHint} autoComplete="off" maxLength={120} aria-controls={resultsId}/></label>
    <div className="qam-project-filter-group" role="group" aria-label={labels.filters}>
     <button type="button" className={category==="all"?"is-active":""} aria-pressed={category==="all"} aria-controls={resultsId} onClick={()=>setCategory("all")}>{labels.all}</button>
     {categories.map(item=><button type="button" key={item} className={category===item?"is-active":""} aria-pressed={category===item} aria-controls={resultsId} onClick={()=>setCategory(item)}>{item}</button>)}
@@ -49,7 +49,7 @@ export default function ProjectsExplorer({locale,items,status}:{locale:Portfolio
      <div className="qam-project-details"><div><h3>{labels.challenge}</h3><p>{project.challenge}</p></div><div><h3>{labels.approach}</h3><p>{project.approach}</p></div><div><h3>{labels.outcome}</h3><p>{project.outcome}</p></div></div>
      <ul className="qam-tags">{project.tags.map(tag=><li key={tag}>{tag}</li>)}</ul>
     </div><div className="qam-project-status">{status}</div>
-   </article>; }):<p className="qam-project-empty" role="status">{labels.empty}</p>}
+   </article>; }):<p className="qam-project-empty" role="status" aria-live="polite">{labels.empty}</p>}
   </div>
  </>;
 }
