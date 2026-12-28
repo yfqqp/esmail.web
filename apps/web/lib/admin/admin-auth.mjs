@@ -39,7 +39,12 @@ function sessionKey(token) {
 function readCookie(request) {
   const header = request.headers.get("cookie") ?? "";
   const item = header.split(";").map(value => value.trim()).find(value => value.startsWith("qam_admin_session="));
-  return item ? decodeURIComponent(item.slice("qam_admin_session=".length)) : "";
+  if (!item) return "";
+  try {
+    return decodeURIComponent(item.slice("qam_admin_session=".length));
+  } catch {
+    return "";
+  }
 }
 function secureCookie(value, maxAge) {
   return `qam_admin_session=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
