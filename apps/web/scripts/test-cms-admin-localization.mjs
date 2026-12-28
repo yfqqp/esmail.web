@@ -30,6 +30,12 @@ test("CMS admin content types stay localized in every list and filter", async ()
   assert.ok(source.includes("qam-cms-live-preview-cover"), "preview includes the current cover image or a labelled placeholder");
   assert.ok(source.includes("setPreviewOpen(false)"), "preview closes when the selected document or locale changes");
 
+  assert.ok(source.includes("const mediaLabels: Record<CmsLocale"), "media inspection labels are localized");
+  assert.ok(source.includes("coverImage.width && coverImage.height"), "uploaded image dimensions are shown when known");
+  assert.ok(source.includes("coverImage.mimeType ||"), "uploaded image format is shown when known");
+  assert.ok(source.includes("qam-cms-publish-blocker"), "quality blockers are explained in the editor");
+  assert.ok(source.includes("qualityReport?.ready === false"), "review and publish actions are disabled when blockers remain");
+
   for (const locale of ["ar", "en", "ru"]) {
     assert.ok(source.includes(locale + ": { page:"), "type labels exist for " + locale);
   }
