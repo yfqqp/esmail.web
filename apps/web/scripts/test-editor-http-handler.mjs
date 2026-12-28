@@ -96,7 +96,7 @@ test("rejects invalid page documents before repository writes", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("maps oversized serialized documents to a validation response", async () => {\n  const { handler, calls } = setup();\n  const huge = { ...document, nodes: [{ id: "hero", type: "section", props: {}, content: { en: "x".repeat(1_000_001) } }] };\n  const response = await handler(request("POST", "/api/editor", { document: huge }));\n  assert.equal(response.status, 422); assert.equal((await response.json()).error.code, "EDITOR_VALIDATION_FAILED"); assert.equal(calls.length, 0);\n});\ntest("rejects unsupported, repeated and malformed query parameters", async () => {
+test("maps oversized serialized documents to a validation response", async () => {\n  const { handler, calls } = setup();\n  const huge = { ...document, nodes: Array.from({ length: 210 }, (_, index) => ({ id: "paragraph-" + index, type: "paragraph", props: {}, content: { en: "x".repeat(5000) } })) };\n  const response = await handler(request("POST", "/api/editor", { document: huge }));\n  assert.equal(response.status, 422); assert.equal((await response.json()).error.code, "EDITOR_VALIDATION_FAILED"); assert.equal(calls.length, 0);\n});\ntest("rejects unsupported, repeated and malformed query parameters", async () => {
   const { handler } = setup();
   assert.equal((await handler(request("GET", "/api/editor?id=page-home&id=page-home"))).status, 400);
   assert.equal((await handler(request("GET", "/api/editor?unknown=1"))).status, 400);
