@@ -33,7 +33,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal).catch((error: unknown) => {
+    load(controller.signal).catch(() => {
       if (!controller.signal.aborted) setNotice(words.failed);
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
