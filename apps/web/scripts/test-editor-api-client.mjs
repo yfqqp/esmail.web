@@ -27,7 +27,14 @@ test("creates and updates with explicit versioned payloads", async () => {
   assert.deepEqual(JSON.parse(seen[0].body), { document: doc });
   assert.deepEqual(JSON.parse(seen[1].body), { id: doc.id, document: updateDoc, expectedVersion: 1 });
 });
-test("rejects a slug already cached for a different page ID", async () => {\n  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;\n  globalThis.fetch = async () => { calls += 1; return ok({ items: [page({ id: "page-original-1", slug: "api-slug-collision" })], total: 1, nextCursor: null }); };\n  await editorApi.list({ search: "api-slug-collision" });\n  await assert.rejects(editorApi.update("page-other-1", page({ id: "page-other-1", slug: "api-slug-collision" }), 1), { code: "EDITOR_PAGE_ID_CONFLICT" });\n  assert.equal(calls, 1);\n});\ntest("retains structured optimistic-lock conflicts and request IDs", async () => {
+test("rejects a slug already cached for a different page ID", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return ok({ items: [page({ id: "page-original-1", slug: "api-slug-collision" })], total: 1, nextCursor: null }); };
+  await editorApi.list({ search: "api-slug-collision" });
+  await assert.rejects(editorApi.update("page-other-1", page({ id: "page-other-1", slug: "api-slug-collision" }), 1), { code: "EDITOR_PAGE_ID_CONFLICT" });
+  assert.equal(calls, 1);
+});
+test("retains structured optimistic-lock conflicts and request IDs", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
   globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: "EDITOR_VERSION_CONFLICT", message: "Version conflict", actualVersion: 7 } }), { status: 409, headers: { "content-type": "application/json", "x-request-id": "response-12345678" } });
   await assert.rejects(editorApi.update("page-conflict", page({ id: "page-conflict", slug: "api-conflict" }), 4), (error) => error instanceof EditorApiError && error.status === 409 && error.code === "EDITOR_VERSION_CONFLICT" && error.actualVersion === 7 && error.requestId === "response-12345678");
