@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Provider = { id: string; company: string; label: string; model: string | null; configured: boolean; keyPresent: boolean; modelValid: boolean };
 type Status = { open: boolean; state: "open" | "closed"; providers: Provider[]; routing: { primary: string | null; fallback: string | null; ready: boolean; fallbackReady: boolean; crossCompanyFallback: boolean } };
@@ -16,7 +16,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await fetch("/api/ai/status", { cache: "no-store" });
