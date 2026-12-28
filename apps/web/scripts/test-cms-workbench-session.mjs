@@ -326,3 +326,23 @@ test("rejects mutation responses that change identity or fail to advance version
   assert.equal(session.getSnapshot().detail.document.id, "a");
   assert.equal(session.getSnapshot().busyAction, null);
 });
+
+test("reads a complete collection without mutating the current workbench selection", async () => {
+  const { data } = source();
+  let requestedFilters;
+  const originalList = data.listAll;
+  data.listAll = async (filters) => { requestedFilters = filters; return originalList(filters); };
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load({ status: "draft" });
+  const selectedBefore = session.getSnapshot().selectedId;
+  const result = await session.listAll({});
+  assert.deepEqual(requestedFilters, {});
+  assert.deepEqual(result.items.map(item => item.id), ["a", "b"]);
+  assert.equal(session.getSnapshot().selectedId, selectedBefore);
+  assert.deepEqual(session.getSnapshot().filters, { status: "draft" });
+});
+test("rejects malformed or duplicate results from direct collection reads", async () => {
+  const malformed = source({ listAll: async () => ({ items: [doc("a"), doc("a")] }) });
+  const session = new CmsWorkbenchSession({ dataSource: malformed.data });
+  await assert.rejects(() => session.listAll({}), /duplicate content identifiers/);
+});

@@ -72,6 +72,24 @@ export class CmsWorkbenchSession {
     return this.#state;
   }
 
+  async listAll(filters = {}) {
+    if (this.#state.busyAction) throw new Error("A CMS workbench operation is already in progress.");
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+      throw new TypeError("CMS workbench filters must be an object.");
+    }
+    const result = await this.#source.listAll(filters);
+    if (!result || typeof result !== "object" || !Array.isArray(result.items)) {
+      throw new TypeError("CMS workbench received a malformed content list.");
+    }
+    const items = result.items.map(assertDocument);
+    const ids = new Set();
+    for (const item of items) {
+      if (ids.has(item.id)) throw new TypeError("CMS workbench received duplicate content identifiers.");
+      ids.add(item.id);
+    }
+    return Object.freeze({ ...result, items: Object.freeze(items) });
+  }
+
   async load(filters = this.#state.filters) {
     return this.#load(filters, false);
   }

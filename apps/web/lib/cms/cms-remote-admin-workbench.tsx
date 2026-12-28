@@ -366,7 +366,8 @@ export function CmsRemoteAdminWorkbench({
     if (!file) return;
     await run(async () => {
       if (file.size > 2 * 1024 * 1024) throw new RangeError("Import files cannot exceed 2 MB.");
-      const preview = prepareCmsContentImport(await file.text(), documents);
+      const existing = await session.listAll({});
+      const preview = prepareCmsContentImport(await file.text(), existing.items);
       setImportPreview(preview);
       setImportSelection(preview.rows.filter((row) => row.ready).map((row) => row.index));
       setNotice(t.importPreview + ": " + preview.counts.ready + " / " + preview.counts.total);
@@ -378,7 +379,8 @@ export function CmsRemoteAdminWorkbench({
     if (!canNavigateAwayFromCmsDraft({ dirty, confirmDiscard: () => window.confirm(t.confirmDiscard) })) return;
     if (dirty) discardDraftEdits();
     await run(async () => {
-      const additions = applyCmsContentImport(importPreview, documents, importSelection);
+      const existing = await session.listAll({});
+      const additions = applyCmsContentImport(importPreview, existing.items, importSelection);
       await session.importDrafts(additions);
       setImportPreview(null);
       setImportSelection([]);
@@ -418,7 +420,23 @@ export function CmsRemoteAdminWorkbench({
     await run(() => session.saveDraft(patch), t.saved);
   }
 
-  function exportContent() {\n    try {\n      const serialized = serializeCmsContentExport(snapshot.items);\n      const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });\n      const url = URL.createObjectURL(blob);\n      const anchor = window.document.createElement("a");\n      anchor.href = url;\n      anchor.download = "qamariya-cms-export.json";\n      anchor.click();\n      window.setTimeout(() => URL.revokeObjectURL(url), 1000);\n      setNotice(t.exported);\n    } catch (error) {\n      setNotice(error instanceof RangeError ? t.exportLimit : error instanceof Error ? error.message : t.failed);\n    }\n  }\n\n  function exportQualityQueue() {
+  function exportContent() {
+    try {
+      const serialized = serializeCmsContentExport(snapshot.items);
+      const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = "qamariya-cms-export.json";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(t.exported);
+    } catch (error) {
+      setNotice(error instanceof RangeError ? t.exportLimit : error instanceof Error ? error.message : t.failed);
+    }
+  }
+
+  function exportQualityQueue() {
     const blob = new Blob([serializeCmsContentQualityQueueCsv(qualityQueue)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
