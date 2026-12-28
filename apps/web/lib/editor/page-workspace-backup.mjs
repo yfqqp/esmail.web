@@ -46,11 +46,15 @@ export function createPageWorkspaceBackup(storage,workspace,activeDocument,saved
   assertStorage(storage);
   if(typeof savedAt!=="string"||Number.isNaN(Date.parse(savedAt)))throw new TypeError("A valid backup timestamp is required.");
   const normalizedWorkspace=normalizeWorkspace(workspace);
+  const pageIds=new Set();
   const pages=normalizedWorkspace.slugs.map(slug=>{
     const localDraft=slug===normalizedWorkspace.activeSlug?null:readLocalDraft(storage,pageDraftStorageKey(slug));
     const document=slug===normalizedWorkspace.activeSlug?activeDocument:localDraft?.document;
     if(!document)throw new Error("The local draft for page /"+slug+" is missing; save or restore it before exporting the workspace.");
-    return {slug,savedAt:localDraft?.savedAt??savedAt,document:normalizeDocument(slug,document),revisions:readPageRevisions(storage,slug)};
+    const normalizedDocument=normalizeDocument(slug,document);
+    if(pageIds.has(normalizedDocument.id))throw new TypeError("Each workspace page must have a unique document identity.");
+    pageIds.add(normalizedDocument.id);
+    return {slug,savedAt:localDraft?.savedAt??savedAt,document:normalizedDocument,revisions:readPageRevisions(storage,slug)};
   });
   const serialized=JSON.stringify({kind:BACKUP_KIND,schemaVersion:BACKUP_VERSION,savedAt,workspace:normalizedWorkspace,pages},null,2);
   if(utf8Bytes(serialized)>MAX_BACKUP_BYTES)throw new RangeError("The complete workspace backup exceeds the 5 MB export limit.");
