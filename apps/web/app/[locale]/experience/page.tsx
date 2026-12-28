@@ -76,6 +76,6 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       <Link className="qam-button qam-button-quiet" href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link>
     </div>
     <aside className="qam-portfolio-note"><span>i</span><p>{t.experience.note}</p></aside>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/projects"}>{t.nav.projects} ↗</Link></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><nav aria-label={locale === "ar" ? "روابط ذات صلة" : locale === "ru" ? "Связанные страницы" : "Related pages"} className="qam-related-links"><Link href={"/" + locale + "/achievements"}>{locale === "ar" ? "الإنجازات" : locale === "ru" ? "Достижения" : "Achievements"} ↗</Link><Link href={"/" + locale + "/about"}>{t.nav.about} ↗</Link><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></nav></footer>
   </main>;
 }
