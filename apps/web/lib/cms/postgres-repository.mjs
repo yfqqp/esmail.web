@@ -238,7 +238,7 @@ export class PostgresCmsRepository {
       if (!document || typeof document !== "object" || Array.isArray(document) ||
           typeof document.id !== "string" || !document.id.trim() || document.id.length > 128 ||
           !TYPES.has(document.type) || typeof document.slug !== "string" ||
-          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(document.slug) || document.slug.length > 60) {
+          !/^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/.test(document.slug) || document.slug.length > 60) {
         throw new TypeError("Bulk CMS content contains a malformed document identity.");
       }
       const identity = document.type + ":" + document.slug.normalize("NFC").toLocaleLowerCase("en");
@@ -252,12 +252,16 @@ export class PostgresCmsRepository {
       identities.add(identity);
       assertAudit(context, audits[index], document.id, 0, 1);
     });
+    const normalizedDocuments = documents.map(document => ({
+      ...document,
+      slug: document.slug.normalize("NFC").toLocaleLowerCase("en")
+    }));
     return this.#transaction(async client => {
-      const replay = await this.#lockIdempotency(client, "bulk-create", context, { documents, audits });
+      const replay = await this.#lockIdempotency(client, "bulk-create", context, { documents: normalizedDocuments, audits });
       if (replay !== null) return replay;
       const now = this.#now();
       const saved = [];
-      for (const document of documents) saved.push(await this.#insertDocument(client, document, context, now));
+      for (const document of normalizedDocuments) saved.push(await this.#insertDocument(client, document, context, now));
       for (const audit of audits) await this.#insertAudit(client, audit, now);
       await this.#rememberIdempotency(client, "bulk-create", context, saved);
       return saved;
