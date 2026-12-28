@@ -109,7 +109,8 @@ export const editorApi = Object.freeze({
     if (document.id !== id) throw new TypeError("Editor page ID must match the document ID.");
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new TypeError("A positive expected page version is required.");
     const known = remotePages.get(document.slug);
-    const saved = await call("", { method: "PUT", body: { id: known?.id ?? id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
+    if (known && known.id !== id) throw new EditorApiError("This page slug is already associated with a different page ID.", { code: "EDITOR_PAGE_ID_CONFLICT" });
+    const saved = await call("", { method: "PUT", body: { id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
     return remember(assertPage(saved, id));
   })
 });
