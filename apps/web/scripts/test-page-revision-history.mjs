@@ -22,3 +22,23 @@ test("writes a complete validated revision history for a renamed page", async ()
   assert.throws(() => writePageRevisions(target, "profile", [{ ...renamed[0], document: page("home") }]), /different page/);
   assert.deepEqual(readPageRevisions(target, "profile").map((revision) => revision.id), renamed.map((revision) => revision.id));
 });
+
+test("rejects stale, conflicting and cross-page snapshots instead of reordering local history", () => {
+  const s=store();
+  appendPageRevision(s,"home",page("newer",5),"2026-12-24T10:05:00Z");
+  assert.throws(()=>appendPageRevision(s,"home",page("older",4),"2026-12-24T10:04:00Z"),/stale or conflicting/);
+  assert.throws(()=>appendPageRevision(s,"home",page("same-version-different-content",5),"2026-12-24T10:06:00Z"),/stale or conflicting/);
+  const current=readPageRevisions(s,"home");
+  assert.throws(()=>writePageRevisions(s,"home",[
+    {...current[0],document:page("other-page",5)}
+  ]),/same page identity/);
+  assert.deepEqual(readPageRevisions(s,"home").map(x=>x.document.version),[5]);
+});
+test("rejects malformed revision identifiers and non-descending imported histories", async () => {
+  const {writePageRevisions}=await import("../lib/editor/page-revision-history.mjs");
+  const s=store();
+  const newest=appendPageRevision(s,"home",page("new",3))[0];
+  const older=appendPageRevision(s,"home",page("old",2))[1];
+  assert.throws(()=>writePageRevisions(store(),"home",[{...newest,id:"x",document:newest.document}]),/malformed/);
+  assert.throws(()=>writePageRevisions(store(),"home",[older,newest]),/strictly descending/);
+});
