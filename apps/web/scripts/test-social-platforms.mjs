@@ -26,4 +26,8 @@ test("social platform contract stays consistent across API, storage and icon UI"
   assert.ok(manager.includes("SocialPlatformIcon"), "admin shows selected platform icon");
   assert.ok(publicView.includes("SocialPlatformIcon"), "public cards show platform icon");
   assert.ok(manager.includes("suggestedProfileUrl"), "username can suggest a profile URL");
+  assert.ok(manager.includes("async function move("), "admin supports direct account reordering");
+  assert.ok(manager.includes("aria-label={words.moveUp}"), "reordering controls are accessible");
+  assert.ok(manager.includes("aria-label={words.preview}"), "draft preview is available before saving");
+  assert.ok(manager.startsWith('"use client";'), "client directive remains first for Next.js");
 });
