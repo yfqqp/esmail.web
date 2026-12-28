@@ -7,6 +7,7 @@ import QamariyaHeritage from "../../components/qamariya-heritage";
 const copy = {
   ar: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    metaRoots: "جذور عربية", metaPromise: "فضول يصنع المستقبل",
     craftEyebrow: "03 — الحرفة", windowEyebrow: "04 — النافذة", marksEyebrow: "05 — العلامات", colorsEyebrow: "06 — الألوان", typographyEyebrow: "07 — الخطوط", experienceEyebrow: "08 — التجربة",
     photoSlotLabel: "موضع صورة — أضف الصورة الأصلية",
     craftPhotoPrompt: "ضع هنا صورة أصلية عالية الدقة لتفصيل الجنبية اليمنية أو غمدها، لقطة قريبة وواضحة للنقش.",
@@ -48,6 +49,7 @@ const copy = {
   },
   en: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    metaRoots: "ARABIC ROOTS", metaPromise: "ENGINEERED FOR CURIOSITY",
     craftEyebrow: "03 — THE CRAFT", windowEyebrow: "04 — THE WINDOW", marksEyebrow: "05 — THE MARKS", colorsEyebrow: "06 — THE COLOURS", typographyEyebrow: "07 — TYPOGRAPHY", experienceEyebrow: "08 — THE EXPERIENCE",
     photoSlotLabel: "IMAGE SLOT — ADD ORIGINAL PHOTO",
     craftPhotoPrompt: "Add a high-resolution original close-up of a Yemeni Janbiya, sheath or engraved detail.",
@@ -89,6 +91,7 @@ const copy = {
   },
   ru: {
     eyebrow: "QAMARIYA · ФИРМЕННЫЙ СТИЛЬ",
+    metaRoots: "АРАБСКИЕ КОРНИ", metaPromise: "ИНТЕРЕС К НОВОМУ",
     craftEyebrow: "03 — РЕМЕСЛО", windowEyebrow: "04 — ОКНО", marksEyebrow: "05 — ЗНАКИ", colorsEyebrow: "06 — ЦВЕТА", typographyEyebrow: "07 — ТИПОГРАФИКА", experienceEyebrow: "08 — ОПЫТ",
     photoSlotLabel: "МЕСТО ДЛЯ ФОТО — ДОБАВЬТЕ ОРИГИНАЛ",
     craftPhotoPrompt: "Добавьте оригинальное фото высокого разрешения: крупный план йеменской джамбии, ножен или гравировки.",
@@ -153,7 +156,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
     <main className="brand-page" dir={rtl ? "rtl" : "ltr"} lang={locale}>
       <SiteHeader locale={locale} nav={[[t.back, `/${locale}`] as const, [t.about, `/${locale}/about`] as const]} />
       <section className="brand-hero">
-        <div><p className="brand-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="brand-intro">{t.intro}</p><div className="brand-meta"><span>ARABIC ROOTS</span><span>·</span><span>ENGINEERED FOR CURIOSITY</span></div></div>
+        <div><p className="brand-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="brand-intro">{t.intro}</p><div className="brand-meta"><span>{t.metaRoots}</span><span aria-hidden="true">·</span><span>{t.metaPromise}</span></div></div>
         <div className="brand-hero-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA radial emblem" width={512} height={512} priority /><span>01 / THE SYMBOL</span></div>
       </section>
       <QamariyaHeritage locale={locale} compact />
