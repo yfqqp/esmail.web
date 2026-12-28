@@ -94,7 +94,7 @@ export class CmsWorkbenchRemoteDataSource {
     this.pageSize = pageSize;
   }
 
-  async listAll(filters = {}) {
+  async listAll(filters = {}, { signal } = {}) {
     assertFilters(filters);
     const items = [];
     const seenIds = new Set();
@@ -102,8 +102,8 @@ export class CmsWorkbenchRemoteDataSource {
     let cursor;
     let total = null;
     do {
-      const page = assertPage(await this.client.list({ ...filters, limit: this.pageSize, ...(cursor ? { cursor } : {}) }));
-      if (total === null && page.total !== undefined) total = page.total;
+      const page = assertPage(await this.client.list({ ...filters, limit: this.pageSize, ...(cursor ? { cursor } : {}) }, { signal }));
+      if (page.total !== undefined) { if (total === null) total = page.total; else if (total !== page.total) throw new Error("CMS pagination total changed during listing."); }
       for (const item of page.items) {
         if (seenIds.has(item.id)) throw new Error("CMS pagination returned a duplicate document ID.");
         seenIds.add(item.id);
@@ -115,17 +115,18 @@ export class CmsWorkbenchRemoteDataSource {
       if (next !== null) seenCursors.add(next);
       cursor = next;
     } while (cursor !== null);
+    if (total !== null && items.length !== total) throw new Error("CMS pagination ended before all reported documents were loaded.");
     return Object.freeze({ items, total: total ?? items.length, loaded: items.length });
   }
 
-  async loadDetail(id, { historyLimit = 20, auditLimit = 50 } = {}) {
+  async loadDetail(id, { historyLimit = 20, auditLimit = 50, signal } = {}) {
     assertId(id);
     if (!Number.isSafeInteger(historyLimit) || historyLimit < 1 || historyLimit > 50) throw new RangeError("historyLimit must be between 1 and 50.");
     if (!Number.isSafeInteger(auditLimit) || auditLimit < 1 || auditLimit > 100) throw new RangeError("auditLimit must be between 1 and 100.");
     const [document, versions, audit] = await Promise.all([
-      this.client.get(id),
-      this.client.versions(id, historyLimit),
-      this.client.audit(id, auditLimit).catch(error => {
+      this.client.get(id, { signal }),
+      this.client.versions(id, historyLimit, { signal }),
+      this.client.audit(id, auditLimit, { signal }).catch(error => {
         // Audit history is an AAL2 capability. An AAL1 owner may still edit
         // drafts and inspect versions without receiving protected audit data.
         if (error?.status === 403 || error?.code === "CMS_PERMISSION_DENIED") return [];

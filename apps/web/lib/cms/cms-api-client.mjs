@@ -84,16 +84,16 @@ export class CmsApiClient {
     const query = params.toString();
     return this.#send(query ? "?" + query : "", options);
   }
-  get(id) { assertId(id); return this.#send("?mode=document&id=" + encodeURIComponent(id)); }
-  versions(id, limit = 20) {
+  get(id, options = {}) { assertId(id); return this.#send("?mode=document&id=" + encodeURIComponent(id), options); }
+  versions(id, limit = 20, options = {}) {
     assertId(id);
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new TypeError("Version limit must be between 1 and 50.");
-    return this.#send("?mode=versions&id=" + encodeURIComponent(id) + "&limit=" + limit);
+    return this.#send("?mode=versions&id=" + encodeURIComponent(id) + "&limit=" + limit, options);
   }
-  audit(id, limit = 50) {
+  audit(id, limit = 50, options = {}) {
     assertId(id);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new TypeError("Audit limit must be between 1 and 100.");
-    return this.#send("?mode=audit&id=" + encodeURIComponent(id) + "&limit=" + limit);
+    return this.#send("?mode=audit&id=" + encodeURIComponent(id) + "&limit=" + limit, options);
   }
   createDraft(document, options = {}) { return this.#send("", { ...options, method: "POST", body: { document } }); }
   importDrafts(documents, options = {}) { return this.#send("?mode=import", { ...options, method: "POST", body: { documents } }); }
