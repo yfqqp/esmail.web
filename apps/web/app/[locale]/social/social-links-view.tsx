@@ -8,9 +8,9 @@ import LegalFooterLinks from "../../components/legal-footer-links";
 type Locale = "ar" | "en" | "ru";
 type Item = { id: string; platform: string; displayName: string; username: string; url: string; sortOrder: number };
 const labels = {
-  ar: { nav: [["الرئيسية","/ar"],["من أنا","/ar/about"],["المشاريع","/ar/projects"],["الخبرة","/ar/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "مساحات أشاركك فيها عملي وأفكاري.", intro: "حساباتي وروابطي العامة. اختر المنصة التي تفضلها للتواصل أو متابعة المشاريع.", empty: "لا توجد حسابات معروضة حاليًا.", failed: "تعذر تحميل الحسابات الآن. حاول مرة أخرى لاحقًا.", back: "العودة إلى قمرية" },
-  en: { nav: [["Home","/en"],["About","/en/about"],["Projects","/en/projects"],["Experience","/en/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Find me across the places I share my work.", intro: "My public profiles and links. Choose a platform to follow projects or get in touch.", empty: "No public accounts are available yet.", failed: "Accounts could not be loaded right now. Please try again later.", back: "Back to QAMARIYA" },
-  ru: { nav: [["Главная","/ru"],["Обо мне","/ru/about"],["Проекты","/ru/projects"],["Опыт","/ru/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Мои площадки для общения и проектов.", intro: "Публичные профили и ссылки. Выберите платформу, чтобы следить за проектами или связаться со мной.", empty: "Публичных аккаунтов пока нет.", failed: "Не удалось загрузить аккаунты. Попробуйте позже.", back: "На главную QAMARIYA" }
+  ar: { nav: [["الرئيسية","/ar"],["من أنا","/ar/about"],["المشاريع","/ar/projects"],["الخبرة","/ar/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "مساحات أشاركك فيها عملي وأفكاري.", intro: "حساباتي وروابطي العامة. اختر المنصة التي تفضلها للتواصل أو متابعة المشاريع.", empty: "لا توجد حسابات معروضة حاليًا.", failed: "تعذر تحميل الحسابات الآن. حاول مرة أخرى.", retry: "إعادة المحاولة", loading: "جارٍ تحميل الحسابات…", back: "العودة إلى قمرية" },
+  en: { nav: [["Home","/en"],["About","/en/about"],["Projects","/en/projects"],["Experience","/en/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Find me across the places I share my work.", intro: "My public profiles and links. Choose a platform to follow projects or get in touch.", empty: "No public accounts are available yet.", failed: "Accounts could not be loaded. Please try again.", retry: "Try again", loading: "Loading public accounts…", back: "Back to QAMARIYA" },
+  ru: { nav: [["Главная","/ru"],["Обо мне","/ru/about"],["Проекты","/ru/projects"],["Опыт","/ru/experience"]], eyebrow: "QAMARIYA / CONNECT", title: "Мои площадки для общения и проектов.", intro: "Публичные профили и ссылки. Выберите платформу, чтобы следить за проектами или связаться со мной.", empty: "Публичных аккаунтов пока нет.", failed: "Не удалось загрузить аккаунты.", retry: "Повторить", loading: "Загрузка аккаунтов…", back: "На главную QAMARIYA" }
 } as const;
 const symbols: Record<string,string> = { github: "GH", instagram: "IG", linkedin: "in", telegram: "TG", youtube: "YT", x: "𝕏", tiktok: "TT", website: "↗", other: "✳" };
 
@@ -19,6 +19,7 @@ export default function SocialLinksView({ locale }: { locale: Locale }) {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     fetch("/api/social-links", { cache: "no-store" }).then(async r => {
@@ -27,7 +28,7 @@ export default function SocialLinksView({ locale }: { locale: Locale }) {
       if (active) setItems(Array.isArray(p.data) ? p.data : []);
     }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
   const nav = t.nav as readonly (readonly [string,string])[];
   return <main id="main-content" tabIndex={-1} className="qam-page qam-social-page" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
     <SiteHeader locale={locale} nav={nav}/>
@@ -35,7 +36,7 @@ export default function SocialLinksView({ locale }: { locale: Locale }) {
       <p className="qam-eyebrow"><span/>{t.eyebrow}</p>
       <h1 style={{ maxWidth: "14ch", fontSize: "clamp(2.6rem,6vw,5.4rem)" }}>{t.title}</h1>
       <p style={{ maxWidth: 650, marginTop: 22, color: "#5b6470", lineHeight: 1.9 }}>{t.intro}</p>
-      {loading ? <p role="status" style={{ marginTop: 42 }}>…</p> : failed ? <p role="alert" style={{ marginTop: 42, color: "#b00020" }}>{t.failed}</p> : items.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,250px),1fr))", gap: 14, marginTop: 42 }}>
+      {loading ? <p role="status" style={{ marginTop: 42 }}>{t.loading}</p> : failed ? <div role="alert" style={{ marginTop: 42, color: "#b00020" }}><p>{t.failed}</p><button type="button" onClick={() => { setFailed(false); setLoading(true); setAttempt(value => value + 1); }} style={{ minHeight: 44, marginTop: 12, padding: "0 18px", border: "1px solid currentColor", borderRadius: 999, background: "transparent", color: "inherit", cursor: "pointer" }}>{t.retry} ↻</button></div> : items.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,250px),1fr))", gap: 14, marginTop: 42 }}>
         {items.map(item => <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 16, minHeight: 112, padding: 20, border: "1px solid #d9dedf", borderRadius: 18, background: "rgba(255,255,255,.55)", transition: "transform .2s ease, border-color .2s ease" }}>
           <span aria-hidden="true" style={{ width: 52, height: 52, display: "grid", placeItems: "center", flex: "0 0 auto", borderRadius: 16, background: "#002d62", color: "#fff", fontWeight: 700 }}>{symbols[item.platform] ?? "↗"}</span>
           <span style={{ display: "grid", gap: 5, minWidth: 0 }}><strong>{item.displayName}</strong><span style={{ color: "#667085", fontSize: 13, overflowWrap: "anywhere" }}>{item.username}</span></span><span aria-hidden="true" style={{ marginInlineStart: "auto", color: "#b00020" }}>↗</span>
