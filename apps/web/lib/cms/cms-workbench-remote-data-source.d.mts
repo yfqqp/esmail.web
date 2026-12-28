@@ -1,3 +1,4 @@
+import type { CmsContentDocument } from "./content-schema";
 import type { CmsApiClient, CmsApiListFilters, CmsApiRequestOptions } from "./cms-api-client.mjs";
 
 export interface CmsWorkbenchRemoteDataSourceOptions {
@@ -17,8 +18,8 @@ export interface CmsWorkbenchRemoteDetail<TDocument = Record<string, unknown> & 
 }
 export declare class CmsWorkbenchRemoteDataSource {
   constructor(options: CmsWorkbenchRemoteDataSourceOptions);
-  listAll(filters?: CmsApiListFilters): Promise<CmsWorkbenchRemoteListResult>;
-  loadDetail(id: string, options?: { historyLimit?: number; auditLimit?: number; signal?: AbortSignal }): Promise<CmsWorkbenchRemoteDetail>;
+  listAll(filters?: CmsApiListFilters): Promise<CmsWorkbenchRemoteListResult<CmsContentDocument>>;
+  loadDetail(id: string, options?: { historyLimit?: number; auditLimit?: number; signal?: AbortSignal }): Promise<CmsWorkbenchRemoteDetail<CmsContentDocument>>;
   createDraft(document: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
   importDrafts(documents: unknown[], options?: CmsApiRequestOptions): Promise<{ imported: number }>;
   saveDraft(document: { id: string; version: number }, patch: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
