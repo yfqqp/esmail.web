@@ -99,3 +99,19 @@ test("exports and re-imports multilingual drafts when some locales are not yet t
  const noComplete={...incomplete,id:"empty-translation",translations:{en:{title:"",summary:"",body:""}}};
  assert.throws(()=>serializeCmsContentExport([noComplete]),/invalid CMS content/);
 });
+
+test("fails closed when the existing collection is malformed or internally duplicated",()=>{
+ assert.throws(()=>prepareCmsContentImport([doc("new","new")],null),/must be an array/);
+ assert.throws(()=>prepareCmsContentImport([doc("new","new")],[{id:"bad",type:"project",slug:"INVALID"}]),/malformed document identity/);
+ assert.throws(()=>prepareCmsContentImport([doc("new","new")],[doc("same","one"),doc("same","two")]),/duplicate IDs/);
+ assert.throws(()=>prepareCmsContentImport([doc("new","new")],[doc("one","same"),doc("two","same")]),/duplicate IDs/);
+});
+test("rejects exports with duplicate IDs or duplicate type/slug identities",()=>{
+ assert.throws(()=>serializeCmsContentExport([doc("same","one"),doc("same","two")]),/duplicate content IDs/);
+ assert.throws(()=>serializeCmsContentExport([doc("one","same"),doc("two","same")]),/duplicate content IDs/);
+});
+test("rechecks the full existing collection immediately before selected records are applied",()=>{
+ const preview=prepareCmsContentImport([doc("new","fresh")],[]);
+ assert.throws(()=>applyCmsContentImport(preview,[doc("new","other")]),/stale/);
+ assert.throws(()=>applyCmsContentImport(preview,[doc("other","fresh")]),/stale/);
+});

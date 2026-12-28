@@ -17,6 +17,25 @@ function safeDraft(raw) {
   const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...document } = raw;
   return { ...document, status: "draft", publishedAt: undefined, publishedBy: undefined };
 }
+function assertExistingDocuments(documents) {
+  if (!Array.isArray(documents)) throw new TypeError("Existing CMS documents must be an array.");
+  const ids = new Set(), slugs = new Set();
+  for (const document of documents) {
+    if (!document || typeof document !== "object" || Array.isArray(document) ||
+        typeof document.id !== "string" || !document.id.trim() ||
+        !isSlug(document.slug) || typeof document.type !== "string" ||
+        !["page", "project", "experience", "achievement", "article"].includes(document.type)) {
+      throw new TypeError("Existing CMS content contains a malformed document identity.");
+    }
+    const identity = key(document);
+    if (ids.has(document.id) || slugs.has(identity)) {
+      throw new Error("Existing CMS content contains duplicate IDs or type/slug identities; resolve the data conflict before importing.");
+    }
+    ids.add(document.id);
+    slugs.add(identity);
+  }
+  return documents;
+}
 function identityIssue(document, existing, accepted) {
   if (existing.some(item => item.id === document.id) || accepted.some(item => item.id === document.id)) return "duplicate_id";
   if (existing.some(item => key(item) === key(document)) || accepted.some(item => key(item) === key(document))) return "duplicate_slug";
@@ -37,6 +56,7 @@ function serializeBoundedJson(value, label) {
 }
 
 export function prepareCmsContentImport(input, existingDocuments = []) {
+  assertExistingDocuments(existingDocuments);
   let parsed;
   if (typeof input === "string") {
     if (new TextEncoder().encode(input).byteLength > MAX_BYTES) throw new RangeError("CMS content import cannot exceed 2 MB.");
@@ -73,6 +93,7 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
 }
 export function applyCmsContentImport(preview, existingDocuments, selectedIndexes = null) {
   if (!preview || preview.schemaVersion !== 1 || !Array.isArray(preview.rows)) throw new TypeError("A valid CMS import preview is required.");
+  assertExistingDocuments(existingDocuments);
   if (selectedIndexes !== null && !Array.isArray(selectedIndexes)) throw new TypeError("Selected import indexes must be an array.");
   const selected = selectedIndexes === null ? new Set(preview.rows.filter(row => row.ready).map(row => row.index)) : new Set(selectedIndexes);
   const availableIndexes = new Set(preview.rows.map(row => row.index));
@@ -95,6 +116,13 @@ export function applyCmsContentImport(preview, existingDocuments, selectedIndexe
 
 export function serializeCmsContentExport(documents) {
   if (!Array.isArray(documents) || !documents.length || documents.length > MAX_RECORDS) throw new RangeError("CMS content export must contain between 1 and 50 records.");
+  const ids = new Set(), slugs = new Set();
+  for (const document of documents) {
+    if (!document || typeof document !== "object" || Array.isArray(document) || typeof document.id !== "string" || !document.id.trim() || !isSlug(document.slug) || typeof document.type !== "string") throw new TypeError("Cannot export a document with an invalid identity.");
+    const identity = key(document);
+    if (ids.has(document.id) || slugs.has(identity)) throw new TypeError("Cannot export duplicate content IDs or type/slug identities.");
+    ids.add(document.id); slugs.add(identity);
+  }
   const exported = documents.map(document => {
     const { version: _version, updatedAt: _updatedAt, updatedBy: _updatedBy, publishedAt: _publishedAt, publishedBy: _publishedBy, ...content } = document;
     const issues = validateContentDocument({ ...content, status: "draft", version: 1, updatedAt: "2026-01-01T00:00:00.000Z", updatedBy: "export-validation" }, { requireAllLocales: false });
