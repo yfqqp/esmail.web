@@ -76,13 +76,13 @@ export class CmsApiClient {
     }
     return payload.data;
   }
-  list(filters = {}) {
+  list(filters = {}, options = {}) {
     const params = new URLSearchParams();
     for (const key of ["type", "status", "locale", "search", "limit", "cursor"]) {
       if (filters[key] !== undefined && filters[key] !== null && filters[key] !== "") params.set(key, String(filters[key]));
     }
     const query = params.toString();
-    return this.#send(query ? "?" + query : "");
+    return this.#send(query ? "?" + query : "", options);
   }
   get(id) { assertId(id); return this.#send("?mode=document&id=" + encodeURIComponent(id)); }
   versions(id, limit = 20) {
