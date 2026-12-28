@@ -29,7 +29,7 @@ async function owner(request: Request) {
 function validate(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
-  const platforms = new Set(["github","instagram","linkedin","telegram","youtube","x","tiktok","website","other"]);
+  const platforms = new Set(["github","instagram","linkedin","telegram","youtube","x","tiktok","vk","tellonym","website","other"]);
   if (typeof value.id !== "string" || !/^[a-zA-Z0-9_-]{8,80}$/.test(value.id) ||
       typeof value.platform !== "string" || !platforms.has(value.platform) ||
       typeof value.displayName !== "string" || !value.displayName.trim() || value.displayName.length > 80 ||
