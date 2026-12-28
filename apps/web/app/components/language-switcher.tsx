@@ -24,7 +24,6 @@ export default function LanguageSwitcher({ locale }: { locale: string }) {
     document.cookie = `qamariya-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     const localizedPath = pathname.replace(/^\/(ar|en|ru)(?=\/|$)/, `/${nextLocale}`);
     router.push(localizedPath + window.location.search + window.location.hash);
-    router.refresh();
   }
 
   return (
