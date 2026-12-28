@@ -76,7 +76,7 @@ export class CloudinaryMediaUploadService {
         auditEvent,
         idempotencyKey: "cloudinary:" + authorization.publicId
       });
-      if (!stored || stored.publicId !== authorization.publicId || stored.status !== "authorized") {
+      if (!stored || stored.publicId !== authorization.publicId || stored.id !== authorization.publicId || stored.actorId !== principal.id || stored.status !== "authorized" || stored.mimeType !== input.mimeType || stored.sizeBytes !== input.sizeBytes || stored.folder !== authorization.folder || stored.createdAt !== authorization.timestamp || stored.expiresAt !== authorization.timestamp + 3600) {
         throw new Error("Upload intent was not durably created.");
       }
     } catch {

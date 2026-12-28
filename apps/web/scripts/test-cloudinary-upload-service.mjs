@@ -35,6 +35,12 @@ test("persists an upload intent and authorization audit atomically before releas
   assert.equal(JSON.stringify(h.events).includes(env.CLOUDINARY_API_SECRET), false);
 });
 
+test("rejects a replayed intent unless every signed authorization field matches the stored intent", async () => {
+  const h = harness();
+  h.service.uploadIntents.createAuthorizedIntent = async ({ intent }) => ({ ...intent, folder: "qamariya/other" });
+  await assert.rejects(() => h.service.authorizeUpload({ mimeType: "image/webp", sizeBytes: 1200 }), MediaUploadIntentError);
+});
+
 test("denies unauthenticated and non-media roles before rate limiting or intent creation", async () => {
   const visitor = harness({ authenticated: false });
   await assert.rejects(() => visitor.service.authorizeUpload({ mimeType: "image/png", sizeBytes: 10 }), MediaUploadDeniedError);
