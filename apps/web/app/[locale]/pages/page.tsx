@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../components/site-header";
 import LegalFooterLinks from "../../components/legal-footer-links";
@@ -23,6 +24,6 @@ export default async function PagesPage({params}:{params:Promise<{locale:string}
   <SiteHeader locale={code} nav={nav}/>
   <section className="qam-page-intro"><p className="qam-eyebrow"><span/>Q / PAGES</p><h1>{t.title}</h1><p>{t.intro}</p></section>
   <CmsPublicExplorer locale={code} type="page"/>
-  <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code}/><span>{t.title}</span></footer>
+  <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code}/><nav aria-label={code === "ar" ? "روابط ذات صلة" : code === "ru" ? "Связанные страницы" : "Related pages"} className="qam-related-links"><Link href={"/"+code+"/articles"}>{code === "ar" ? "المقالات" : code === "ru" ? "Статьи" : "Articles"} ↗</Link><Link href={"/"+code+"/projects"}>{t.projects} ↗</Link><Link href={"/"+code+"/contact"}>{t.contact} ↗</Link></nav></footer>
  </main>;
 }
