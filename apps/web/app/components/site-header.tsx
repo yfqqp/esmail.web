@@ -83,7 +83,7 @@ export default function SiteHeader({
         <span><strong>QAMARIYA</strong><small>ESMAIL ALMEKHLAFI</small></span>
       </Link>
       <button ref={toggleRef} className="qam-menu-toggle" type="button" aria-label={menuOpen ? labels.close : labels.open}
-        aria-expanded={menuOpen} aria-controls="qam-primary-navigation" onClick={() => setMenuOpen((open) => !open)}>
+        aria-expanded={menuOpen} aria-controls="qam-primary-navigation" onClick={() => menuOpen ? closeMenu() : setMenuOpen(true)}>
         <span /><span />
       </button>
       <nav ref={navRef} id="qam-primary-navigation" className={menuOpen ? "qam-nav qam-nav-open" : "qam-nav"} aria-label={labels.nav}>

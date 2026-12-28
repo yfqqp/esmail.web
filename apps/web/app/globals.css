@@ -2780,3 +2780,40 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-detail-cover { margin-block: 1.4rem; }
   .qam-cms-detail-body { margin-block: 1.8rem; font-size: .96rem; line-height: 1.95; }
 }
+
+
+/* CMS interaction states: visible keyboard focus and clear feedback without layout shifts. */
+.qam-cms-public-search :is(input, button):focus-visible,
+.qam-cms-load-more button:focus-visible,
+.qam-cms-state button:focus-visible {
+  outline: 3px solid var(--qam-ruby, #B00020);
+  outline-offset: 3px;
+}
+.qam-cms-public-search input {
+  min-width: 0;
+  color: var(--qam-ink, #0E1117);
+  background: rgb(255 255 255 / 78%);
+}
+.qam-cms-public-search button,
+.qam-cms-load-more button,
+.qam-cms-state button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.qam-cms-public-search button:disabled,
+.qam-cms-load-more button:disabled,
+.qam-cms-state button:disabled {
+  cursor: wait;
+  opacity: .58;
+}
+.qam-cms-card-image { display: block; overflow: hidden; }
+.qam-cms-card-image img { transition: transform 260ms ease; }
+.qam-cms-card:focus-within .qam-cms-card-image img { transform: scale(1.025); }
+.qam-cms-card a:focus-visible {
+  outline: 3px solid var(--qam-ruby, #B00020);
+  outline-offset: 3px;
+}
+.qam-cms-card-date { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .qam-cms-card-image img { transition: none; }
+}
