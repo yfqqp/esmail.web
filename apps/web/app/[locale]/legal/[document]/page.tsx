@@ -144,9 +144,18 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
         <Link aria-current={document === "privacy" ? "page" : undefined} href={`/${locale}/legal/privacy`}>{t.links.privacy}</Link>
         <Link aria-current={document === "terms" ? "page" : undefined} href={`/${locale}/legal/terms`}>{t.links.terms}</Link>
         <Link href={`/${locale}/contact`}>{t.contact}</Link>
+        <Link href={`/${locale}/brand`}>{locale === "ar" ? "هوية قمرية" : locale === "ru" ? "Фирменный стиль" : "Brand identity"}</Link>
         <Link href={`/${locale}`}>{t.home} ↗</Link>
       </nav>
     </article>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><span>{t.updated}</span></footer>
+    <footer className="qam-footer">
+      <span>© {new Date().getFullYear()} QAMARIYA</span>
+      <span>{t.updated}</span>
+      <nav className="qam-related-links" aria-label={rtl ? "روابط الموقع" : locale === "ru" ? "Ссылки сайта" : "Site navigation"}>
+        <Link href={`/${locale}/projects`}>{locale === "ar" ? "المشاريع" : locale === "ru" ? "Проекты" : "Projects"} ↗</Link>
+        <Link href={`/${locale}/articles`}>{locale === "ar" ? "المقالات" : locale === "ru" ? "Статьи" : "Articles"} ↗</Link>
+        <Link href={`/${locale}/social`}>{locale === "ar" ? "حساباتي" : locale === "ru" ? "Мои аккаунты" : "My links"} ↗</Link>
+      </nav>
+    </footer>
   </main>;
 }
