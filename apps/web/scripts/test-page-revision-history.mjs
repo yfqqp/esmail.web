@@ -37,8 +37,8 @@ test("rejects stale, conflicting and cross-page snapshots instead of reordering 
 test("rejects malformed revision identifiers and non-descending imported histories", async () => {
   const {writePageRevisions}=await import("../lib/editor/page-revision-history.mjs");
   const s=store();
+  const older=appendPageRevision(s,"home",page("old",2))[0];
   const newest=appendPageRevision(s,"home",page("new",3))[0];
-  const older=appendPageRevision(s,"home",page("old",2))[1];
   assert.throws(()=>writePageRevisions(store(),"home",[{...newest,id:"x",document:newest.document}]),/malformed/);
   assert.throws(()=>writePageRevisions(store(),"home",[older,newest]),/strictly descending/);
 });
