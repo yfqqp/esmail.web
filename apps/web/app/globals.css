@@ -2871,3 +2871,14 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-translation-coverage-track>span{display:block;height:100%;border-radius:inherit;background:var(--qam-emerald);transition:width .2s ease}
 .qam-cms-editor-section .qam-cms-field:last-child{margin-bottom:0}
 @media(max-width:560px){.qam-cms-translation-coverage{grid-template-columns:1fr}.qam-cms-translation-coverage-item{display:grid;grid-template-columns:1fr;gap:.1rem}}
+
+
+/* Content creation starts with a clear type-specific editorial brief. */
+.qam-cms-create-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;flex:1 1 420px;max-width:760px}
+.qam-cms-create-flow .qam-cms-create-picker{width:100%}
+.qam-cms-create-guidance{min-width:0;padding:10px 13px;border:1px solid rgb(0 45 98 / 13%);border-radius:11px;background:linear-gradient(135deg,rgb(0 45 98 / 4%),rgb(255 255 255 / 84%));text-align:start}
+.qam-cms-create-guidance strong{display:block;color:var(--qam-cobalt);font:600 .84rem/1.5 var(--font-display)}
+.qam-cms-create-guidance p{margin:3px 0;color:var(--qam-ink);font-size:.76rem;line-height:1.65}
+.qam-cms-create-guidance small{display:block;color:var(--qam-muted);font-size:.68rem;line-height:1.65}
+.qam-cms-create-flow>.qam-cms-primary{justify-self:start}
+@media(max-width:760px){.qam-cms-create-flow{flex-basis:100%;max-width:none}.qam-cms-create-flow>.qam-cms-primary{width:100%}}
