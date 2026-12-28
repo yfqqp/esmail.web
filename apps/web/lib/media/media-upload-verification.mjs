@@ -33,7 +33,7 @@ function safeCloudinaryUrl(value, cloudName, publicId, version, format) {
   // URL normalizes an explicit default HTTPS port (:443) to an empty .port.
   // Inspect the raw authority first so policy rejects explicit ports consistently.
   const authority = /^https:\/\/([^/?#]+)/i.exec(value)?.[1];
-  if (!authority || authority.includes("@") || /:\\d+$/.test(authority)) return false;
+  if (!authority || authority.includes("@") || /:\d+$/.test(authority)) return false;
   try {
     const url = new URL(value);
     return url.protocol === "https:" && url.hostname === "res.cloudinary.com" &&
