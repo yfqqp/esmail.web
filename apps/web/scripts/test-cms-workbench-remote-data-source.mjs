@@ -273,7 +273,7 @@ test("rejects incomplete or malformed remote bulk-import counts", async () => {
 test("rejects duplicate or malformed bulk identities before making a remote request", async () => {
  const duplicateIds=fakeClient();
  const duplicateSource=new CmsWorkbenchRemoteDataSource({client:duplicateIds.client});
- await assert.rejects(()=>duplicateSource.importDrafts([{id:"same",slug:"one"},{id:"same",slug:"two"}]),/duplicate document IDs/);
+ await assert.rejects(()=>duplicateSource.importDrafts([{id:"same",type:"project",slug:"one"},{id:"same",type:"project",slug:"two"}]),/duplicate document IDs/);
  assert.equal(duplicateIds.calls.some(call=>call[0]==="importDrafts"),false);
  const duplicateSlugs=fakeClient();
  const slugSource=new CmsWorkbenchRemoteDataSource({client:duplicateSlugs.client});
