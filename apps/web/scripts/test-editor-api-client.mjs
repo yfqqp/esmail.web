@@ -39,6 +39,12 @@ test("rejects malformed success payloads, malformed pages and missing secure req
   await assert.rejects(editorApi.list(), { code: "EDITOR_INVALID_RESPONSE" });
   mockCrypto({}); await assert.rejects(editorApi.list(), /Secure random request IDs/);
 });
+test("rejects mismatched update IDs before network access", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return ok(page()); };
+  await assert.rejects(editorApi.update("page-other-1", page({ id: "page-valid-1", slug: "api-valid-page" }), 1), /must match/);
+  assert.equal(calls, 0);
+});
 test("validates list limits, cursors and search bounds before network access", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
   globalThis.fetch = async () => { calls += 1; return ok({ items: [], total: 0, nextCursor: null }); };

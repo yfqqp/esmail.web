@@ -106,6 +106,7 @@ export const editorApi = Object.freeze({
   create: (document, { signal } = {}) => enqueueSave(document?.slug, () => persistPage(document, signal)),
   update: (id, document, expectedVersion, { signal } = {}) => enqueueSave(document?.slug, async () => {
     assertId(id); assertDocumentInput(document);
+    if (document.id !== id) throw new TypeError("Editor page ID must match the document ID.");
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new TypeError("A positive expected page version is required.");
     const known = remotePages.get(document.slug);
     const saved = await call("", { method: "PUT", body: { id: known?.id ?? id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
