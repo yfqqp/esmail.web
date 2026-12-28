@@ -19,7 +19,7 @@ export function AdminCmsWorkspace({ locale, csrfToken }: { locale: "ar" | "en" |
     });
     return new CmsWorkbenchRemoteDataSource({ client, maxDocuments: 500, pageSize: 100 });
   }, [csrfToken]);
-  return <div>
+  return <div aria-label={locale === "ar" ? "إدارة الموقع" : locale === "ru" ? "Управление сайтом" : "Website management"}>
     <aside role="note" style={{ margin: "0 0 20px", padding: "14px 16px", borderRadius: "14px", background: "#f3f5f8", color: "#46505d", fontSize: "13px", lineHeight: 1.8 }}>
       {securityNote[locale]}
     </aside>
