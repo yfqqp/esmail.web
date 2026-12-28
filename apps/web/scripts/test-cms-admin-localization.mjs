@@ -22,6 +22,14 @@ test("CMS admin content types stay localized in every list and filter", async ()
   assert.ok(source.includes("newDraftGuidance[locale][newDraftType].outline"), "selected type outline is shown before creating a draft");
   assert.ok(source.includes("qam-cms-create-flow"), "creation controls and guidance share a responsive flow");
 
+  assert.ok(source.includes("const previewLabels: Record<CmsLocale"), "preview labels are localized for every locale");
+  assert.ok(source.includes("const [previewOpen, setPreviewOpen]"), "preview visibility is controlled by component state");
+  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.title"), "preview reflects the active unsaved title");
+  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.summary"), "preview reflects the active unsaved summary");
+  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.body"), "preview reflects the active unsaved body");
+  assert.ok(source.includes("qam-cms-live-preview-cover"), "preview includes the current cover image or a labelled placeholder");
+  assert.ok(source.includes("setPreviewOpen(false)"), "preview closes when the selected document or locale changes");
+
   for (const locale of ["ar", "en", "ru"]) {
     assert.ok(source.includes(locale + ": { page:"), "type labels exist for " + locale);
   }
