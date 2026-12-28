@@ -81,7 +81,7 @@ test("published CMS explorer searches, clears and deduplicates paginated results
   await expect(explorer.locator(".qam-cms-card")).toHaveCount(3);
   expect(requests.at(-1)?.searchParams.get("cursor")).toBe("12");
 
-  await explorer.getByLabel("Search published content").fill("tank");
+  await explorer.getByRole("searchbox", { name: "Search published content" }).fill("tank");
   await explorer.getByRole("button", { name: "Search", exact: true }).click();
   await expect(explorer.getByRole("heading", { name: "Smart Tank search result" })).toBeVisible();
   expect(requests.at(-1)?.searchParams.get("search")).toBe("tank");
@@ -179,7 +179,7 @@ test("all CMS public collections render in their requested locale and route type
     await page.goto(scenario.path);
     const explorer = page.locator(".qam-cms-public-explorer");
     await expect(explorer.getByRole("heading", { name: scenario.title })).toBeVisible();
-    await expect(explorer.getByLabel(scenario.search)).toBeVisible();
+    await expect(explorer.getByRole("searchbox", { name: scenario.search })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", scenario.locale);
     await expect(page.locator("html")).toHaveAttribute("dir", scenario.direction);
     await expect(explorer.getByRole("heading", { name: scenario.title }).getByRole("link")).toHaveAttribute("href", scenario.href);
