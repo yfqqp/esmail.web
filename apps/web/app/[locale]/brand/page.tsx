@@ -7,6 +7,8 @@ import QamariyaHeritage from "../../components/qamariya-heritage";
 const copy = {
   ar: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    photoSlotLabel: "IMAGE SLOT — ADD ORIGINAL PHOTO",
+    photoSlotLabel: "موضع صورة — أضف الصورة الأصلية",
     craftPhotoPrompt: "Add a high-resolution original close-up of a Yemeni Janbiya, sheath or engraved detail.",
     craftStudyPhotoPrompt: "Add a clear reference image showing Yemeni Janbiya forms, handles and sheaths.",
     beltPhotoPrompt: "Add a close-up of a Janbiya belt, its embroidery and gold or silver threads.",
@@ -85,6 +87,7 @@ const copy = {
   },
   ru: {
     eyebrow: "QAMARIYA · ФИРМЕННЫЙ СТИЛЬ",
+    photoSlotLabel: "МЕСТО ДЛЯ ФОТО — ДОБАВЬТЕ ОРИГИНАЛ",
     craftPhotoPrompt: "Добавьте оригинальное фото высокого разрешения: крупный план йеменской джамбии, ножен или гравировки.",
     craftStudyPhotoPrompt: "Добавьте наглядную подборку форм йеменской джамбии, рукоятей и ножен.",
     beltPhotoPrompt: "Добавьте крупный план пояса джамбии, вышивки и золотых или серебряных нитей.",
@@ -153,7 +156,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
       <QamariyaHeritage locale={locale} compact />
       <section className="brand-craft-story" aria-labelledby="brand-craft-title">
         <div className="brand-craft-image">
-          <div className="brand-photo-placeholder" role="img" aria-label={t.craftPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.craftPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
+          <div className="brand-photo-placeholder" role="img" aria-label={t.craftPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.craftPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <span>HERITAGE STUDY · 01</span>
         </div>
         <div className="brand-craft-copy">
