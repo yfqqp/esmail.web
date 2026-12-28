@@ -194,7 +194,8 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
         }
         if (mode === "import") {
           if (Object.keys(body).some(key => key !== "documents")) throw Object.assign(new Error("Only documents is accepted for bulk import."), { code: "CMS_INVALID_REQUEST" });
-          return json({ data: await service.importDrafts(body.documents, requestId) }, 201, requestId);
+          const imported = await service.importDrafts(body.documents, requestId);
+          return json({ data: { imported: imported.length } }, 201, requestId);
         }
         if (mode !== null) throw Object.assign(new Error("Unsupported CMS write mode."), { code: "CMS_INVALID_REQUEST" });
         if (Object.keys(body).some(key => key !== "document")) throw Object.assign(new Error("Only document is accepted for content creation."), { code: "CMS_INVALID_REQUEST" });
