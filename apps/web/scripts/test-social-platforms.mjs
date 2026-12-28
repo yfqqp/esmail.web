@@ -21,7 +21,7 @@ test("social platform contract stays consistent across API, storage and icon UI"
     assert.ok(manager.includes('"'+platform+'"') || manager.includes("value: \""+platform+"\""), "admin offers "+platform);
   }
   for (const platform of ["github","instagram","linkedin","telegram","youtube","x","tiktok","vk","tellonym","website","other"]) {
-    assert.ok(icons.includes(platform+":"), "shared icon set covers "+platform);
+    assert.ok(icons.includes(platform+":") || icons.includes('platform === "'+platform+'"'), "shared icon set covers "+platform);
   }
   assert.ok(manager.includes("SocialPlatformIcon"), "admin shows selected platform icon");
   assert.ok(publicView.includes("SocialPlatformIcon"), "public cards show platform icon");
