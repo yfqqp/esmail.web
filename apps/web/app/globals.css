@@ -2817,3 +2817,41 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .qam-cms-card-image img { transition: none; }
 }
+
+
+/* QAMARIYA owner workspace — wide, task-oriented desktop layout. */
+.admin-root .workspace-heading{max-width:1600px;margin:0 auto;padding:34px clamp(20px,5vw,76px) 26px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.admin-root .workspace-heading h1{max-width:none;font-size:clamp(30px,3.8vw,48px)}
+.admin-root .workspace-heading>div:first-child>p:last-child{max-width:780px;font-size:13px;line-height:1.8}
+.admin-root .workspace-seal{flex:0 0 auto;opacity:.82}
+.admin-root .workspace-seal img{width:140px;height:auto}
+.admin-root .workspace-content{max-width:1600px;margin:0 auto;padding:26px clamp(20px,5vw,76px) 72px}
+.admin-dashboard-nav{position:sticky;top:0;z-index:20}
+.admin-dashboard-nav button{min-width:170px}
+.qam-cms-create-picker{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:4px;border:1px solid rgb(0 45 98 / 14%);border-radius:13px;background:#fff}
+.qam-cms-create-picker button{min-height:36px;padding:7px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#42505f;font:600 11px var(--font-body,Arial,sans-serif);cursor:pointer}
+.qam-cms-create-picker button.is-selected{border-color:#002d6230;background:#002d620c;color:#002d62;box-shadow:inset 0 0 0 1px #002d6214}
+.qam-cms-create-picker button:disabled{opacity:.45;cursor:not-allowed}
+.qam-cms-remote .qam-cms-header{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.3fr);align-items:end;gap:18px}
+.qam-cms-remote .qam-cms-header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.qam-cms-remote .qam-cms-layout{grid-template-columns:minmax(300px,.72fr) minmax(0,1.28fr);align-items:start}
+.qam-cms-remote .qam-cms-list-panel{position:sticky;top:14px;max-height:calc(100svh - 28px);overflow:auto}
+.qam-cms-remote .qam-cms-editor-panel{min-width:0}
+.qam-cms-remote .qam-cms-fields{gap:16px}
+.qam-cms-remote .qam-cms-fields label{min-width:0}
+.qam-cms-remote .qam-cms-fields input,.qam-cms-remote .qam-cms-fields textarea{font-size:13px}
+.qam-cms-remote .qam-cms-fields textarea{min-height:170px;line-height:1.9}
+@media(max-width:1000px){
+  .qam-cms-remote .qam-cms-header{grid-template-columns:1fr}
+  .qam-cms-remote .qam-cms-header-actions{justify-content:flex-start}
+  .qam-cms-remote .qam-cms-layout{grid-template-columns:minmax(0,1fr)}
+  .qam-cms-remote .qam-cms-list-panel{position:static;max-height:440px}
+}
+@media(max-width:760px){
+  .admin-root .workspace-heading{padding:25px 18px 20px}
+  .admin-root .workspace-seal{display:none}
+  .admin-root .workspace-content{padding:18px 14px 48px}
+  .qam-cms-create-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .qam-cms-create-picker button{width:100%}
+  .qam-cms-remote .qam-cms-header-actions{display:flex}
+}
