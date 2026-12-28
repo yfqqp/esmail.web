@@ -91,7 +91,8 @@
     "test:cms-workbench-remote-integration": "node --test scripts/test-cms-workbench-remote-integration.mjs",
     "test:cms-postgres-bootstrap": "node --experimental-strip-types --test scripts/test-cms-postgres-bootstrap.mjs",
     "test:editor-runtime": "node --test scripts/test-editor-runtime-provider.mjs",
-    "test:cms-permissions": "node --test scripts/test-cms-permissions.mjs"
+    "test:cms-permissions": "node --test scripts/test-cms-permissions.mjs",
+    "test:ai-settings": "node --test scripts/test-ai-settings-store.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
