@@ -18,7 +18,7 @@ export interface CmsWorkbenchRemoteDetail<TDocument = Record<string, unknown> & 
 export declare class CmsWorkbenchRemoteDataSource {
   constructor(options: CmsWorkbenchRemoteDataSourceOptions);
   listAll(filters?: CmsApiListFilters): Promise<CmsWorkbenchRemoteListResult>;
-  loadDetail(id: string, options?: { historyLimit?: number; auditLimit?: number }): Promise<CmsWorkbenchRemoteDetail>;
+  loadDetail(id: string, options?: { historyLimit?: number; auditLimit?: number; signal?: AbortSignal }): Promise<CmsWorkbenchRemoteDetail>;
   createDraft(document: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
   importDrafts(documents: unknown[], options?: CmsApiRequestOptions): Promise<unknown>;
   saveDraft(document: { id: string; version: number }, patch: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
