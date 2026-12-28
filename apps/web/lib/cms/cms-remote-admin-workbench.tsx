@@ -9,7 +9,7 @@ import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
 import { canNavigateAwayFromCmsDraft } from "./cms-workbench-navigation.mjs";
 import type { CmsWorkbenchDataSource } from "./cms-workbench-session.mjs";
 import { buildCmsContentQualityQueue, buildCmsContentQualityReport, evaluateCmsContentQuality, filterCmsContentQualityQueue, serializeCmsContentQualityQueueCsv, serializeCmsContentQualityReport, summarizeCmsContentQualityQueue } from "./cms-content-quality.mjs";
-import { applyCmsContentImport, prepareCmsContentImport } from "./cms-import-preview.mjs";
+import { applyCmsContentImport, prepareCmsContentImport, serializeCmsContentExport } from "./cms-import-preview.mjs";
 import type { CmsImportPreview } from "./cms-import-preview.mjs";
 import { compareCmsVersions } from "./cms-version-diff.mjs";
 
@@ -42,7 +42,7 @@ const words = {
     saved: "تم الحفظ على الخادم.", created: "تم إنشاء المسودة على الخادم.",
     exported: "تم تصدير المحتوى.", import: "استيراد مسودات", importDone: "اكتمل الاستيراد.",
     working: "جارٍ تنفيذ العملية…", failed: "تعذر تنفيذ الطلب.", dirty: "تعديلات غير محفوظة", confirmDiscard: "لديك تعديلات غير محفوظة. هل تريد تجاهلها والمتابعة؟",
-    export: "تصدير JSON", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
+    export: "تصدير JSON", exportLimit: "يمكن تصدير 50 سجلًا كحد أقصى في الملف الواحد. استخدم البحث أو المرشحات لتقليل النتائج.", version: "الإصدار", updated: "آخر تحديث", selected: "محدد",
     confirmArchive: "أرشفة هذا المحتوى؟", error: "خطأ من الخادم",
     qualityTitle: "جودة المحتوى", qualitySubtitle: "تدقيق المحتوى المحمّل فقط؛ تكرار العناوين والروابط تنبيه تحريري", qualityAll: "الكل", qualityBlocked: "نواقص أساسية", qualityWarnings: "تحسينات فقط", qualitySearch: "ابحث في قائمة الجودة…", qualityExport: "تصدير CSV", qualityEmpty: "لا توجد عناصر تحتاج إلى تحسين.", qualityOpen: "فتح للتحرير", qualityAttention: "تحتاج اهتماماً", qualityAverage: "متوسط الجودة", qualityGaps: "الترجمات الناقصة", qualityBlockers: "نواقص", qualityWarningsCount: "تحسينات", qualityScore: "اكتمال", qualityIssues: "الملاحظات", qualityReady: "جاهز من ناحية المحتوى", qualityNeedsWork: "يحتاج إلى تحسين", qualityMissingTitle: "العنوان مطلوب", qualityMissingSummary: "الملخص مطلوب", qualityMissingBody: "المحتوى مطلوب", qualityMissingSeoTitle: "عنوان SEO غير موجود", qualityMissingSeoDescription: "وصف SEO غير موجود", qualityTitleTooLong: "العنوان أطول من الموصى به", qualitySummaryTooShort: "الملخص قصير ويحتاج سياقاً", qualityBodyTooShort: "المحتوى قصير ويحتاج تفاصيل", qualityCoverAlt: "الصورة تحتاج إلى نص بديل", qualityTags: "أضف وسوماً للتصنيف", qualityNoQueue: "لا توجد مشكلات في العناصر المحمّلة.", qualityAuditExport: "تصدير تقرير التدقيق JSON", qualityDuplicateTitles: "مجموعات العناوين المكررة", qualityDuplicateSlugs: "مجموعات الروابط المكررة", qualityReadiness: "نسبة الجاهزية", qualityDuplicatesOnly: "العناوين أو الروابط المكررة", qualityMoreFindings: "ملاحظات إضافية",
     importPreview: "معاينة الاستيراد", importReady: "جاهز للاستيراد", importInvalid: "غير صالح", importConflicts: "تعارضات", importTotal: "إجمالي السجلات", importApply: "استيراد المحدد", importCancel: "إلغاء المعاينة", importIssues: "الملاحظات", importSelect: "تحديد السجل", importEmpty: "حدد سجلًا صالحًا واحدًا على الأقل.", compare: "مقارنة", compareWith: "مقارنة مع الإصدار", changes: "التغييرات", noChanges: "لا توجد تغييرات بين الإصدارين.", added: "أُضيف", removed: "حُذف", changed: "تغيّر"
@@ -60,7 +60,7 @@ const words = {
     saved: "Saved on the server.", created: "Draft created on the server.",
     exported: "Content exported.", import: "Import drafts", importDone: "Import completed.",
     working: "Working…", failed: "The request failed.", dirty: "Unsaved changes", confirmDiscard: "You have unsaved changes. Discard them and continue?",
-    export: "Export JSON", version: "Version", updated: "Last updated", selected: "Selected",
+    export: "Export JSON", exportLimit: "A single export can contain up to 50 records. Use search or filters to narrow the results.", version: "Version", updated: "Last updated", selected: "Selected",
     confirmArchive: "Archive this content?", error: "Server error",
     qualityTitle: "Editorial quality", qualitySubtitle: "Loaded content only; duplicate titles and slugs are advisory findings", qualityAll: "All", qualityBlocked: "Blockers", qualityWarnings: "Warnings only", qualitySearch: "Search quality queue…", qualityExport: "Export CSV", qualityEmpty: "No items need improvement.", qualityOpen: "Open editor", qualityAttention: "Need attention", qualityAverage: "Average quality", qualityGaps: "Translation gaps", qualityBlockers: "Blockers", qualityWarningsCount: "Warnings", qualityScore: "Complete", qualityIssues: "Findings", qualityReady: "Content is ready", qualityNeedsWork: "Needs improvement", qualityMissingTitle: "Title is required", qualityMissingSummary: "Summary is required", qualityMissingBody: "Body is required", qualityMissingSeoTitle: "SEO title is missing", qualityMissingSeoDescription: "SEO description is missing", qualityTitleTooLong: "Title is longer than recommended", qualitySummaryTooShort: "Summary needs more context", qualityBodyTooShort: "Body needs more detail", qualityCoverAlt: "Cover image needs alternative text", qualityTags: "Add tags for classification", qualityNoQueue: "No issues in the loaded items.", qualityAuditExport: "Export audit JSON", qualityDuplicateTitles: "Duplicate title groups", qualityDuplicateSlugs: "Duplicate slug groups", qualityReadiness: "Readiness rate", qualityDuplicatesOnly: "Duplicate titles or slugs", qualityMoreFindings: "more findings",
     importPreview: "Import preview", importReady: "Ready", importInvalid: "Invalid", importConflicts: "Conflicts", importTotal: "Total records", importApply: "Import selected", importCancel: "Cancel preview", importIssues: "Issues", importSelect: "Select record", importEmpty: "Select at least one valid record.", compare: "Compare", compareWith: "Compare with version", changes: "Changes", noChanges: "No changes between these versions.", added: "Added", removed: "Removed", changed: "Changed"
@@ -78,7 +78,7 @@ const words = {
     saved: "Сохранено на сервере.", created: "Черновик создан на сервере.",
     exported: "Контент экспортирован.", import: "Импорт черновиков", importDone: "Импорт завершён.",
     working: "Выполняется…", failed: "Не удалось выполнить запрос.", dirty: "Есть несохранённые изменения", confirmDiscard: "Есть несохранённые изменения. Отменить их и продолжить?",
-    export: "Экспорт JSON", version: "Версия", updated: "Обновлено", selected: "Выбрано",
+    export: "Экспорт JSON", exportLimit: "Один файл может содержать не более 50 записей. Используйте поиск или фильтры, чтобы сократить список.", version: "Версия", updated: "Обновлено", selected: "Выбрано",
     confirmArchive: "Переместить материал в архив?", error: "Ошибка сервера",
     qualityTitle: "Качество контента", qualitySubtitle: "Только загруженные материалы; повторы заголовков и адресов — рекомендации", qualityAll: "Все", qualityBlocked: "Блокеры", qualityWarnings: "Только замечания", qualitySearch: "Поиск в очереди качества…", qualityExport: "Экспорт CSV", qualityEmpty: "Нет материалов, требующих улучшения.", qualityOpen: "Открыть редактор", qualityAttention: "Требуют внимания", qualityAverage: "Среднее качество", qualityGaps: "Неполные переводы", qualityBlockers: "Блокеры", qualityWarningsCount: "Замечания", qualityScore: "Заполнение", qualityIssues: "Замечания", qualityReady: "Контент готов", qualityNeedsWork: "Требуются улучшения", qualityMissingTitle: "Требуется заголовок", qualityMissingSummary: "Требуется описание", qualityMissingBody: "Требуется основной текст", qualityMissingSeoTitle: "Нет SEO-заголовка", qualityMissingSeoDescription: "Нет SEO-описания", qualityTitleTooLong: "Заголовок длиннее рекомендуемого", qualitySummaryTooShort: "Добавьте контекст в описание", qualityBodyTooShort: "Добавьте подробности в текст", qualityCoverAlt: "Для обложки нужен альтернативный текст", qualityTags: "Добавьте теги для классификации", qualityNoQueue: "В загруженных материалах нет замечаний.", qualityAuditExport: "Экспорт JSON-аудита", qualityDuplicateTitles: "Группы повторяющихся заголовков", qualityDuplicateSlugs: "Группы повторяющихся адресов", qualityReadiness: "Готовность", qualityDuplicatesOnly: "Повторяющиеся заголовки или адреса", qualityMoreFindings: "ещё замечаний",
     importPreview: "Предпросмотр импорта", importReady: "Готово", importInvalid: "Ошибки", importConflicts: "Конфликты", importTotal: "Всего записей", importApply: "Импортировать выбранное", importCancel: "Отменить предпросмотр", importIssues: "Замечания", importSelect: "Выбрать запись", importEmpty: "Выберите хотя бы одну корректную запись.", compare: "Сравнить", compareWith: "Сравнить с версией", changes: "Изменения", noChanges: "Между версиями нет изменений.", added: "Добавлено", removed: "Удалено", changed: "Изменено"
@@ -272,7 +272,7 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
-  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
+  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument, locale) : [];
   const isBusy = busy || uploadingCover || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
@@ -428,7 +428,7 @@ export function CmsRemoteAdminWorkbench({
     await run(() => session.saveDraft(patch), t.saved);
   }
 
-  function exportQualityQueue() {
+  function exportContent() {\n    try {\n      const serialized = serializeCmsContentExport(snapshot.items);\n      const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });\n      const url = URL.createObjectURL(blob);\n      const anchor = window.document.createElement("a");\n      anchor.href = url;\n      anchor.download = "qamariya-cms-export.json";\n      anchor.click();\n      window.setTimeout(() => URL.revokeObjectURL(url), 1000);\n      setNotice(t.exported);\n    } catch (error) {\n      setNotice(error instanceof RangeError ? t.exportLimit : error instanceof Error ? error.message : t.failed);\n    }\n  }\n\n  function exportQualityQueue() {
     const blob = new Blob([serializeCmsContentQualityQueueCsv(qualityQueue)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
@@ -464,7 +464,7 @@ export function CmsRemoteAdminWorkbench({
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-cms-header-actions">
         <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => navigateAway(() => { void run(() => session.load(filters)); })}>{t.reload}</button>
-        <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={() => downloadJson(snapshot.items, "qamariya-cms-export.json")}>{t.export}</button>
+        <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={exportContent}>{t.export}</button>
         <label className="qam-cms-secondary" aria-disabled={isBusy}>{t.import}<input type="file" accept="application/json,.json" disabled={isBusy} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void importFile(file); }} /></label>
         <label className="qam-cms-new-draft-type">
           <span>{locale === "ar" ? "نوع المسودة الجديدة" : locale === "ru" ? "Тип нового черновика" : "New draft type"}</span>
