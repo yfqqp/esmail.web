@@ -91,14 +91,24 @@ function enqueueSave(slug, task) {
   void settled.then(() => { if (saveQueues.get(key) === settled) saveQueues.delete(key); });
   return current;
 }
+function assertVersionAdvance(page, expectedVersion, expectedId) {
+  const validated = assertPage(page, expectedId);
+  if (validated.version !== expectedVersion + 1) {
+    throw new EditorApiError("Editor did not advance the page version exactly once.", {
+      code: "EDITOR_INVALID_RESPONSE"
+    });
+  }
+  return validated;
+}
 async function persistPage(document, signal) {
   assertDocumentInput(document);
   const known = remotePages.get(document.slug);
   if (known && known.id !== document.id) throw new EditorApiError("This page slug is already associated with a different page ID.", { code: "EDITOR_PAGE_ID_CONFLICT" });
+  const expectedVersion = known?.version ?? 0;
   const saved = known
-    ? await call("", { method: "PUT", body: { id: document.id, document, expectedVersion: known.version }, signal })
+    ? await call("", { method: "PUT", body: { id: document.id, document, expectedVersion }, signal })
     : await call("", { method: "POST", body: { document }, signal });
-  return remember(assertPage(saved, document.id));
+  return remember(assertVersionAdvance(saved, expectedVersion, document.id));
 }
 export const editorApi = Object.freeze({
   list: async ({ limit = 50, cursor = "0", search = "", signal } = {}) => {
@@ -124,8 +134,9 @@ export const editorApi = Object.freeze({
     }
     const known = remotePages.get(document.slug);
     if (known && known.id !== id) throw new EditorApiError("This page slug is already associated with a different page ID.", { code: "EDITOR_PAGE_ID_CONFLICT" });
-    const saved = await call("", { method: "PUT", body: { id, document, expectedVersion: known?.version ?? expectedVersion }, signal });
-    return remember(assertPage(saved, id));
+    const writeExpectedVersion = known?.version ?? expectedVersion;
+    const saved = await call("", { method: "PUT", body: { id, document, expectedVersion: writeExpectedVersion }, signal });
+    return remember(assertVersionAdvance(saved, writeExpectedVersion, id));
     });
   }
 });
