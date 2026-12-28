@@ -39,6 +39,8 @@ jobs:
         run: npm run test:site --workspace @qamariya/web
       - name: Test social platform API, migration and icon consistency
         run: npm run test:social-platforms --workspace @qamariya/web
+      - name: Test localized CMS admin content types
+        run: npm run test:cms-admin-localization --workspace @qamariya/web
       - name: Test production indexing policy across GitHub Pages and Vercel
         run: npm run test:indexing --workspace @qamariya/web
       - name: Test localized static sitemap generation
