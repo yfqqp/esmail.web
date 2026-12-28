@@ -362,8 +362,9 @@ test("remote CMS screen previews safe imports, applies only valid drafts and exp
   expect(exported.suggestedFilename()).toBe("qamariya-cms-export.json");
   const exportedPath = await exported.path();
   expect(exportedPath).toBeTruthy();
-  const exportedDocuments = JSON.parse(await readFile(exportedPath!, "utf8")) as DocumentRecord[];
-  expect(exportedDocuments.some(document => document.id === "remote-seed")).toBe(true);
+  const exportedPayload = JSON.parse(await readFile(exportedPath!, "utf8")) as { schemaVersion: number; documents: DocumentRecord[] };
+  expect(exportedPayload.schemaVersion).toBe(1);
+  expect(exportedPayload.documents.some(document => document.id === "remote-seed")).toBe(true);
 
   const valid: DocumentRecord = {
     id: "remote-import-valid",
