@@ -2760,3 +2760,23 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-public-search button { min-width: 0; }
   .qam-cms-card h2 { max-width: 100%; }
 }
+
+
+/* Public detail pages: consistent editorial measure, balanced headings and media spacing. */
+.qam-cms-public-detail, .qam-project-detail-body, .qam-project-detail-hero, .qam-project-detail-cta { min-width: 0; }
+.qam-cms-public-detail > header { width: min(100%, 780px); padding-inline: clamp(.15rem, 1vw, .65rem); text-align: start; }
+.qam-cms-public-detail h1 { max-width: 19ch; text-wrap: balance; overflow-wrap: anywhere; }
+.qam-cms-detail-summary { max-width: 66ch; text-wrap: pretty; overflow-wrap: anywhere; }
+.qam-cms-detail-cover { width: 100%; max-height: 680px; }
+.qam-cms-detail-body, .qam-cms-detail-tags { width: min(100%, 760px); overflow-wrap: anywhere; }
+.qam-cms-detail-body :is(h2,h3,h4) { max-width: 28ch; margin: 2rem 0 .8rem; text-wrap: balance; line-height: 1.35; }
+.qam-cms-detail-body :is(ul,ol) { padding-inline-start: 1.5rem; margin-block: 0 1.4rem; }
+.qam-cms-detail-body li { margin-block: .35rem; padding-inline-start: .2rem; }
+.qam-cms-detail-body a { color: var(--qam-cobalt); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.qam-cms-detail-back { max-width: 100%; }
+@media (max-width: 620px) {
+  .qam-cms-public-detail { width: min(100% - 2rem, 900px); }
+  .qam-cms-public-detail > header { margin-bottom: 1.4rem; }
+  .qam-cms-detail-cover { margin-block: 1.4rem; }
+  .qam-cms-detail-body { margin-block: 1.8rem; font-size: .96rem; line-height: 1.95; }
+}
