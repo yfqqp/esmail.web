@@ -249,6 +249,24 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
         .brand-page a:focus-visible{outline:3px solid var(--red);outline-offset:4px}
         @media(max-width:800px){.brand-qamariya-study-image{max-width:560px;gap:8px;padding:10px}.brand-qamariya-study-image img,.brand-qamariya-study-image .brand-qamariya-study-secondary{max-height:280px}.brand-header{align-items:flex-start}.brand-header nav{flex-wrap:wrap;justify-content:flex-end;font-size:11px}.brand-hero{min-height:auto;grid-template-columns:1fr;gap:28px;padding-top:68px;padding-bottom:62px}.brand-craft-image{width:min(72vw,260px)}.brand-hero-art{min-height:260px}.brand-hero-art img{width:min(72vw,280px)}.brand-story,.brand-type,.brand-craft-story,.brand-qamariya-study{grid-template-columns:1fr;gap:24px;padding-top:62px;padding-bottom:62px}.brand-marks,.brand-palette,.brand-principles{padding-top:66px;padding-bottom:66px}.brand-mark-card{grid-template-columns:1fr;gap:24px}.palette-grid{grid-template-columns:repeat(2,1fr)}.principle-grid{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:480px){.brand-header{flex-direction:column}.brand-header nav{justify-content:flex-start}.brand-meta{font-size:8px}.brand-logo-row{grid-template-columns:1fr}.principle-grid{grid-template-columns:1fr}.swatch-colour{height:92px}.brand-footer{align-items:flex-start;flex-direction:column}}
+        /* Keep brand-story copy in a readable measure instead of stretching to the section edge. */
+        .brand-story,.brand-craft-story,.brand-qamariya-study,.brand-type{min-width:0}
+        .brand-story>*,.brand-craft-story>*,.brand-qamariya-study>*,.brand-type>*{min-width:0}
+        .brand-story h2,.brand-craft-copy h2,.brand-qamariya-study-copy h2,.brand-section-head h2{max-width:18ch;text-wrap:balance;overflow-wrap:anywhere}
+        .brand-story p:not(.brand-eyebrow),.brand-craft-copy>p:not(.brand-eyebrow),.brand-qamariya-study-copy>p:not(.brand-eyebrow),.brand-type>div>p:not(.brand-eyebrow){max-width:66ch;text-wrap:pretty;overflow-wrap:anywhere}
+        .brand-footer{justify-content:center;flex-wrap:wrap;text-align:center;gap:12px 28px;letter-spacing:0}
+        .brand-footer nav{justify-content:center;max-width:100%;gap:6px clamp(12px,2.4vw,28px)}
+        .brand-footer nav a{white-space:normal}
+        @media(max-width:800px){
+          .brand-story,.brand-craft-story,.brand-qamariya-study,.brand-type{padding-inline:clamp(22px,6vw,48px)}
+          .brand-story>div,.brand-craft-copy,.brand-qamariya-study-copy,.brand-type>div{width:100%;max-width:760px;margin-inline:auto}
+          .brand-footer{padding-inline:20px;align-items:center}
+        }
+        @media(max-width:480px){
+          .brand-footer{flex-direction:column;align-items:center}
+          .brand-footer nav{justify-content:center}
+          .brand-story h2,.brand-craft-copy h2,.brand-qamariya-study-copy h2,.brand-section-head h2{max-width:100%}
+        }
       `}</style>
     </main>
   );
