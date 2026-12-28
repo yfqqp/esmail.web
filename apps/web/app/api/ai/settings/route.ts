@@ -8,6 +8,32 @@ function response(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff" } });
 }
 
+
+async function readBoundedJson(request: Request, limit: number): Promise<unknown> {
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("INVALID_JSON");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new Error("REQUEST_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
 async function owner(request: Request) {
   const principal = await resolveAdminPrincipal(request);
   return Boolean(principal?.authenticated && principal.roles.includes("owner"));
@@ -28,10 +54,11 @@ export async function PUT(request: Request) {
   if (Number.isFinite(declared) && declared > 32_768) return response({ error: "REQUEST_TOO_LARGE" }, 413);
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 32_768) return response({ error: "REQUEST_TOO_LARGE" }, 413);
-    body = JSON.parse(raw);
-  } catch { return response({ error: "INVALID_JSON" }, 400); }
+    body = await readBoundedJson(request, 32_768);
+  } catch (error) {
+    return response({ error: error instanceof Error && error.message === "REQUEST_TOO_LARGE" ? "REQUEST_TOO_LARGE" : "INVALID_JSON" },
+      error instanceof Error && error.message === "REQUEST_TOO_LARGE" ? 413 : 400);
+  }
   try {
     return response({ data: sanitizeAiSettings(await writeAiSettings(body)) });
   } catch (error) {
