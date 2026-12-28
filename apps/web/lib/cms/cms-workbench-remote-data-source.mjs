@@ -46,9 +46,11 @@ function assertAuditRecord(record, resourceId) {
       typeof record.actorId !== "string" || !record.actorId.trim() || record.actorId.length > 128 ||
       !AUDIT_ACTIONS.has(record.action) || record.resourceType !== "content" ||
       record.resourceId !== resourceId ||
-      !(record.previousVersion === null || (Number.isSafeInteger(record.previousVersion) && record.previousVersion >= 1)) ||
+      !(record.previousVersion === 0 || (Number.isSafeInteger(record.previousVersion) && record.previousVersion >= 1)) ||
       !Number.isSafeInteger(record.nextVersion) || record.nextVersion < 1 ||
-      (record.previousVersion !== null && record.nextVersion <= record.previousVersion) ||
+      record.nextVersion !== record.previousVersion + 1 ||
+      (record.action === "created" && (record.previousVersion !== 0 || record.nextVersion !== 1)) ||
+      (record.action !== "created" && record.previousVersion < 1) ||
       typeof record.occurredAt !== "string" || !Number.isFinite(Date.parse(record.occurredAt)) ||
       typeof record.requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(record.requestId) ||
       (record.metadata !== undefined && (!record.metadata || typeof record.metadata !== "object" || Array.isArray(record.metadata) ||
@@ -150,12 +152,14 @@ export class CmsWorkbenchRemoteDataSource {
       seenVersionIds.add(record.id);
     }
     const seenAuditIds = new Set();
+    const seenAuditRequests = new Set();
     for (const record of audit) {
       assertAuditRecord(record, id);
-      if (record.nextVersion > current.version || seenAuditIds.has(record.id)) {
+      if (record.nextVersion > current.version || seenAuditIds.has(record.id) || seenAuditRequests.has(record.requestId)) {
         throw new TypeError("CMS API returned duplicate or out-of-range content audit records.");
       }
       seenAuditIds.add(record.id);
+      seenAuditRequests.add(record.requestId);
     }
     return Object.freeze({ document: current, versions: Object.freeze([...versions]), audit: Object.freeze([...audit]) });
   }
