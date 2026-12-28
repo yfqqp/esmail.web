@@ -28,6 +28,11 @@ const newContentTypeLabels: Record<CmsLocale, Record<CmsContentType, string>> = 
 };
 const fields: Field[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
 
+function contentTypeLabel(value: CmsContentType, locale: CmsLocale) {
+  return newContentTypeLabels[locale][value];
+}
+
+
 const words = {
   ar: {
     title: "إدارة المحتوى", subtitle: "اتصال مباشر بواجهة CMS — لا توجد بيانات تجريبية",
@@ -531,7 +536,7 @@ export function CmsRemoteAdminWorkbench({
       {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
         <div className="qam-cms-quality-queue-main">
           <strong>{item.title}</strong>
-          <span>{t.type}: {item.type} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
+          <span>{t.type}: {contentTypeLabel(item.type, locale)} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
           <small>{t.qualityGaps}: {item.missingLocales.map((value) => value.toUpperCase()).join(" · ") || "—"}</small>
           <div className="qam-cms-quality-queue-findings" aria-label={t.qualityIssues}>
             {item.issueCodes.slice(0, 4).map((code, index) => <span key={`${code}-${index}`} data-issue-code={code} className={code === "duplicate_title" ? "is-duplicate" : ""}>{issueLabels[code] ?? code}</span>)}
@@ -546,7 +551,7 @@ export function CmsRemoteAdminWorkbench({
     <section className="qam-cms-toolbar" aria-label={t.list}>
       <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} onChange={(event) => navigateAway(() => setQuery(event.target.value))} placeholder={t.search} /></label>
       <label><span>{t.status}</span><select value={status} onChange={(event) => navigateAway(() => setStatus(event.target.value as StatusFilter))}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
-      <label><span>{t.type}</span><select value={type} onChange={(event) => navigateAway(() => setType(event.target.value as TypeFilter))}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : value}</option>)}</select></label>
+      <label><span>{t.type}</span><select value={type} onChange={(event) => navigateAway(() => setType(event.target.value as TypeFilter))}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : contentTypeLabel(value, locale)}</option>)}</select></label>
       <label><span>{t.locale}</span><select value={localeFilter} onChange={(event) => navigateAway(() => setLocaleFilter(event.target.value as CmsLocale | "all"))}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
     </section>
 
@@ -562,7 +567,7 @@ export function CmsRemoteAdminWorkbench({
             <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => navigateAway(() => { void run(() => session.select(item.id)); })}>
               <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
-              <small>v{item.version} · {item.type}</small>
+              <small>v{item.version} · {contentTypeLabel(item.type, locale)}</small>
             </button>
           </li>)}
         </ul> : snapshot.status === "ready" ? <p>{t.noItems}</p> : null}
