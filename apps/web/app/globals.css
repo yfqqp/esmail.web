@@ -2882,3 +2882,22 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-create-guidance small{display:block;color:var(--qam-muted);font-size:.68rem;line-height:1.65}
 .qam-cms-create-flow>.qam-cms-primary{justify-self:start}
 @media(max-width:760px){.qam-cms-create-flow{flex-basis:100%;max-width:none}.qam-cms-create-flow>.qam-cms-primary{width:100%}}
+
+
+/* In-editor rendering preview, driven by the current unsaved draft and locale. */
+.qam-cms-live-preview-section{margin:1rem 0;border:1px solid rgb(0 45 98 / 15%);border-radius:15px;overflow:hidden;background:rgb(255 255 255 / 62%)}
+.qam-cms-live-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:rgb(0 45 98 / 4%);border-bottom:1px solid rgb(0 45 98 / 10%)}
+.qam-cms-live-preview-toolbar>div{display:grid;gap:3px;min-width:0}
+.qam-cms-live-preview-toolbar strong{color:var(--qam-cobalt);font-size:.82rem}
+.qam-cms-live-preview-toolbar small{color:var(--qam-muted);font-size:.65rem}
+.qam-cms-live-preview{width:min(100%,780px);margin:0 auto;padding:clamp(12px,3vw,26px);background:#fff;color:var(--qam-ink);text-align:start}
+.qam-cms-live-preview-cover{display:block;width:100%;height:auto;max-height:380px;object-fit:cover;border-radius:10px;background:#f0eadc}
+.qam-cms-live-preview-placeholder{min-height:180px;display:grid;place-content:center;gap:7px;text-align:center;border:1px dashed rgb(0 45 98 / 30%);border-radius:10px;background:linear-gradient(145deg,#fff,#f0eadc);color:var(--qam-cobalt)}
+.qam-cms-live-preview-placeholder span{font-size:.8rem;font-weight:650}
+.qam-cms-live-preview-placeholder small{font-size:.68rem;color:var(--qam-muted)}
+.qam-cms-live-preview-copy{padding:clamp(14px,3vw,26px) 0}
+.qam-cms-live-preview-meta{margin:0 0 .7rem;color:var(--qam-ruby);font-size:.68rem;font-weight:650;letter-spacing:.04em}
+.qam-cms-live-preview-copy h2{max-width:22ch;margin:0 0 .8rem;font:600 clamp(1.45rem,4vw,2.25rem)/1.35 var(--font-display);text-wrap:balance;overflow-wrap:anywhere}
+.qam-cms-live-preview-summary{max-width:64ch;margin:0 0 1.3rem;color:var(--qam-muted);font-size:.95rem;line-height:1.85}
+.qam-cms-live-preview-body{max-width:68ch;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:2}
+@media(max-width:560px){.qam-cms-live-preview-toolbar{align-items:flex-start;flex-direction:column}.qam-cms-live-preview-toolbar button{width:100%}.qam-cms-live-preview-placeholder{min-height:130px}}
