@@ -29,5 +29,12 @@ test("social platform contract stays consistent across API, storage and icon UI"
   assert.ok(manager.includes("async function move("), "admin supports direct account reordering");
   assert.ok(manager.includes("aria-label={words.moveUp}"), "reordering controls are accessible");
   assert.ok(manager.includes("aria-label={words.preview}"), "draft preview is available before saving");
+  const api = read("apps/web/app/api/social-links/route.ts");
+  const publicView = read("apps/web/app/[locale]/social/social-links-view.tsx");
+  assert.ok(api.includes('action === "reorder"'), "API exposes a dedicated reorder action");
+  assert.ok(api.includes("jsonb_to_recordset"), "reordering is persisted in one database statement");
+  assert.ok(manager.includes('action: "reorder"'), "admin sends one atomic reorder request");
+  assert.ok(publicView.startsWith('"use client";'), "public view has the client directive first");
+  assert.ok(publicView.includes("isSafeExternalUrl"), "public cards reject unsafe external URL schemes");
   assert.ok(manager.startsWith('"use client";'), "client directive remains first for Next.js");
 });
