@@ -16,6 +16,15 @@ const platformHome: Record<Platform, string> = {
   telegram: "https://t.me/", youtube: "https://youtube.com/", x: "https://x.com/", tiktok: "https://tiktok.com/@",
   vk: "https://vk.com/", tellonym: "https://tellonym.me/", website: "https://", other: "https://"
 };
+function suggestedProfileUrl(platform: Platform, username: string) {
+  const handle = username.trim().replace(/^@/, "");
+  const prefix: Partial<Record<Platform, string>> = {
+    github: "https://github.com/", instagram: "https://instagram.com/", linkedin: "https://linkedin.com/in/",
+    telegram: "https://t.me/", youtube: "https://youtube.com/@", x: "https://x.com/", tiktok: "https://tiktok.com/@",
+    vk: "https://vk.com/", tellonym: "https://tellonym.me/"
+  };
+  return prefix[platform] ? prefix[platform] + encodeURIComponent(handle) : "";
+}
 const empty = (): SocialLink => ({ id: crypto.randomUUID().replace(/-/g, ""), platform: "github", displayName: "GitHub", username: "", url: "https://github.com/", isVisible: true, sortOrder: 0 });
 
 export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; locale: "ar" | "en" | "ru" }) {
@@ -89,7 +98,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     {draft && <form aria-label={words.title} onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<span style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}><span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: 9, background: "#002d62", color: "#fff" }}><SocialPlatformIcon platform={draft.platform} size={22}/></span><strong>{platforms.find(p => p.value === draft.platform)?.label}</strong></span><select disabled={busy} style={inputStyle} value={draft.platform} onChange={e => { const next = e.target.value as Platform; setDraft({ ...draft, platform: next, displayName: platforms.find(p => p.value === next)?.label ?? draft.displayName, url: platformHome[next] }); }}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input disabled={busy} required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input disabled={busy} required maxLength={120} style={inputStyle} value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })}/></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input disabled={busy} required maxLength={120} style={inputStyle} value={draft.username} onChange={e => { const username = e.target.value; const suggested = suggestedProfileUrl(draft.platform, username); const previousSuggested = suggestedProfileUrl(draft.platform, draft.username); setDraft({ ...draft, username, url: suggested && (!draft.url || draft.url === previousSuggested || draft.url === platformHome[draft.platform]) ? suggested : draft.url }); }}/></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.url}<input disabled={busy} required type="url" pattern="https://.*" style={inputStyle} value={draft.url} onChange={e => setDraft({ ...draft, url: e.target.value })}/></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.order}<input disabled={busy} type="number" min={0} max={10000} style={inputStyle} value={draft.sortOrder} onChange={e => setDraft({ ...draft, sortOrder: Number(e.target.value) })}/></label>
       <label style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, fontSize: 13 }}><input disabled={busy} type="checkbox" checked={draft.isVisible} onChange={e => setDraft({ ...draft, isVisible: e.target.checked })}/>{words.visible}</label>
