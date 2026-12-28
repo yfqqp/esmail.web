@@ -7,6 +7,7 @@ import QamariyaHeritage from "../../components/qamariya-heritage";
 const copy = {
   ar: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    craftEyebrow: "03 — الحرفة", windowEyebrow: "04 — النافذة", marksEyebrow: "05 — العلامات", colorsEyebrow: "06 — الألوان", typographyEyebrow: "07 — الخطوط", experienceEyebrow: "08 — التجربة",
     photoSlotLabel: "موضع صورة — أضف الصورة الأصلية",
     craftPhotoPrompt: "ضع هنا صورة أصلية عالية الدقة لتفصيل الجنبية اليمنية أو غمدها، لقطة قريبة وواضحة للنقش.",
     craftStudyPhotoPrompt: "ضع هنا لوحة مرجعية واضحة لأنواع الجنبية اليمنية ومقابضها وأغمادها.",
@@ -47,6 +48,7 @@ const copy = {
   },
   en: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    craftEyebrow: "03 — THE CRAFT", windowEyebrow: "04 — THE WINDOW", marksEyebrow: "05 — THE MARKS", colorsEyebrow: "06 — THE COLOURS", typographyEyebrow: "07 — TYPOGRAPHY", experienceEyebrow: "08 — THE EXPERIENCE",
     photoSlotLabel: "IMAGE SLOT — ADD ORIGINAL PHOTO",
     craftPhotoPrompt: "Add a high-resolution original close-up of a Yemeni Janbiya, sheath or engraved detail.",
     craftStudyPhotoPrompt: "Add a clear reference image showing Yemeni Janbiya forms, handles and sheaths.",
@@ -87,6 +89,7 @@ const copy = {
   },
   ru: {
     eyebrow: "QAMARIYA · ФИРМЕННЫЙ СТИЛЬ",
+    craftEyebrow: "03 — РЕМЕСЛО", windowEyebrow: "04 — ОКНО", marksEyebrow: "05 — ЗНАКИ", colorsEyebrow: "06 — ЦВЕТА", typographyEyebrow: "07 — ТИПОГРАФИКА", experienceEyebrow: "08 — ОПЫТ",
     photoSlotLabel: "МЕСТО ДЛЯ ФОТО — ДОБАВЬТЕ ОРИГИНАЛ",
     craftPhotoPrompt: "Добавьте оригинальное фото высокого разрешения: крупный план йеменской джамбии, ножен или гравировки.",
     craftStudyPhotoPrompt: "Добавьте наглядную подборку форм йеменской джамбии, рукоятей и ножен.",
@@ -160,7 +163,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <span>HERITAGE STUDY · 01</span>
         </div>
         <div className="brand-craft-copy">
-          <p className="brand-eyebrow">06 — THE CRAFT</p>
+          <p className="brand-eyebrow">{t.craftEyebrow}</p>
           <h2 id="brand-craft-title">{t.craftTitle}</h2>
           <p>{t.craftBody}</p>
           <p className="brand-craft-caption">{t.craftCaption}</p>
@@ -178,21 +181,21 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <span>HERITAGE STUDY · 02</span>
         </div>
         <div className="brand-qamariya-study-copy">
-          <p className="brand-eyebrow">07 — THE WINDOW</p>
+          <p className="brand-eyebrow">{t.windowEyebrow}</p>
           <h2 id="brand-qamariya-study-title">{t.qamariyaStudyTitle}</h2>
           <p>{t.qamariyaStudyBody}</p>
           <p className="brand-craft-caption">{t.qamariyaStudyCaption}</p>
           <div className="brand-craft-rule" aria-hidden="true" />
         </div>
       </section>
-      <section className="brand-marks"><div className="brand-section-head"><p className="brand-eyebrow">02 — THE MARKS</p><h2>{t.markTitle}</h2></div>
+      <section className="brand-marks"><div className="brand-section-head"><p className="brand-eyebrow">{t.marksEyebrow}</p><h2>{t.markTitle}</h2></div>
         <article className="brand-mark-card arch-card"><div className="mark-art"><Image src="/assets/brand/emblem-arch.svg" alt="QAMARIYA arch emblem" width={320} height={176} /></div><div><h3>{t.arch}</h3><p>{t.archBody}</p></div></article>
         <article className="brand-mark-card rosette-card"><div className="mark-art"><Image src="/assets/brand/emblem-rosette.svg" alt="QAMARIYA rosette emblem" width={240} height={240} /></div><div><h3>{t.rosette}</h3><p>{t.rosetteBody}</p></div></article>
         <div className="brand-logo-row"><div><Image src="/assets/brand/logo-dark.svg" alt="QAMARIYA dark logo" width={640} height={320} /></div><div><Image src="/assets/brand/logo-light.svg" alt="QAMARIYA light logo" width={640} height={320} /></div></div>
       </section>
-      <section className="brand-palette"><div className="brand-section-head"><p className="brand-eyebrow">03 — THE COLOURS</p><h2>{t.paletteTitle}</h2></div><div className="palette-grid">{t.palette.map(([name,hex,meaning])=><article className="swatch" key={hex}><div className="swatch-colour" style={{backgroundColor:hex}}/><strong>{name}</strong><code>{hex}</code><small>{meaning}</small></article>)}</div></section>
-      <section className="brand-type"><div><p className="brand-eyebrow">04 — TYPOGRAPHY</p><h2>{t.typeTitle}</h2><p>{t.typeBody}</p></div><div className="type-specimen"><span>قمرية</span><strong>QAMARIYA</strong><small>El Messiri · Rubik</small></div></section>
-      <section className="brand-principles"><div className="brand-section-head"><p className="brand-eyebrow">05 — THE EXPERIENCE</p><h2>{t.principlesTitle}</h2></div><div className="principle-grid">{t.principles.map(([title,body],i)=><article key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></article>)}</div></section>
+      <section className="brand-palette"><div className="brand-section-head"><p className="brand-eyebrow">{t.colorsEyebrow}</p><h2>{t.paletteTitle}</h2></div><div className="palette-grid">{t.palette.map(([name,hex,meaning])=><article className="swatch" key={hex}><div className="swatch-colour" style={{backgroundColor:hex}}/><strong>{name}</strong><code>{hex}</code><small>{meaning}</small></article>)}</div></section>
+      <section className="brand-type"><div><p className="brand-eyebrow">{t.typographyEyebrow}</p><h2>{t.typeTitle}</h2><p>{t.typeBody}</p></div><div className="type-specimen"><span>قمرية</span><strong>QAMARIYA</strong><small>El Messiri · Rubik</small></div></section>
+      <section className="brand-principles"><div className="brand-section-head"><p className="brand-eyebrow">{t.experienceEyebrow}</p><h2>{t.principlesTitle}</h2></div><div className="principle-grid">{t.principles.map(([title,body],i)=><article key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></article>)}</div></section>
       <footer className="brand-footer"><span>{t.footer}</span><Link href={`/${locale}`}>{t.back} ↗</Link></footer>
       <style>{`
         .brand-page{--ivory:#F7F4EC;--ink:#0E1117;--blue:#002D62;--red:#B00020;--gold:#FFBF00;--green:#097969;min-height:100svh;background:var(--ivory);color:var(--ink);font-family:var(--font-body,Arial,sans-serif)}
