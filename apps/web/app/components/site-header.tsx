@@ -121,12 +121,21 @@ export default function SiteHeader({
         <Link className="qam-nav-admin" href={`/${locale}/admin`} aria-current={pathname === `/${locale}/admin` ? "page" : undefined} onClick={closeMenu}>{adminLabel}<span aria-hidden="true">↗</span></Link>
       </nav>
       <LanguageSwitcher locale={locale} />
+      <Link className="qam-ai-fab" href={`/${locale}/ai`} aria-label={aiText.name + ": " + (aiOpen ? aiText.open : aiText.closed)}>
+        <span aria-hidden="true">✳</span><i className={aiOpen ? "is-open" : "is-closed"} aria-hidden="true" />
+      </Link>
       <style jsx>{`
         .qam-nav-ai{min-height:40px;display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #002d6226;border-radius:999px;color:#002d62!important;font-size:11px;white-space:nowrap}
         .qam-nav-ai-symbol{font-size:17px;color:#b00020}
         .qam-nav-ai small{padding:3px 7px;border-radius:999px;font-size:9px;background:#b0002010;color:#9b3040}
         .qam-nav-ai small.is-open{background:#09796912;color:#08735b}
         .qam-nav-ai[aria-current=page]{border-color:#002d6260;background:#002d6208}
+        .qam-ai-fab{position:fixed;z-index:60;inset-inline-start:22px;bottom:22px;width:54px;height:54px;display:grid;place-items:center;border:1px solid #002d6238;border-radius:50%;background:#f7f4ec;color:#002d62;box-shadow:0 8px 26px #0e111726}
+        .qam-ai-fab span{font-size:25px;line-height:1;color:#b00020}
+        .qam-ai-fab i{position:absolute;inset-inline-end:7px;top:7px;width:10px;height:10px;border:2px solid #f7f4ec;border-radius:50%;background:#a33}
+        .qam-ai-fab i.is-open{background:#08735b}
+        .qam-ai-fab:focus-visible{outline:3px solid #b00020;outline-offset:4px}
+        @media(max-width:520px){.qam-ai-fab{inset-inline-start:14px;bottom:14px;width:48px;height:48px}}
       `}</style>
     </header>
   );
