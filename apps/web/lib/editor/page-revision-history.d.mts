@@ -1,5 +1,5 @@
 import type { VisualPageDocument } from "./page-document.mjs";
-export type PageRevision={id:string;savedAt:string;document:VisualPageDocument};
+export type PageRevision={id:string;savedAt:string;document:VisualPageDocument;restoredFromVersion?:number};
 export function readPageRevisions(storage:Storage,slug:string):PageRevision[];
 export function appendPageRevision(storage:Storage,slug:string,document:VisualPageDocument,savedAt?:string):PageRevision[];
 export function restorePageRevision(storage:Storage,slug:string,revisionId:string):PageRevision|null;

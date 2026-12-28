@@ -188,7 +188,7 @@ export function VisualEditorWorkbench() {
       gate.markReady(loadToken);
       setRemoteStatus(requiresRemoteChoice ? "conflict" : match ? "synced" : "offline");
       setRemoteReady(!requiresRemoteChoice);
-      setRemoteError(requiresRemoteChoice ? "The local draft is older than or differs from the current server version. Load the server version before continuing." : "");
+      setRemoteError("");
     }).catch((error) => {
       if (controller.signal.aborted || !gate.isCurrent(slug, loadToken)) return;
       gate.markReady(loadToken);
