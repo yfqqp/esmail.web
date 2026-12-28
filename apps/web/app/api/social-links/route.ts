@@ -72,6 +72,29 @@ export async function POST(request: Request) {
     if (new TextEncoder().encode(raw).byteLength > 12000) return json({ error: "PAYLOAD_TOO_LARGE" }, 413);
     let body: unknown;
     try { body = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400); }
+    if (body && typeof body === "object" && !Array.isArray(body) && (body as Record<string, unknown>).action === "reorder") {
+      const entries = (body as Record<string, unknown>).items;
+      if (!Array.isArray(entries) || entries.length < 1 || entries.length > 100) return json({ error: "INVALID_REORDER" }, 422);
+      const ids = new Set<string>();
+      const normalized = entries.map((entry, index) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        const value = entry as Record<string, unknown>;
+        if (typeof value.id !== "string" || !/^[a-zA-Z0-9_-]{8,80}$/.test(value.id) || ids.has(value.id)) return null;
+        ids.add(value.id);
+        return { id: value.id, sortOrder: (index + 1) * 10 };
+      });
+      if (normalized.some(value => value === null)) return json({ error: "INVALID_REORDER" }, 422);
+      const result = await pool().query(
+        `UPDATE qamariya_social_links AS social
+         SET sort_order = ordered.sort_order, updated_at = now(), updated_by = $2
+         FROM jsonb_to_recordset($1::jsonb) AS ordered(id text, sort_order integer)
+         WHERE social.id = ordered.id
+         RETURNING social.id`,
+        [JSON.stringify(normalized), principal.id]
+      );
+      if (result.rowCount !== normalized.length) return json({ error: "REORDER_CONFLICT" }, 409);
+      return json({ data: { reordered: result.rowCount } });
+    }
     const item = validate(body);
     if (!item) return json({ error: "INVALID_SOCIAL_LINK" }, 422);
     await pool().query(
