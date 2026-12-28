@@ -18,7 +18,7 @@ export class MediaPostgresRepository{
    if(!i||i.actorId!==actorId)throw Object.assign(new Error("Upload intent not found for actor."),{code:"MEDIA_INTENT_NOT_FOUND"});
    if(i.status==="verified"){if(!i.asset)throw new Error("Verified intent is incomplete.");return i.asset;}
    if(i.status!=="authorized")throw Object.assign(new Error("Upload intent state conflict."),{code:"MEDIA_INTENT_STATE_CONFLICT"});
-   if(i.mimeType!==asset.mimeType||i.sizeBytes!==asset.sizeBytes)throw new Error("Verified asset metadata differs from authorized upload.");
+   if(i.mimeType!==asset.mimeType||i.sizeBytes!==asset.sizeBytes||i.folder!==asset.folder)throw new Error("Verified asset metadata differs from authorized upload.");
    await c.query("INSERT INTO qamariya_media_assets(public_id,owner_id,secure_url,resource_type,format,mime_type,size_bytes,width,height,version,folder,uploaded_at,metadata) VALUES($1,$2,$3,'image',$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)",[publicId,actorId,asset.secureUrl,asset.format,asset.mimeType,asset.sizeBytes,asset.width,asset.height,asset.version,asset.folder,asset.verifiedAt,JSON.stringify({uploadedBy:actorId,providerPublicId:asset.providerPublicId??publicId})]);
    await c.query("UPDATE qamariya_media_upload_intents SET status='verified',asset=$2::jsonb,verified_at=$3 WHERE id=$1 AND status='authorized'",[intentId,JSON.stringify(asset),asset.verifiedAt]);
    await c.query("INSERT INTO qamariya_media_audit(id,actor_id,action,provider,public_id,occurred_at,metadata) VALUES($1,$2,$3,$4,$5,now(),$6::jsonb)",[this.#id(),actorId,auditEvent.action,auditEvent.provider,publicId,JSON.stringify({mimeType:auditEvent.mimeType,sizeBytes:auditEvent.sizeBytes,width:auditEvent.width,height:auditEvent.height})]);

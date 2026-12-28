@@ -66,7 +66,10 @@ function validateDocument(document) {
   const issues = validatePageDocument(document);
   if (issues.length) throw fail("Invalid visual page document.", "EDITOR_VALIDATION_FAILED", { issues });
   try { serializePageDocument(document); }
-  catch (error) { throw fail("Page document exceeds the supported export size.", "EDITOR_VALIDATION_FAILED", { issues: [{ path: "", code: "document_too_large", message: "Page document must not exceed 1 MB when serialized." }] }); }
+  catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw fail("Page document exceeds the supported export size.", "EDITOR_VALIDATION_FAILED", { issues: [{ path: "", code: "document_too_large", message: "Page document must not exceed 1 MB when serialized." }] });
+  }
   if (document.status !== "draft") throw fail("Only draft pages can be saved.", "EDITOR_STATUS_FORBIDDEN");
 }
 

@@ -27,12 +27,24 @@ test("creates and updates with explicit versioned payloads", async () => {
   assert.deepEqual(JSON.parse(seen[0].body), { document: doc });
   assert.deepEqual(JSON.parse(seen[1].body), { id: doc.id, document: updateDoc, expectedVersion: 1 });
 });
+test("rejects creating a different page under a cached slug", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return ok({ items: [page({ id: "page-original-1", slug: "api-slug-collision" })], total: 1, nextCursor: null }); };
+  await editorApi.list({ search: "api-slug-collision" });
+  await assert.rejects(editorApi.create(page({ id: "page-other-1", slug: "api-slug-collision" })), { code: "EDITOR_PAGE_ID_CONFLICT" });
+  assert.equal(calls, 1);
+});
 test("rejects a slug already cached for a different page ID", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" }); let calls = 0;
   globalThis.fetch = async () => { calls += 1; return ok({ items: [page({ id: "page-original-1", slug: "api-slug-collision" })], total: 1, nextCursor: null }); };
   await editorApi.list({ search: "api-slug-collision" });
   await assert.rejects(editorApi.update("page-other-1", page({ id: "page-other-1", slug: "api-slug-collision" }), 1), { code: "EDITOR_PAGE_ID_CONFLICT" });
   assert.equal(calls, 1);
+});
+test("rejects duplicate IDs or slugs in list responses", async () => {
+  mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });
+  globalThis.fetch = async () => ok({ items: [page({ id: "page-a-001", slug: "api-duplicate" }), page({ id: "page-b-002", slug: "api-duplicate" })], total: 2, nextCursor: null });
+  await assert.rejects(editorApi.list(), { code: "EDITOR_INVALID_RESPONSE" });
 });
 test("retains structured optimistic-lock conflicts and request IDs", async () => {
   mockCrypto({ randomUUID: () => "12345678-1234-4234-8234-123456789abc" });

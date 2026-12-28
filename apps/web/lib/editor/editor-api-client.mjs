@@ -44,7 +44,13 @@ function assertList(result, cursor) {
       (result.nextCursor !== null && result.nextCursor === cursor)) {
     throw new EditorApiError("Editor returned a malformed page list.", { code: "EDITOR_INVALID_RESPONSE" });
   }
-  result.items.forEach((item) => assertPage(item));
+  const ids = new Set();
+  const slugs = new Set();
+  result.items.forEach((item) => {
+    assertPage(item);
+    if (ids.has(item.id) || slugs.has(item.slug)) throw new EditorApiError("Editor returned duplicate page identities.", { code: "EDITOR_INVALID_RESPONSE" });
+    ids.add(item.id); slugs.add(item.slug);
+  });
   return result;
 }
 async function call(path, { method = "GET", body, signal } = {}) {
@@ -88,8 +94,9 @@ function enqueueSave(slug, task) {
 async function persistPage(document, signal) {
   assertDocumentInput(document);
   const known = remotePages.get(document.slug);
+  if (known && known.id !== document.id) throw new EditorApiError("This page slug is already associated with a different page ID.", { code: "EDITOR_PAGE_ID_CONFLICT" });
   const saved = known
-    ? await call("", { method: "PUT", body: { id: known.id, document, expectedVersion: known.version }, signal })
+    ? await call("", { method: "PUT", body: { id: document.id, document, expectedVersion: known.version }, signal })
     : await call("", { method: "POST", body: { document }, signal });
   return remember(assertPage(saved, document.id));
 }
