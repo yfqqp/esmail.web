@@ -43,11 +43,11 @@ export class CmsApiClient {
     this.#requestId = requestIdFactory;
     this.#endpoint = endpoint.replace(/\/$/, "");
   }
-  async #send(path, { method = "GET", body, requestId } = {}) {
+  async #send(path, { method = "GET", body, requestId, signal } = {}) {
     const id = requestId ?? this.#requestId();
     if (typeof id !== "string" || !SAFE_REQUEST_ID.test(id)) throw new TypeError("A safe CMS request ID is required.");
     const headers = { accept: "application/json", "x-request-id": id };
-    const init = { method, headers, credentials: "same-origin", cache: "no-store", redirect: "error" };
+    const init = { method, headers, credentials: "same-origin", cache: "no-store", redirect: "error", signal };
     if (body !== undefined) {
       headers["content-type"] = "application/json";
       const token = await this.#getCsrfToken();
@@ -95,15 +95,15 @@ export class CmsApiClient {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new TypeError("Audit limit must be between 1 and 100.");
     return this.#send("?mode=audit&id=" + encodeURIComponent(id) + "&limit=" + limit);
   }
-  createDraft(document, options = {}) { return this.#send("", { method: "POST", body: { document }, ...options }); }
-  importDrafts(documents, options = {}) { return this.#send("?mode=import", { method: "POST", body: { documents }, ...options }); }
+  createDraft(document, options = {}) { return this.#send("", { ...options, method: "POST", body: { document } }); }
+  importDrafts(documents, options = {}) { return this.#send("?mode=import", { ...options, method: "POST", body: { documents } }); }
   saveDraft(id, patch, expectedVersion, options = {}) {
     assertId(id); assertVersion(expectedVersion);
-    return this.#send("", { method: "PATCH", body: { id, patch, expectedVersion }, ...options });
+    return this.#send("", { ...options, method: "PATCH", body: { id, patch, expectedVersion } });
   }
   #action(mode, id, expectedVersion, options = {}) {
     assertId(id); assertVersion(expectedVersion);
-    return this.#send("?mode=" + mode, { method: "POST", body: { id, expectedVersion }, ...options });
+    return this.#send("?mode=" + mode, { ...options, method: "POST", body: { id, expectedVersion } });
   }
   submitForReview(id, version, options) { return this.#action("submit-review", id, version, options); }
   withdrawFromReview(id, version, options) { return this.#action("withdraw-review", id, version, options); }
@@ -113,7 +113,7 @@ export class CmsApiClient {
   restoreVersion(id, sourceVersion, expectedVersion, options = {}) {
     assertId(id); assertVersion(sourceVersion); assertVersion(expectedVersion);
     return this.#send("?mode=restore-version", {
-      method: "POST", body: { id, sourceVersion, expectedVersion }, ...options
+      ...options, method: "POST", body: { id, sourceVersion, expectedVersion }
     });
   }
 }

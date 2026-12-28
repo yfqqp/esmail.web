@@ -106,3 +106,6 @@ test("rejects malformed success payloads and invalid local identifiers or versio
   assert.throws(() => client.publish("page-home", 0), /positive expected/);
   assert.throws(() => client.versions("page-home", 100), /Version limit/);
 });
+
+test("mutation options cannot replace the protected method or request body", async()=>{const {client,calls}=harness();await client.publish("page-home",4,{method:"GET",body:{admin:true},requestId:"retry-request-123"});assert.equal(calls[0].init.method,"POST");assert.deepEqual(JSON.parse(calls[0].init.body),{id:"page-home",expectedVersion:4});assert.equal(calls[0].init.headers["x-request-id"],"retry-request-123");});
+test("passes AbortSignal through CMS requests", async()=>{const {client,calls}=harness();const controller=new AbortController();await client.list({}, {signal:controller.signal});assert.equal(calls[0].init.signal,controller.signal);});

@@ -3,7 +3,7 @@ import { validatePageDocument, serializePageDocument } from "./page-document.mjs
 
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
 const EDITOR_ROLES = new Set(["owner", "admin", "editor", "translator", "viewer"]);
-const SAFE_PAGE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
+const SAFE_PAGE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/;
 const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

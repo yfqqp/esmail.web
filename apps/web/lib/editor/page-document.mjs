@@ -218,7 +218,7 @@ export function validatePageDocument(document) {
   const errors = [];
   if (!isRecord(document)) return [{ path: "", code: "invalid_document", message: "Page document must be an object." }];
   if (!isId(document.id)) issue(errors, "id", "invalid_id", "Page needs a stable identifier.");
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(document.slug ?? "")) issue(errors, "slug", "invalid_slug", "Page slug is invalid.");
+  if (typeof document.slug !== "string" || document.slug.length > 60 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(document.slug)) issue(errors, "slug", "invalid_slug", "Page slug must be lowercase, hyphen-separated and no longer than 60 characters.");
   if (!["draft","review","published"].includes(document.status)) issue(errors, "status", "invalid_status", "Unsupported page status.");
   if (!Number.isInteger(document.version) || document.version < 1) issue(errors, "version", "invalid_version", "Version must be positive.");
   if (!Array.isArray(document.nodes) || document.nodes.length === 0) issue(errors, "nodes", "empty_page", "A page must contain at least one root component.");

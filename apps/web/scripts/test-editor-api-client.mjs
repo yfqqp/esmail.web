@@ -144,3 +144,5 @@ test("only the matching effect cleanup can invalidate its own page generation", 
   assert.equal(gate.invalidateIfCurrent("home", stale), false); assert.equal(gate.isCurrent("home", current), true);
   assert.equal(gate.invalidateIfCurrent("home", current), true); assert.equal(gate.capture("home"), null);
 });
+
+test("enforces the same 64-character page ID and 60-character slug limits as the document schema",async()=>{mockCrypto({randomUUID:()=> "12345678-1234-4234-8234-123456789abc"});let calls=0;globalThis.fetch=async()=>{calls++;return ok(page());};await assert.rejects(editorApi.get("a".repeat(65)),/page ID/);await assert.rejects(editorApi.create(page({slug:"a".repeat(61)})),/slug/);assert.equal(calls,0);});

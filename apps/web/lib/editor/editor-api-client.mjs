@@ -1,6 +1,6 @@
 const endpoint = "/api/editor";
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._:-]{8,128}$/;
-const SAFE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
+const SAFE_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/;
 const SAFE_CURSOR = /^(0|[1-9]\d{0,8})$/;
 function createRequestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -28,7 +28,7 @@ function assertDocumentInput(document) {
 function assertPage(page, expectedId) {
   if (!page || typeof page !== "object" || Array.isArray(page) ||
       typeof page.id !== "string" || !SAFE_ID.test(page.id) ||
-      typeof page.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.slug) ||
+      typeof page.slug !== "string" || page.slug.length > 60 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.slug) ||
       page.status !== "draft" || !Number.isSafeInteger(page.version) || page.version < 1 ||
       !Array.isArray(page.nodes) || typeof page.updatedAt !== "string" ||
       !Number.isFinite(Date.parse(page.updatedAt)) || typeof page.updatedBy !== "string") {
