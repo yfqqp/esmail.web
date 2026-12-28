@@ -5,6 +5,7 @@ const copy = {
   ar: {
     eyebrow: "حكاية قمرية",
     photoSlotLabel: "موضع صورة — أضف الصورة الأصلية",
+    engravingLabel: "نقشٌ من الذاكرة",
     janbiyaPhotoPrompt: "ضع هنا صورة أصلية واضحة لتفصيل الجنبية اليمنية أو غمدها.",
     qamariyaPhotoPrompt: "ضع هنا صورة قمرية يمنية أصلية كاملة داخل قوس معماري.",
     janbiyaStudyPhotoPrompt: "ضع هنا لوحة لأنواع الجنبية اليمنية وتفاصيل مقابضها.",
@@ -34,6 +35,7 @@ const copy = {
   en: {
     eyebrow: "THE QAMARIYA STORY",
     photoSlotLabel: "IMAGE SLOT — ADD ORIGINAL PHOTO",
+    engravingLabel: "A MARK FROM MEMORY",
     janbiyaPhotoPrompt: "Add a clear original photo of a Yemeni Janbiya or its sheath.",
     qamariyaPhotoPrompt: "Add a complete original Yemeni Qamariya window within its architectural arch.",
     janbiyaStudyPhotoPrompt: "Add a reference sheet of Yemeni Janbiya forms and handle details.",
@@ -63,6 +65,7 @@ const copy = {
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
     photoSlotLabel: "МЕСТО ДЛЯ ФОТО — ДОБАВЬТЕ ОРИГИНАЛ",
+    engravingLabel: "ЗНАК ПАМЯТИ",
     janbiyaPhotoPrompt: "Добавьте оригинальное фото йеменской джамбии или её ножен.",
     qamariyaPhotoPrompt: "Добавьте полное оригинальное фото йеменской камарии в архитектурной арке.",
     janbiyaStudyPhotoPrompt: "Добавьте подборку форм йеменской джамбии и деталей рукоятей.",
@@ -107,7 +110,7 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <figcaption>{t.janbiyaCaption}</figcaption>
         </figure>
         <figure className="qam-heritage-source-detail qam-heritage-qamariya-detail">
-          <div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
+          <div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.qamariyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <figcaption>{t.qamariyaCaption}</figcaption>
         </figure>
         <div className="qam-janbiya-engraving" aria-hidden="true">
@@ -116,7 +119,7 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
             <path className="qam-janbiya-detail" d="M39 39 Q50 48 61 39 M44 59 Q50 68 56 59 M29 126 Q50 139 71 126 M25 153 Q50 166 75 153 M28 181 Q50 194 72 181 M34 211 Q50 224 66 211 M42 242 Q50 250 58 242" />
             <path className="qam-janbiya-detail" d="M50 91 L50 267 M38 112 L50 124 L62 112 M32 145 L50 158 L68 145 M34 176 L50 189 L66 176 M40 207 L50 220 L60 207" />
           </svg>
-          <span>نقشٌ من الذاكرة</span>
+          <span>{t.engravingLabel}</span>
         </div>
       </div>
       <div className="qam-heritage-copy">
