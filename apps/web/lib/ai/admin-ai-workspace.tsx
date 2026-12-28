@@ -24,8 +24,8 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
       setStatus(await response.json() as Status);
     } catch { setError(t.error); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { void load(); }, []);
+  }, [t.error]);
+  useEffect(() => { void load(); }, [load]);
   return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-admin-ai-heading"><div><p>QAMARIYA / AI</p><h2>{t.title}</h2><span>{t.intro}</span></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? "…" : t.refresh}</button></header>
     {error && <p role="alert" className="qam-admin-ai-error">{error}</p>}
