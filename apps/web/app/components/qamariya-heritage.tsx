@@ -4,6 +4,11 @@ import Link from "next/link";
 const copy = {
   ar: {
     eyebrow: "حكاية قمرية",
+    janbiyaPhotoPrompt: "ضع هنا صورة أصلية واضحة لتفصيل الجنبية اليمنية أو غمدها.",
+    qamariyaPhotoPrompt: "ضع هنا صورة قمرية يمنية أصلية كاملة داخل قوس معماري.",
+    janbiyaStudyPhotoPrompt: "ضع هنا لوحة لأنواع الجنبية اليمنية وتفاصيل مقابضها.",
+    sashPhotoPrompt: "ضع هنا صورة قريبة لنقش حزام الجنبية وتطريزه.",
+    qamariyaStudyPhotoPrompt: "ضع هنا صورة مستقلة ثانية لتكوينات القمرية والزجاج الملوّن.",
     title: "من نافذةٍ يمنية، إلى مساحةٍ تتّسع للحلم.",
     intro: "قمرية ليست اسماً عابراً؛ إنها نافذة الضوء في البيت اليمني، حيث يعبر النهار من الزجاج الملوّن ويتحوّل إلى حكاية من ألوان وظلال.",
     body: "استلهمنا من القمرية قوسها وتكويناتها الزجاجية؛ ومن الجنبية خطوط النقش ودقّة الحرفة ووقار التفاصيل. لم نأخذ الرمز بوصفه زينة، بل جعلناه لغة تصميم: ضوءٌ يفتح الطريق، ونقشٌ يحفظ الأثر، ومساحة تجمعهما.",
@@ -27,6 +32,11 @@ const copy = {
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
+    janbiyaPhotoPrompt: "Add a clear original photo of a Yemeni Janbiya or its sheath.",
+    qamariyaPhotoPrompt: "Add a complete original Yemeni Qamariya window within its architectural arch.",
+    janbiyaStudyPhotoPrompt: "Add a reference sheet of Yemeni Janbiya forms and handle details.",
+    sashPhotoPrompt: "Add a close-up photo of Janbiya belt engraving and embroidery.",
+    qamariyaStudyPhotoPrompt: "Add a second, separate photo of Qamariya forms and coloured glass.",
     title: "From a Yemeni window to a space made for possibility.",
     intro: "Qamariya is more than a name. It is the light-filled stained-glass fanlight found in Yemeni homes, where daylight becomes a quiet composition of colour and shadow.",
     body: "The Qamariya lends us its arch and glass geometry; the Janbiya lends us the rhythm of its engraving, the patience of its craft and the dignity of its details. These are not decorations added at the end. They form a visual language: light that opens a path, patterns that carry memory, and a space where both belong.",
@@ -50,6 +60,11 @@ const copy = {
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
+    janbiyaPhotoPrompt: "Добавьте оригинальное фото йеменской джамбии или её ножен.",
+    qamariyaPhotoPrompt: "Добавьте полное оригинальное фото йеменской камарии в архитектурной арке.",
+    janbiyaStudyPhotoPrompt: "Добавьте подборку форм йеменской джамбии и деталей рукоятей.",
+    sashPhotoPrompt: "Добавьте крупный план гравировки и вышивки пояса джамбии.",
+    qamariyaStudyPhotoPrompt: "Добавьте отдельное второе фото форм камарии и цветного стекла.",
     title: "Из йеменского окна — в пространство новых возможностей.",
     intro: "Qamariya — это не просто имя. Это цветное стеклянное окно-фрамуга в йеменском доме, через которое дневной свет превращается в тихую композицию цвета и тени.",
     body: "У Qamariya мы заимствуем арку и геометрию цветного стекла; у джамбии — ритм гравировки, терпение ремесла и достоинство деталей. Это не просто украшения: они становятся визуальным языком — свет открывает путь, орнамент хранит память, а пространство соединяет их.",
@@ -85,11 +100,11 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <Image className="qam-heritage-composition" src="/assets/brand/og-image.svg" alt={t.alt} width={1200} height={630} />
         </div>
         <figure className="qam-heritage-source-detail">
-          <Image src="/assets/heritage/janbiya-detail-01.webp" alt={t.janbiyaAlt} width={239} height={455} sizes="(max-width: 800px) 28vw, 150px" />
+          <div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.janbiyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <figcaption>{t.janbiyaCaption}</figcaption>
         </figure>
         <figure className="qam-heritage-source-detail qam-heritage-qamariya-detail">
-          <Image src="/assets/heritage/qamariya-window-design-01.webp" alt={t.qamariyaAlt} width={640} height={640} sizes="(max-width: 800px) 42vw, 220px" />
+          <div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <figcaption>{t.qamariyaCaption}</figcaption>
         </figure>
         <div className="qam-janbiya-engraving" aria-hidden="true">
@@ -112,9 +127,9 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <ul>{t.references.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
         <div className="qam-heritage-gallery" aria-label={t.referenceNote}>
-          <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.janbiyaStudyAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.janbiyaStudyCaption}</figcaption></figure>
-          <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.sashAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.sashCaption}</figcaption></figure>
-          <figure><Image src="/assets/heritage/qamariya-window-design-02.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 700px) 44vw, 220px" /><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaStudyPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.janbiyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.janbiyaStudyCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.sashPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.sashPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.sashCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaStudyPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
         </div>
         <div className="qam-heritage-divider" aria-hidden="true" />
         <p className="qam-heritage-signature">{t.signature}</p>
