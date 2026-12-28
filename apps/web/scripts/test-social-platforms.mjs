@@ -7,12 +7,14 @@ const read = (path) => readFile(new URL(path, root), "utf8");
 const expected = ["github", "instagram", "linkedin", "telegram", "youtube", "x", "tiktok", "vk", "tellonym", "website", "other"];
 
 test("social platform contract stays consistent across API, storage and icon UI", async () => {
-  const [api, migration, icons, manager, publicView] = await Promise.all([
+  const [api, migration, icons, manager, publicView, adminPage, cmsWorkspace] = await Promise.all([
     read("app/api/social-links/route.ts"),
     read("db/migrations/202612290002_qamariya_social_platforms.sql"),
     read("components/social-platform-icon.tsx"),
     read("lib/cms/social-links-manager.tsx"),
-    read("app/[locale]/social/social-links-view.tsx")
+    read("app/[locale]/social/social-links-view.tsx"),
+    read("app/[locale]/admin/page.tsx"),
+    read("lib/cms/admin-cms-workspace.tsx")
   ]);
 
   for (const platform of expected) {
@@ -35,4 +37,7 @@ test("social platform contract stays consistent across API, storage and icon UI"
   assert.ok(publicView.startsWith('"use client";'), "public view has the client directive first");
   assert.ok(publicView.includes("isSafeExternalUrl"), "public cards reject unsafe external URL schemes");
   assert.ok(manager.startsWith('"use client";'), "client directive remains first for Next.js");
+  assert.ok(adminPage.includes('type WorkspaceTab = "content" | "social" | "ai" | "audit"'), "admin has a dedicated social workspace tab");
+  assert.ok(adminPage.includes("<SocialLinksManager locale={locale} csrfToken={csrfToken} />"), "social manager is rendered in its own admin section");
+  assert.ok(cmsWorkspace.includes("CmsRemoteAdminWorkbench") && !cmsWorkspace.includes("SocialLinksManager"), "content editor stays separate from social account management");
 });
