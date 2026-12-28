@@ -232,7 +232,26 @@ export class PostgresCmsRepository {
       throw new TypeError("Bulk content and audit arrays must contain between 1 and 50 aligned records.");
     }
     assertContext(context);
-    documents.forEach((document, index) => assertAudit(context, audits[index], document.id, 0, 1));
+    const ids = new Set();
+    const identities = new Set();
+    documents.forEach((document, index) => {
+      if (!document || typeof document !== "object" || Array.isArray(document) ||
+          typeof document.id !== "string" || !document.id.trim() || document.id.length > 128 ||
+          !TYPES.has(document.type) || typeof document.slug !== "string" ||
+          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(document.slug) || document.slug.length > 60) {
+        throw new TypeError("Bulk CMS content contains a malformed document identity.");
+      }
+      const identity = document.type + ":" + document.slug.normalize("NFC").toLocaleLowerCase("en");
+      if (ids.has(document.id) || identities.has(identity)) {
+        throw Object.assign(new Error("Bulk CMS content contains duplicate IDs or type/slug identities."), {
+          code: "CMS_VALIDATION_FAILED",
+          issues: [{ path: ids.has(document.id) ? "id" : "slug", code: "duplicate", message: "This value appears more than once in the import." }]
+        });
+      }
+      ids.add(document.id);
+      identities.add(identity);
+      assertAudit(context, audits[index], document.id, 0, 1);
+    });
     return this.#transaction(async client => {
       const replay = await this.#lockIdempotency(client, "bulk-create", context, { documents, audits });
       if (replay !== null) return replay;
