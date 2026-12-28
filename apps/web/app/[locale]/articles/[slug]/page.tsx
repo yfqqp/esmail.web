@@ -22,6 +22,6 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
     <SiteHeader locale={code} nav={nav} />
     <CmsPublicDetail locale={code} type="article" slug={slug} />
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><span>Q / JOURNAL</span></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><nav aria-label={code === "ar" ? "روابط المقال" : code === "ru" ? "Связанные страницы" : "Article navigation"} className="qam-related-links"><Link href={"/" + code + "/articles"}>{code === "ar" ? "كل المقالات" : code === "ru" ? "Все статьи" : "All articles"} ↗</Link><Link href={"/" + code + "/projects"}>{code === "ar" ? "المشاريع" : code === "ru" ? "Проекты" : "Projects"} ↗</Link><Link href={"/" + code + "/contact"}>{code === "ar" ? "تواصل" : code === "ru" ? "Контакты" : "Contact"} ↗</Link></nav></footer>
   </main>;
 }
