@@ -1,6 +1,6 @@
-import { resolveAdminPrincipal } from "../../../../../lib/admin/admin-auth.mjs";
-import { createPostgresAiAuditReader } from "../../../../../lib/ai/postgres-audit-reader.mjs";
-import { ensureQamariyaCmsRuntime, getQamariyaRuntimePool } from "../../../../../lib/cms/qamariya-runtime-bootstrap.ts";
+import { resolveAdminPrincipal } from "../../../../lib/admin/admin-auth.mjs";
+import { createPostgresAiAuditReader } from "../../../../lib/ai/postgres-audit-reader.mjs";
+import { ensureQamariyaCmsRuntime, getQamariyaRuntimePool } from "../../../../lib/cms/qamariya-runtime-bootstrap.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
