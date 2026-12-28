@@ -95,6 +95,8 @@ jobs:
         run: npm run test:ai-audit --workspace @qamariya/web
       - name: Test paginated read-only AI usage audit reader
         run: npm run test:ai-audit-reader --workspace @qamariya/web
+      - name: Test AI usage audit migration security contract
+        run: npm run test:ai-audit-migration --workspace @qamariya/web
       - name: Test fail-closed server AI task policy
         run: npm run test:ai-policy --workspace @qamariya/web
       - name: Test server-side AI provider HTTP adapters
