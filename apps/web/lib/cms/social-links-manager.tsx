@@ -23,6 +23,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   const [items, setItems] = useState<SocialLink[]>([]);
   const [draft, setDraft] = useState<SocialLink | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const load = useCallback(async () => {
     const response = await fetch("/api/social-links?admin=1", { cache: "no-store", credentials: "same-origin" });
@@ -30,7 +31,11 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     const payload = await response.json();
     setItems(Array.isArray(payload.data) ? payload.data : []);
   }, []);
-  useEffect(() => { load().catch(() => setNotice(words.failed)); }, [load, words.failed]);
+  useEffect(() => {
+    let active = true;
+    load().catch(() => { if (active) setNotice(words.failed); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [load, words.failed]);
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || busy) return;
@@ -59,13 +64,14 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   const inputStyle = { width: "100%", minHeight: 44, padding: "10px 12px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff", color: "#0e1117", font: "inherit" };
-  return <section aria-labelledby="social-manager-title" style={{ margin: "24px 0", padding: "clamp(16px,3vw,26px)", border: "1px solid #dfe3e8", borderRadius: 18, background: "#fff", color: "#0e1117" }}>
+  return <section aria-labelledby="social-manager-title" aria-busy={busy || loading} style={{ margin: "24px 0", padding: "clamp(16px,3vw,26px)", border: "1px solid #dfe3e8", borderRadius: 18, background: "#fff", color: "#0e1117" }}>
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
       <div><p style={{ margin: 0, color: "#097969", fontSize: 11, letterSpacing: ".12em" }}>QAMARIYA / PROFILE</p><h2 id="social-manager-title" style={{ margin: "6px 0", fontSize: 22 }}>{words.title}</h2><p style={{ margin: 0, color: "#667085", fontSize: 13 }}>{words.desc}</p></div>
       <button type="button" disabled={busy} onClick={() => setDraft(empty())} style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 999, background: "#002d62", color: "#fff", cursor: "pointer" }}>{words.add}</button>
     </div>
-    {notice && <p role="status" aria-live="polite" style={{ color: "#097969", fontSize: 13 }}>{notice}</p>}
-    {draft && <form onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
+    {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live="polite" style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
+    {loading && <p role="status" aria-live="polite" style={{ color: "#667085", fontSize: 13 }}>{locale === "ar" ? "جارٍ تحميل الحسابات…" : locale === "ru" ? "Загрузка аккаунтов…" : "Loading accounts…"}</p>}
+    {draft && <form aria-label={words.title} onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<select style={inputStyle} value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value as Platform, displayName: platforms.find(p => p.value === e.target.value)?.label ?? draft.displayName })}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input required maxLength={120} style={inputStyle} value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })}/></label>
@@ -74,9 +80,9 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       <label style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, fontSize: 13 }}><input type="checkbox" checked={draft.isVisible} onChange={e => setDraft({ ...draft, isVisible: e.target.checked })}/>{words.visible}</label>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 8 }}><button disabled={busy} type="submit" style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 10, background: "#002d62", color: "#fff" }}>{words.save}</button><button type="button" onClick={() => setDraft(null)} style={{ minHeight: 44, padding: "10px 16px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}>{words.cancel}</button></div>
     </form>}
-    <div style={{ display: "grid", gap: 10, marginTop: 18 }}>
-      {items.length === 0 && <p style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
-      {items.map(item => <article key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
+    <div role="list" aria-label={words.title} style={{ display: "grid", gap: 10, marginTop: 18 }}>
+      {!loading && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
+      {items.map(item => <article role="listitem" key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
         <div><strong>{item.displayName}</strong><p style={{ margin: "4px 0", color: "#667085", fontSize: 13 }}>{item.username} · {item.url}</p><small style={{ color: item.isVisible ? "#097969" : "#8a5b00" }}>{item.isVisible ? words.visible : words.hidden}</small></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button disabled={busy} type="button" onClick={() => setDraft({ ...item })} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.edit}</button><button disabled={busy} type="button" onClick={() => toggle(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{item.isVisible ? words.hide : words.show}</button><button disabled={busy} type="button" onClick={() => remove(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.remove}</button></div>
       </article>)}
