@@ -20,7 +20,7 @@ export declare class CmsWorkbenchRemoteDataSource {
   listAll(filters?: CmsApiListFilters): Promise<CmsWorkbenchRemoteListResult>;
   loadDetail(id: string, options?: { historyLimit?: number; auditLimit?: number; signal?: AbortSignal }): Promise<CmsWorkbenchRemoteDetail>;
   createDraft(document: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
-  importDrafts(documents: unknown[], options?: CmsApiRequestOptions): Promise<unknown>;
+  importDrafts(documents: unknown[], options?: CmsApiRequestOptions): Promise<{ imported: number }>;
   saveDraft(document: { id: string; version: number }, patch: unknown, options?: CmsApiRequestOptions): Promise<unknown>;
   submitForReview(document: { id: string; version: number }, options?: CmsApiRequestOptions): Promise<unknown>;
   withdrawFromReview(document: { id: string; version: number }, options?: CmsApiRequestOptions): Promise<unknown>;
