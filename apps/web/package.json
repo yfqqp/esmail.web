@@ -94,7 +94,8 @@
     "test:cms-permissions": "node --test scripts/test-cms-permissions.mjs",
     "test:ai-settings": "node --test scripts/test-ai-settings-store.mjs",
     "test:ai-audit": "node --test scripts/test-ai-postgres-audit-writer.mjs",
-    "test:ai-audit-reader": "node --test scripts/test-ai-postgres-audit-reader.mjs"
+    "test:ai-audit-reader": "node --test scripts/test-ai-postgres-audit-reader.mjs",
+    "test:ai-audit-migration": "node --test scripts/test-ai-audit-migration.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
