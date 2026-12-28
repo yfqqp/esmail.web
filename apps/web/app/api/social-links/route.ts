@@ -37,11 +37,12 @@ function validate(input: unknown) {
       typeof value.url !== "string" || value.url.length > 2048 ||
       typeof value.isVisible !== "boolean" ||
       !Number.isInteger(value.sortOrder) || Number(value.sortOrder) < 0 || Number(value.sortOrder) > 10000) return null;
+  let parsedUrl: URL;
   try {
-    const url = new URL(value.url);
-    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    parsedUrl = new URL(value.url);
+    if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password) return null;
   } catch { return null; }
-  return { id: value.id, platform: value.platform, displayName: value.displayName.trim(), username: value.username.trim(), url: url.toString(), isVisible: value.isVisible, sortOrder: Number(value.sortOrder) };
+  return { id: value.id, platform: value.platform, displayName: value.displayName.trim(), username: value.username.trim(), url: parsedUrl.toString(), isVisible: value.isVisible, sortOrder: Number(value.sortOrder) };
 }
 export async function GET(request: Request) {
   try {
