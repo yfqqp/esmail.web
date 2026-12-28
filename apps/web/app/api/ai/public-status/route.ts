@@ -12,7 +12,7 @@ export async function GET() {
     const primary = settings.providers[settings.primary];
     const fallback = settings.providers[settings.fallback];
     const runtimeConfigured = typeof getAiRuntimeResolver() === "function";
-    const open = runtimeConfigured && primary.configured && fallback.configured && settings.primary !== settings.fallback;
+    const open = runtimeConfigured && primary.configured && fallback.configured && settings.primary !== settings.fallback && Object.values(settings.tasks).some(task => task.enabled);
     return Response.json({ open, state: open ? "open" : "closed" }, {
       headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
     });
