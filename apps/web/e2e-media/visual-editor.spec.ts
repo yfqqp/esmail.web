@@ -207,6 +207,8 @@ test("exports and atomically restores every page in a complete workspace backup"
   await page.getByRole("button", { name: "إنشاء", exact: true }).click();
   await page.getByLabel("المحتوى").fill("نسخة صفحة عنّي");
   await expect(page.getByRole("heading", { name: "نسخة صفحة عنّي" })).toBeVisible();
+  // The inactive home page must be durably saved before a complete workspace export.
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("qamariya:visual-editor:home:v1"))).not.toBeNull();
 
   const backupDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "تصدير نسخة كاملة" }).click();

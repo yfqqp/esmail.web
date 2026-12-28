@@ -594,10 +594,14 @@ export function VisualEditorWorkbench() {
       link.download = "qamariya-editor-workspace-backup.json";
       window.document.body.appendChild(link);
       link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      // Keep the connected anchor alive briefly so Chromium can begin the blob download.
+      window.setTimeout(() => {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
       setNotice(t.workspaceExported);
     } catch (error) {
+      console.error("QAMARIYA workspace backup export failed", error);
       setNotice(error instanceof Error ? error.message : "The workspace could not be exported.");
     }
   }
