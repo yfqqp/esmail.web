@@ -39,7 +39,7 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
  function submitSearch(event:FormEvent<HTMLFormElement>){event.preventDefault();setCursor(undefined);setPage(null);setItems([]);setAppliedQuery(query.trim().slice(0,100));setAttempt(value=>value+1);}
  function clearSearch(){setQuery("");setAppliedQuery("");setCursor(undefined);setPage(null);setItems([]);setAttempt(value=>value+1);}
  return <section className="qam-cms-public-explorer" aria-busy={loading}>
-  <form className="qam-cms-public-search" onSubmit={submitSearch} role="search">
+  <form className="qam-cms-public-search" onSubmit={submitSearch} role="search" aria-label={t.search}>
    <label htmlFor={searchId}>{t.search}</label><div>
     <input id={searchId} name="q" type="search" maxLength={100} autoComplete="off" value={query} onChange={event=>setQuery(event.target.value)}/>
     <button type="submit">{t.submit}</button>
@@ -50,7 +50,7 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
   {loading?<p className="qam-cms-state" role="status" aria-live="polite">{t.loading}</p>:null}
   {error?<div className="qam-cms-state qam-cms-state-error" role="alert"><p>{t.unavailable}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>{t.retry}</button></div>:null}
   {!loading&&!error&&items.length===0?<p className="qam-cms-state" role="status">{t.empty}</p>:null}
-  <div className="qam-cms-card-grid" aria-label={t.results}>{items.map(item=><article className="qam-cms-card" key={item.type+":"+item.slug}>
+  <div className="qam-cms-card-grid" role="list" aria-label={t.results}>{items.map(item=><article className="qam-cms-card" role="listitem" key={item.type+":"+item.slug}>
    {item.coverImage?<Link className="qam-cms-card-image" href={"/"+locale+"/"+routeSegment+"/"+item.slug} aria-label={item.title}>
     <Image src={item.coverImage} alt="" fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" unoptimized/>
    </Link>:null}
