@@ -4,6 +4,7 @@ import Link from "next/link";
 const copy = {
   ar: {
     eyebrow: "حكاية قمرية",
+    photoSlotLabel: "موضع صورة — أضف الصورة الأصلية",
     janbiyaPhotoPrompt: "ضع هنا صورة أصلية واضحة لتفصيل الجنبية اليمنية أو غمدها.",
     qamariyaPhotoPrompt: "ضع هنا صورة قمرية يمنية أصلية كاملة داخل قوس معماري.",
     janbiyaStudyPhotoPrompt: "ضع هنا لوحة لأنواع الجنبية اليمنية وتفاصيل مقابضها.",
@@ -32,6 +33,7 @@ const copy = {
   },
   en: {
     eyebrow: "THE QAMARIYA STORY",
+    photoSlotLabel: "IMAGE SLOT — ADD ORIGINAL PHOTO",
     janbiyaPhotoPrompt: "Add a clear original photo of a Yemeni Janbiya or its sheath.",
     qamariyaPhotoPrompt: "Add a complete original Yemeni Qamariya window within its architectural arch.",
     janbiyaStudyPhotoPrompt: "Add a reference sheet of Yemeni Janbiya forms and handle details.",
@@ -60,6 +62,7 @@ const copy = {
   },
   ru: {
     eyebrow: "ИСТОРИЯ QAMARIYA",
+    photoSlotLabel: "МЕСТО ДЛЯ ФОТО — ДОБАВЬТЕ ОРИГИНАЛ",
     janbiyaPhotoPrompt: "Добавьте оригинальное фото йеменской джамбии или её ножен.",
     qamariyaPhotoPrompt: "Добавьте полное оригинальное фото йеменской камарии в архитектурной арке.",
     janbiyaStudyPhotoPrompt: "Добавьте подборку форм йеменской джамбии и деталей рукоятей.",
@@ -100,7 +103,7 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <Image className="qam-heritage-composition" src="/assets/brand/og-image.svg" alt={t.alt} width={1200} height={630} />
         </div>
         <figure className="qam-heritage-source-detail">
-          <div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.janbiyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
+          <div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.janbiyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <figcaption>{t.janbiyaCaption}</figcaption>
         </figure>
         <figure className="qam-heritage-source-detail qam-heritage-qamariya-detail">
