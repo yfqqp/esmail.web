@@ -2,49 +2,135 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type Provider = { id: string; company: string; label: string; model: string | null; configured: boolean; keyPresent: boolean; modelValid: boolean };
-type Status = { open: boolean; state: "open" | "closed"; providers: Provider[]; routing: { primary: string | null; fallback: string | null; ready: boolean; fallbackReady: boolean; crossCompanyFallback: boolean } };
+type ProviderId = "openai" | "anthropic";
+type TaskId = "draft-content" | "translate" | "summarize" | "seo-metadata";
+type Provider = { id: ProviderId; model: string | null; keyPresent: boolean; configured: boolean };
+type Task = { enabled: boolean; maxOutputTokens: number };
+type Settings = { providers: Record<ProviderId, Provider>; primary: ProviderId; fallback: ProviderId; tasks: Record<TaskId, Task> };
+type Status = { open: boolean; state: "open" | "closed"; providers: Provider[]; routing: { primary: string | null; fallback: string | null; ready: boolean; fallbackReady: boolean }; tasks: Record<TaskId, Task> };
+
+const defaults: Settings = {
+  providers: {
+    openai: { id: "openai", model: null, keyPresent: false, configured: false },
+    anthropic: { id: "anthropic", model: null, keyPresent: false, configured: false }
+  },
+  primary: "openai", fallback: "anthropic",
+  tasks: {
+    "draft-content": { enabled: true, maxOutputTokens: 2048 },
+    translate: { enabled: true, maxOutputTokens: 2048 },
+    summarize: { enabled: true, maxOutputTokens: 2048 },
+    "seo-metadata": { enabled: true, maxOutputTokens: 2048 }
+  }
+};
 
 const copy = {
-  ar: { title: "مركز الذكاء الاصطناعي", intro: "حالة المساعد ومزودي النماذج ومسار التشغيل.", stateOpen: "المساعد جاهز", stateClosed: "المساعد مغلق", refresh: "تحديث الحالة", providers: "المزودون", configured: "مهيأ", missing: "غير مهيأ", model: "النموذج", key: "المفتاح", hidden: "موجود — مخفي", absent: "غير مضبوط", route: "مسار التشغيل", primary: "أساسي", fallback: "احتياطي", routeReady: "المساران جاهزان", routeClosed: "المسار غير مكتمل", security: "مفاتيح API لا تظهر في لوحة الإدارة ولا تُرسل للمتصفح. الإعداد الحالي يأتي من إعدادات الخادم.", limitation: "التحكم الدائم في المفاتيح والنماذج وسياسات المهام يحتاج مخزن إعدادات آمن وصلاحية خادم. هذه الشاشة تعرض الحالة الحقيقية ولا تحفظ تغييرات شكلية.", openPage: "فتح صفحة الذكاء الاصطناعي", error: "تعذر قراءة حالة الخدمة." },
-  en: { title: "AI control room", intro: "Assistant availability, model providers and runtime routing.", stateOpen: "Assistant ready", stateClosed: "Assistant is closed", refresh: "Refresh status", providers: "Providers", configured: "Configured", missing: "Not configured", model: "Model", key: "Key", hidden: "Present — hidden", absent: "Not configured", route: "Runtime route", primary: "Primary", fallback: "Fallback", routeReady: "Both routes ready", routeClosed: "Route incomplete", security: "API keys are never displayed or sent to the browser. Current credentials come from server configuration.", limitation: "Persistent editing of credentials, models and task policies requires a secure settings store and server-side authorization. This screen reports real status rather than pretending local edits were saved.", openPage: "Open AI page", error: "Could not read service status." },
-  ru: { title: "Центр управления ИИ", intro: "Доступность помощника, провайдеры моделей и маршрутизация.", stateOpen: "Помощник готов", stateClosed: "Помощник выключен", refresh: "Обновить статус", providers: "Провайдеры", configured: "Настроен", missing: "Не настроен", model: "Модель", key: "Ключ", hidden: "Есть — скрыт", absent: "Не настроен", route: "Маршрут", primary: "Основной", fallback: "Резервный", routeReady: "Оба маршрута готовы", routeClosed: "Маршрут не настроен", security: "API-ключи не отображаются и не передаются в браузер. Учётные данные задаются на сервере.", limitation: "Для постоянного изменения ключей, моделей и политик задач требуется защищённое хранилище и серверная авторизация. Экран показывает фактическое состояние и не имитирует сохранение.", openPage: "Открыть страницу ИИ", error: "Не удалось получить состояние сервиса." }
+  ar: { title: "مركز الذكاء الاصطناعي", intro: "إعدادات فعلية محفوظة على الخادم، مع بقاء مفاتيح API مخفية.", stateOpen: "المساعد جاهز", stateClosed: "المساعد مغلق", refresh: "تحديث الحالة", providers: "مزودو الذكاء الاصطناعي", configured: "مهيأ", missing: "غير مهيأ", model: "معرّف النموذج", key: "مفتاح API", present: "مفتاح محفوظ — مخفي", absent: "لا يوجد مفتاح", keyPlaceholder: "ألصق مفتاحاً جديداً (اتركه فارغاً للاحتفاظ بالحالي)", primary: "المزود الأساسي", fallback: "المزود الاحتياطي", tasks: "المهام المتاحة", draft: "كتابة المحتوى", translate: "الترجمة", summarize: "التلخيص", seo: "بيانات SEO", enabled: "مفعّلة", disabled: "متوقفة", limit: "حد الإخراج", save: "حفظ الإعدادات", saving: "جارٍ الحفظ…", saved: "تم حفظ الإعدادات المشفرة على الخادم.", error: "تعذر حفظ الإعدادات. تحقق من الجلسة والاتصال والإدخالات.", loadError: "تعذر تحميل إعدادات الذكاء الاصطناعي.", security: "تُشفّر المفاتيح قبل تخزينها في Redis، ولا تُعاد إلى المتصفح. اترك حقل المفتاح فارغاً للاحتفاظ بالمفتاح الحالي.", runtime: "حفظ الإعدادات لا يعني أن التوليد أصبح متاحاً بعد؛ يلزم إكمال توصيل محرك التنفيذ وسجل الاستخدام الآمن.", routeError: "اختر مزودين مختلفين.", admin: "العودة إلى لوحة الإدارة", reset: "إزالة المفتاح المحفوظ", clear: "إزالة المفتاح عند الحفظ" },
+  en: { title: "AI control room", intro: "Persistent server-side settings with hidden API credentials.", stateOpen: "Assistant ready", stateClosed: "Assistant is closed", refresh: "Refresh status", providers: "AI providers", configured: "Configured", missing: "Not configured", model: "Model ID", key: "API key", present: "Key saved — hidden", absent: "No key", keyPlaceholder: "Paste a new key (leave blank to keep current)", primary: "Primary provider", fallback: "Fallback provider", tasks: "Available tasks", draft: "Content drafting", translate: "Translation", summarize: "Summarization", seo: "SEO metadata", enabled: "Enabled", disabled: "Disabled", limit: "Output limit", save: "Save settings", saving: "Saving…", saved: "Encrypted settings saved on the server.", error: "Could not save settings. Check your session, connection and inputs.", loadError: "Could not load AI settings.", security: "Keys are encrypted before storage in Redis and never returned to the browser. Leave the key field blank to retain the current key.", runtime: "Saving settings does not make generation available yet; the execution runtime and secure usage audit still need to be connected.", routeError: "Choose two different providers.", admin: "Back to admin", reset: "Remove saved key", clear: "Remove key on save" },
+  ru: { title: "Центр управления ИИ", intro: "Постоянные серверные настройки; API-ключи скрыты.", stateOpen: "Помощник готов", stateClosed: "Помощник выключен", refresh: "Обновить статус", providers: "Провайдеры ИИ", configured: "Настроен", missing: "Не настроен", model: "ID модели", key: "API-ключ", present: "Ключ сохранён — скрыт", absent: "Ключ отсутствует", keyPlaceholder: "Новый ключ (пусто — оставить текущий)", primary: "Основной провайдер", fallback: "Резервный провайдер", tasks: "Доступные задачи", draft: "Создание контента", translate: "Перевод", summarize: "Сводка", seo: "SEO-метаданные", enabled: "Включено", disabled: "Выключено", limit: "Лимит вывода", save: "Сохранить настройки", saving: "Сохранение…", saved: "Зашифрованные настройки сохранены на сервере.", error: "Не удалось сохранить настройки. Проверьте сессию, соединение и данные.", loadError: "Не удалось загрузить настройки ИИ.", security: "Ключи шифруются до сохранения в Redis и не возвращаются браузеру. Пустое поле оставляет текущий ключ.", runtime: "Сохранение настроек ещё не запускает генерацию: необходимо подключить runtime и безопасный аудит использования.", routeError: "Выберите двух разных провайдеров.", admin: "Назад в панель", reset: "Удалить сохранённый ключ", clear: "Удалить ключ при сохранении" }
 } as const;
 
 export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
   const t = copy[locale];
+  const [settings, setSettings] = useState<Settings>(defaults);
+  const [keys, setKeys] = useState<Record<ProviderId, string>>({ openai: "", anthropic: "" });
+  const [clearKeys, setClearKeys] = useState<Record<ProviderId, boolean>>({ openai: false, anthropic: false });
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const response = await fetch("/api/ai/status", { cache: "no-store" });
-      if (!response.ok) throw new Error(t.error);
-      setStatus(await response.json() as Status);
-    } catch { setError(t.error); }
+      const [statusResponse, settingsResponse] = await Promise.all([
+        fetch("/api/ai/status", { cache: "no-store" }),
+        fetch("/api/ai/settings", { cache: "no-store" })
+      ]);
+      if (!statusResponse.ok || !settingsResponse.ok) throw new Error(t.loadError);
+      const nextStatus = await statusResponse.json() as Status;
+      const payload = await settingsResponse.json() as { data: Settings };
+      setStatus(nextStatus);
+      setSettings(payload.data);
+    } catch { setError(t.loadError); }
     finally { setLoading(false); }
-  }, [t.error]);
+  }, [t.loadError]);
+
   useEffect(() => { void load(); }, [load]);
+
+  function updateTask(id: TaskId, patch: Partial<Task>) {
+    setSettings(current => ({ ...current, tasks: { ...current.tasks, [id]: { ...current.tasks[id], ...patch } } }));
+    setNotice(""); setError("");
+  }
+  function updateProvider(id: ProviderId, patch: Partial<Provider>) {
+    setSettings(current => ({ ...current, providers: { ...current.providers, [id]: { ...current.providers[id], ...patch } } }));
+    setNotice(""); setError("");
+  }
+
+  async function save() {
+    if (settings.primary === settings.fallback) { setError(t.routeError); return; }
+    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+    if (!csrf) { setError(t.error); return; }
+    setSaving(true); setError(""); setNotice("");
+    const providers: Record<string, unknown> = {};
+    for (const id of ["openai", "anthropic"] as const) {
+      providers[id] = {
+        model: settings.providers[id].model ?? "",
+        ...(keys[id] ? { apiKey: keys[id] } : {}),
+        ...(clearKeys[id] ? { clearKey: true } : {})
+      };
+    }
+    try {
+      const response = await fetch("/api/ai/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ providers, primary: settings.primary, fallback: settings.fallback, tasks: settings.tasks })
+      });
+      if (!response.ok) throw new Error(t.error);
+      const payload = await response.json() as { data: Settings };
+      setSettings(payload.data);
+      setKeys({ openai: "", anthropic: "" });
+      setClearKeys({ openai: false, anthropic: false });
+      setNotice(t.saved);
+      await load();
+    } catch { setError(t.error); }
+    finally { setSaving(false); }
+  }
+
+  const taskLabels: Record<TaskId, string> = { "draft-content": t.draft, translate: t.translate, summarize: t.summarize, "seo-metadata": t.seo };
   return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
     <header className="qam-admin-ai-heading"><div><p>QAMARIYA / AI</p><h2>{t.title}</h2><span>{t.intro}</span></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? "…" : t.refresh}</button></header>
     {error && <p role="alert" className="qam-admin-ai-error">{error}</p>}
-    <div className={"qam-admin-ai-state " + (status?.open ? "is-open" : "is-closed")}><span className="qam-admin-ai-indicator" /><div><strong>{status ? status.open ? t.stateOpen : t.stateClosed : "…"}</strong><small>{status?.open ? t.routeReady : t.routeClosed}</small></div></div>
+    {notice && <p role="status" className="qam-admin-ai-success">{notice}</p>}
+    <div className={"qam-admin-ai-state " + (status?.open ? "is-open" : "is-closed")}><span className="qam-admin-ai-indicator" /><div><strong>{status ? status.open ? t.stateOpen : t.stateClosed : "…"}</strong><small>{status?.open ? "READY" : "OFFLINE"}</small></div></div>
     <div className="qam-admin-ai-section-title"><span>01</span><h3>{t.providers}</h3></div>
-    <div className="qam-admin-ai-grid">{status?.providers.map(provider => <article key={provider.id}><header><div><small>{provider.company}</small><h3>{provider.label}</h3></div><span className={provider.configured ? "is-ready" : "is-missing"}>{provider.configured ? t.configured : t.missing}</span></header><dl><div><dt>{t.model}</dt><dd>{provider.model ?? "—"}</dd></div><div><dt>{t.key}</dt><dd>{provider.keyPresent ? t.hidden : t.absent}</dd></div></dl></article>)}</div>
-    <div className="qam-admin-ai-section-title"><span>02</span><h3>{t.route}</h3></div>
-    <div className="qam-admin-ai-route"><div><small>{t.primary}</small><strong>{status?.routing.primary ?? "—"}</strong></div><b>→</b><div><small>{t.fallback}</small><strong>{status?.routing.fallback ?? "—"}</strong></div></div>
-    <aside className="qam-admin-ai-security"><strong>{t.security}</strong><p>{t.limitation}</p></aside>
-    <a className="qam-admin-ai-link" href={"/" + locale + "/ai"}>{t.openPage} ↗</a>
+    <div className="qam-admin-ai-grid">{(["openai", "anthropic"] as const).map(id => {
+      const provider = settings.providers[id];
+      return <article key={id}><header><div><small>{id === "openai" ? "OpenAI" : "Anthropic"}</small><h3>{provider.configured ? t.configured : t.missing}</h3></div><span className={provider.configured ? "is-ready" : "is-missing"}>{provider.keyPresent ? t.present : t.absent}</span></header>
+        <label className="qam-admin-ai-field"><span>{t.model}</span><input value={provider.model ?? ""} onChange={event => updateProvider(id, { model: event.target.value })} maxLength={120} placeholder={id === "openai" ? "gpt-4.1-mini" : "claude-sonnet-4-5"} autoComplete="off" /></label>
+        <label className="qam-admin-ai-field"><span>{t.key}</span><input type="password" value={keys[id]} onChange={event => { setKeys(current => ({ ...current, [id]: event.target.value })); setClearKeys(current => ({ ...current, [id]: false })); }} placeholder={provider.keyPresent ? t.present : t.keyPlaceholder} autoComplete="new-password" /></label>
+        {provider.keyPresent && <label className="qam-admin-ai-clear"><input type="checkbox" checked={clearKeys[id]} onChange={event => setClearKeys(current => ({ ...current, [id]: event.target.checked }))} />{t.clear}</label>}
+      </article>;
+    })}</div>
+    <div className="qam-admin-ai-section-title"><span>02</span><h3>{t.primary} / {t.fallback}</h3></div>
+    <div className="qam-admin-ai-route qam-admin-ai-route-edit"><label className="qam-admin-ai-field"><span>{t.primary}</span><select value={settings.primary} onChange={event => setSettings(current => ({ ...current, primary: event.target.value as ProviderId }))}><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select></label><b>→</b><label className="qam-admin-ai-field"><span>{t.fallback}</span><select value={settings.fallback} onChange={event => setSettings(current => ({ ...current, fallback: event.target.value as ProviderId }))}><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select></label></div>
+    <div className="qam-admin-ai-section-title"><span>03</span><h3>{t.tasks}</h3></div>
+    <div className="qam-admin-ai-tasks">{(Object.keys(settings.tasks) as TaskId[]).map(id => <article key={id}><div><strong>{taskLabels[id]}</strong><label className="qam-admin-ai-switch"><input type="checkbox" checked={settings.tasks[id].enabled} onChange={event => updateTask(id, { enabled: event.target.checked })}/><span>{settings.tasks[id].enabled ? t.enabled : t.disabled}</span></label></div><label className="qam-admin-ai-field"><span>{t.limit}</span><input type="number" min={64} max={8192} step={64} value={settings.tasks[id].maxOutputTokens} onChange={event => updateTask(id, { maxOutputTokens: Number(event.target.value) })}/></label></article>)}</div>
+    <aside className="qam-admin-ai-security"><strong>{t.security}</strong><p>{t.runtime}</p></aside>
+    <div className="qam-admin-ai-actions"><button type="button" onClick={() => void save()} disabled={saving || loading}>{saving ? t.saving : t.save}</button><a href={"/" + locale + "/ai"}>{t.admin} ↗</a></div>
     <style jsx>{`
       .qam-admin-ai{--ink:#0e1117;--blue:#002d62;--green:#08735b;display:grid;gap:22px;color:var(--ink)}
       .qam-admin-ai-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.qam-admin-ai-heading p{margin:0 0 7px;color:#097969;font-size:10px;letter-spacing:.18em}.qam-admin-ai-heading h2{margin:0;font:600 clamp(28px,3vw,42px)/1.2 var(--font-display,Georgia,serif)}.qam-admin-ai-heading span{display:block;margin-top:8px;color:#0e111780;font-size:13px}.qam-admin-ai-heading button{min-height:42px;padding:0 16px;border:1px solid #002d6230;border-radius:999px;background:white;color:var(--blue);cursor:pointer}
       .qam-admin-ai-state{display:flex;align-items:center;gap:14px;padding:20px;border:1px solid #b0002035;border-radius:16px;background:#b0002008;color:#8d3040}.qam-admin-ai-state.is-open{border-color:#08735b40;background:#08735b09;color:var(--green)}.qam-admin-ai-indicator{width:12px;height:12px;border-radius:50%;background:#a33;box-shadow:0 0 0 5px #b0002010}.is-open .qam-admin-ai-indicator{background:#08735b;box-shadow:0 0 0 5px #08735b12}.qam-admin-ai-state div{display:grid;gap:5px}.qam-admin-ai-state strong{font-size:15px}.qam-admin-ai-state small{font-size:11px;opacity:.75}
       .qam-admin-ai-section-title{display:flex;align-items:center;gap:12px;margin-top:8px}.qam-admin-ai-section-title span{color:#b00020;font-size:11px}.qam-admin-ai-section-title h3{margin:0;font:600 22px var(--font-display,Georgia,serif)}
-      .qam-admin-ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.qam-admin-ai-grid article{padding:20px;border:1px solid #0e11171b;border-radius:16px;background:#ffffffa8}.qam-admin-ai-grid article header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.qam-admin-ai-grid small{color:#097969;font-size:10px}.qam-admin-ai-grid h3{margin:4px 0;font-size:18px}.qam-admin-ai-grid article header>span{font-size:10px;color:#a33}.qam-admin-ai-grid article header>span.is-ready{color:#08735b}.qam-admin-ai-grid dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}.qam-admin-ai-grid dl div{display:grid;gap:5px}.qam-admin-ai-grid dt,.qam-admin-ai-route small{color:#0e11177a;font-size:10px}.qam-admin-ai-grid dd{margin:0;font-size:12px}
-      .qam-admin-ai-route{display:flex;align-items:center;gap:20px;padding:18px 20px;border:1px solid #0e11171b;border-radius:15px;background:#ffffffa8}.qam-admin-ai-route div{display:grid;gap:7px}.qam-admin-ai-route strong{text-transform:capitalize;font-size:14px}.qam-admin-ai-route>b{color:#b00020}
-      .qam-admin-ai-security{padding:17px 19px;border-inline-start:3px solid #ffbf00;border-radius:0 12px 12px 0;background:#ffbf0010}.qam-admin-ai-security strong{font-size:13px}.qam-admin-ai-security p{margin:8px 0 0;color:#0e1117a6;font-size:12px;line-height:1.9}.qam-admin-ai-link{justify-self:start;color:var(--blue);font-size:12px;text-decoration:underline;text-underline-offset:4px}.qam-admin-ai-error{padding:12px;background:#b0002010;color:#8d3040}
-      @media(max-width:650px){.qam-admin-ai-grid{grid-template-columns:1fr}.qam-admin-ai-heading{align-items:flex-start;flex-direction:column}}
+      .qam-admin-ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.qam-admin-ai-grid article{padding:20px;border:1px solid #0e11171b;border-radius:16px;background:#ffffffa8;display:grid;gap:15px}.qam-admin-ai-grid article header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.qam-admin-ai-grid small{color:#097969;font-size:10px}.qam-admin-ai-grid h3{margin:4px 0;font-size:18px}.qam-admin-ai-grid article header>span{font-size:10px;color:#a33}.qam-admin-ai-grid article header>span.is-ready{color:#08735b}
+      .qam-admin-ai-field{display:grid;gap:7px;min-width:0}.qam-admin-ai-field>span{font-size:11px;color:#0e111780}.qam-admin-ai-field input,.qam-admin-ai-field select{width:100%;min-height:43px;padding:10px 12px;border:1px solid #0e111725;border-radius:10px;background:#fff;color:#0e1117;font:12px var(--font-body,system-ui,sans-serif);min-width:0}.qam-admin-ai-field input:focus,.qam-admin-ai-field select:focus{outline:2px solid #002d6245;outline-offset:1px}
+      .qam-admin-ai-clear,.qam-admin-ai-switch{display:flex;align-items:center;gap:8px;font-size:11px;color:#0e1117a6}.qam-admin-ai-clear input,.qam-admin-ai-switch input{accent-color:#002d62}
+      .qam-admin-ai-route{display:flex;align-items:end;gap:18px;padding:18px 20px;border:1px solid #0e11171b;border-radius:15px;background:#ffffffa8}.qam-admin-ai-route .qam-admin-ai-field{flex:1}.qam-admin-ai-route>b{padding-bottom:12px;color:#b00020}
+      .qam-admin-ai-tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qam-admin-ai-tasks article{display:grid;gap:16px;padding:18px;border:1px solid #0e11171b;border-radius:14px;background:#ffffffa8}.qam-admin-ai-tasks article>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.qam-admin-ai-tasks article strong{font-size:13px}
+      .qam-admin-ai-security{padding:17px 19px;border-inline-start:3px solid #ffbf00;border-radius:0 12px 12px 0;background:#ffbf0010}.qam-admin-ai-security strong{font-size:13px}.qam-admin-ai-security p{margin:8px 0 0;color:#0e1117a6;font-size:12px;line-height:1.9}
+      .qam-admin-ai-actions{display:flex;align-items:center;gap:18px}.qam-admin-ai-actions button{min-height:46px;padding:0 24px;border:0;border-radius:999px;background:#002d62;color:#fff;font-weight:650;cursor:pointer}.qam-admin-ai-actions button:disabled{opacity:.55;cursor:wait}.qam-admin-ai-actions a{color:#002d62;font-size:12px}.qam-admin-ai-error,.qam-admin-ai-success{padding:12px 15px;border-radius:10px;font-size:12px}.qam-admin-ai-error{background:#b0002010;color:#8d3040}.qam-admin-ai-success{background:#08735b10;color:#08735b}
+      @media(max-width:700px){.qam-admin-ai-grid,.qam-admin-ai-tasks{grid-template-columns:1fr}.qam-admin-ai-heading{align-items:flex-start;flex-direction:column}.qam-admin-ai-route{align-items:stretch;flex-direction:column}.qam-admin-ai-route>b{display:none}.qam-admin-ai-actions{align-items:flex-start;flex-direction:column}}
     `}</style>
   </section>;
 }
