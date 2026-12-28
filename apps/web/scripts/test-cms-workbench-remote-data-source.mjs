@@ -256,3 +256,15 @@ test("rejects duplicate version transitions and malformed audit metadata", async
   }] });
   await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: invalidKey.client }).loadDetail("a"), /malformed or mismatched content audit/);
 });
+
+test("rejects incomplete or malformed remote bulk-import counts", async () => {
+  for (const result of [null, [], {}, { imported: 1 }, { imported: 2.5 }, { imported: "2" }]) {
+    const { client } = fakeClient({ importDrafts: async () => result });
+    const source = new CmsWorkbenchRemoteDataSource({ client });
+    await assert.rejects(() => source.importDrafts([document("a"), document("b")]), /malformed or incomplete bulk-import result/);
+  }
+  const { client } = fakeClient({ importDrafts: async () => ({ imported: 2, unexpected: true }) });
+  const result = await new CmsWorkbenchRemoteDataSource({ client }).importDrafts([document("a"), document("b")]);
+  assert.deepEqual(result, { imported: 2 });
+  assert.equal(Object.isFrozen(result), true);
+});
