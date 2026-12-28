@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       crossCompanyFallback: settings.primary !== settings.fallback
     };
     const runtimeConfigured = typeof getAiRuntimeResolver() === "function";
-    const open = runtimeConfigured && routing.ready && routing.fallbackReady && routing.crossCompanyFallback;
+    const open = runtimeConfigured && routing.ready && routing.fallbackReady && routing.crossCompanyFallback && Object.values(settings.tasks).some(task => task.enabled);
     return Response.json({ open, state: open ? "open" : "closed", runtimeConfigured, providers: Object.values(settings.providers), routing, tasks: settings.tasks }, {
       headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" }
     });
