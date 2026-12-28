@@ -179,7 +179,7 @@ test("achievement catalogue and all detail records are complete in Arabic, Engli
       await expect(page.locator(".qam-achievement-facts li").first()).toBeVisible();
       expect(await page.locator(".qam-achievement-facts li").count()).toBeGreaterThanOrEqual(3);
       await expect(page.getByRole("link", { name: locale === "ar" ? /الإنجازات/ : locale === "ru" ? /Достижения/ : /Achievements/ }).first()).toHaveAttribute("href", "/" + locale + "/achievements");
-      await expect(page.getByRole("link", { name: locale === "ar" ? "عرض الشهادات والوثائق ↗" : locale === "ru" ? "Сертификаты и документы ↗" : "View certificates and documents ↗" })).toHaveAttribute("href", "/" + locale + "/experience#achievement-documents");
+      await expect(page.getByRole("article").getByRole("link", { name: locale === "ar" ? "عرض الشهادات والوثائق ↗" : locale === "ru" ? "Сертификаты и документы ↗" : "View certificates and documents ↗" })).toHaveAttribute("href", "/" + locale + "/experience#achievement-documents");
       const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
       const structured = jsonLd
         .map((value) => JSON.parse(value))
@@ -761,12 +761,12 @@ test("primary navigation marks the active public section and not the locale home
   await expect(library.locator("summary")).toHaveAttribute("aria-current", "page");
   await library.locator("summary").click();
   await expect(library.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.locator(".qam-brand")).toHaveAttribute("href", "/en");
-  await expect(nav.locator(".qam-brand")).not.toHaveAttribute("aria-current", "page");
+  await expect(library.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
   await page.goto("/en/articles/robotics-notes");
-  await library.locator("summary").click();
-  await expect(library.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.locator(".qam-brand")).not.toHaveAttribute("aria-current", "page");
+  const articleLibrary = page.getByRole("navigation", { name: "Primary navigation" }).locator(".qam-nav-group");
+  await articleLibrary.locator("summary").click();
+  await expect(articleLibrary.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(articleLibrary.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
 });
 
 test("language switching preserves shareable project comparison state", async ({ page }) => {
