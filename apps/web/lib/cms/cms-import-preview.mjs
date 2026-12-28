@@ -8,6 +8,7 @@ function freezeTree(value) {
   return Object.freeze(value);
 }
 const clean = (value) => typeof value === "string" ? value.normalize("NFC").trim() : "";
+const isSlug = (value) => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 120;
 const key = (doc) => doc.type + ":" + clean(doc.slug).toLocaleLowerCase("en");
 const hasCompleteLocale = (translations) => ["ar", "en", "ru"].some(locale => {
   const entry = translations?.[locale];
