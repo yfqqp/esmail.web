@@ -47,6 +47,6 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
     </section>
     <ProjectComparison locale={locale} items={t.projects.items} />
     <aside className="qam-portfolio-note"><span>✳</span><div><h2>{t.projects.noteTitle}</h2><p>{t.projects.note}</p></div></aside>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><nav aria-label={locale === "ar" ? "استكشف المزيد" : locale === "ru" ? "Узнать больше" : "Explore more"} className="qam-related-links"><Link href={"/" + locale + "/experience"}>{t.nav.experience} ↗</Link><Link href={"/" + locale + "/about"}>{t.nav.about} ↗</Link><Link href={"/" + locale + "/contact"}>{t.nav.contact} ↗</Link></nav></footer>
   </main>;
 }
