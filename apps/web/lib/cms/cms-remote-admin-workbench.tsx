@@ -26,7 +26,6 @@ const newContentTypeLabels: Record<CmsLocale, Record<CmsContentType, string>> = 
   en: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article" },
   ru: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" }
 };
-const fields: Field[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
 const editorialFields: Field[] = ["title", "summary", "body"];
 const seoFields: Field[] = ["seoTitle", "seoDescription"];
 const editorSectionLabels: Record<CmsLocale, { editorial: string; discovery: string; translationProgress: string; fieldsReady: string }> = {
