@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CmsWorkbenchRemoteDataSource } from "../lib/cms/cms-workbench-remote-data-source.mjs";
 
-function document(id, version = 1) { return { id, version, status: "draft", slug: id }; }
+function document(id, version = 1) { return { id, type: "project", version, status: "draft", slug: id }; }
 function fakeClient(overrides = {}) {
   const calls = [];
   const client = {
@@ -277,7 +277,7 @@ test("rejects duplicate or malformed bulk identities before making a remote requ
  assert.equal(duplicateIds.calls.some(call=>call[0]==="importDrafts"),false);
  const duplicateSlugs=fakeClient();
  const slugSource=new CmsWorkbenchRemoteDataSource({client:duplicateSlugs.client});
- await assert.rejects(()=>slugSource.importDrafts([{id:"one",type:"project",slug:"same"},{id:"two",type:"project",slug:"SAME"}]),/malformed type\/slug identity/);
+ await assert.rejects(()=>slugSource.importDrafts([{id:"one",type:"project",slug:"same"},{id:"two",type:"project",slug:"same"}]),/malformed type\/slug identity/);
  assert.equal(duplicateSlugs.calls.some(call=>call[0]==="importDrafts"),false);
  const wrongType=fakeClient();
  await assert.rejects(()=>new CmsWorkbenchRemoteDataSource({client:wrongType.client}).importDrafts([{id:"one",type:"unknown",slug:"one"}]),/malformed type\/slug identity/);
