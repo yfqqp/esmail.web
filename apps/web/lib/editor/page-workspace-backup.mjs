@@ -11,7 +11,7 @@ function assertStorage(storage) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function" || typeof storage.removeItem !== "function") throw new TypeError("A browser-compatible storage adapter is required.");
 }
 function normalizeWorkspace(workspace) {
-  if (!workspace || !Array.isArray(workspace.slugs) || workspace.slugs.length < 1 || workspace.slugs.length > pageWorkspaceConstants.MAX_PAGES) throw new RangeError("The backup must contain between 1 and 50 pages.");
+  if (!workspace || workspace.schemaVersion !== 1 || !Array.isArray(workspace.slugs) || workspace.slugs.length < 1 || workspace.slugs.length > pageWorkspaceConstants.MAX_PAGES) throw new RangeError("The backup must contain between 1 and 50 pages.");
   const slugs=[], seen=new Set();
   for (const slug of workspace.slugs) {
     if (typeof slug!=="string"||slug.length>60||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||seen.has(slug)) throw new TypeError("The backup contains an invalid or duplicate page slug.");
@@ -64,11 +64,14 @@ export function parsePageWorkspaceBackup(serialized) {
   if(!value||typeof value!=="object"||Array.isArray(value)||value.kind!==BACKUP_KIND||value.schemaVersion!==BACKUP_VERSION||typeof value.savedAt!=="string"||Number.isNaN(Date.parse(value.savedAt))||!Array.isArray(value.pages))throw new TypeError("Unsupported QAMARIYA workspace backup format.");
   const workspace=normalizeWorkspace(value.workspace);
   if(value.pages.length!==workspace.slugs.length)throw new TypeError("The backup must include exactly one draft for every page.");
-  const seen=new Set();
+  const seen=new Set(), pageIds=new Set();
   const pages=value.pages.map(entry=>{
     if(!entry||typeof entry!=="object"||typeof entry.slug!=="string"||typeof entry.savedAt!=="string"||Number.isNaN(Date.parse(entry.savedAt))||seen.has(entry.slug)||!workspace.slugs.includes(entry.slug))throw new TypeError("The backup contains an invalid or duplicate page entry.");
     seen.add(entry.slug);
-    return {slug:entry.slug,savedAt:entry.savedAt,document:normalizeDocument(entry.slug,entry.document),revisions:normalizeRevisions(entry.slug,entry.revisions)};
+    const document=normalizeDocument(entry.slug,entry.document);
+    if(pageIds.has(document.id))throw new TypeError("Each workspace page must have a unique document identity.");
+    pageIds.add(document.id);
+    return {slug:entry.slug,savedAt:entry.savedAt,document,revisions:normalizeRevisions(entry.slug,entry.revisions)};
   });
   if(seen.size!==workspace.slugs.length)throw new TypeError("The backup is missing one or more page drafts.");
   return {kind:BACKUP_KIND,schemaVersion:BACKUP_VERSION,savedAt:value.savedAt,workspace,pages};

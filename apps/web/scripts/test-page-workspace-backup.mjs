@@ -60,3 +60,18 @@ test("workspace backup rejects mismatched slugs and duplicate page entries",()=>
  const backup={kind:"qamariya-editor-workspace",schemaVersion:1,savedAt:"2026-12-24T10:00:00Z",workspace:{schemaVersion:1,slugs:["home"],activeSlug:"home"},pages:[{slug:"home",savedAt:"2026-12-24T10:00:00Z",document:page("not-home","Mismatch")}]};
  assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(backup)),/does not match/);
 });
+
+test("workspace backups require the supported workspace schema version",()=>{
+ const valid={kind:"qamariya-editor-workspace",schemaVersion:1,savedAt:"2026-12-24T10:00:00Z",workspace:{schemaVersion:1,slugs:["home"],activeSlug:"home"},pages:[{slug:"home",savedAt:"2026-12-24T10:00:00Z",document:page("home","Home"),revisions:[]}]};
+ for(const schemaVersion of [0,2,"1",null]){
+  const altered={...valid,workspace:{...valid.workspace,schemaVersion}};
+  assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(altered)),/between 1 and 50 pages|workspace/i);
+ }
+});
+test("workspace backups reject duplicate document identities across different slugs",()=>{
+ const backup={kind:"qamariya-editor-workspace",schemaVersion:1,savedAt:"2026-12-24T10:00:00Z",workspace:{schemaVersion:1,slugs:["home","about"],activeSlug:"home"},pages:[
+  {slug:"home",savedAt:"2026-12-24T10:00:00Z",document:page("home","Home"),revisions:[]},
+  {slug:"about",savedAt:"2026-12-24T10:00:00Z",document:{...page("about","About"),id:"page-home"},revisions:[]}
+ ]};
+ assert.throws(()=>parsePageWorkspaceBackup(JSON.stringify(backup)),/unique document identity/);
+});
