@@ -162,7 +162,7 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
         documents.set(document.id, document);
         record(document, "created", 0, requestId);
       }
-      return respond(route, 201, { data: copy(imported) });
+      return respond(route, 201, { data: { imported: imported.length } });
     }
 
     if (request.method() === "POST" && mode === "restore-version") {
