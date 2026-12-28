@@ -17,6 +17,11 @@ test("CMS admin content types stay localized in every list and filter", async ()
   assert.ok(source.includes("qam-cms-translation-coverage"), "editor shows translation coverage for all locales");
   assert.ok(source.includes("editorSectionLabels[locale].discovery"), "SEO section is localized");
 
+  assert.ok(source.includes("const newDraftGuidance: Record<CmsLocale, Record<CmsContentType"), "type-specific creation guidance is defined for each locale");
+  assert.ok(source.includes("newDraftGuidance[locale][newDraftType].purpose"), "selected type purpose is shown before creating a draft");
+  assert.ok(source.includes("newDraftGuidance[locale][newDraftType].outline"), "selected type outline is shown before creating a draft");
+  assert.ok(source.includes("qam-cms-create-flow"), "creation controls and guidance share a responsive flow");
+
   for (const locale of ["ar", "en", "ru"]) {
     assert.ok(source.includes(locale + ": { page:"), "type labels exist for " + locale);
   }
