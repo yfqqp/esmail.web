@@ -234,3 +234,25 @@ test("rejects audit records whose version transitions are not contiguous or whos
   }] });
   await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: oversized.client }).loadDetail("a"), /malformed or mismatched content audit/);
 });
+
+test("rejects duplicate version transitions and malformed audit metadata", async () => {
+  const duplicateTransition = fakeClient({ audit: async () => [1, 2].map(index => ({
+    id: "audit-transition-" + index, actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-transition-" + index
+  })) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: duplicateTransition.client }).loadDetail("a"), /duplicate or out-of-range content audit/);
+  const tooManyFields = Object.fromEntries(Array.from({ length: 21 }, (_, index) => ["field" + index, true]));
+  const oversizedMetadata = fakeClient({ audit: async () => [{
+    id: "audit-many-fields", actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-many-fields", metadata: tooManyFields
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: oversizedMetadata.client }).loadDetail("a"), /malformed or mismatched content audit/);
+  const invalidKey = fakeClient({ audit: async () => [{
+    id: "audit-invalid-key", actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-invalid-key", metadata: { "bad key": true }
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: invalidKey.client }).loadDetail("a"), /malformed or mismatched content audit/);
+});
