@@ -218,7 +218,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </section>
 
       <p className="qam-about-note">{t.note}</p>
-      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><span>{t.role}</span></footer>
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><nav aria-label={locale === "ar" ? "روابط ذات صلة" : locale === "ru" ? "Связанные страницы" : "Related pages"} className="qam-related-links"><Link href={`/${locale}/brand`}>{locale === "ar" ? "هوية قمرية" : locale === "ru" ? "Стиль QAMARIYA" : "Brand identity"} ↗</Link><Link href={`/${locale}/achievements`}>{locale === "ar" ? "الإنجازات" : locale === "ru" ? "Достижения" : "Achievements"} ↗</Link><Link href={`/${locale}/contact`}>{t.contact} ↗</Link></nav></footer>
     </main>
   );
 }
