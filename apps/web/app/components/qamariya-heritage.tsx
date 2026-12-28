@@ -133,9 +133,9 @@ export default function QamariyaHeritage({ locale, compact = false }: { locale: 
           <ul>{t.references.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
         <div className="qam-heritage-gallery" aria-label={t.referenceNote}>
-          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaStudyPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.janbiyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.janbiyaStudyCaption}</figcaption></figure>
-          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.sashPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.sashPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.sashCaption}</figcaption></figure>
-          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaStudyPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.janbiyaStudyPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.janbiyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.janbiyaStudyCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.sashPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.sashPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.sashCaption}</figcaption></figure>
+          <figure><div className="qam-photo-placeholder" role="img" aria-label={t.qamariyaStudyPhotoPrompt}><span>{t.photoSlotLabel}</span><strong>{t.qamariyaStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.qamariyaStudyCaption}</figcaption></figure>
         </div>
         <div className="qam-heritage-divider" aria-hidden="true" />
         <p className="qam-heritage-signature">{t.signature}</p>
