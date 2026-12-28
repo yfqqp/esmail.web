@@ -72,6 +72,11 @@ test("accepts Cloudinary legacy-folder public IDs only when the exact expected f
   assert.equal(asset.providerPublicId, legacyPublicId);
 });
 
+test("rejects non-canonical provider versions and URLs with explicit ports", async () => {
+  for (const bad of [{ ...response, version: "1e3" }, { ...response, secure_url: "https://res.cloudinary.com:443/qamariya/image/upload/v1797960000/qamariya/media/" + publicId + ".webp" }]) {
+    const h = harness(); await assert.rejects(() => h.service.verifyUploadedAsset({ publicId, response: bad, actorId: "editor-1" }), MediaUploadVerificationError);
+  }
+});
 test("rejects tampered URLs, formats, oversized files and unsafe dimensions", async () => {
   const badResponses = [
     { ...response, secure_url: "http://res.cloudinary.com/qamariya/image/upload/asset.webp" },

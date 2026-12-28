@@ -25,7 +25,7 @@ function validateAuthorization(v){
  if(!v||typeof v!=="object"||Array.isArray(v)||typeof v.cloudName!=="string"||!/^[a-z0-9][a-z0-9_-]+$/i.test(v.cloudName)||
  typeof v.apiKey!=="string"||!v.apiKey||!Number.isSafeInteger(v.timestamp)||v.timestamp<1||
  typeof v.folder!=="string"||!/^[-a-zA-Z0-9_]+(?:\/[-a-zA-Z0-9_]+)*$/.test(v.folder)||
- typeof v.publicId!=="string"||!/^asset-[0-9a-f-]{36}$/.test(v.publicId)||
+ typeof v.publicId!=="string"||!/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v.publicId)||
  typeof v.uploadPreset!=="string"||!/^[a-zA-Z0-9_-]+$/.test(v.uploadPreset)||
  v.allowedFormats!=="jpg,jpeg,png,webp,avif"||v.overwrite!==false||!["sha1","sha256"].includes(v.signatureAlgorithm)||
  typeof v.signature!=="string"||!new RegExp("^[a-f0-9]{"+(v.signatureAlgorithm==="sha1"?40:64)+"}$").test(v.signature)||typeof v.uploadUrl!=="string")
