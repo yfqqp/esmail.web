@@ -162,7 +162,7 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
         documents.set(document.id, document);
         record(document, "created", 0, requestId);
       }
-      return respond(route, 201, { data: { count: imported.length, items: copy(imported) } });
+      return respond(route, 201, { data: copy(imported) });
     }
 
     if (request.method() === "POST" && mode === "restore-version") {
@@ -415,8 +415,9 @@ test("remote CMS screen previews safe imports, applies only valid drafts and exp
   const finalDownload = await finalExport;
   const finalPath = await finalDownload.path();
   expect(finalPath).toBeTruthy();
-  const finalDocuments = JSON.parse(await readFile(finalPath!, "utf8")) as DocumentRecord[];
-  const importedRecord = finalDocuments.find(document => document.id === "remote-import-valid");
+  const finalPayload = JSON.parse(await readFile(finalPath!, "utf8")) as { schemaVersion: number; documents: DocumentRecord[] };
+  expect(finalPayload.schemaVersion).toBe(1);
+  const importedRecord = finalPayload.documents.find(document => document.id === "remote-import-valid");
   expect(importedRecord?.status).toBe("draft");
   expect(importedRecord?.translations.en.title).toBe("Imported remote article");
 });
