@@ -2,14 +2,22 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-type Platform = "github" | "instagram" | "linkedin" | "telegram" | "youtube" | "x" | "tiktok" | "website" | "other";
+type Platform = "github" | "instagram" | "linkedin" | "telegram" | "youtube" | "x" | "tiktok" | "website" | "vk" | "tellonym" | "other";
 type SocialLink = { id: string; platform: Platform; displayName: string; username: string; url: string; isVisible: boolean; sortOrder: number };
 const platforms: { value: Platform; label: string }[] = [
   { value: "github", label: "GitHub" }, { value: "instagram", label: "Instagram" },
   { value: "linkedin", label: "LinkedIn" }, { value: "telegram", label: "Telegram" },
   { value: "youtube", label: "YouTube" }, { value: "x", label: "X" },
-  { value: "tiktok", label: "TikTok" }, { value: "website", label: "Website" }, { value: "other", label: "Other" }
+  { value: "tiktok", label: "TikTok" }, { value: "vk", label: "VK" }, { value: "tellonym", label: "Tellonym" }, { value: "website", label: "Website" }, { value: "other", label: "Other" }
 ];
+function PlatformMark({ platform, size = 22 }: { platform: Platform; size?: number }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true as const };
+  if (platform === "telegram") return <svg {...common}><path d="M21.7 3.4 18.5 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.6.6-1.2.6l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.7 13.7.8 12.2c-1.1-.3-1.1-1 .2-1.5L20 3.3c.9-.3 1.9.2 1.7.1Z"/></svg>;
+  if (platform === "vk") return <svg {...common}><path d="M3 7.2c.1 7 3.7 11.2 10 11.2h.4v-4c2.3.2 4 1.5 4.9 4h3.8c-1-3.4-3-5.2-4.9-6.1 1.9-1.1 3.5-3.2 4.1-6.1h-3.5c-.7 2.4-2.2 4.2-4.4 4.4V6.2h-3.6v8.1C7.5 13.7 6.1 10.8 6 7.2H3Z"/></svg>;
+  if (platform === "tellonym") return <svg {...common}><path d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Zm0 3.1a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2Zm0 13.3a6.6 6.6 0 0 1-5.5-3c.1-2.4 3.7-3.7 5.5-3.7s5.4 1.3 5.5 3.7a6.6 6.6 0 0 1-5.5 3Z"/></svg>;
+  const mark: Record<string,string> = { github: "GH", instagram: "◎", linkedin: "in", youtube: "▶", x: "𝕏", tiktok: "♪", website: "↗", other: "✳" };
+  return <span aria-hidden="true" style={{ fontSize: size * .72, lineHeight: 1, fontWeight: 800 }}>{mark[platform] ?? "↗"}</span>;
+}
 const empty = (): SocialLink => ({ id: crypto.randomUUID().replace(/-/g, ""), platform: "github", displayName: "GitHub", username: "", url: "https://github.com/", isVisible: true, sortOrder: 0 });
 
 export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; locale: "ar" | "en" | "ru" }) {
@@ -81,7 +89,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live={notice === words.failed ? "assertive" : "polite"} style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
     {loading && <p role="status" aria-live="polite" style={{ color: "#667085", fontSize: 13 }}>{locale === "ar" ? "جارٍ تحميل الحسابات…" : locale === "ru" ? "Загрузка аккаунтов…" : "Loading accounts…"}</p>}
     {draft && <form aria-label={words.title} onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<select disabled={busy} style={inputStyle} value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value as Platform, displayName: platforms.find(p => p.value === e.target.value)?.label ?? draft.displayName })}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<span style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}><span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: 9, background: "#002d62", color: "#fff" }}><PlatformMark platform={draft.platform}/></span><strong>{platforms.find(p => p.value === draft.platform)?.label}</strong></span><select disabled={busy} style={inputStyle} value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value as Platform, displayName: platforms.find(p => p.value === e.target.value)?.label ?? draft.displayName })}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input disabled={busy} required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input disabled={busy} required maxLength={120} style={inputStyle} value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })}/></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.url}<input disabled={busy} required type="url" pattern="https://.*" style={inputStyle} value={draft.url} onChange={e => setDraft({ ...draft, url: e.target.value })}/></label>
@@ -92,7 +100,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     <div role="list" aria-label={words.title} style={{ display: "grid", gap: 10, marginTop: 18 }}>
       {!loading && !loadFailed && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
       {items.map(item => <article role="listitem" key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
-        <div><strong>{item.displayName}</strong><p style={{ margin: "4px 0", color: "#667085", fontSize: 13 }}>{item.username} · {item.url}</p><small style={{ color: item.isVisible ? "#097969" : "#8a5b00" }}>{item.isVisible ? words.visible : words.hidden}</small></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}><span style={{ width: 42, height: 42, flex: "0 0 auto", display: "grid", placeItems: "center", borderRadius: 13, background: "#002d62", color: "#fff" }}><PlatformMark platform={item.platform}/></span><div><strong>{item.displayName}</strong><p style={{ margin: "4px 0", color: "#667085", fontSize: 13 }}>{item.username} · {item.url}</p><small style={{ color: item.isVisible ? "#097969" : "#8a5b00" }}>{item.isVisible ? words.visible : words.hidden}</small></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button disabled={busy} type="button" onClick={() => setDraft({ ...item })} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.edit}</button><button disabled={busy} type="button" onClick={() => toggle(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{item.isVisible ? words.hide : words.show}</button><button disabled={busy} type="button" onClick={() => remove(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.remove}</button></div>
       </article>)}
     </div>
