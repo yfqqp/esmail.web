@@ -11,6 +11,7 @@ export default defineConfig({
   reporter: process.env.CI ? "list" : "list",
   use: {
     baseURL: "http://127.0.0.1:" + port,
+    acceptDownloads: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...devices["Desktop Chrome"]
