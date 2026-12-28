@@ -586,7 +586,7 @@ export function VisualEditorWorkbench() {
 
   function exportWorkspace() {
     try {
-      const serialized = createPageWorkspaceBackup(window.localStorage, { slugs: pageSlugs, activeSlug: document.slug }, document);
+      const serialized = createPageWorkspaceBackup(window.localStorage, { schemaVersion: 1, slugs: pageSlugs, activeSlug: document.slug }, document);
       const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement("a");
