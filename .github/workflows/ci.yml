@@ -79,6 +79,8 @@ jobs:
         run: npm run test:ai --workspace @qamariya/web
       - name: Test AI control center task and routing policies
         run: npm run test:ai-control --workspace @qamariya/web
+      - name: Test encrypted persistent AI settings and validation
+        run: npm run test:ai-settings --workspace @qamariya/web
       - name: Test localized AI task prompt boundaries
         run: npm run test:ai-prompts --workspace @qamariya/web
       - name: Test AI generation execution, access and fallback controls
