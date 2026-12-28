@@ -10,7 +10,7 @@ import { createEnvironmentAiTaskPolicy } from "./task-policy.mjs";
  */
 export function createPostgresAiRuntime({
   pool, env = process.env, authorizer, adapters, audit, verifyRequest,
-  limits, clock, timeoutMs, maxBodyBytes
+  taskPolicy: suppliedTaskPolicy, limits, clock, timeoutMs, maxBodyBytes
 } = {}) {
   if (!pool || typeof pool.connect !== "function" || typeof pool.query !== "function") {
     throw new TypeError("An injected PostgreSQL pool is required.");
@@ -28,13 +28,16 @@ export function createPostgresAiRuntime({
     throw new TypeError("A same-origin, session and CSRF request verifier is required.");
   }
 
+  const taskPolicy = suppliedTaskPolicy ?? createEnvironmentAiTaskPolicy({ env });
+  if (!taskPolicy || typeof taskPolicy.resolvePolicy !== "function") {
+    throw new TypeError("A valid server-side AI task policy reader is required.");
+  }
   const rateLimitStore = createPostgresAiRateLimitStore(pool);
   const rateLimiter = createAiRateLimiter({
     store: rateLimitStore,
     ...(limits ? { limits } : {}),
     ...(clock ? { clock } : {})
   });
-  const taskPolicy = createEnvironmentAiTaskPolicy({ env });
   const service = new AiGenerationService({
     env, authorizer, adapters, rateLimiter, audit, taskPolicy,
     ...(timeoutMs === undefined ? {} : { timeoutMs })
