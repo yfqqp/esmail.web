@@ -21,7 +21,7 @@ function harness(role = "owner") {
     history.unshift({ id: doc.id+"-v"+doc.version, resourceId: doc.id, version: doc.version, snapshot, createdAt: "2026-12-24T10:00:00.000Z", createdBy: "editor" });
     versions.set(doc.id, history);
     const events = audit.get(doc.id) ?? [];
-    events.unshift({ id: doc.id+"-a"+doc.version, actorId: "editor", action, resourceType: "content", resourceId: doc.id, previousVersion, nextVersion: doc.version, occurredAt: "2026-12-24T10:00:00.000Z", requestId: "request-"+String(doc.version).padStart(8,"0"), metadata: { role: activeRole } });
+    events.unshift({ id: doc.id+"-a"+doc.version, actorId: "editor", action, resourceType: "content", resourceId: doc.id, previousVersion: previousVersion ?? 0, nextVersion: doc.version, occurredAt: "2026-12-24T10:00:00.000Z", requestId: "request-"+String(doc.version).padStart(8,"0"), metadata: { role: activeRole } });
     audit.set(doc.id, events);
     return copy(doc);
   };
@@ -118,15 +118,15 @@ test("failed action can be retried after authorization is restored", async()=>{
 test("remote bulk import creates persistent drafts and rejects duplicate IDs atomically", async()=>{
  const h=harness(), session=new CmsWorkbenchSession({dataSource:h.source}); await session.load();
  const result=await session.importDrafts([
-  {id:"import-a",slug:"import-a",translations:{en:{title:"Imported A"}}},
-  {id:"import-b",slug:"import-b",translations:{en:{title:"Imported B"}}}
+  {id:"import-a",type:"page",slug:"import-a",translations:{en:{title:"Imported A"}}},
+  {id:"import-b",type:"page",slug:"import-b",translations:{en:{title:"Imported B"}}}
  ]);
  assert.deepEqual(result,{imported:2});
  assert.deepEqual(session.getSnapshot().items.map(item=>item.id).sort(),["import-a","import-b"]);
  const before=session.getSnapshot().items.length;
  await assert.rejects(()=>session.importDrafts([
-  {id:"import-c",slug:"import-c"},
-  {id:"import-a",slug:"duplicate"}
+  {id:"import-c",type:"page",slug:"import-c"},
+  {id:"import-a",type:"page",slug:"duplicate"}
  ]),error=>error.status===409&&error.code==="CMS_IMPORT_CONFLICT");
  assert.equal(session.getSnapshot().items.length,before);
  const reloaded=new CmsWorkbenchSession({dataSource:h.source}); await reloaded.load();
