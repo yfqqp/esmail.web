@@ -2618,3 +2618,104 @@ button, input, select, textarea { font: inherit; }
     min-height: 142px;
   }
 }
+
+
+/* Editorial alignment pass: keep headings, supporting copy and footer links in a clear reading column. */
+.qam-page-intro {
+  width: min(100%, 1440px);
+}
+.qam-page-intro h1,
+.qam-page-intro > p:last-child {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.qam-page-intro > p:last-child {
+  max-width: 64ch;
+}
+.qam-section-heading {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: clamp(.85rem, 2.5vw, 1.5rem);
+  row-gap: .7rem;
+}
+.qam-section-heading > span {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: baseline;
+}
+.qam-section-heading h2 {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  max-width: 30ch;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.qam-section-heading > p {
+  grid-column: 2;
+  grid-row: 2;
+  max-width: 64ch;
+  margin: 0;
+  color: rgb(14 17 23 / 68%);
+  font-size: .9rem;
+  line-height: 1.85;
+}
+.qam-footer {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: .75rem 1rem;
+  padding-block: 1.5rem;
+  text-align: center;
+  letter-spacing: 0;
+}
+.qam-footer > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.qam-footer .qam-footer-legal,
+.qam-footer .qam-related-links {
+  width: 100%;
+  justify-content: center;
+}
+.qam-related-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .25rem .9rem;
+  max-width: 100%;
+}
+.qam-related-links a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--qam-cobalt);
+  font-size: .72rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(0 45 98 / 22%);
+  text-underline-offset: .22em;
+}
+.qam-related-links a:hover { color: var(--qam-ruby); }
+.qam-related-links a:focus-visible { outline: 3px solid var(--qam-ruby); outline-offset: 3px; }
+.qam-nav-group summary:focus-visible { outline: 3px solid var(--qam-ruby); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .qam-section-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .45rem;
+  }
+  .qam-section-heading > span,
+  .qam-section-heading h2,
+  .qam-section-heading > p {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .qam-section-heading h2 { max-width: 24ch; }
+  .qam-footer { padding-inline: 1rem; }
+  .qam-related-links { gap: .15rem .65rem; }
+}
