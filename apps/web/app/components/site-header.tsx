@@ -66,7 +66,8 @@ export default function SiteHeader({
   }, [menuOpen]);
 
   useEffect(() => {
-    closeMenu();
+    setMenuOpen(false);
+    if (libraryDetailsRef.current) libraryDetailsRef.current.open = false;
   }, [pathname]);
 
   function closeMenu() {
