@@ -183,16 +183,6 @@ function validateMetadataDraft(
   return issues;
 }
 
-function downloadJson(value: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = window.document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /**
  * Production-capable CMS UI. It is rendered only when an explicit remote data
  * source is supplied; this component has no preview-data or localStorage fallback.
