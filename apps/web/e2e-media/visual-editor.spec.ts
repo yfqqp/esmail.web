@@ -212,7 +212,7 @@ test("exports and atomically restores every page in a complete workspace backup"
 
   const backupDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "تصدير نسخة كاملة" }).click();
-  await expect(page.getByText("تم تصدير نسخة مساحة العمل بكل صفحاتها.", { exact: true })).toBeVisible();
+  await expect(page.locator("main.qam-editor > p.qam-editor-notice")).toHaveText("تم تصدير نسخة مساحة العمل بكل صفحاتها.");
   const backup = await backupDownload;
   expect(backup.suggestedFilename()).toBe("qamariya-editor-workspace-backup.json");
   const backupPath = await backup.path();
