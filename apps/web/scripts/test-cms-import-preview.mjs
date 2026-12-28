@@ -115,3 +115,22 @@ test("rechecks the full existing collection immediately before selected records 
  assert.throws(()=>applyCmsContentImport(preview,[doc("new","other")]),/stale/);
  assert.throws(()=>applyCmsContentImport(preview,[doc("other","fresh")]),/stale/);
 });
+
+
+test("freezes trusted preview data so rows and documents cannot be altered before apply", () => {
+ const preview=prepareCmsContentImport([doc("locked","locked")]);
+ assert.equal(Object.isFrozen(preview),true);
+ assert.equal(Object.isFrozen(preview.rows),true);
+ assert.equal(Object.isFrozen(preview.rows[0]),true);
+ assert.equal(Object.isFrozen(preview.rows[0].document),true);
+ assert.throws(()=>{preview.rows[0].ready=false;},TypeError);
+ assert.throws(()=>{preview.rows[0].document.id="tampered";},TypeError);
+ assert.throws(()=>applyCmsContentImport({...preview},[]),/unmodified CMS import preview/);
+ assert.equal(applyCmsContentImport(preview,[])[0].id,"locked");
+});
+
+test("rejects duplicate selected indexes and malformed preview row indexes", () => {
+ const preview=prepareCmsContentImport([doc("one","one"),doc("two","two")]);
+ assert.throws(()=>applyCmsContentImport(preview,[],[0,0]),/must not contain duplicates/);
+ assert.deepEqual(applyCmsContentImport(preview,[],[1]).map(item=>item.id),["two"]);
+});

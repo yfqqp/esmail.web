@@ -1,6 +1,12 @@
 import { validateContentDocument } from "./content-schema.mjs";
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RECORDS = 50;
+const trustedPreviews = new WeakSet();
+function freezeTree(value) {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) freezeTree(child);
+  return Object.freeze(value);
+}
 const clean = (value) => typeof value === "string" ? value.normalize("NFC").trim() : "";
 const key = (doc) => doc.type + ":" + clean(doc.slug).toLocaleLowerCase("en");
 const hasCompleteLocale = (translations) => ["ar", "en", "ru"].some(locale => {
@@ -89,14 +95,22 @@ export function prepareCmsContentImport(input, existingDocuments = []) {
     if (ready) accepted.push(candidate);
     rows.push({ index, document: candidate, issues, conflict, ready });
   });
-  return { schemaVersion: 1, rows, counts: { total: rows.length, ready: rows.filter(row => row.ready).length, invalid: rows.filter(row => !row.ready && !row.conflict).length, conflicts: rows.filter(row => Boolean(row.conflict)).length } };
+  const preview = { schemaVersion: 1, rows, counts: { total: rows.length, ready: rows.filter(row => row.ready).length, invalid: rows.filter(row => !row.ready && !row.conflict).length, conflicts: rows.filter(row => Boolean(row.conflict)).length } };
+  freezeTree(preview);
+  trustedPreviews.add(preview);
+  return preview;
 }
 export function applyCmsContentImport(preview, existingDocuments, selectedIndexes = null) {
-  if (!preview || preview.schemaVersion !== 1 || !Array.isArray(preview.rows)) throw new TypeError("A valid CMS import preview is required.");
+  if (!preview || typeof preview !== "object" || !trustedPreviews.has(preview) || preview.schemaVersion !== 1 || !Array.isArray(preview.rows)) throw new TypeError("A valid, unmodified CMS import preview is required.");
   assertExistingDocuments(existingDocuments);
   if (selectedIndexes !== null && !Array.isArray(selectedIndexes)) throw new TypeError("Selected import indexes must be an array.");
+  if (selectedIndexes !== null && new Set(selectedIndexes).size !== selectedIndexes.length) throw new TypeError("Selected import indexes must not contain duplicates.");
+  const rowIndexes = preview.rows.map(row => row.index);
+  if (rowIndexes.some((index, position) => !Number.isSafeInteger(index) || index !== position) || new Set(rowIndexes).size !== rowIndexes.length) {
+    throw new TypeError("The CMS import preview contains invalid or duplicate row indexes.");
+  }
   const selected = selectedIndexes === null ? new Set(preview.rows.filter(row => row.ready).map(row => row.index)) : new Set(selectedIndexes);
-  const availableIndexes = new Set(preview.rows.map(row => row.index));
+  const availableIndexes = new Set(rowIndexes);
   for (const index of selected) {
     if (!Number.isInteger(index) || !availableIndexes.has(index)) throw new TypeError("Only valid, conflict-free records can be imported.");
   }
