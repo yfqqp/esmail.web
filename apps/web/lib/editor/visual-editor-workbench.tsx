@@ -484,15 +484,24 @@ export function VisualEditorWorkbench() {
   function keepMyVersion() {
     if (!localConflict || !window.confirm(t.overwriteConfirm)) return;
     try {
+      let resolvedDocument: VisualPageDocument | null = null;
       const nextRevisions = createPageWorkspaceTransaction(window.localStorage, [document.slug], () => {
-        writeLocalDraft(window.localStorage, draftKey, document);
-        const revisions = appendPageRevision(window.localStorage, document.slug, document);
+        const latestVersion = readPageRevisions(window.localStorage, document.slug)[0]?.document.version ?? document.version;
+        if (!Number.isSafeInteger(latestVersion) || latestVersion >= Number.MAX_SAFE_INTEGER) {
+          throw new RangeError("The page version cannot be advanced safely.");
+        }
+        // Conflict resolution is a new revision, even when keeping the older tab's content.
+        resolvedDocument = { ...document, version: Math.max(document.version, latestVersion) + 1 };
+        writeLocalDraft(window.localStorage, draftKey, resolvedDocument);
+        const revisions = appendPageRevision(window.localStorage, document.slug, resolvedDocument);
         writePageWorkspace(window.localStorage, {
           slugs: pageSlugs.includes(document.slug) ? pageSlugs : [...pageSlugs, document.slug],
           activeSlug: document.slug
         });
         return revisions;
       });
+      if (!resolvedDocument) throw new Error("The local version could not be resolved.");
+      setHistory((current) => ({ ...current, present: resolvedDocument! }));
       setRevisions(nextRevisions);
       setLocalConflict(null);
       setSaveStatus("saved");
@@ -583,7 +592,10 @@ export function VisualEditorWorkbench() {
       const link = window.document.createElement("a");
       link.href = url;
       link.download = "qamariya-editor-workspace-backup.json";
+      link.hidden = true;
+      window.document.body.appendChild(link);
       link.click();
+      link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(t.workspaceExported);
     } catch (error) {
