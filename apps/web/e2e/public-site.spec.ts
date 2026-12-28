@@ -30,8 +30,8 @@ test.describe("localized public routes", () => {
         await expect(page).toHaveURL(/#main-content$/);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         if (!route.startsWith("/legal/")) {
-          const legalLabel = locale.code === "ar" ? "روابط قانونية" : locale.code === "ru" ? "Правовая информация" : "Legal information";
-          await expect(page.getByRole("navigation", { name: legalLabel }).getByRole("link")).toHaveCount(2);
+          const legalLabel = locale.code === "ar" ? "روابط الموقع والقانون" : locale.code === "ru" ? "Ссылки сайта и правовая информация" : "Site and legal links";
+          await expect(page.getByRole("navigation", { name: legalLabel }).getByRole("link")).toHaveCount(5);
         }
       });
     }
@@ -504,15 +504,20 @@ test("global navigation exposes localized public CMS collections and marks the a
     for (const [label, segment] of item.links) {
       await page.goto("/" + item.locale + "/" + segment);
       const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
-      const link = navigation.getByRole("link", { name: label, exact: true });
+      const library = navigation.locator(".qam-nav-group");
+      await library.locator("summary").click();
+      const link = library.getByRole("link", { name: label, exact: true });
       await expect(link).toHaveAttribute("href", "/" + item.locale + "/" + segment);
-      await expect(link.first()).toHaveAttribute("aria-current", "page");
+      await expect(link).toHaveAttribute("aria-current", "page");
       await expect(link).toHaveCount(1);
     }
     await page.goto("/" + item.locale + "/articles/robotics-notes");
-    const articleLink = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" }).getByRole("link", { name: item.links[0][0], exact: true });
-    await expect(articleLink.first()).toHaveAttribute("aria-current", "page");
-    await expect(articleLink).toHaveCount(2);
+    const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
+    const library = navigation.locator(".qam-nav-group");
+    await library.locator("summary").click();
+    const articleLink = library.getByRole("link", { name: item.links[0][0], exact: true });
+    await expect(articleLink).toHaveAttribute("aria-current", "page");
+    await expect(articleLink).toHaveCount(1);
   }
 });
 
@@ -752,11 +757,16 @@ test("mobile navigation keeps the natural tab order and exposes the language swi
 test("primary navigation marks the active public section and not the locale home", async ({ page }) => {
   await page.goto("/en/achievements");
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  await expect(nav.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
+  const library = nav.locator(".qam-nav-group");
+  await expect(library.locator("summary")).toHaveAttribute("aria-current", "page");
+  await library.locator("summary").click();
+  await expect(library.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator(".qam-brand")).toHaveAttribute("href", "/en");
+  await expect(nav.locator(".qam-brand")).not.toHaveAttribute("aria-current", "page");
   await page.goto("/en/articles/robotics-notes");
-  await expect(nav.getByRole("link", { name: "Articles", exact: true }).first()).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await library.locator("summary").click();
+  await expect(library.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator(".qam-brand")).not.toHaveAttribute("aria-current", "page");
 });
 
 test("language switching preserves shareable project comparison state", async ({ page }) => {
