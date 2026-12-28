@@ -42,3 +42,21 @@ test("rejects malformed revision identifiers and non-descending imported histori
   assert.throws(()=>writePageRevisions(store(),"home",[{...newest,id:"x",document:newest.document}]),/malformed/);
   assert.throws(()=>writePageRevisions(store(),"home",[older,newest]),/strictly descending/);
 });
+
+test("restoring an older revision creates a new local version instead of rewinding history",()=>{
+  const s=store();
+  const old=appendPageRevision(s,"home",page("old",2),"2026-12-24T10:00:00Z")[0];
+  appendPageRevision(s,"home",page("new",7),"2026-12-24T10:05:00Z");
+  const restored=restorePageRevision(s,"home",old.id);
+  assert.equal(restored.document.nodes[0].content.en,"old");
+  assert.equal(restored.restoredFromVersion,2);
+  assert.equal(restored.document.version,8);
+  const next=appendPageRevision(s,"home",restored.document,"2026-12-24T10:06:00Z");
+  assert.equal(next[0].document.version,8);
+  assert.deepEqual(next.map(x=>x.document.version),[8,7,2]);
+});
+test("rejects malformed revision IDs before reading or mutating storage",()=>{
+  const s=store();
+  assert.throws(()=>restorePageRevision(s,"home","bad"),/valid revision identifier/);
+  assert.equal(s.values.size,0);
+});
