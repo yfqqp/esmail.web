@@ -81,7 +81,7 @@ function validate(input, current) {
 }
 
 export async function readAiSettings() {
-  const { key } = configuration();
+  configuration();
   const raw = await redis(["GET", KEY]);
   if (!raw) return defaults();
   try {
