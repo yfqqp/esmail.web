@@ -121,3 +121,13 @@ export function ensureQamariyaCmsRuntime() {
     value: Object.freeze({ configured: true, pool })
   });
 }
+
+
+/** Return the shared pool only after the canonical server runtime is initialized. */
+export function getQamariyaRuntimePool(): Pool {
+  const runtimeStore = globalThis as typeof globalThis & { [KEY]?: RuntimeState };
+  if (!runtimeStore[KEY]?.configured) {
+    throw new Error("QAMARIYA_RUNTIME_NOT_INITIALIZED");
+  }
+  return runtimeStore[KEY].pool;
+}
