@@ -1,11 +1,13 @@
+import type { CmsContentDocument } from "./content-schema";
+
 export interface CmsWorkbenchDetail {
-  document: Record<string, unknown> & { id: string; version: number };
+  document: CmsContentDocument;
   versions: readonly unknown[];
   audit: readonly unknown[];
 }
 export interface CmsWorkbenchSessionSnapshot {
   status: "idle" | "loading" | "ready" | "error";
-  items: readonly (Record<string, unknown> & { id: string; version: number })[];
+  items: readonly CmsContentDocument[];
   selectedId: string | null;
   detail: CmsWorkbenchDetail | null;
   error: unknown;
@@ -29,7 +31,7 @@ export declare class CmsWorkbenchSession {
   constructor(options: { dataSource: CmsWorkbenchDataSource });
   getSnapshot: () => CmsWorkbenchSessionSnapshot;
   subscribe: (listener: () => void) => () => boolean;
-  listAll(filters?: Record<string, unknown>): Promise<{ items: readonly (Record<string, unknown> & { id: string; version: number })[]; total: number; loaded: number }>;
+  listAll(filters?: Record<string, unknown>): Promise<{ items: readonly CmsContentDocument[]; total: number; loaded: number }>;
   load(filters?: Record<string, unknown>): Promise<CmsWorkbenchSessionSnapshot>;
   select(id: string): Promise<CmsWorkbenchSessionSnapshot>;
   createDraft(document: unknown, options?: unknown): Promise<unknown>;

@@ -367,7 +367,7 @@ export function CmsRemoteAdminWorkbench({
     await run(async () => {
       if (file.size > 2 * 1024 * 1024) throw new RangeError("Import files cannot exceed 2 MB.");
       const existing = await session.listAll({});
-      const preview = prepareCmsContentImport(await file.text(), existing.items);
+      const preview = prepareCmsContentImport(await file.text(), [...existing.items]);
       setImportPreview(preview);
       setImportSelection(preview.rows.filter((row) => row.ready).map((row) => row.index));
       setNotice(t.importPreview + ": " + preview.counts.ready + " / " + preview.counts.total);
@@ -380,7 +380,7 @@ export function CmsRemoteAdminWorkbench({
     if (dirty) discardDraftEdits();
     await run(async () => {
       const existing = await session.listAll({});
-      const additions = applyCmsContentImport(importPreview, existing.items, importSelection);
+      const additions = applyCmsContentImport(importPreview, [...existing.items], importSelection);
       await session.importDrafts(additions);
       setImportPreview(null);
       setImportSelection([]);
