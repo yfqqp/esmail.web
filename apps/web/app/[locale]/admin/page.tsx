@@ -217,8 +217,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
             <div className={stage === "ready" ? "step complete" : "step"}><span>03</span><p>{t.step3}</p></div>
           </div>
           {authenticated ? <div className="authenticated-state" role="status"><span className="state-icon">✓</span><strong>{t.panel}</strong><p>{t.pending}</p><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div> : (
-            <form onSubmit={submit} className="login-form">
-              {stage === "verify" ? <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus placeholder="000000" /></label> : null}
+            <form onSubmit={submit} className="login-form" aria-busy={busy}>
+              {stage === "verify" ? <label>{t.code}<input id="admin-verification-code" name="one-time-code" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} minLength={6} required autoFocus aria-describedby="admin-code-help" placeholder="000000" /><span id="admin-code-help" className="sr-only">{t.time}</span></label> : null}
               <button className="primary-action" type="submit" disabled={busy || (stage === "verify" && code.length !== 6)}>
                 {busy ? t.loading : stage === "request" ? t.send : t.verify}<span aria-hidden="true">↗</span>
               </button>
@@ -259,7 +259,8 @@ const styles = `
   .authenticated-state{display:grid;gap:12px;padding:22px;border:1px solid #09796935;border-radius:14px;background:#0979690c}.state-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#097969;color:white}.authenticated-state strong{font-size:15px}.authenticated-state p{margin:0;color:#0e1117a6;font-size:13px;line-height:1.8}.authenticated-state button,.top-actions button{min-height:42px;padding:0 17px;border:1px solid #0e11172b;border-radius:999px;background:transparent;color:var(--ink);font-size:12px;cursor:pointer}
   .workspace-heading{max-width:1300px;margin:0 auto;padding:54px clamp(20px,5vw,72px) 25px;display:flex;align-items:center;justify-content:space-between;gap:24px}.workspace-heading h1{max-width:none;font-size:clamp(30px,4vw,48px)}.workspace-heading p:not(.eyebrow){max-width:760px;color:#0e1117a8;font-size:13px;line-height:1.8}.workspace-seal img{width:180px;height:auto}.workspace-content{max-width:1400px;margin:auto;padding:0 clamp(20px,5vw,72px) 70px}
   [dir=rtl] h1,[dir=rtl] h2{letter-spacing:0;line-height:1.35}[dir=rtl] .eyebrow{letter-spacing:0}
-  a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   @media(max-width:900px){.admin-layout{grid-template-columns:1fr;gap:28px;padding-top:34px}.login-panel{max-width:100%;padding:18px 0}.identity-panel{min-height:500px;order:-1}.identity-emblem{min-height:260px}.identity-emblem img{width:min(65%,280px)}.workspace-seal{display:none}}
   @media(max-width:520px){.admin-topbar{min-height:72px;padding:10px 16px;align-items:flex-start}.admin-brand{font-size:11px}.admin-brand img{width:36px;height:36px}.top-actions{gap:8px 10px;max-width:62%}.top-actions>a{font-size:10px}.locale-switch a{padding:6px 7px}.admin-layout{padding:24px 20px 42px}.identity-panel{min-height:410px;padding:24px}.identity-emblem{min-height:220px}.identity-emblem img{width:min(70%,220px)}.identity-copy h2{font-size:29px}.identity-footer{font-size:7px}.login-panel{padding-top:10px}.workspace-heading{padding-top:32px}.workspace-content{padding-bottom:40px}}
 `;
