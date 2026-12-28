@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../", import.meta.url);
+const read = (path) => readFile(new URL(path, root), "utf8");
+const expected = ["github", "instagram", "linkedin", "telegram", "youtube", "x", "tiktok", "vk", "tellonym", "website", "other"];
+
+test("social platform contract stays consistent across API, storage and icon UI", async () => {
+  const [api, migration, icons, manager, publicView] = await Promise.all([
+    read("app/api/social-links/route.ts"),
+    read("db/migrations/202612290002_qamariya_social_platforms.sql"),
+    read("components/social-platform-icon.tsx"),
+    read("lib/cms/social-links-manager.tsx"),
+    read("app/[locale]/social/social-links-view.tsx")
+  ]);
+
+  for (const platform of expected) {
+    assert.ok(api.includes('"'+platform+'"'), "API accepts "+platform);
+    assert.ok(migration.includes("'"+platform+"'"), "database constraint accepts "+platform);
+    assert.ok(manager.includes('"'+platform+'"') || manager.includes("value: \""+platform+"\""), "admin offers "+platform);
+  }
+  for (const platform of ["github","instagram","linkedin","telegram","youtube","x","tiktok","vk","tellonym","website","other"]) {
+    assert.ok(icons.includes(platform+":"), "shared icon set covers "+platform);
+  }
+  assert.ok(manager.includes("SocialPlatformIcon"), "admin shows selected platform icon");
+  assert.ok(publicView.includes("SocialPlatformIcon"), "public cards show platform icon");
+  assert.ok(manager.includes("suggestedProfileUrl"), "username can suggest a profile URL");
+});
