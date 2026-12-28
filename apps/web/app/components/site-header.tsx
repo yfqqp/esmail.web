@@ -50,12 +50,16 @@ export default function SiteHeader({
     navRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        closeMenu();
+        setMenuOpen(false);
+        if (libraryDetailsRef.current) libraryDetailsRef.current.open = false;
         toggleRef.current?.focus();
       }
     }
     function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) closeMenu();
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+        if (libraryDetailsRef.current) libraryDetailsRef.current.open = false;
+      }
     }
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("pointerdown", handlePointerDown);
