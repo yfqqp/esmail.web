@@ -25,16 +25,20 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
-  const load = useCallback(async () => {
-    const response = await fetch("/api/social-links?admin=1", { cache: "no-store", credentials: "same-origin" });
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const response = await fetch("/api/social-links?admin=1", { cache: "no-store", credentials: "same-origin", signal });
     if (!response.ok) throw new Error("load");
     const payload = await response.json();
     setItems(Array.isArray(payload.data) ? payload.data : []);
   }, []);
   useEffect(() => {
-    let active = true;
-    load().catch(() => { if (active) setNotice(words.failed); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    load(controller.signal).catch((error: unknown) => {
+      if (!controller.signal.aborted) setNotice(words.failed);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
   }, [load, words.failed]);
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -69,15 +73,15 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       <div><p style={{ margin: 0, color: "#097969", fontSize: 11, letterSpacing: ".12em" }}>QAMARIYA / PROFILE</p><h2 id="social-manager-title" style={{ margin: "6px 0", fontSize: 22 }}>{words.title}</h2><p style={{ margin: 0, color: "#667085", fontSize: 13 }}>{words.desc}</p></div>
       <button type="button" disabled={busy} onClick={() => setDraft(empty())} style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 999, background: "#002d62", color: "#fff", cursor: "pointer" }}>{words.add}</button>
     </div>
-    {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live="polite" style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
+    {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live={notice === words.failed ? "assertive" : "polite"} style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
     {loading && <p role="status" aria-live="polite" style={{ color: "#667085", fontSize: 13 }}>{locale === "ar" ? "جارٍ تحميل الحسابات…" : locale === "ru" ? "Загрузка аккаунтов…" : "Loading accounts…"}</p>}
     {draft && <form aria-label={words.title} onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<select style={inputStyle} value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value as Platform, displayName: platforms.find(p => p.value === e.target.value)?.label ?? draft.displayName })}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input required maxLength={120} style={inputStyle} value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })}/></label>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.url}<input required type="url" pattern="https://.*" style={inputStyle} value={draft.url} onChange={e => setDraft({ ...draft, url: e.target.value })}/></label>
-      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.order}<input type="number" min={0} max={10000} style={inputStyle} value={draft.sortOrder} onChange={e => setDraft({ ...draft, sortOrder: Number(e.target.value) })}/></label>
-      <label style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, fontSize: 13 }}><input type="checkbox" checked={draft.isVisible} onChange={e => setDraft({ ...draft, isVisible: e.target.checked })}/>{words.visible}</label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<select disabled={busy} style={inputStyle} value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value as Platform, displayName: platforms.find(p => p.value === e.target.value)?.label ?? draft.displayName })}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input disabled={busy} required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.username}<input disabled={busy} required maxLength={120} style={inputStyle} value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })}/></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.url}<input disabled={busy} required type="url" pattern="https://.*" style={inputStyle} value={draft.url} onChange={e => setDraft({ ...draft, url: e.target.value })}/></label>
+      <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.order}<input disabled={busy} type="number" min={0} max={10000} style={inputStyle} value={draft.sortOrder} onChange={e => setDraft({ ...draft, sortOrder: Number(e.target.value) })}/></label>
+      <label style={{ display: "flex", alignItems: "center", gap: 9, minHeight: 44, fontSize: 13 }}><input disabled={busy} type="checkbox" checked={draft.isVisible} onChange={e => setDraft({ ...draft, isVisible: e.target.checked })}/>{words.visible}</label>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 8 }}><button disabled={busy} type="submit" style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 10, background: "#002d62", color: "#fff" }}>{words.save}</button><button type="button" onClick={() => setDraft(null)} style={{ minHeight: 44, padding: "10px 16px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}>{words.cancel}</button></div>
     </form>}
     <div role="list" aria-label={words.title} style={{ display: "grid", gap: 10, marginTop: 18 }}>
