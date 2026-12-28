@@ -474,12 +474,11 @@ export function CmsRemoteAdminWorkbench({
         <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => navigateAway(() => { void run(() => session.load(filters)); })}>{t.reload}</button>
         <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={exportContent}>{t.export}</button>
         <label className="qam-cms-secondary" aria-disabled={isBusy}>{t.import}<input type="file" accept="application/json,.json" disabled={isBusy} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void importFile(file); }} /></label>
-        <label className="qam-cms-new-draft-type">
-          <span>{locale === "ar" ? "نوع المسودة الجديدة" : locale === "ru" ? "Тип нового черновика" : "New draft type"}</span>
-          <select aria-label={locale === "ar" ? "نوع المسودة الجديدة" : locale === "ru" ? "Тип нового черновика" : "New draft type"} value={newDraftType} onChange={(event) => setNewDraftType(event.target.value as CmsContentType)} disabled={isBusy}>
-            {types.filter((value): value is CmsContentType => value !== "all").map((value) => <option key={value} value={value}>{newContentTypeLabels[locale][value]}</option>)}
-          </select>
-        </label>
+        <div className="qam-cms-create-picker" role="group" aria-label={locale === "ar" ? "اختر نوع المحتوى الجديد" : locale === "ru" ? "Выберите тип материала" : "Choose new content type"}>
+          {types.filter((value): value is CmsContentType => value !== "all").map((value) =>
+            <button type="button" key={value} className={newDraftType === value ? "is-selected" : ""} aria-pressed={newDraftType === value} onClick={() => setNewDraftType(value)} disabled={isBusy}>{newContentTypeLabels[locale][value]}</button>
+          )}
+        </div>
         <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => navigateAway(() => { void createDraft(); })}>＋ {t.create}</button>
       </div>
     </header>
