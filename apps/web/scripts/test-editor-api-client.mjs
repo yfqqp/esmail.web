@@ -187,7 +187,7 @@ test("still chains saves that were queued together before the first response adv
 
 test("rejects a successful update response that does not advance exactly one version", async () => {
   mockCrypto({randomUUID:()=> "12345678-1234-4234-8234-123456789abc"});
-  globalThis.fetch=async()=>ok(page({id:"page-version-check",slug:"api-version-check",version:4}));
+  globalThis.fetch=async()=>ok(page({id:"page-version-check",slug:"api-version-check",version:5}));
   await assert.rejects(
     editorApi.update("page-version-check",page({id:"page-version-check",slug:"api-version-check",version:3}),3),
     error=>error.code==="EDITOR_INVALID_RESPONSE" && /advance the page version/.test(error.message)
