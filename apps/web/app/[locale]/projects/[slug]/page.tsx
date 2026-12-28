@@ -70,7 +70,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
       <SiteHeader locale={locale} nav={nav} />
       <CmsPublicDetail locale={locale} type="project" slug={slug} />
-      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><span>Q / PROJECT</span></footer>
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><nav aria-label={locale === "ar" ? "روابط المشروع" : locale === "ru" ? "Связанные страницы проекта" : "Project navigation"} className="qam-related-links"><Link href={"/" + locale + "/projects"}>{locale === "ar" ? "كل المشاريع" : locale === "ru" ? "Все проекты" : "All projects"} ↗</Link><Link href={"/" + locale + "/articles"}>{locale === "ar" ? "المقالات" : locale === "ru" ? "Статьи" : "Articles"} ↗</Link><Link href={"/" + locale + "/contact"}>{locale === "ar" ? "تواصل" : locale === "ru" ? "Контакты" : "Contact"} ↗</Link></nav></footer>
     </main>;
   }
   const index = slugs.indexOf(slug as ProjectSlug);
@@ -118,7 +118,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Link className="qam-button qam-button-primary" href={"/" + locale + "/contact"}>{t.contact} ↗</Link>
         <Link className="qam-button qam-button-quiet" href={"/" + locale + "/projects"}>{t.back}</Link>
       </section>
-      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><span>{project.name}</span></footer>
+      <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale} /><nav aria-label={locale === "ar" ? "روابط المشروع" : locale === "ru" ? "Связанные страницы проекта" : "Project navigation"} className="qam-related-links"><Link href={"/" + locale + "/projects"}>{t.back} ↗</Link><Link href={"/" + locale + "/experience"}>{locale === "ar" ? "المسار والإنجازات" : locale === "ru" ? "Опыт и достижения" : "Experience & achievements"} ↗</Link><Link href={"/" + locale + "/articles"}>{locale === "ar" ? "المقالات" : locale === "ru" ? "Статьи" : "Articles"} ↗</Link><Link href={"/" + locale + "/contact"}>{locale === "ar" ? "تواصل" : locale === "ru" ? "Контакты" : "Contact"} ↗</Link></nav></footer>
     </main>
   );
 }
