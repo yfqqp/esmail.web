@@ -4,7 +4,7 @@ export function configureMediaRuntimeResolver(resolver){if(typeof resolver!=="fu
 export function getMediaRuntimeResolver(){return store().resolver;}
 function unavailable(){return new Response(JSON.stringify({error:{code:"MEDIA_RUNTIME_UNAVAILABLE",message:"Media uploads are not configured on this server."}}),{status:503,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store, max-age=0","retry-after":"30","x-content-type-options":"nosniff"}});}
 export function createConfiguredMediaRouteAdapter(){return Object.freeze({async POST(req){
- if(!(req instanceof Request))throw new TypeError("A Web Request is required.");
+ if(!(req instanceof Request))return unavailable();
  if(req.method!=="POST")return new Response(JSON.stringify({error:{code:"MEDIA_METHOD_NOT_ALLOWED",message:"Only POST is supported."}}),{status:405,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store, max-age=0",allow:"POST","x-content-type-options":"nosniff"}});
  try{const handler=await getMediaRuntimeResolver()?.(req);if(typeof handler!=="function")return unavailable();const response=await handler(req);return response instanceof Response?response:unavailable();}catch{return unavailable();}
 }});}

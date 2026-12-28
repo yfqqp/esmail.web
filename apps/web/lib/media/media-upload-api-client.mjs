@@ -19,12 +19,12 @@ function validateAuthorization(a){
  if(!a||typeof a!=="object"||typeof a.cloudName!=="string"||!/^[a-z0-9][a-z0-9_-]+$/i.test(a.cloudName)||
  typeof a.apiKey!=="string"||!a.apiKey||!Number.isSafeInteger(a.timestamp)||a.timestamp<1||
  typeof a.folder!=="string"||!/^[-a-zA-Z0-9_]+(?:\/[-a-zA-Z0-9_]+)*$/.test(a.folder)||
- typeof a.publicId!=="string"||!/^asset-[0-9a-f-]{36}$/.test(a.publicId)||
+ typeof a.publicId!=="string"||!/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a.publicId)||
  typeof a.uploadPreset!=="string"||!/^[a-zA-Z0-9_-]+$/.test(a.uploadPreset)||!["sha1","sha256"].includes(a.signatureAlgorithm)||
  typeof a.signature!=="string"||!new RegExp("^[a-f0-9]{"+(a.signatureAlgorithm==="sha1"?40:64)+"}$").test(a.signature)||
  a.allowedFormats!=="jpg,jpeg,png,webp,avif"||a.overwrite!==false||typeof a.uploadUrl!=="string")throw new MediaUploadApiError("The media server returned an invalid upload authorization.",{code:"MEDIA_UPLOAD_INVALID_RESPONSE"});
  let u;try{u=new URL(a.uploadUrl);}catch{throw new MediaUploadApiError("The media server returned an invalid upload URL.",{code:"MEDIA_UPLOAD_INVALID_RESPONSE"});}
- if(u.protocol!=="https:"||u.hostname!=="api.cloudinary.com"||u.username||u.password||u.search||u.hash||u.pathname!=="/v1_1/"+a.cloudName+"/image/upload")throw new MediaUploadApiError("The media server returned an unsafe upload URL.",{code:"MEDIA_UPLOAD_INVALID_RESPONSE"});
+ if(u.protocol!=="https:"||u.hostname!=="api.cloudinary.com"||u.username||u.password||u.port||u.search||u.hash||u.pathname!=="/v1_1/"+a.cloudName+"/image/upload")throw new MediaUploadApiError("The media server returned an unsafe upload URL.",{code:"MEDIA_UPLOAD_INVALID_RESPONSE"});
  return a;
 }
 function providerPayload(value){

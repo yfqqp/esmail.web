@@ -31,7 +31,7 @@ function validateAuthorization(v){
  typeof v.signature!=="string"||!new RegExp("^[a-f0-9]{"+(v.signatureAlgorithm==="sha1"?40:64)+"}$").test(v.signature)||typeof v.uploadUrl!=="string")
  throw Object.assign(new Error("Invalid upload authorization."),{code:"MEDIA_UPLOAD_AUTHORIZATION_FAILED"});
  let u;try{u=new URL(v.uploadUrl);}catch{throw Object.assign(new Error("Invalid upload URL."),{code:"MEDIA_UPLOAD_AUTHORIZATION_FAILED"});}
- if(u.protocol!=="https:"||u.hostname!=="api.cloudinary.com"||u.username||u.password||u.search||u.hash||u.pathname!=="/v1_1/"+v.cloudName+"/image/upload")
+ if(u.protocol!=="https:"||u.hostname!=="api.cloudinary.com"||u.username||u.password||u.port||u.search||u.hash||u.pathname!=="/v1_1/"+v.cloudName+"/image/upload")
  throw Object.assign(new Error("Invalid upload URL."),{code:"MEDIA_UPLOAD_AUTHORIZATION_FAILED"});
  return v;
 }
