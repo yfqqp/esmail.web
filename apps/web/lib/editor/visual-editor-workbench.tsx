@@ -592,7 +592,6 @@ export function VisualEditorWorkbench() {
       const link = window.document.createElement("a");
       link.href = url;
       link.download = "qamariya-editor-workspace-backup.json";
-      link.hidden = true;
       window.document.body.appendChild(link);
       link.click();
       link.remove();
