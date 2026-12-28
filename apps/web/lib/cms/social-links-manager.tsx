@@ -87,10 +87,8 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     setItems(normalized);
     setBusy(true); setNotice("");
     try {
-      for (const entry of normalized) {
-        const response = await fetch("/api/social-links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify(entry) });
-        if (!response.ok) throw new Error("reorder");
-      }
+      const response = await fetch("/api/social-links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify({ action: "reorder", items: normalized.map(entry => ({ id: entry.id })) }) });
+      if (!response.ok) throw new Error("reorder");
       setNotice(locale === "ar" ? "تم تحديث ترتيب الحسابات." : locale === "ru" ? "Порядок аккаунтов обновлён." : "Account order updated.");
     } catch {
       await load().catch(() => setLoadFailed(true));
