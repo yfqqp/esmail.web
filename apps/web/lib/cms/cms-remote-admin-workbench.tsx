@@ -27,6 +27,13 @@ const newContentTypeLabels: Record<CmsLocale, Record<CmsContentType, string>> = 
   ru: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья" }
 };
 const fields: Field[] = ["title", "summary", "body", "seoTitle", "seoDescription"];
+const editorialFields: Field[] = ["title", "summary", "body"];
+const seoFields: Field[] = ["seoTitle", "seoDescription"];
+const editorSectionLabels: Record<CmsLocale, { editorial: string; discovery: string; translationProgress: string; fieldsReady: string }> = {
+  ar: { editorial: "المحتوى التحريري", discovery: "الظهور في محركات البحث", translationProgress: "اكتمال الترجمات", fieldsReady: "حقول مكتملة" },
+  en: { editorial: "Editorial content", discovery: "Search appearance", translationProgress: "Translation coverage", fieldsReady: "Fields complete" },
+  ru: { editorial: "Основной материал", discovery: "Отображение в поиске", translationProgress: "Готовность переводов", fieldsReady: "Полей заполнено" }
+};
 
 function contentTypeLabel(value: CmsContentType, locale: CmsLocale) {
   return newContentTypeLabels[locale][value];
@@ -593,11 +600,34 @@ export function CmsRemoteAdminWorkbench({
             <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value === selected.slug ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small>{t.slugHint}</small>
           </label>
-          {fields.map((field) => <label className="qam-cms-field" key={field}>
-            <span>{t[field === "title" ? "titleField" : field]}</span>
-            {field === "body" ? <textarea rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} /> :
-              <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />}
-          </label>)}
+          <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].translationProgress}>
+            <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].translationProgress}</h3><span>{locales.filter((value) => isTranslationComplete(selected.translations[value])).length} / 3</span></div>
+            <div className="qam-cms-translation-coverage">
+              {locales.map((value) => {
+                const translationValue = selected.translations[value];
+                const completed = [translationValue?.title, translationValue?.summary, translationValue?.body].filter((entry) => Boolean(entry?.trim())).length;
+                return <div key={value} className="qam-cms-translation-coverage-item">
+                  <div><strong>{value.toUpperCase()}</strong><span>{completed}/3 {editorSectionLabels[locale].fieldsReady}</span></div>
+                  <div className="qam-cms-translation-coverage-track"><span style={{ width: (completed / 3 * 100) + "%" }} /></div>
+                </div>;
+              })}
+            </div>
+          </section>
+          <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].editorial}>
+            <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].editorial}</h3><span>{contentTypeLabel(selected.type, locale)}</span></div>
+            {editorialFields.map((field) => <label className="qam-cms-field" key={field}>
+              <span>{t[field === "title" ? "titleField" : field]}</span>
+              {field === "body" ? <textarea rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} /> :
+                <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />}
+            </label>)}
+          </section>
+          <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].discovery}>
+            <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].discovery}</h3><span>SEO</span></div>
+            {seoFields.map((field) => <label className="qam-cms-field" key={field}>
+              <span>{t[field]}</span>
+              <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            </label>)}
+          </section>
           <label className="qam-cms-field">
             <span>{t.tags}</span>
             <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
