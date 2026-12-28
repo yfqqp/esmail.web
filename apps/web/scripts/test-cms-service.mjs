@@ -283,6 +283,7 @@ test("restores a historical version as a new draft version and records its sourc
   assert.equal(restored.slug, "smart-tank");
   assert.equal(restored.status, "draft");
   assert.equal(restored.version, 5);
+  assert.equal(h.calls[1].event.action, "restored");
   assert.equal(h.calls[1].event.metadata.restoredFromVersion, 3);
   assert.equal(h.calls[1].context.expectedVersion, 4);
 });
@@ -471,4 +472,11 @@ test("creates an empty multilingual draft so editors can author each language in
   assert.deepEqual(created.translations, {});
   assert.equal(created.status, "draft");
   assert.equal(h.calls.length, 1);
+});
+
+test("rejects a historical snapshot whose embedded version does not match its version record", async () => {
+  const h = harness();
+  h.versions[0].snapshot.version = 2;
+  await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 3, 3, "req-bad-snapshot"), CmsNotFoundError);
+  assert.equal(h.calls.length, 0);
 });
