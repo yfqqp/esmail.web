@@ -98,7 +98,7 @@ test("rejects invalid page documents before repository writes", async () => {
 
 test("maps oversized serialized documents to a validation response", async () => {
   const { handler, calls } = setup();
-  const huge = { ...document, nodes: Array.from({ length: 210 }, (_, index) => ({ id: "paragraph-" + index, type: "paragraph", props: {}, content: { en: "x".repeat(5000) } })) };
+  const huge = { ...document, nodes: Array.from({ length: 195 }, (_, index) => ({ id: "paragraph-" + index, type: "paragraph", props: {}, content: { en: "x".repeat(5000) } })) };
   const response = await handler(request("POST", "/api/editor", { document: huge }));
   assert.equal(response.status, 422); assert.equal((await response.json()).error.code, "EDITOR_VALIDATION_FAILED"); assert.equal(calls.length, 0);
 });
