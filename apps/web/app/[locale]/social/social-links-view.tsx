@@ -43,6 +43,6 @@ export default function SocialLinksView({ locale }: { locale: Locale }) {
       </div> : <p style={{ marginTop: 42, padding: 22, border: "1px dashed #c8cdd3", borderRadius: 16, color: "#667085" }}>{t.empty}</p>}
       <Link href={"/" + locale} style={{ display: "inline-flex", marginTop: 38, color: "#002d62" }}>{t.back} ↗</Link>
     </section>
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale}/><span>QAMARIYA · CONNECT</span></footer>
+    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={locale}/><nav aria-label={locale === "ar" ? "روابط ذات صلة" : locale === "ru" ? "Связанные страницы" : "Related pages"} className="qam-related-links"><Link href={"/"+locale+"/about"}>{locale === "ar" ? "عنّي" : locale === "ru" ? "Обо мне" : "About"} ↗</Link><Link href={"/"+locale+"/projects"}>{locale === "ar" ? "المشاريع" : locale === "ru" ? "Проекты" : "Projects"} ↗</Link><Link href={"/"+locale+"/contact"}>{locale === "ar" ? "تواصل" : locale === "ru" ? "Контакты" : "Contact"} ↗</Link></nav></footer>
   </main>;
 }
