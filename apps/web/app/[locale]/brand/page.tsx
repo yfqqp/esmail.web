@@ -7,6 +7,16 @@ import QamariyaHeritage from "../../components/qamariya-heritage";
 const copy = {
   ar: {
     eyebrow: "QAMARIYA · BRAND IDENTITY",
+    craftPhotoPrompt: "Add a high-resolution original close-up of a Yemeni Janbiya, sheath or engraved detail.",
+    craftStudyPhotoPrompt: "Add a clear reference image showing Yemeni Janbiya forms, handles and sheaths.",
+    beltPhotoPrompt: "Add a close-up of a Janbiya belt, its embroidery and gold or silver threads.",
+    qamariyaPhotoPrompt: "Add a complete original Yemeni Qamariya window showing its arch and coloured glass.",
+    qamariyaDetailPhotoPrompt: "Add a separate detail image of the coloured glass or Qamariya divisions.",
+    craftPhotoPrompt: "ضع هنا صورة أصلية عالية الدقة لتفصيل الجنبية اليمنية أو غمدها، لقطة قريبة وواضحة للنقش.",
+    craftStudyPhotoPrompt: "ضع هنا لوحة مرجعية واضحة لأنواع الجنبية اليمنية ومقابضها وأغمادها.",
+    beltPhotoPrompt: "ضع هنا صورة قريبة لحزام الجنبية وتطريزه وخيوطه الذهبية أو الفضية.",
+    qamariyaPhotoPrompt: "ضع هنا صورة قمرية يمنية أصلية كاملة، يظهر فيها القوس والزجاج الملوّن بوضوح.",
+    qamariyaDetailPhotoPrompt: "ضع هنا صورة ثانية مستقلة لتفاصيل الزجاج الملوّن أو تقسيمات القمرية.",
     title: "هوية تنطلق من الضوء، وتبني جسورًا بين الفكرة والأثر.",
     intro: "قمرية مساحة شخصية مستقلة للتعلّم والهندسة وصناعة التجارب الرقمية. هويتها تستلهم القمر والعمارة الهندسية والزخارف المتناظرة، وتجمع بين جذور عربية وروح تقنية معاصرة.",
     storyTitle: "لماذا قمرية؟",
@@ -75,6 +85,11 @@ const copy = {
   },
   ru: {
     eyebrow: "QAMARIYA · ФИРМЕННЫЙ СТИЛЬ",
+    craftPhotoPrompt: "Добавьте оригинальное фото высокого разрешения: крупный план йеменской джамбии, ножен или гравировки.",
+    craftStudyPhotoPrompt: "Добавьте наглядную подборку форм йеменской джамбии, рукоятей и ножен.",
+    beltPhotoPrompt: "Добавьте крупный план пояса джамбии, вышивки и золотых или серебряных нитей.",
+    qamariyaPhotoPrompt: "Добавьте полное оригинальное фото йеменской камарии с аркой и цветным стеклом.",
+    qamariyaDetailPhotoPrompt: "Добавьте отдельное фото деталей цветного стекла или переплётов камарии.",
     title: "Тихий свет между идеями и тем, что мы создаём.",
     intro: "QAMARIYA — независимое пространство для обучения, инженерии и продуманных цифровых проектов. В основе стиля — луна, архитектурная геометрия и радиальные орнаменты: арабские корни в современном многоязычном мире.",
     storyTitle: "Почему QAMARIYA?",
@@ -138,7 +153,7 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
       <QamariyaHeritage locale={locale} compact />
       <section className="brand-craft-story" aria-labelledby="brand-craft-title">
         <div className="brand-craft-image">
-          <Image src="/assets/heritage/janbiya-detail-01.webp" alt={t.craftAlt} width={239} height={455} sizes="(max-width: 800px) 72vw, 320px" />
+          <div className="brand-photo-placeholder" role="img" aria-label={t.craftPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.craftPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <span>HERITAGE STUDY · 01</span>
         </div>
         <div className="brand-craft-copy">
@@ -148,15 +163,15 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
           <p className="brand-craft-caption">{t.craftCaption}</p>
           <div className="brand-craft-rule" aria-hidden="true" />
           <div className="brand-craft-reference-grid">
-            <figure><Image src="/assets/heritage/janbiya-design-study-01.webp" alt={t.craftStudyAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.craftStudyCaption}</figcaption></figure>
-            <figure><Image src="/assets/heritage/janbiya-sash-motif-02.webp" alt={t.beltStudyAlt} width={640} height={640} sizes="(max-width: 700px) 42vw, 260px" /><figcaption>{t.beltStudyCaption}</figcaption></figure>
+            <figure><div className="brand-photo-placeholder" role="img" aria-label={t.craftStudyPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.craftStudyPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.craftStudyCaption}</figcaption></figure>
+            <figure><div className="brand-photo-placeholder" role="img" aria-label={t.beltPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.beltPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div><figcaption>{t.beltStudyCaption}</figcaption></figure>
           </div>
         </div>
       </section>
       <section className="brand-qamariya-study" aria-labelledby="brand-qamariya-study-title">
         <div className="brand-qamariya-study-image">
-          <Image src="/assets/heritage/qamariya-window-design-01.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 800px) 88vw, 440px" />
-          <Image className="brand-qamariya-study-secondary" src="/assets/heritage/qamariya-window-design-02.webp" alt={t.qamariyaStudyAlt} width={640} height={640} sizes="(max-width: 800px) 88vw, 440px" />
+          <div className="brand-photo-placeholder" role="img" aria-label={t.qamariyaPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
+          <div className="brand-photo-placeholder" role="img" aria-label={t.qamariyaDetailPhotoPrompt}><span>PHOTO TO BE ADDED</span><strong>{t.qamariyaDetailPhotoPrompt}</strong><small>QAMARIYA · HERITAGE ARCHIVE</small></div>
           <span>HERITAGE STUDY · 02</span>
         </div>
         <div className="brand-qamariya-study-copy">
@@ -199,6 +214,16 @@ export default async function BrandIdentityPage({ params }: { params: Promise<{ 
         .brand-craft-story{display:grid;grid-template-columns:minmax(220px,.7fr) 1.3fr;gap:clamp(34px,7vw,100px);align-items:center;padding:clamp(64px,9vw,120px) clamp(24px,10vw,150px);background:#fff;border-block:1px solid #0e11171b}
         .brand-craft-image{position:relative;justify-self:center;width:min(100%,290px);padding:12px 12px 38px;background:#F7F4EC;border:1px solid #0e11171b;box-shadow:0 24px 60px #0e11171a;transform:rotate(-2deg)}
         .brand-craft-image::before{content:"";position:absolute;inset:7px;border:1px solid #B0002038;pointer-events:none}
+        .brand-photo-placeholder{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(145deg,#fff,#F1EBDD);border:1px dashed #002D625e;color:#002D62;position:relative;overflow:hidden}
+        .brand-photo-placeholder:before{content:"";position:absolute;inset:14px;border:1px solid #B0002026;pointer-events:none}
+        .brand-photo-placeholder:after{content:"";position:absolute;width:170px;height:170px;border:1px solid #002D621c;border-radius:50%;box-shadow:0 0 0 18px #002D6208,0 0 0 36px #002D6205}
+        .brand-photo-placeholder>*{position:relative;z-index:1}
+        .brand-photo-placeholder span{font-size:8px;letter-spacing:.18em;color:#B00020;font-weight:700}
+        .brand-photo-placeholder strong{max-width:34ch;font-size:13px;line-height:1.9;font-weight:600}
+        .brand-photo-placeholder small{font-size:8px;letter-spacing:.14em;color:#0E111780}
+        .brand-craft-image .brand-photo-placeholder{min-height:390px}
+        .brand-craft-reference-grid .brand-photo-placeholder{min-height:210px}
+        .brand-qamariya-study-image .brand-photo-placeholder{min-height:280px}
         .brand-craft-image img{display:block;width:100%;height:auto;max-height:430px;object-fit:contain;background:#fff}
         .brand-craft-image span{position:absolute;inset-inline:12px;bottom:12px;text-align:center;color:#002D62;font-size:8px;letter-spacing:.18em}
         .brand-craft-copy{max-width:760px}.brand-craft-copy h2{max-width:14ch}.brand-craft-copy>p:not(.brand-eyebrow){color:#0e1117b8;font-size:15px;line-height:2}
