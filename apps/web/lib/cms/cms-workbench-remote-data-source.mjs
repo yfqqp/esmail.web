@@ -54,7 +54,9 @@ function assertAuditRecord(record, resourceId) {
       typeof record.occurredAt !== "string" || !Number.isFinite(Date.parse(record.occurredAt)) ||
       typeof record.requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(record.requestId) ||
       (record.metadata !== undefined && (!record.metadata || typeof record.metadata !== "object" || Array.isArray(record.metadata) ||
-        Object.entries(record.metadata).some(([key, value]) => !key.trim() || !["string", "number", "boolean"].includes(typeof value) ||
+        Object.keys(record.metadata).length > 20 ||
+        Object.entries(record.metadata).some(([key, value]) => !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) ||
+          !["string", "number", "boolean"].includes(typeof value) ||
           (typeof value === "number" && !Number.isFinite(value)) || (typeof value === "string" && value.length > 500))))) {
     throw new TypeError("CMS API returned a malformed or mismatched content audit record.");
   }
@@ -153,13 +155,17 @@ export class CmsWorkbenchRemoteDataSource {
     }
     const seenAuditIds = new Set();
     const seenAuditRequests = new Set();
+    const seenAuditTransitions = new Set();
     for (const record of audit) {
       assertAuditRecord(record, id);
-      if (record.nextVersion > current.version || seenAuditIds.has(record.id) || seenAuditRequests.has(record.requestId)) {
+      const transition = record.previousVersion + ":" + record.nextVersion;
+      if (record.nextVersion > current.version || seenAuditIds.has(record.id) ||
+          seenAuditRequests.has(record.requestId) || seenAuditTransitions.has(transition)) {
         throw new TypeError("CMS API returned duplicate or out-of-range content audit records.");
       }
       seenAuditIds.add(record.id);
       seenAuditRequests.add(record.requestId);
+      seenAuditTransitions.add(transition);
     }
     return Object.freeze({ document: current, versions: Object.freeze([...versions]), audit: Object.freeze([...audit]) });
   }
