@@ -17,7 +17,7 @@ export function AiStatusEntry({ locale }: { locale: "ar" | "en" | "ru" }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    fetch("/api/ai/status", { cache: "no-store" }).then(async response => {
+    fetch("/api/ai/public-status", { cache: "no-store" }).then(async response => {
       if (!response.ok) throw new Error("AI_STATUS_UNAVAILABLE");
       const data = await response.json() as Status;
       if (active) setStatus(data);
