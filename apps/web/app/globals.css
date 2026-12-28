@@ -2496,3 +2496,59 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 700px) {
   .qam-heritage-divider { width: min(100%, 220px); margin-block: 1.4rem; }
 }
+
+
+/* QAMARIYA heritage image slots: intentional, labelled replacement targets */
+.qam-photo-placeholder {
+  position: relative;
+  min-height: 190px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  overflow: hidden;
+  padding: 1.4rem;
+  text-align: center;
+  color: var(--qam-cobalt);
+  background:
+    radial-gradient(circle at 50% 48%, rgb(255 191 0 / 13%), transparent 34%),
+    linear-gradient(145deg, #fff 0%, #f0eadc 100%);
+  border: 1px dashed rgb(0 45 98 / 42%);
+}
+.qam-photo-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgb(176 0 32 / 18%);
+  pointer-events: none;
+}
+.qam-photo-placeholder::after {
+  content: "✳";
+  position: absolute;
+  font: 150px/1 Georgia, serif;
+  color: rgb(0 45 98 / 5%);
+  pointer-events: none;
+}
+.qam-photo-placeholder > * { position: relative; z-index: 1; }
+.qam-photo-placeholder span {
+  color: var(--qam-ruby);
+  font: 700 8px var(--font-body);
+  letter-spacing: .18em;
+}
+.qam-photo-placeholder strong {
+  max-width: 34ch;
+  font: 600 12px/1.9 var(--font-body);
+}
+.qam-photo-placeholder small {
+  color: rgb(14 17 23 / 48%);
+  font: 600 8px var(--font-body);
+  letter-spacing: .13em;
+}
+.qam-heritage-source-detail .qam-photo-placeholder { min-height: 250px; }
+.qam-heritage-gallery figure .qam-photo-placeholder { min-height: 180px; }
+@media (max-width: 760px) {
+  .qam-photo-placeholder { min-height: 165px; padding: 1rem; }
+  .qam-heritage-source-detail .qam-photo-placeholder { min-height: 190px; }
+}
