@@ -66,6 +66,13 @@ const previewLabels: Record<CmsLocale, { show: string; hide: string; eyebrow: st
   ru: { show: "Предпросмотр страницы", hide: "Скрыть предпросмотр", eyebrow: "Предпросмотр перед публикацией", missingTitle: "Здесь появится заголовок", missingSummary: "Добавьте краткое описание страницы.", missingBody: "Здесь появится основной текст.", imageHint: "Область обложки", noImage: "Обложка ещё не добавлена" }
 };
 
+
+const mediaLabels: Record<CmsLocale, { details: string; dimensions: string; format: string; altReady: string; altMissing: string; noImage: string; blockers: string; reviewBlocked: string }> = {
+  ar: { details: "تفاصيل الوسائط", dimensions: "الأبعاد", format: "الصيغة", altReady: "النص البديل موجود", altMissing: "النص البديل مطلوب", noImage: "لا توجد صورة غلاف مرفقة؛ الصورة اختيارية.", blockers: "موانع النشر", reviewBlocked: "أكمل الحقول الأساسية والترجمات المطلوبة قبل إرسال المحتوى للمراجعة أو النشر." },
+  en: { details: "Media details", dimensions: "Dimensions", format: "Format", altReady: "Alternative text is present", altMissing: "Alternative text is required", noImage: "No cover image attached; a cover is optional.", blockers: "Publishing blockers", reviewBlocked: "Complete the required fields and translations before submitting for review or publishing." },
+  ru: { details: "Сведения о медиа", dimensions: "Размеры", format: "Формат", altReady: "Альтернативный текст добавлен", altMissing: "Требуется альтернативный текст", noImage: "Обложка не добавлена; изображение необязательно.", blockers: "Блокирующие замечания", reviewBlocked: "Заполните обязательные поля и переводы перед отправкой на проверку или публикацией." }
+};
+
 function contentTypeLabel(value: CmsContentType, locale: CmsLocale) {
   return newContentTypeLabels[locale][value];
 }
@@ -677,7 +684,18 @@ export function CmsRemoteAdminWorkbench({
             <span>{t.coverImage}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft" || !csrfToken} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
             <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 10 MB"}</small>
-            {coverImage && <><Image src={coverImage.url} alt={coverImage.alt} width={coverImage.width ?? 960} height={coverImage.height ?? 640} unoptimized className="qam-cms-cover-preview" /><a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a></>}
+            {coverImage ? <>
+              <div className="qam-cms-media-inspector">
+                <Image src={coverImage.url} alt={coverAltDraft ?? coverImage.alt} width={coverImage.width ?? 960} height={coverImage.height ?? 640} unoptimized className="qam-cms-cover-preview" />
+                <div className="qam-cms-media-inspector-details">
+                  <strong>{mediaLabels[locale].details}</strong>
+                  <span>{mediaLabels[locale].dimensions}: {coverImage.width && coverImage.height ? `${coverImage.width} × ${coverImage.height} px` : "—"}</span>
+                  <span>{mediaLabels[locale].format}: {coverImage.mimeType || "—"}</span>
+                  <span className={Boolean((coverAltDraft ?? coverImage.alt).trim()) ? "is-ready" : "is-missing"}>{Boolean((coverAltDraft ?? coverImage.alt).trim()) ? mediaLabels[locale].altReady : mediaLabels[locale].altMissing}</span>
+                  <a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a>
+                </div>
+              </div>
+            </> : <p className="qam-cms-media-empty">{mediaLabels[locale].noImage}</p>}
           </label>
           {coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
@@ -704,6 +722,7 @@ export function CmsRemoteAdminWorkbench({
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
           {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
             <div className="qam-cms-quality-heading"><h3>{t.qualityTitle}</h3><span className={qualityReport.ready ? "is-ready" : "is-warning"}>{qualityReport.ready ? t.qualityReady : t.qualityNeedsWork}</span></div>
+            {!qualityReport.ready && <p className="qam-cms-publish-blocker" role="alert"><strong>{mediaLabels[locale].blockers}: {qualityReport.blockerCount}</strong><span>{mediaLabels[locale].reviewBlocked}</span></p>}
             <div className="qam-cms-quality-locales">{qualityReport.locales.map((item) => <div key={item.locale} className="qam-cms-quality-locale">
               <strong>{item.locale.toUpperCase()}</strong><span>{item.score}%</span><span className={item.ready ? "is-ready" : "is-warning"}>{item.ready ? t.qualityReady : t.qualityNeedsWork}</span>
               <div className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></div>
@@ -713,9 +732,9 @@ export function CmsRemoteAdminWorkbench({
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
             {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setCoverImageDraft(null); setNotice(""); }}>{t.discard}</button>}
-            {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
+            {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty || qualityReport?.ready === false} onClick={() => void run(() => session.submitForReview())}>{t.review}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => void run(() => session.withdrawFromReview())}>{t.withdraw}</button>}
-            {currentStatus === "review" && <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void run(() => session.publish())}>{t.publish}</button>}
+            {currentStatus === "review" && <button type="button" className="qam-cms-primary" disabled={isBusy || qualityReport?.ready === false} onClick={() => void run(() => session.publish())}>{t.publish}</button>}
             {currentStatus !== "archived" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => { if (window.confirm(t.confirmArchive)) void run(() => session.archive()); }}>{t.archive}</button>}
             {currentStatus === "archived" && <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void run(() => session.restoreArchived())}>{t.restore}</button>}
           </div>
