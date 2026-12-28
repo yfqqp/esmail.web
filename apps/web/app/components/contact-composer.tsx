@@ -88,7 +88,7 @@ export default function ContactComposer({ locale }: { locale: Locale }) {
     const shared = {
       from_name: name,
       from_email: email,
-      message: "[" + topic + "]\\n" + message,
+      message: "[" + topic + "]\n" + message,
       name,
       email,
       date: now.toLocaleDateString(),
