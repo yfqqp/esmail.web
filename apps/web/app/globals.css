@@ -2855,3 +2855,19 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-create-picker button{width:100%}
   .qam-cms-remote .qam-cms-header-actions{display:flex}
 }
+
+
+/* Remote CMS editor: separate writing from search metadata and expose locale coverage. */
+.qam-cms-editor-section{margin:1rem 0;padding:1rem;border:1px solid rgb(14 17 23 / 10%);border-radius:14px;background:rgb(255 255 255 / 54%)}
+.qam-cms-editor-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:.75rem}
+.qam-cms-editor-section-heading h3{margin:0;color:var(--qam-cobalt);font:600 1rem/1.35 var(--font-display)}
+.qam-cms-editor-section-heading>span{color:var(--qam-muted);font-size:.68rem}
+.qam-cms-translation-coverage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.qam-cms-translation-coverage-item{min-width:0;padding:.75rem;border:1px solid rgb(14 17 23 / 9%);border-radius:10px;background:#fff}
+.qam-cms-translation-coverage-item>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.55rem}
+.qam-cms-translation-coverage-item strong{color:var(--qam-cobalt);font-size:.72rem}
+.qam-cms-translation-coverage-item span{color:var(--qam-muted);font-size:.62rem}
+.qam-cms-translation-coverage-track{height:5px;overflow:hidden;border-radius:99px;background:rgb(14 17 23 / 9%)}
+.qam-cms-translation-coverage-track>span{display:block;height:100%;border-radius:inherit;background:var(--qam-emerald);transition:width .2s ease}
+.qam-cms-editor-section .qam-cms-field:last-child{margin-bottom:0}
+@media(max-width:560px){.qam-cms-translation-coverage{grid-template-columns:1fr}.qam-cms-translation-coverage-item{display:grid;grid-template-columns:1fr;gap:.1rem}}
