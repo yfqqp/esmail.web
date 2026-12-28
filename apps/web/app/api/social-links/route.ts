@@ -41,7 +41,7 @@ function validate(input: unknown) {
     const url = new URL(value.url);
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
   } catch { return null; }
-  return { id: value.id, platform: value.platform, displayName: value.displayName.trim(), username: value.username.trim(), url: value.url, isVisible: value.isVisible, sortOrder: Number(value.sortOrder) };
+  return { id: value.id, platform: value.platform, displayName: value.displayName.trim(), username: value.username.trim(), url: url.toString(), isVisible: value.isVisible, sortOrder: Number(value.sortOrder) };
 }
 export async function GET(request: Request) {
   try {
@@ -63,8 +63,12 @@ export async function POST(request: Request) {
     const principal = await owner(request);
     if (!principal) return json({ error: "UNAUTHORIZED" }, 401);
     if (!(await verifyAdminCsrf(request))) return json({ error: "CSRF_FORBIDDEN" }, 403);
+    const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (contentType !== "application/json") return json({ error: "UNSUPPORTED_MEDIA_TYPE" }, 415);
+    const declaredLength = Number(request.headers.get("content-length") ?? 0);
+    if (Number.isFinite(declaredLength) && declaredLength > 12000) return json({ error: "PAYLOAD_TOO_LARGE" }, 413);
     const raw = await request.text();
-    if (raw.length > 12000) return json({ error: "PAYLOAD_TOO_LARGE" }, 413);
+    if (new TextEncoder().encode(raw).byteLength > 12000) return json({ error: "PAYLOAD_TOO_LARGE" }, 413);
     let body: unknown;
     try { body = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400); }
     const item = validate(body);
