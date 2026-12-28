@@ -268,3 +268,26 @@ test("rejects incomplete or malformed remote bulk-import counts", async () => {
   assert.deepEqual(result, { imported: 2 });
   assert.equal(Object.isFrozen(result), true);
 });
+
+
+test("rejects duplicate or malformed bulk identities before making a remote request", async () => {
+ const duplicateIds=fakeClient();
+ const duplicateSource=new CmsWorkbenchRemoteDataSource({client:duplicateIds.client});
+ await assert.rejects(()=>duplicateSource.importDrafts([{id:"same",slug:"one"},{id:"same",slug:"two"}]),/duplicate document IDs/);
+ assert.equal(duplicateIds.calls.some(call=>call[0]==="importDrafts"),false);
+ const duplicateSlugs=fakeClient();
+ const slugSource=new CmsWorkbenchRemoteDataSource({client:duplicateSlugs.client});
+ await assert.rejects(()=>slugSource.importDrafts([{id:"one",type:"project",slug:"same"},{id:"two",type:"project",slug:"SAME"}]),/malformed type\/slug identity/);
+ assert.equal(duplicateSlugs.calls.some(call=>call[0]==="importDrafts"),false);
+ const wrongType=fakeClient();
+ await assert.rejects(()=>new CmsWorkbenchRemoteDataSource({client:wrongType.client}).importDrafts([{id:"one",type:"unknown",slug:"one"}]),/malformed type\/slug identity/);
+});
+
+test("enforces the serialized bulk-import byte limit and rejects non-JSON values locally", async () => {
+ const {client,calls}=fakeClient();
+ const source=new CmsWorkbenchRemoteDataSource({client});
+ await assert.rejects(()=>source.importDrafts([{id:"large",payload:"x".repeat(2*1024*1024)}]),/cannot exceed 2 MB/);
+ const cyclic={id:"cyclic"};cyclic.self=cyclic;
+ await assert.rejects(()=>source.importDrafts([cyclic]),/valid JSON data/);
+ assert.equal(calls.some(call=>call[0]==="importDrafts"),false);
+});

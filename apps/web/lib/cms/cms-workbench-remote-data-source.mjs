@@ -1,6 +1,7 @@
 const CONTENT_TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const STATUSES = new Set(["draft", "review", "published", "archived"]);
 const LOCALES = new Set(["ar", "en", "ru"]);
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 function assertClient(client) {
   const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
@@ -175,6 +176,29 @@ export class CmsWorkbenchRemoteDataSource {
   }
   async importDrafts(documents, options) {
     if (!Array.isArray(documents) || documents.length < 1 || documents.length > 50) throw new RangeError("CMS bulk import accepts between 1 and 50 documents.");
+    let encoded;
+    try { encoded = JSON.stringify(documents); } catch { throw new TypeError("CMS bulk import must contain valid JSON data."); }
+    if (typeof encoded !== "string") throw new TypeError("CMS bulk import must contain valid JSON data.");
+    if (new TextEncoder().encode(encoded).byteLength > MAX_IMPORT_BYTES) throw new RangeError("CMS bulk import cannot exceed 2 MB.");
+    const ids = new Set();
+    const identities = new Set();
+    for (const document of documents) {
+      if (!document || typeof document !== "object" || Array.isArray(document) ||
+          typeof document.id !== "string" || !document.id.trim() || document.id.length > 128) {
+        throw new TypeError("CMS bulk import contains a malformed document identity.");
+      }
+      if (ids.has(document.id)) throw new TypeError("CMS bulk import contains duplicate document IDs.");
+      ids.add(document.id);
+      if (document.type !== undefined || document.slug !== undefined) {
+        if (!CONTENT_TYPES.has(document.type) || typeof document.slug !== "string" ||
+            !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(document.slug) || document.slug.length > 120) {
+          throw new TypeError("CMS bulk import contains a malformed type/slug identity.");
+        }
+        const identity = document.type + ":" + document.slug.normalize("NFC").toLocaleLowerCase("en");
+        if (identities.has(identity)) throw new TypeError("CMS bulk import contains duplicate type/slug identities.");
+        identities.add(identity);
+      }
+    }
     const result = await this.client.importDrafts(documents, options);
     if (!result || typeof result !== "object" || Array.isArray(result) ||
         !Number.isSafeInteger(result.imported) || result.imported !== documents.length) {
