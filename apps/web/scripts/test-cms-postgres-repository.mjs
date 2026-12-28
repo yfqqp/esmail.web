@@ -235,3 +235,43 @@ test("rolls back a versioned document update when its audit write fails", async 
   assert.equal(pool.idempotency, null);
   assert.ok(pool.statements.some(item => item.sql === "ROLLBACK"));
 });
+
+test("rejects audit events with unsupported actions or mismatched write metadata before opening a transaction", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const created = audit();
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), { ...created, action: "deleted" }),
+    /audit event does not match/
+  );
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), { ...created, metadata: { nested: { secret: true } } }),
+    /audit event does not match/
+  );
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), { ...created, metadata: { "bad key": "value" } }),
+    /audit event does not match/
+  );
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), { ...created, metadata: { value: Number.POSITIVE_INFINITY } }),
+    /audit event does not match/
+  );
+  assert.equal(pool.statements.length, 0);
+});
+test("rejects audit metadata outside the bounded scalar contract", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const metadata = Object.fromEntries(Array.from({ length: 21 }, (_, index) => ["field" + index, true]));
+  await assert.rejects(() => repo.createWithAudit(doc(), context(), audit({ metadata })), /audit event does not match/);
+  await assert.rejects(() => repo.createWithAudit(doc(), context(), audit({ metadata: { note: "x".repeat(501) } })), /audit event does not match/);
+  assert.equal(pool.statements.length, 0);
+});
+test("requires audit version boundaries to match each persisted version increment", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  await assert.rejects(
+    () => repo.createWithAudit(doc(), context(), audit({ nextVersion: 2 })),
+    /audit event does not match/
+  );
+  assert.equal(pool.statements.length, 0);
+});

@@ -20,7 +20,7 @@ function fingerprint(value) {
   return createHash("sha256").update(JSON.stringify(stable(value))).digest("hex");
 }
 function assertContext(context, expectedVersion = undefined) {
-  if (!context || typeof context.actorId !== "string" || !context.actorId.trim() ||
+  if (!context || typeof context.actorId !== "string" || !context.actorId.trim() || context.actorId.length > 256 ||
       typeof context.requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(context.requestId)) {
     throw new TypeError("A valid CMS write context is required.");
   }
@@ -28,10 +28,24 @@ function assertContext(context, expectedVersion = undefined) {
     throw new TypeError("CMS write context expectedVersion does not match the operation.");
   }
 }
+const AUDIT_ACTIONS = new Set(["created", "updated", "submitted_for_review", "published", "archived", "restored"]);
 function assertAudit(context, audit, resourceId, previousVersion, nextVersion) {
+  const metadata = audit?.metadata;
+  const validMetadata = metadata === undefined || (
+    metadata !== null && typeof metadata === "object" && !Array.isArray(metadata) &&
+    Object.keys(metadata).length <= 20 &&
+    Object.entries(metadata).every(([key, value]) =>
+      /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) &&
+      (typeof value === "string" ? value.length <= 500 :
+        typeof value === "number" ? Number.isFinite(value) :
+          typeof value === "boolean")
+    )
+  );
   if (!audit || audit.actorId !== context.actorId || audit.requestId !== context.requestId ||
       audit.resourceType !== "content" || audit.resourceId !== resourceId ||
-      audit.previousVersion !== previousVersion || audit.nextVersion !== nextVersion) {
+      !AUDIT_ACTIONS.has(audit.action) ||
+      audit.previousVersion !== previousVersion || audit.nextVersion !== nextVersion ||
+      !validMetadata) {
     throw new TypeError("The audit event does not match the CMS write.");
   }
 }

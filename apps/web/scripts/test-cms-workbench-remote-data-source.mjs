@@ -210,3 +210,27 @@ test("rejects malformed pages and documents rather than accepting partial data",
 
 test("forwards cancellation to every page and detail request",async()=>{const controller=new AbortController();const {client,calls}=fakeClient({list:async(filters,options)=>{calls.push(["list",filters,options]);return{items:[document("a")],nextCursor:null,total:1};},get:async(id,options)=>{calls.push(["get",id,options]);return document(id,3);},versions:async(id,limit,options)=>{calls.push(["versions",id,limit,options]);return[];},audit:async(id,limit,options)=>{calls.push(["audit",id,limit,options]);return[];}});const source=new CmsWorkbenchRemoteDataSource({client});await source.listAll({}, {signal:controller.signal});await source.loadDetail("a",{signal:controller.signal});assert.equal(calls[0][2].signal,controller.signal);assert.ok(calls.slice(1).every(call=>call.at(-1).signal===controller.signal));});
 test("rejects pagination that ends before the reported total or changes total mid-stream",async()=>{const short=fakeClient({list:async()=>({items:[document("a")],nextCursor:null,total:2})});await assert.rejects(()=>new CmsWorkbenchRemoteDataSource({client:short.client}).listAll(),/ended before all reported/);let page=0;const changed=fakeClient({list:async()=>++page===1?{items:[document("a")],nextCursor:"1",total:2}:{items:[document("b")],nextCursor:null,total:3}});await assert.rejects(()=>new CmsWorkbenchRemoteDataSource({client:changed.client}).listAll(),/total changed/);});
+
+test("rejects duplicate audit request IDs when they would make the history ambiguous", async () => {
+  const { client } = fakeClient({ audit: async () => [1, 2].map(index => ({
+    id: "audit-" + index, actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: index, nextVersion: index + 1,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "same-request-123"
+  })) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client }).loadDetail("a"), /duplicate.*audit/);
+});
+test("rejects audit records whose version transitions are not contiguous or whose metadata is oversized", async () => {
+  const gap = fakeClient({ audit: async () => [{
+    id: "audit-gap", actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 3,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-gap-123"
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: gap.client }).loadDetail("a"), /malformed or mismatched content audit/);
+  const oversized = fakeClient({ audit: async () => [{
+    id: "audit-large", actorId: "editor-1", action: "updated", resourceType: "content",
+    resourceId: "a", previousVersion: 1, nextVersion: 2,
+    occurredAt: "2026-12-20T10:00:00.000Z", requestId: "request-large-123",
+    metadata: { detail: "x".repeat(501) }
+  }] });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: oversized.client }).loadDetail("a"), /malformed or mismatched content audit/);
+});
