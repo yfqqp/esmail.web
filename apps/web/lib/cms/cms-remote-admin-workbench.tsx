@@ -34,6 +34,31 @@ const editorSectionLabels: Record<CmsLocale, { editorial: string; discovery: str
   ru: { editorial: "Основной материал", discovery: "Отображение в поиске", translationProgress: "Готовность переводов", fieldsReady: "Полей заполнено" }
 };
 
+
+const newDraftGuidance: Record<CmsLocale, Record<CmsContentType, { purpose: string; outline: string }>> = {
+  ar: {
+    page: { purpose: "صفحة تعريفية ثابتة مثل نبذة عنك أو صفحة التواصل.", outline: "رتّبها إلى مقدمة واضحة، معلومات أساسية، ثم روابط أو إجراء تالي." },
+    project: { purpose: "اعرض مشروعاً عملياً مع المشكلة والحل ودورك والنتيجة.", outline: "ابدأ بالفكرة، ثم التقنيات والخطوات، وأخيراً النتيجة وصورة أو نموذج للمشروع." },
+    experience: { purpose: "وثّق تجربة دراسية أو عملية أو مشاركة مهمة.", outline: "اذكر السياق والفترة ودورك وما تعلمته أو أنجزته." },
+    achievement: { purpose: "سجّل جائزة أو شهادة أو إنجازاً يمكن التحقق منه.", outline: "أضف اسم الإنجاز والجهة والتاريخ ومعيار الفوز أو سبب التكريم." },
+    article: { purpose: "اكتب موضوعاً معرفياً أو قصة أو رأياً منظماً.", outline: "استخدم عنواناً محدداً ومقدمة، ثم عناوين فرعية وأمثلة وخلاصة." }
+  },
+  en: {
+    page: { purpose: "A stable information page such as an about or contact page.", outline: "Organize it around a clear introduction, essential details, and a useful next step." },
+    project: { purpose: "Present a practical project, its problem, solution, your role, and outcome.", outline: "Explain the idea, tools and process, then show the result or a project image." },
+    experience: { purpose: "Document a meaningful study, work, or community experience.", outline: "Include context, dates, your role, and what you learned or contributed." },
+    achievement: { purpose: "Record an award, certificate, or verifiable accomplishment.", outline: "Add the achievement, issuing organization, date, and selection or recognition criteria." },
+    article: { purpose: "Publish an informative topic, story, or structured opinion.", outline: "Use a focused title and introduction, descriptive sections, examples, and a conclusion." }
+  },
+  ru: {
+    page: { purpose: "Постоянная информационная страница, например «Обо мне» или контакты.", outline: "Добавьте ясное вступление, основные сведения и следующий полезный шаг." },
+    project: { purpose: "Опишите проект, проблему, решение, вашу роль и результат.", outline: "Расскажите об идее, инструментах и процессе, затем покажите результат." },
+    experience: { purpose: "Опишите важный учебный, рабочий или общественный опыт.", outline: "Укажите контекст, даты, вашу роль и полученные результаты." },
+    achievement: { purpose: "Зафиксируйте награду, сертификат или подтверждаемое достижение.", outline: "Укажите название, организацию, дату и критерии награждения." },
+    article: { purpose: "Опубликуйте полезный материал, историю или структурированное мнение.", outline: "Выберите точный заголовок, напишите вступление, разделы, примеры и вывод." }
+  }
+};
+
 function contentTypeLabel(value: CmsContentType, locale: CmsLocale) {
   return newContentTypeLabels[locale][value];
 }
@@ -485,12 +510,19 @@ export function CmsRemoteAdminWorkbench({
         <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => navigateAway(() => { void run(() => session.load(filters)); })}>{t.reload}</button>
         <button type="button" className="qam-cms-secondary" disabled={!snapshot.items.length} onClick={exportContent}>{t.export}</button>
         <label className="qam-cms-secondary" aria-disabled={isBusy}>{t.import}<input type="file" accept="application/json,.json" disabled={isBusy} hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void importFile(file); }} /></label>
-        <div className="qam-cms-create-picker" role="group" aria-label={locale === "ar" ? "اختر نوع المحتوى الجديد" : locale === "ru" ? "Выберите тип материала" : "Choose new content type"}>
-          {types.filter((value): value is CmsContentType => value !== "all").map((value) =>
-            <button type="button" key={value} className={newDraftType === value ? "is-selected" : ""} aria-pressed={newDraftType === value} onClick={() => setNewDraftType(value)} disabled={isBusy}>{newContentTypeLabels[locale][value]}</button>
-          )}
+        <div className="qam-cms-create-flow">
+          <div className="qam-cms-create-picker" role="group" aria-label={locale === "ar" ? "اختر نوع المحتوى الجديد" : locale === "ru" ? "Выберите тип материала" : "Choose new content type"}>
+            {types.filter((value): value is CmsContentType => value !== "all").map((value) =>
+              <button type="button" key={value} className={newDraftType === value ? "is-selected" : ""} aria-pressed={newDraftType === value} onClick={() => setNewDraftType(value)} disabled={isBusy}>{newContentTypeLabels[locale][value]}</button>
+            )}
+          </div>
+          <aside className="qam-cms-create-guidance" aria-live="polite">
+            <strong>{newContentTypeLabels[locale][newDraftType]}</strong>
+            <p>{newDraftGuidance[locale][newDraftType].purpose}</p>
+            <small>{newDraftGuidance[locale][newDraftType].outline}</small>
+          </aside>
+          <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => navigateAway(() => { void createDraft(); })}>＋ {t.create}</button>
         </div>
-        <button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => navigateAway(() => { void createDraft(); })}>＋ {t.create}</button>
       </div>
     </header>
 
