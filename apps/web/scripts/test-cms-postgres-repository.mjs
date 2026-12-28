@@ -275,3 +275,38 @@ test("requires audit version boundaries to match each persisted version incremen
   );
   assert.equal(pool.statements.length, 0);
 });
+
+test("rejects duplicate IDs, duplicate normalized type-slugs and malformed bulk identities before transaction", async () => {
+  const cases = [
+    [ [doc(), doc({ id: "page-other", slug: "about" })], "id" ],
+    [ [doc(), doc({ id: "page-other", slug: "home" })], "slug" ],
+    [ [doc(), doc({ id: "page-other", slug: "HOME" })], "slug" ],
+    [ [doc(), doc({ id: "page-other", type: "unknown", slug: "about" })], "identity" ]
+  ];
+  for (const [documents, expected] of cases) {
+    const pool = new FakePgPool();
+    const repo = createRepository(pool);
+    await assert.rejects(() => repo.createManyWithAudit(
+      documents,
+      context(),
+      documents.map(item => audit({ resourceId: item.id }))
+    ), error => expected === "identity"
+      ? error instanceof TypeError && /malformed document identity/.test(error.message)
+      : error.code === "CMS_VALIDATION_FAILED" && error.issues[0].path === expected);
+    assert.equal(pool.statements.length, 0, "invalid batches must fail before BEGIN");
+  }
+});
+
+test("replays an identical bulk import without creating duplicate documents or audit records", async () => {
+  const pool = new FakePgPool();
+  const repo = createRepository(pool);
+  const documents = [doc(), doc({ id: "page-about", slug: "about" })];
+  const audits = documents.map(item => audit({ resourceId: item.id }));
+  const first = await repo.createManyWithAudit(documents, context(), audits);
+  const before = pool.statements.length;
+  const replay = await repo.createManyWithAudit(documents, context(), audits);
+  assert.deepEqual(replay, JSON.parse(JSON.stringify(first)));
+  const retry = pool.statements.slice(before).map(item => item.sql);
+  assert.equal(retry.some(sql => sql.includes("INSERT INTO qamariya_cms_documents")), false);
+  assert.equal(retry.some(sql => sql.includes("INSERT INTO qamariya_cms_audit")), false);
+});
