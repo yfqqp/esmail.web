@@ -278,7 +278,7 @@ test("requires audit version boundaries to match each persisted version incremen
 
 test("rejects duplicate IDs, duplicate normalized type-slugs and malformed bulk identities before transaction", async () => {
   const cases = [
-    [ [doc(), doc({ id: "page-other", slug: "about" })], "id" ],
+    [ [doc(), doc({ slug: "about" })], "id" ],
     [ [doc(), doc({ id: "page-other", slug: "home" })], "slug" ],
     [ [doc(), doc({ id: "page-other", slug: "HOME" })], "slug" ],
     [ [doc(), doc({ id: "page-other", type: "unknown", slug: "about" })], "identity" ]
