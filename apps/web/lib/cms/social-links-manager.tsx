@@ -1,5 +1,6 @@
-import { SocialPlatformIcon } from "../../components/social-platform-icon";
 "use client";
+
+import { SocialPlatformIcon } from "../../components/social-platform-icon";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -31,10 +32,10 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   const ar = locale === "ar";
   const ru = locale === "ru";
   const words = ar
-    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", retry: "إعادة تحميل الحسابات", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟" }
+    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", retry: "إعادة تحميل الحسابات", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟", moveUp: "رفع للأعلى", moveDown: "تنزيل للأسفل", preview: "معاينة الحساب" }
     : ru
-      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", retry: "Обновить аккаунты", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?" }
-      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", retry: "Reload accounts", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?" };
+      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", retry: "Обновить аккаунты", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?", moveUp: "Выше", moveDown: "Ниже", preview: "Предпросмотр" }
+      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", retry: "Reload accounts", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?", moveUp: "Move up", moveDown: "Move down", preview: "Account preview" };
   const [items, setItems] = useState<SocialLink[]>([]);
   const [draft, setDraft] = useState<SocialLink | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,6 +76,27 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       await load();
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
+  async function move(item: SocialLink, direction: -1 | 1) {
+    if (busy) return;
+    const ordered = [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.displayName.localeCompare(b.displayName));
+    const index = ordered.findIndex(entry => entry.id === item.id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= ordered.length) return;
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    const normalized = ordered.map((entry, position) => ({ ...entry, sortOrder: (position + 1) * 10 }));
+    setItems(normalized);
+    setBusy(true); setNotice("");
+    try {
+      for (const entry of normalized) {
+        const response = await fetch("/api/social-links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify(entry) });
+        if (!response.ok) throw new Error("reorder");
+      }
+      setNotice(locale === "ar" ? "تم تحديث ترتيب الحسابات." : locale === "ru" ? "Порядок аккаунтов обновлён." : "Account order updated.");
+    } catch {
+      await load().catch(() => setLoadFailed(true));
+      setNotice(words.failed);
+    } finally { setBusy(false); }
+  }
   async function remove(item: SocialLink) {
     if (!window.confirm(words.confirm)) return;
     setBusy(true); setNotice("");
@@ -95,6 +117,11 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     </div>
     {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live={notice === words.failed ? "assertive" : "polite"} style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
     {loading && <p role="status" aria-live="polite" style={{ color: "#667085", fontSize: 13 }}>{locale === "ar" ? "جارٍ تحميل الحسابات…" : locale === "ru" ? "Загрузка аккаунтов…" : "Loading accounts…"}</p>}
+    {draft && <div aria-label={words.preview} style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 18, padding: 14, border: "1px solid #e6e9ed", borderRadius: 14, background: "#fbfaf7" }}>
+      <span style={{ width: 48, height: 48, display: "grid", placeItems: "center", borderRadius: 15, background: "#002d62", color: "#fff" }}><SocialPlatformIcon platform={draft.platform} size={26}/></span>
+      <div style={{ minWidth: 0, flex: 1 }}><small style={{ color: "#8a6b3f" }}>{words.preview}</small><strong style={{ display: "block", overflowWrap: "anywhere" }}>{draft.displayName || platforms.find(p => p.value === draft.platform)?.label}</strong><span style={{ color: "#667085", fontSize: 13 }}>{draft.username || "@" + draft.platform}</span></div>
+      <span style={{ color: draft.isVisible ? "#097969" : "#8a5b00", fontSize: 12 }}>{draft.isVisible ? words.visible : words.hidden}</span>
+    </div>}
     {draft && <form aria-label={words.title} onSubmit={save} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 12, marginTop: 20, padding: 16, borderRadius: 14, background: "#f7f4ec" }}>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.platform}<span style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}><span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: 9, background: "#002d62", color: "#fff" }}><SocialPlatformIcon platform={draft.platform} size={22}/></span><strong>{platforms.find(p => p.value === draft.platform)?.label}</strong></span><select disabled={busy} style={inputStyle} value={draft.platform} onChange={e => { const next = e.target.value as Platform; setDraft({ ...draft, platform: next, displayName: platforms.find(p => p.value === next)?.label ?? draft.displayName, url: platformHome[next] }); }}>{platforms.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       <label style={{ display: "grid", gap: 6, fontSize: 13 }}>{words.name}<input disabled={busy} required maxLength={80} style={inputStyle} value={draft.displayName} onChange={e => setDraft({ ...draft, displayName: e.target.value })}/></label>
@@ -108,7 +135,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       {!loading && !loadFailed && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
       {items.map(item => <article role="listitem" key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}><span style={{ width: 42, height: 42, flex: "0 0 auto", display: "grid", placeItems: "center", borderRadius: 13, background: "#002d62", color: "#fff" }}><SocialPlatformIcon platform={item.platform} size={22}/></span><div><strong>{item.displayName}</strong><p style={{ margin: "4px 0", color: "#667085", fontSize: 13 }}>{item.username} · {item.url}</p><small style={{ color: item.isVisible ? "#097969" : "#8a5b00" }}>{item.isVisible ? words.visible : words.hidden}</small></div></div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button disabled={busy} type="button" onClick={() => setDraft({ ...item })} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.edit}</button><button disabled={busy} type="button" onClick={() => toggle(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{item.isVisible ? words.hide : words.show}</button><button disabled={busy} type="button" onClick={() => remove(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.remove}</button></div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button disabled={busy || items.slice().sort((a,b)=>a.sortOrder-b.sortOrder).findIndex(x=>x.id===item.id)===0} type="button" aria-label={words.moveUp} title={words.moveUp} onClick={() => move(item,-1)} style={{ minHeight: 40, minWidth: 40, borderRadius: 9 }}>↑</button><button disabled={busy || items.slice().sort((a,b)=>a.sortOrder-b.sortOrder).findIndex(x=>x.id===item.id)===items.length-1} type="button" aria-label={words.moveDown} title={words.moveDown} onClick={() => move(item,1)} style={{ minHeight: 40, minWidth: 40, borderRadius: 9 }}>↓</button><button disabled={busy} type="button" onClick={() => setDraft({ ...item })} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.edit}</button><button disabled={busy} type="button" onClick={() => toggle(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{item.isVisible ? words.hide : words.show}</button><button disabled={busy} type="button" onClick={() => remove(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.remove}</button></div>
       </article>)}
     </div>
   </section>;
