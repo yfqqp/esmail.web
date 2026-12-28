@@ -29,7 +29,7 @@ test("rejects stale, conflicting and cross-page snapshots instead of reordering 
   assert.throws(()=>appendPageRevision(s,"home",page("same-version-different-content",5),"2026-12-24T10:06:00Z"),/stale or conflicting/);
   const current=readPageRevisions(s,"home");
   assert.throws(()=>writePageRevisions(s,"home",[
-    {...current[0],document:page("other-page",5)}
+    {...current[0],document:{...page("other-page",5),id:"page-other"}}
   ]),/same page identity/);
   assert.deepEqual(readPageRevisions(s,"home").map(x=>x.document.version),[5]);
 });
