@@ -12,6 +12,11 @@ test("CMS admin content types stay localized in every list and filter", async ()
   assert.ok(source.includes("{contentTypeLabel(item.type, locale)} · {item.slug}"), "quality queue uses localized type names");
   assert.ok(source.includes("contentTypeLabel(value, locale)}</option>"), "type filter uses localized labels");
   assert.ok(source.includes("v{item.version} · {contentTypeLabel(item.type, locale)}"), "content list uses localized type names");
+  assert.ok(source.includes("const editorialFields: Field[] = [\\"title\\", \\"summary\\", \\"body\\"]"), "editorial fields are grouped separately");
+  assert.ok(source.includes("const seoFields: Field[] = [\\"seoTitle\\", \\"seoDescription\\"]"), "SEO fields are grouped separately");
+  assert.ok(source.includes("qam-cms-translation-coverage"), "editor shows translation coverage for all locales");
+  assert.ok(source.includes("editorSectionLabels[locale].discovery"), "SEO section is localized");
+
   for (const locale of ["ar", "en", "ru"]) {
     assert.ok(source.includes(locale + ": { page:"), "type labels exist for " + locale);
   }
