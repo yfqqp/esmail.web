@@ -34,8 +34,9 @@ function poolFixture({ page = null, failAudit = false } = {}) {
       }
       if (sql.startsWith("SELECT id,slug,status,version,document,updated_at,updated_by FROM qamariya_editor_pages WHERE id=$1 FOR UPDATE")) return { rows: state.page ? [state.page] : [] };
       if (sql.startsWith("UPDATE qamariya_editor_pages")) {
+        if (state.forceZeroUpdate) return { rows: [], rowCount: 0 };
         state.page = { ...state.page, slug:values[1], version:values[2], document:values[3], updated_at:values[4], updated_by:values[5] };
-        return { rows: [] };
+        return { rows: [], rowCount: 1 };
       }
       if (sql.startsWith("INSERT INTO qamariya_editor_page_audit") && failAudit) throw new Error("audit storage unavailable");
       return { rows: [] };
@@ -88,4 +89,14 @@ test("uses bound parameters for page lookup and rejects invalid pagination", asy
   assert.match(lookup.sql, /WHERE id=\$1/);
   assert.deepEqual(lookup.values, ["x' OR 1=1 --"]);
   await assert.rejects(repository.list({ limit:101 }), (error) => error.code === "EDITOR_INVALID_REQUEST");
+});
+
+test("does not append a revision or audit when the guarded SQL update affects no row", async () => {
+  const fixture = poolFixture({ page:{ id:document.id, slug:"home", status:"draft", version:1, document:JSON.stringify(document), updated_at:new Date("2026-12-22T10:00:00Z"), updated_by:"other" } });
+  fixture.state.forceZeroUpdate = true;
+  const repository = make(fixture);
+  await assert.rejects(repository.update(document.id, document, 1, { ...context, requestId:"request-00003" }), error => error.code === "EDITOR_VERSION_CONFLICT");
+  assert.equal(fixture.state.queries.some(query => query.sql.startsWith("INSERT INTO qamariya_editor_page_versions")), false);
+  assert.equal(fixture.state.queries.some(query => query.sql.startsWith("INSERT INTO qamariya_editor_page_audit")), false);
+  assert.equal(fixture.state.queries.at(-1).sql, "ROLLBACK");
 });
