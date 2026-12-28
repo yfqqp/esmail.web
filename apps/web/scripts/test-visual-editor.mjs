@@ -67,6 +67,21 @@ test("supports adding, reordering and removing nested blocks", () => {
   assert.equal(removed.nodes[0].children.some((node) => node.id === "hero-cta"), false);
 });
 
+test("rejects tampered snapshots before undo or redo can restore them", () => {
+  const valid = createEditorHistory(page, 3);
+  const changed = commitEditorHistory(valid, { type: "set-content", nodeId: "hero-title", locale: "en", value: "Changed" }, "editor-1");
+  const corruptedPast = { ...changed, past: [{ ...changed.past[0], nodes: [] }] };
+  assert.throws(() => undoEditorHistory(corruptedPast, "editor-1"), /invalid or mismatched page snapshot/);
+
+  const undone = undoEditorHistory(changed, "editor-1");
+  const corruptedFuture = { ...undone, future: [{ ...undone.future[0], id: "another-page" }] };
+  assert.throws(() => redoEditorHistory(corruptedFuture, "editor-1"), /invalid or mismatched page snapshot/);
+});
+test("rejects malformed history bounds and unauthenticated undo or redo", () => {
+  const history = createEditorHistory(page, 2);
+  assert.throws(() => undoEditorHistory({ ...history, limit: 500 }, "editor-1"), /bounded editor history/);
+  assert.throws(() => redoEditorHistory(history, ""), /authenticated editor actor/);
+});
 test("supports undo and redo without reusing stale document versions", () => {
   const initial = createEditorHistory(page, 2);
   const changed = commitEditorHistory(initial, { type: "set-content", nodeId: "hero-title", locale: "en", value: "New title" }, "editor-1");

@@ -336,8 +336,26 @@ export function commitEditorHistory(history, operation, actor) {
   };
 }
 
+function assertEditorHistory(history, actor) {
+  if (!history || typeof history !== "object" || !Array.isArray(history.past) ||
+      !Array.isArray(history.future) || !Number.isInteger(history.limit) ||
+      history.limit < 1 || history.limit > 200 ||
+      history.past.length > history.limit || history.future.length > history.limit) {
+    throw new TypeError("A valid bounded editor history is required.");
+  }
+  if (!isText(actor, 120) || !actor.trim()) throw new TypeError("An authenticated editor actor is required.");
+  const snapshots = [...history.past, history.present, ...history.future];
+  if (!history.present || snapshots.some((snapshot) =>
+    !snapshot || validatePageDocument(snapshot).length > 0 || snapshot.id !== history.present.id
+  )) {
+    throw new TypeError("Editor history contains an invalid or mismatched page snapshot.");
+  }
+  return history;
+}
+
 export function undoEditorHistory(history, actor) {
-  if (!history || !history.present || history.past.length === 0) return history;
+  assertEditorHistory(history, actor);
+  if (history.past.length === 0) return history;
   const previous = history.past[history.past.length - 1];
   const restored = { ...clone(previous), version: history.present.version + 1, updatedAt: new Date().toISOString(), updatedBy: actor };
   return {
@@ -349,7 +367,8 @@ export function undoEditorHistory(history, actor) {
 }
 
 export function redoEditorHistory(history, actor) {
-  if (!history || !history.present || history.future.length === 0) return history;
+  assertEditorHistory(history, actor);
+  if (history.future.length === 0) return history;
   const [next, ...remaining] = history.future;
   const restored = { ...clone(next), version: history.present.version + 1, updatedAt: new Date().toISOString(), updatedBy: actor };
   return {
