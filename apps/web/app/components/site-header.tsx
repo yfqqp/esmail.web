@@ -37,6 +37,7 @@ export default function SiteHeader({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const libraryDetailsRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   const labels = navigationLabels[locale] ?? navigationLabels.en;
   const library = libraryLabels[locale] ?? libraryLabels.en;
@@ -64,7 +65,10 @@ export default function SiteHeader({
     };
   }, [menuOpen]);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+    if (libraryDetailsRef.current) libraryDetailsRef.current.open = false;
+  }, [pathname]);
 
   function closeMenu() {
     setMenuOpen(false);
