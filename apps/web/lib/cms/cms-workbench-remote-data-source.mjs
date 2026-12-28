@@ -176,8 +176,11 @@ export class CmsWorkbenchRemoteDataSource {
   async importDrafts(documents, options) {
     if (!Array.isArray(documents) || documents.length < 1 || documents.length > 50) throw new RangeError("CMS bulk import accepts between 1 and 50 documents.");
     const result = await this.client.importDrafts(documents, options);
-    if (!result || typeof result !== "object") throw new TypeError("CMS API returned a malformed bulk-import result.");
-    return result;
+    if (!result || typeof result !== "object" || Array.isArray(result) ||
+        !Number.isSafeInteger(result.imported) || result.imported !== documents.length) {
+      throw new TypeError("CMS API returned a malformed or incomplete bulk-import result.");
+    }
+    return Object.freeze({ imported: result.imported });
   }
   async saveDraft(document, patch, options) {
     assertDocument(document);
