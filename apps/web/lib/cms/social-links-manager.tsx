@@ -16,25 +16,27 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   const ar = locale === "ar";
   const ru = locale === "ru";
   const words = ar
-    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟" }
+    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", retry: "إعادة تحميل الحسابات", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟" }
     : ru
-      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?" }
-      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?" };
+      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", retry: "Обновить аккаунты", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?" }
+      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", retry: "Reload accounts", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?" };
   const [items, setItems] = useState<SocialLink[]>([]);
   const [draft, setDraft] = useState<SocialLink | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const load = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/api/social-links?admin=1", { cache: "no-store", credentials: "same-origin", signal });
     if (!response.ok) throw new Error("load");
     const payload = await response.json();
     setItems(Array.isArray(payload.data) ? payload.data : []);
+    setLoadFailed(false);
   }, []);
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal).catch(() => {
-      if (!controller.signal.aborted) setNotice(words.failed);
+      if (!controller.signal.aborted) { setLoadFailed(true); setNotice(words.failed); }
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
@@ -71,7 +73,10 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   return <section aria-labelledby="social-manager-title" aria-busy={busy || loading} style={{ margin: "24px 0", padding: "clamp(16px,3vw,26px)", border: "1px solid #dfe3e8", borderRadius: 18, background: "#fff", color: "#0e1117" }}>
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
       <div><p style={{ margin: 0, color: "#097969", fontSize: 11, letterSpacing: ".12em" }}>QAMARIYA / PROFILE</p><h2 id="social-manager-title" style={{ margin: "6px 0", fontSize: 22 }}>{words.title}</h2><p style={{ margin: 0, color: "#667085", fontSize: 13 }}>{words.desc}</p></div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <button type="button" disabled={busy || loading} onClick={() => { setLoading(true); setNotice(""); load().catch(() => { setLoadFailed(true); setNotice(words.failed); }).finally(() => setLoading(false)); }} style={{ minHeight: 44, padding: "10px 16px", border: "1px solid #d6dbe2", borderRadius: 999, background: "#fff", color: "#002d62", cursor: "pointer" }}>{words.retry}</button>
       <button type="button" disabled={busy} onClick={() => setDraft(empty())} style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 999, background: "#002d62", color: "#fff", cursor: "pointer" }}>{words.add}</button>
+      </div>
     </div>
     {notice && <p role={notice === words.failed ? "alert" : "status"} aria-live={notice === words.failed ? "assertive" : "polite"} style={{ color: notice === words.failed ? "#a32626" : "#097969", fontSize: 13 }}>{notice}</p>}
     {loading && <p role="status" aria-live="polite" style={{ color: "#667085", fontSize: 13 }}>{locale === "ar" ? "جارٍ تحميل الحسابات…" : locale === "ru" ? "Загрузка аккаунтов…" : "Loading accounts…"}</p>}
@@ -85,7 +90,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 8 }}><button disabled={busy} type="submit" style={{ minHeight: 44, padding: "10px 16px", border: 0, borderRadius: 10, background: "#002d62", color: "#fff" }}>{words.save}</button><button disabled={busy} type="button" onClick={() => setDraft(null)} style={{ minHeight: 44, padding: "10px 16px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff" }}>{words.cancel}</button></div>
     </form>}
     <div role="list" aria-label={words.title} style={{ display: "grid", gap: 10, marginTop: 18 }}>
-      {!loading && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
+      {!loading && !loadFailed && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
       {items.map(item => <article role="listitem" key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
         <div><strong>{item.displayName}</strong><p style={{ margin: "4px 0", color: "#667085", fontSize: 13 }}>{item.username} · {item.url}</p><small style={{ color: item.isVisible ? "#097969" : "#8a5b00" }}>{item.isVisible ? words.visible : words.hidden}</small></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button disabled={busy} type="button" onClick={() => setDraft({ ...item })} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.edit}</button><button disabled={busy} type="button" onClick={() => toggle(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{item.isVisible ? words.hide : words.show}</button><button disabled={busy} type="button" onClick={() => remove(item)} style={{ minHeight: 40, padding: "8px 12px", borderRadius: 9 }}>{words.remove}</button></div>
