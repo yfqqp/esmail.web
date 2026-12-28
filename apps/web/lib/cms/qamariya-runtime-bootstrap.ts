@@ -1,9 +1,12 @@
 import { Pool } from "@neondatabase/serverless";
 import { createHmac } from "node:crypto";
 import { configurePostgresCmsRuntime } from "./cms-postgres-runtime-bootstrap.ts";
-import { resolveAdminPrincipal, verifyAdminCsrf } from "../admin/admin-auth.mjs";
+import { resolveAdminPrincipal, verifyAdminCsrf, isTrustedAdminOrigin } from "../admin/admin-auth.mjs";
 import { createPostgresMediaRuntime } from "../media/media-postgres-runtime.mjs";
 import { configureMediaRuntimeResolver } from "../media/media-runtime-provider.mjs";
+import { createStoredAiRuntimeResolver } from "../ai/stored-runtime.mjs";
+import { configureAiRuntimeResolver } from "../ai/ai-runtime-provider.mjs";
+import { createPostgresAiAuditWriter } from "../ai/postgres-audit-writer.mjs";
 
 const KEY = Symbol.for("qamariya.postgres.runtime.v1");
 type RuntimeState = { configured: boolean; pool: Pool };
@@ -100,6 +103,19 @@ export function ensureQamariyaCmsRuntime() {
     }
   });
   configureMediaRuntimeResolver(async () => mediaRuntime.handler);
+
+  const aiAudit = createPostgresAiAuditWriter(pool);
+  configureAiRuntimeResolver(createStoredAiRuntimeResolver({
+    getInfrastructure: async ({ request }) => ({
+      pool,
+      authorizer: {
+        resolvePrincipal: ({ request: aiRequest }) => resolveAdminPrincipal(aiRequest ?? request)
+      },
+      audit: aiAudit,
+      verifyRequest: async aiRequest => isTrustedAdminOrigin(aiRequest) && await verifyAdminCsrf(aiRequest)
+    })
+  }));
+
   Object.defineProperty(globalThis, KEY, {
     configurable: false, enumerable: false, writable: false,
     value: Object.freeze({ configured: true, pool })
