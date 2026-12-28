@@ -202,3 +202,17 @@ test("rejects a create response that does not start at version one", async () =>
     error=>error.code==="EDITOR_INVALID_RESPONSE" && /advance the page version/.test(error.message)
   );
 });
+
+import { reconcileEditorVersions } from "../lib/editor/editor-sync-gate.mjs";
+test("reconciles local drafts against remote versions without overwriting newer server state", () => {
+  const snapshot = JSON.stringify({ nodes: ["same"] });
+  assert.equal(reconcileEditorVersions(null, { version: 3 }), "use-remote");
+  assert.equal(reconcileEditorVersions({ version: 4, snapshot }, { version: 3, snapshot }), "local-ahead");
+  assert.equal(reconcileEditorVersions({ version: 3, snapshot }, { version: 3, snapshot }), "identical");
+  assert.equal(reconcileEditorVersions({ version: 2, snapshot }, { version: 3, snapshot }), "remote-ahead");
+  assert.equal(reconcileEditorVersions({ version: 3, snapshot: "local" }, { version: 3, snapshot: "remote" }), "same-version-conflict");
+});
+test("rejects malformed version reconciliation inputs", () => {
+  assert.throws(() => reconcileEditorVersions({ version: 0, snapshot: "{}" }, { version: 1, snapshot: "{}" }), /Valid local and remote/);
+  assert.throws(() => reconcileEditorVersions({ version: 1, snapshot: "{}" }, { version: 0, snapshot: "{}" }), /valid remote page version/);
+});

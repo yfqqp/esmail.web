@@ -33,3 +33,20 @@ export function createEditorSyncGate() {
     }
   });
 }
+
+/** Decide whether a local draft can safely continue syncing against a remote page. */
+export function reconcileEditorVersions(localDocument, remoteDocument) {
+  if (!remoteDocument || !Number.isSafeInteger(remoteDocument.version) || remoteDocument.version < 1) {
+    throw new TypeError("A valid remote page version is required.");
+  }
+  if (!localDocument) return "use-remote";
+  if (!Number.isSafeInteger(localDocument.version) || localDocument.version < 1 ||
+      typeof localDocument.snapshot !== "string" || typeof remoteDocument.snapshot !== "string") {
+    throw new TypeError("Valid local and remote page snapshots are required.");
+  }
+  if (localDocument.version < remoteDocument.version) return "remote-ahead";
+  if (localDocument.version === remoteDocument.version) {
+    return localDocument.snapshot === remoteDocument.snapshot ? "identical" : "same-version-conflict";
+  }
+  return "local-ahead";
+}

@@ -17,7 +17,7 @@ import { VisualPageRenderer } from "./visual-page-renderer";
 import { readLocalDraft, writeLocalDraft } from "./local-draft-store.mjs";
 import { appendPageRevision, clearPageRevisions, readPageRevisions, restorePageRevision, writePageRevisions } from "./page-revision-history.mjs";
 import { editorApi, EditorApiError } from "./editor-api-client.mjs";
-import { createEditorSyncGate } from "./editor-sync-gate.mjs";
+import { createEditorSyncGate, reconcileEditorVersions } from "./editor-sync-gate.mjs";
 import { addPageToWorkspace, pageDraftStorageKey, readPageWorkspace, removePageFromWorkspace, renamePageInWorkspace, writePageWorkspace } from "./page-workspace.mjs";
 import { createEditorNodeId } from "./editor-node-id.mjs";
 import { createPageWorkspaceBackup, parsePageWorkspaceBackup, restorePageWorkspaceBackup } from "./page-workspace-backup.mjs";
@@ -170,17 +170,25 @@ export function VisualEditorWorkbench() {
       const match = result.items.find((item) => item.slug === slug);
       remoteIdRef.current = match?.id ?? null;
       remoteVersionRef.current = match?.version ?? null;
+      let requiresRemoteChoice = false;
       if (match) {
+        const remoteDocument = match as unknown as VisualPageDocument;
         const localRecovery = readLocalDraft(window.localStorage, pageDraftStorageKey(slug));
         if (!localRecovery) {
-          setHistory(createEditorHistory(match as unknown as VisualPageDocument));
-          setSelectedId((match as unknown as VisualPageDocument).nodes[0]?.id ?? "");
+          setHistory(createEditorHistory(remoteDocument));
+          setSelectedId(remoteDocument.nodes[0]?.id ?? "");
+        } else {
+          const reconciliation = reconcileEditorVersions(
+            { version: localRecovery.document.version, snapshot: serializePageDocument(localRecovery.document) },
+            { version: remoteDocument.version, snapshot: serializePageDocument(remoteDocument) }
+          );
+          requiresRemoteChoice = reconciliation === "remote-ahead" || reconciliation === "same-version-conflict";
         }
       }
       gate.markReady(loadToken);
-      setRemoteStatus(match ? "synced" : "offline");
-      setRemoteReady(true);
-      setRemoteError("");
+      setRemoteStatus(requiresRemoteChoice ? "conflict" : match ? "synced" : "offline");
+      setRemoteReady(!requiresRemoteChoice);
+      setRemoteError(requiresRemoteChoice ? "The local draft is older than or differs from the current server version. Load the server version before continuing." : "");
     }).catch((error) => {
       if (controller.signal.aborted || !gate.isCurrent(slug, loadToken)) return;
       gate.markReady(loadToken);
