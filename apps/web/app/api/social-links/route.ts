@@ -85,14 +85,26 @@ export async function POST(request: Request) {
       });
       if (normalized.some(value => value === null)) return json({ error: "INVALID_REORDER" }, 422);
       const result = await pool().query(
-        `UPDATE qamariya_social_links AS social
-         SET sort_order = ordered.sort_order, updated_at = now(), updated_by = $2
-         FROM jsonb_to_recordset($1::jsonb) AS ordered(id text, sort_order integer)
-         WHERE social.id = ordered.id
-         RETURNING social.id`,
+        `WITH requested AS MATERIALIZED (
+           SELECT id, sort_order FROM jsonb_to_recordset($1::jsonb) AS entry(id text, sort_order integer)
+         ),
+         valid AS MATERIALIZED (
+           SELECT count(*) = jsonb_array_length($1::jsonb)
+             AND count(*) = (SELECT count(*) FROM qamariya_social_links AS existing JOIN requested ON existing.id = requested.id)
+             AS all_ids_exist
+           FROM requested
+         ),
+         updated AS (
+           UPDATE qamariya_social_links AS social
+           SET sort_order = requested.sort_order, updated_at = now(), updated_by = $2
+           FROM requested, valid
+           WHERE valid.all_ids_exist AND social.id = requested.id
+           RETURNING social.id
+         )
+         SELECT count(*)::int AS updated_count FROM updated`,
         [JSON.stringify(normalized), principal.id]
       );
-      if (result.rowCount !== normalized.length) return json({ error: "REORDER_CONFLICT" }, 409);
+      if (Number(result.rows[0]?.updated_count ?? 0) !== normalized.length) return json({ error: "REORDER_CONFLICT" }, 409);
       return json({ data: { reordered: result.rowCount } });
     }
     const item = validate(body);
