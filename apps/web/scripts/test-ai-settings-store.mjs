@@ -77,7 +77,7 @@ test("retains an existing secret when no replacement is supplied and supports ex
 
 test("rejects unsafe routes, invalid model identifiers and incomplete task policies", async () => {
   const current = await readAiSettings();
-  await assert.rejects(() => writeAiSettings({ primary: "openai", fallback: "openai" }), /AI_ROUTE_INVALID/);
+  await assert.rejects(() => writeAiSettings({ providers: {}, primary: "openai", fallback: "openai" }), /AI_ROUTE_INVALID/);
   await assert.rejects(() => writeAiSettings({ providers: { openai: { model: "bad model" } } }), /AI_MODEL_INVALID/);
-  await assert.rejects(() => writeAiSettings({ tasks: { translate: { enabled: true, maxOutputTokens: 256 } } }), /AI_TASKS_INVALID/);
+  await assert.rejects(() => writeAiSettings({ providers: {}, tasks: { translate: { enabled: true, maxOutputTokens: 256 } } }), /AI_TASKS_INVALID/);
 });
