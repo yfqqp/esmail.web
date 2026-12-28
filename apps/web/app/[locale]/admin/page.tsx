@@ -6,6 +6,9 @@ import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
 import { AdminAiWorkspace } from "../../../lib/ai/admin-ai-workspace";
 
 type Locale = "ar" | "en" | "ru";
+type WorkspaceTab = "content" | "ai" | "audit";
+type AuditItem = { id: string; actorId: string; task: string; locale: string; provider: string; model: string; usedFallback: boolean; inputCharacters: number; outputCharacters: number; createdAt: string };
+
 const messages = {
   ar: {
     title: "مساحة عمل قمرية",
@@ -34,7 +37,8 @@ const messages = {
     secure: "دخول خاص ومحمي",
     time: "الرمز صالح لمدة 5 دقائق ويُستخدم مرة واحدة.",
     label: "مساحة المالك",
-    helper: "هل أنت في المكان الصحيح؟ هذه الصفحة مخصصة لإدارة محتوى الموقع، وليست صفحة تسجيل للزوار."
+    helper: "هل أنت في المكان الصحيح؟ هذه الصفحة مخصصة لإدارة محتوى الموقع، وليست صفحة تسجيل للزوار.",
+    contentTab: "المحتوى", aiTab: "الذكاء الاصطناعي", auditTab: "سجل الاستخدام", auditTitle: "سجل استخدام الذكاء الاصطناعي", auditIntro: "سجل تشغيلي لا يعرض نصوص الطلبات أو المخرجات.", auditEmpty: "لا توجد عمليات مسجلة بعد.", auditError: "تعذر تحميل سجل الاستخدام.", auditRefresh: "تحديث السجل", auditFallback: "استخدم المزود الاحتياطي", auditInput: "أحرف الإدخال", auditOutput: "أحرف الإخراج", auditActor: "معرّف المالك", auditTime: "التاريخ"
   },
   en: {
     title: "Your QAMARIYA workspace",
@@ -63,7 +67,8 @@ const messages = {
     secure: "Private and protected access",
     time: "The code expires in 5 minutes and can only be used once.",
     label: "OWNER WORKSPACE",
-    helper: "You are in the right place if you manage this website. This is not a visitor sign-up page."
+    helper: "You are in the right place if you manage this website. This is not a visitor sign-up page.",
+    contentTab: "Content", aiTab: "Artificial intelligence", auditTab: "Usage log", auditTitle: "AI usage log", auditIntro: "Operational metadata only. Prompt and output text are never displayed.", auditEmpty: "No usage records yet.", auditError: "Could not load the usage log.", auditRefresh: "Refresh log", auditFallback: "Fallback used", auditInput: "Input chars", auditOutput: "Output chars", auditActor: "Owner ID", auditTime: "Date"
   },
   ru: {
     title: "Рабочее пространство QAMARIYA",
@@ -92,7 +97,8 @@ const messages = {
     secure: "Закрытый и защищённый доступ",
     time: "Код действует 5 минут и используется только один раз.",
     label: "ПРОСТРАНСТВО ВЛАДЕЛЬЦА",
-    helper: "Эта страница предназначена для управления сайтом, а не для регистрации посетителей."
+    helper: "Эта страница предназначена для управления сайтом, а не для регистрации посетителей.",
+    contentTab: "Контент", aiTab: "Искусственный интеллект", auditTab: "Журнал", auditTitle: "Журнал использования ИИ", auditIntro: "Только операционные метаданные. Тексты запросов и ответов не отображаются.", auditEmpty: "Записей пока нет.", auditError: "Не удалось загрузить журнал.", auditRefresh: "Обновить журнал", auditFallback: "Использован резервный провайдер", auditInput: "Символы ввода", auditOutput: "Символы вывода", auditActor: "ID владельца", auditTime: "Дата"
   }
 } as const;
 
@@ -104,6 +110,10 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   const [stage, setStage] = useState<"request" | "verify" | "ready">("request");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("content");
+  const [auditItems, setAuditItems] = useState<AuditItem[]>([]);
+  const [auditError, setAuditError] = useState("");
+  const [auditLoading, setAuditLoading] = useState(false);
   const t = messages[locale];
 
   useEffect(() => {
@@ -166,6 +176,19 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     }
   }
 
+  async function loadAudit() {
+    setAuditLoading(true); setAuditError("");
+    try {
+      const response = await fetch("/api/ai/audit?limit=50", { cache: "no-store", credentials: "same-origin" });
+      if (!response.ok) throw new Error("AUDIT_LOAD_FAILED");
+      const payload = await response.json() as { data: { items: AuditItem[] } };
+      setAuditItems(payload.data.items);
+    } catch { setAuditError(t.auditError); }
+    finally { setAuditLoading(false); }
+  }
+
+  useEffect(() => { if (authenticated && csrfToken && workspaceTab === "audit") void loadAudit(); }, [authenticated, csrfToken, workspaceTab]);
+
   async function logout() {
     setBusy(true);
     try {
@@ -189,7 +212,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         <div className="top-actions"><a href={`/${locale}/projects`}>{t.projects}</a><a href={`/${locale}/articles`}>{t.articles}</a><a href={`/${locale}/contact`}>{t.contact}</a><a href={`/${locale}/brand`}>{t.identity}</a><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div>
       </header>
       <section className="workspace-heading"><div><p className="eyebrow">{t.label}</p><h1>{t.panel}</h1><p>{t.pending}</p></div><div className="workspace-seal"><Image src="/assets/brand/emblem-arch.svg" alt="" width={180} height={100}/></div></section>
-      <section className="workspace-content"><AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /></section>
+      <nav className="admin-dashboard-nav" aria-label="Workspace sections"><button type="button" className={workspaceTab === "content" ? "is-active" : ""} aria-pressed={workspaceTab === "content"} onClick={() => setWorkspaceTab("content")}><span>01</span>{t.contentTab}</button><button type="button" className={workspaceTab === "ai" ? "is-active" : ""} aria-pressed={workspaceTab === "ai"} onClick={() => setWorkspaceTab("ai")}><span>02</span>{t.aiTab}</button><button type="button" className={workspaceTab === "audit" ? "is-active" : ""} aria-pressed={workspaceTab === "audit"} onClick={() => setWorkspaceTab("audit")}><span>03</span>{t.auditTab}</button></nav><section className="workspace-content">{workspaceTab === "content" ? <AdminCmsWorkspace locale={locale} csrfToken={csrfToken} /> : workspaceTab === "ai" ? <AdminAiWorkspace locale={locale} /> : <section className="qam-ai-audit" aria-labelledby="ai-audit-title"><header><div><p className="eyebrow">QAMARIYA / AI / AUDIT</p><h2 id="ai-audit-title">{t.auditTitle}</h2><p>{t.auditIntro}</p></div><button type="button" onClick={() => void loadAudit()} disabled={auditLoading}>{auditLoading ? "…" : t.auditRefresh}</button></header>{auditError ? <p role="alert">{auditError}</p> : null}{!auditLoading && !auditError && auditItems.length === 0 ? <p className="audit-empty">{t.auditEmpty}</p> : null}<div className="audit-list">{auditItems.map(item => <article key={item.id}><div className="audit-top"><strong>{item.task}</strong><span>{item.provider} · {item.model}</span></div><div className="audit-meta"><span>{t.auditActor}: {item.actorId}</span><span>{t.auditInput}: {item.inputCharacters}</span><span>{t.auditOutput}: {item.outputCharacters}</span><span>{new Date(item.createdAt).toLocaleString(locale)}</span>{item.usedFallback ? <b>{t.auditFallback}</b> : null}</div></article>)}</div></section>}</section>
       <style jsx>{styles}</style>
     </main>
   );
@@ -243,7 +266,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
 }
 
 const styles = `
-  .admin-dashboard-nav{max-width:1600px;margin:0 auto;padding:0 clamp(20px,5vw,76px);display:flex;gap:10px;border-bottom:1px solid #0e11171b;background:#f7f4ec}
+  .qam-ai-audit{display:grid;gap:18px}.qam-ai-audit>header{display:flex;justify-content:space-between;align-items:center;gap:18px}.qam-ai-audit h2{margin:0;font:600 clamp(25px,3vw,36px)/1.2 var(--font-display,Georgia,serif)}.qam-ai-audit header p:not(.eyebrow){color:#0e1117a6;font-size:13px}.qam-ai-audit header button{min-height:42px;padding:0 16px;border:1px solid #002d6230;border-radius:999px;background:white;color:#002d62;cursor:pointer}.audit-list{display:grid;gap:10px}.audit-list article{padding:17px;border:1px solid #0e11171b;border-radius:14px;background:#ffffffa8}.audit-top,.audit-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.audit-top strong{font-size:13px}.audit-top span,.audit-meta{color:#0e1117a0;font-size:11px}.audit-meta{justify-content:flex-start;margin-top:12px}.audit-meta b{color:#08735b}.audit-empty{padding:28px;border:1px dashed #0e111730;border-radius:14px;color:#0e111780;text-align:center}.admin-dashboard-nav{max-width:1600px;margin:0 auto;padding:0 clamp(20px,5vw,76px);display:flex;gap:10px;border-bottom:1px solid #0e11171b;background:#f7f4ec}
   .admin-dashboard-nav button{min-height:58px;padding:0 20px;display:inline-flex;align-items:center;gap:10px;border:0;border-bottom:2px solid transparent;background:transparent;color:#0e11177e;font:600 13px var(--font-body,system-ui,sans-serif);cursor:pointer}
   .admin-dashboard-nav button span{font-size:18px;color:#b00020}
   .admin-dashboard-nav button.is-active{border-bottom-color:#002d62;color:#002d62}
