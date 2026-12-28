@@ -37,6 +37,8 @@ jobs:
         run: npm run test:ci-coverage --workspace @qamariya/web
       - name: Test site URL normalization
         run: npm run test:site --workspace @qamariya/web
+      - name: Test social platform API, migration and icon consistency
+        run: npm run test:social-platforms --workspace @qamariya/web
       - name: Test production indexing policy across GitHub Pages and Vercel
         run: npm run test:indexing --workspace @qamariya/web
       - name: Test localized static sitemap generation
