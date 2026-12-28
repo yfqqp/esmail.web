@@ -91,8 +91,8 @@ export default function SiteHeader({
           const isCurrentPage = pathname === href || (!isLocaleHome && pathname.startsWith(href + "/"));
           return <Link key={href} href={href} aria-current={isCurrentPage ? "page" : undefined} onClick={closeMenu}>{label}</Link>;
         })}
-        <details className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined}>
-          <summary>{labels.library}<span aria-hidden="true">⌄</span></summary>
+        <details ref={libraryDetailsRef} className="qam-nav-group" data-current={libraryIsCurrent ? "true" : undefined}>
+          <summary aria-current={libraryIsCurrent ? "page" : undefined}>{labels.library}<span aria-hidden="true">⌄</span></summary>
           <div className="qam-nav-group-panel">
             {library.map(([label, path]) => {
               const href = `/${locale}${path}`;
