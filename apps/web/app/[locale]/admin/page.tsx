@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
 import { AdminAiWorkspace } from "../../../lib/ai/admin-ai-workspace";
 
@@ -176,7 +176,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     }
   }
 
-  async function loadAudit() {
+  const loadAudit = useCallback(async () => {
     setAuditLoading(true); setAuditError("");
     try {
       const response = await fetch("/api/ai/audit?limit=50", { cache: "no-store", credentials: "same-origin" });
@@ -185,9 +185,9 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       setAuditItems(payload.data.items);
     } catch { setAuditError(t.auditError); }
     finally { setAuditLoading(false); }
-  }
+  }, [t.auditError]);
 
-  useEffect(() => { if (authenticated && csrfToken && workspaceTab === "audit") void loadAudit(); }, [authenticated, csrfToken, workspaceTab]);
+  useEffect(() => { if (authenticated && csrfToken && workspaceTab === "audit") void loadAudit(); }, [authenticated, csrfToken, workspaceTab, loadAudit]);
 
   async function logout() {
     setBusy(true);
