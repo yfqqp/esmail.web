@@ -59,6 +59,13 @@ const newDraftGuidance: Record<CmsLocale, Record<CmsContentType, { purpose: stri
   }
 };
 
+
+const previewLabels: Record<CmsLocale, { show: string; hide: string; eyebrow: string; missingTitle: string; missingSummary: string; missingBody: string; imageHint: string; noImage: string }> = {
+  ar: { show: "معاينة شكل الصفحة", hide: "إخفاء المعاينة", eyebrow: "معاينة قبل النشر", missingTitle: "عنوان المحتوى سيظهر هنا", missingSummary: "أضف ملخصاً ليظهر في مقدمة الصفحة.", missingBody: "سيظهر نص المحتوى هنا بعد كتابته.", imageHint: "مكان صورة الغلاف", noImage: "لم تُضف صورة غلاف بعد" },
+  en: { show: "Preview page layout", hide: "Hide preview", eyebrow: "Pre-publication preview", missingTitle: "Your content title will appear here", missingSummary: "Add a summary to introduce this page.", missingBody: "Your content will appear here when written.", imageHint: "Cover image area", noImage: "No cover image has been added" },
+  ru: { show: "Предпросмотр страницы", hide: "Скрыть предпросмотр", eyebrow: "Предпросмотр перед публикацией", missingTitle: "Здесь появится заголовок", missingSummary: "Добавьте краткое описание страницы.", missingBody: "Здесь появится основной текст.", imageHint: "Область обложки", noImage: "Обложка ещё не добавлена" }
+};
+
 function contentTypeLabel(value: CmsContentType, locale: CmsLocale) {
   return newContentTypeLabels[locale][value];
 }
@@ -242,6 +249,7 @@ export function CmsRemoteAdminWorkbench({
   const [localeFilter, setLocaleFilter] = useState<CmsLocale | "all">("all");
   const [newDraftType, setNewDraftType] = useState<CmsContentType>("achievement");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [tagsDraft, setTagsDraft] = useState<string | null>(null);
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
@@ -305,6 +313,7 @@ export function CmsRemoteAdminWorkbench({
     setForm({});
     setNotice("");
     setCompareVersion(null);
+    setPreviewOpen(false);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
 
   useEffect(() => {
@@ -675,6 +684,22 @@ export function CmsRemoteAdminWorkbench({
             <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === coverImage.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small>
           </label>}
+          <section className="qam-cms-live-preview-section" aria-label={previewLabels[locale].eyebrow}>
+            <div className="qam-cms-live-preview-toolbar">
+              <div><strong>{previewLabels[locale].eyebrow}</strong><small>{activeLocale.toUpperCase()} · {contentTypeLabel(selected.type, locale)}</small></div>
+              <button type="button" className="qam-cms-secondary" aria-expanded={previewOpen} onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? previewLabels[locale].hide : previewLabels[locale].show}</button>
+            </div>
+            {previewOpen && <article className="qam-cms-live-preview" lang={activeLocale} dir={activeLocale === "ar" ? "rtl" : "ltr"}>
+              {coverImage ? <Image src={coverImage.url} alt={coverAltDraft ?? coverImage.alt} width={coverImage.width ?? 1200} height={coverImage.height ?? 720} unoptimized className="qam-cms-live-preview-cover" /> :
+                <div className="qam-cms-live-preview-placeholder"><span>{previewLabels[locale].imageHint}</span><small>{previewLabels[locale].noImage}</small></div>}
+              <div className="qam-cms-live-preview-copy">
+                <p className="qam-cms-live-preview-meta">{contentTypeLabel(selected.type, locale)} · {selected.slug}</p>
+                <h2>{qualityDocument?.translations[activeLocale]?.title?.trim() || previewLabels[locale].missingTitle}</h2>
+                <p className="qam-cms-live-preview-summary">{qualityDocument?.translations[activeLocale]?.summary?.trim() || previewLabels[locale].missingSummary}</p>
+                <div className="qam-cms-live-preview-body">{qualityDocument?.translations[activeLocale]?.body?.trim() || previewLabels[locale].missingBody}</div>
+              </div>
+            </article>}
+          </section>
           {metadataIssues.length > 0 && <ul className="qam-cms-metadata-errors" role="alert">{metadataIssues.map((message) => <li key={message}>{message}</li>)}</ul>}
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
           {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
