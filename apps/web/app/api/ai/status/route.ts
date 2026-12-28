@@ -1,4 +1,4 @@
-import { getAiProviderStatus, resolveAiRoutingPolicy } from "../../../../lib/ai/provider-registry.mjs";
+import { getAiProviderStatus, resolveAiRoutingPolicy } from "../../../../lib/ai/provider-registry.mjs";\nimport { getAiRuntimeResolver } from "../../../../lib/ai/ai-runtime-provider.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
