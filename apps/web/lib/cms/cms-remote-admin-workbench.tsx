@@ -262,7 +262,7 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
-  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument, locale) : [];
+  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
   const isBusy = busy || uploadingCover || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
@@ -422,7 +422,7 @@ export function CmsRemoteAdminWorkbench({
 
   function exportContent() {
     try {
-      const serialized = serializeCmsContentExport(snapshot.items);
+      const serialized = serializeCmsContentExport([...snapshot.items]);
       const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");

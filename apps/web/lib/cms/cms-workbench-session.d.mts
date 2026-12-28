@@ -29,6 +29,7 @@ export declare class CmsWorkbenchSession {
   constructor(options: { dataSource: CmsWorkbenchDataSource });
   getSnapshot: () => CmsWorkbenchSessionSnapshot;
   subscribe: (listener: () => void) => () => boolean;
+  listAll(filters?: Record<string, unknown>): Promise<{ items: readonly (Record<string, unknown> & { id: string; version: number })[]; total: number; loaded: number }>;
   load(filters?: Record<string, unknown>): Promise<CmsWorkbenchSessionSnapshot>;
   select(id: string): Promise<CmsWorkbenchSessionSnapshot>;
   createDraft(document: unknown, options?: unknown): Promise<unknown>;
