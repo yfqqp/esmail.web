@@ -146,7 +146,7 @@ export default function ContactComposer({ locale }: { locale: Locale }) {
         <button type="submit" disabled={sending}>{sending ? t.sending : t.submit} <span aria-hidden="true">↗</span></button>
       </div>
       <p className="qam-contact-form-privacy" id="contact-composer-privacy">{t.privacy}</p>
-      {status !== "idle" ? <p className="qam-contact-draft-status" role="status" aria-live="polite" data-status={status}>{status === "success" ? t.success : status === "partial" ? t.partial : t.error}</p> : null}
+      {status !== "idle" ? <p className="qam-contact-draft-status" role={status === "error" ? "alert" : "status"} aria-live={status === "error" ? "assertive" : "polite"} data-status={status}>{status === "success" ? t.success : status === "partial" ? t.partial : t.error}</p> : null}
     </form>
   </section>;
 }
