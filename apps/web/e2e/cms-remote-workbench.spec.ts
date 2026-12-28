@@ -121,7 +121,7 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
       const body = request.postDataJSON() as { document: DocumentRecord };
       const document = { ...copy(body.document), status: "draft" as const, version: 1 };
       documents.set(document.id, document);
-      record(document, "created", null, requestId);
+      record(document, "created", 0, requestId);
       return respond(route, 201, { data: copy(document) });
     }
 
@@ -160,7 +160,7 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
       }));
       for (const document of imported) {
         documents.set(document.id, document);
-        record(document, "created", null, requestId);
+        record(document, "created", 0, requestId);
       }
       return respond(route, 201, { data: { count: imported.length, items: copy(imported) } });
     }
