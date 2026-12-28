@@ -2552,3 +2552,53 @@ button, input, select, textarea { font: inherit; }
   .qam-photo-placeholder { min-height: 165px; padding: 1rem; }
   .qam-heritage-source-detail .qam-photo-placeholder { min-height: 190px; }
 }
+
+
+/* Heritage photo targets remain legible even when layered over the artwork. */
+.qam-heritage-source-detail {
+  width: clamp(148px, 16vw, 184px);
+  padding: 8px;
+}
+.qam-heritage-source-detail .qam-photo-placeholder {
+  min-height: 164px;
+  padding: 12px 9px;
+  gap: 8px;
+}
+.qam-heritage-source-detail .qam-photo-placeholder strong {
+  font-size: 10px;
+  line-height: 1.65;
+}
+.qam-heritage-source-detail .qam-photo-placeholder small {
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+.qam-heritage-qamariya-detail {
+  width: clamp(158px, 17vw, 196px);
+}
+.qam-heritage-qamariya-detail .qam-photo-placeholder {
+  min-height: 176px;
+}
+@media (max-width: 560px) {
+  .qam-heritage-source-detail {
+    width: 116px;
+    padding: 5px;
+  }
+  .qam-heritage-source-detail .qam-photo-placeholder {
+    min-height: 132px;
+    padding: 8px 6px;
+    gap: 6px;
+  }
+  .qam-heritage-source-detail .qam-photo-placeholder strong {
+    font-size: 8px;
+    line-height: 1.5;
+  }
+  .qam-heritage-source-detail .qam-photo-placeholder small {
+    display: none;
+  }
+  .qam-heritage-qamariya-detail {
+    width: 126px;
+  }
+  .qam-heritage-qamariya-detail .qam-photo-placeholder {
+    min-height: 142px;
+  }
+}
