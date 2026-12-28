@@ -2719,3 +2719,44 @@ button, input, select, textarea { font: inherit; }
   .qam-footer { padding-inline: 1rem; }
   .qam-related-links { gap: .15rem .65rem; }
 }
+
+
+/* CMS editorial layout: keep search, card copy and metadata inside a calm reading column. */
+.qam-cms-public-search {
+  width: min(100%, 880px);
+  margin-inline: auto;
+  text-align: start;
+}
+.qam-cms-public-search > div { min-width: 0; }
+.qam-cms-public-search input { max-width: 100%; }
+.qam-cms-card { min-width: 0; overflow: hidden; }
+.qam-cms-card-content { min-width: 0; align-items: stretch; }
+.qam-cms-card-content > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.qam-cms-card h2 {
+  max-width: 26ch;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.qam-cms-card-content > p:not(.qam-cms-card-date) {
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+.qam-cms-card ul { align-self: flex-start; }
+.qam-cms-result-count {
+  width: min(100%, 1200px);
+  margin-inline: auto;
+  text-align: start;
+}
+.qam-cms-state { max-width: 900px; }
+.qam-cms-load-more { padding-inline: 1rem; }
+@media (max-width: 620px) {
+  .qam-cms-public-explorer { width: min(100% - 2rem, 1200px); }
+  .qam-cms-public-search { padding: .85rem; }
+  .qam-cms-public-search > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .qam-cms-public-search input { grid-column: 1 / -1; width: 100%; }
+  .qam-cms-public-search button { min-width: 0; }
+  .qam-cms-card h2 { max-width: 100%; }
+}

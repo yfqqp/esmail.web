@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { CmsPublicApiClient, type CmsPublicContentPage, type CmsPublicContentType } from "./cms-public-api-client.mjs";
@@ -22,6 +22,7 @@ function mergePublishedItems(current: PublishedItem[], incoming: PublishedItem[]
  return merged;
 }
 export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsPublicContentType }) {
+ const searchId=useId();
  const t=copy[locale]; const routeSegment=type==="page"?"pages":type==="achievement"?"achievements":type==="article"?"articles":type==="experience"?"experience":"projects"; const [query,setQuery]=useState(""); const [appliedQuery,setAppliedQuery]=useState("");
  const [page,setPage]=useState<CmsPublicContentPage|null>(null); const [cursor,setCursor]=useState<string|undefined>();
  const [items,setItems]=useState<CmsPublicContentPage["items"]>([]); const [loading,setLoading]=useState(true);
@@ -39,8 +40,8 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
  function clearSearch(){setQuery("");setAppliedQuery("");setCursor(undefined);setPage(null);setItems([]);setAttempt(value=>value+1);}
  return <section className="qam-cms-public-explorer" aria-busy={loading}>
   <form className="qam-cms-public-search" onSubmit={submitSearch} role="search">
-   <label htmlFor="qam-cms-search">{t.search}</label><div>
-    <input id="qam-cms-search" type="search" maxLength={100} value={query} onChange={event=>setQuery(event.target.value)}/>
+   <label htmlFor={searchId}>{t.search}</label><div>
+    <input id={searchId} type="search" maxLength={100} value={query} onChange={event=>setQuery(event.target.value)}/>
     <button type="submit">{t.submit}</button>
     {appliedQuery?<button type="button" className="qam-cms-search-clear" onClick={clearSearch}>{t.back}</button>:null}
    </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteUrl } from "../../../lib/site";
 import { isIndexingAllowed } from "../../../lib/indexing-policy.mjs";
