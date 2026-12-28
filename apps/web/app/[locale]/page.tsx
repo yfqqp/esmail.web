@@ -272,6 +272,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <footer className="qam-footer">
         <span>© {new Date().getFullYear()} QAMARIYA</span>
         <LegalFooterLinks locale={locale} />
+        <nav aria-label={locale === "ar" ? "روابط إضافية" : locale === "ru" ? "Дополнительные страницы" : "More pages"} className="qam-related-links"><Link href={"/" + locale + "/brand"}>{locale === "ar" ? "هوية قمرية" : locale === "ru" ? "Фирменный стиль" : "Brand identity"} ↗</Link><Link href={"/" + locale + "/social"}>{locale === "ar" ? "حساباتي" : locale === "ru" ? "Мои аккаунты" : "My links"} ↗</Link><Link href={"/" + locale + "/articles"}>{locale === "ar" ? "المقالات" : locale === "ru" ? "Статьи" : "Articles"} ↗</Link></nav>
         <span>El Messiri · Rubik · {locale.toUpperCase()}</span>
       </footer>
     </main>
