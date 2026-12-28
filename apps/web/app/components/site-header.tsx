@@ -23,6 +23,11 @@ const libraryLabels: Record<string, readonly NavItem[]> = {
 
 const brandLabels: Record<string, string> = { ar: "هوية قمرية", en: "Brand identity", ru: "Фирменный стиль" };
 const adminLabels: Record<string, string> = { ar: "دخول الإدارة", en: "Admin sign-in", ru: "Вход администратора" };
+const aiLabels: Record<string, { name: string; open: string; closed: string }> = {
+  ar: { name: "الذكاء الاصطناعي", open: "مفتوح", closed: "مغلق" },
+  en: { name: "AI assistant", open: "Open", closed: "Closed" },
+  ru: { name: "ИИ-помощник", open: "Вкл.", closed: "Выкл." }
+};
 
 export default function SiteHeader({
   locale,
@@ -34,6 +39,8 @@ export default function SiteHeader({
   homeLabel?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiText = aiLabels[locale] ?? aiLabels.en;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -107,10 +114,20 @@ export default function SiteHeader({
           </div>
         </details>
         <SocialLinksNav locale={locale} onNavigate={closeMenu} />
+        <Link className="qam-nav-ai" href={`/${locale}/ai`} aria-current={pathname === `/${locale}/ai` ? "page" : undefined} onClick={closeMenu} aria-label={aiText.name + ": " + (aiOpen ? aiText.open : aiText.closed)}>
+          <span className="qam-nav-ai-symbol" aria-hidden="true">✳</span><span>{aiText.name}</span><small className={aiOpen ? "is-open" : "is-closed"}>{aiOpen ? aiText.open : aiText.closed}</small>
+        </Link>
         <Link className="qam-nav-brand-link" href={`/${locale}/brand`} aria-current={pathname === `/${locale}/brand` || pathname.startsWith(`/${locale}/brand/`) ? "page" : undefined} onClick={closeMenu}>{brandLabel}</Link>
         <Link className="qam-nav-admin" href={`/${locale}/admin`} aria-current={pathname === `/${locale}/admin` ? "page" : undefined} onClick={closeMenu}>{adminLabel}<span aria-hidden="true">↗</span></Link>
       </nav>
       <LanguageSwitcher locale={locale} />
+      <style jsx>{`
+        .qam-nav-ai{min-height:40px;display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #002d6226;border-radius:999px;color:#002d62!important;font-size:11px;white-space:nowrap}
+        .qam-nav-ai-symbol{font-size:17px;color:#b00020}
+        .qam-nav-ai small{padding:3px 7px;border-radius:999px;font-size:9px;background:#b0002010;color:#9b3040}
+        .qam-nav-ai small.is-open{background:#09796912;color:#08735b}
+        .qam-nav-ai[aria-current=page]{border-color:#002d6260;background:#002d6208}
+      `}</style>
     </header>
   );
 }
