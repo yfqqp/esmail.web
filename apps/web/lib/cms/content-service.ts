@@ -200,7 +200,8 @@ export class CmsContentService {
     if (!current) throw new CmsNotFoundError();
     this.assertExpectedVersion(expectedVersion, current.version);
     const historical = await this.repository.getVersion(id, sourceVersion);
-    if (!historical || historical.resourceId !== id || historical.snapshot.id !== id) {
+    if (!historical || historical.resourceId !== id || historical.snapshot.id !== id ||
+        historical.version !== sourceVersion || historical.snapshot.version !== sourceVersion) {
       throw new CmsNotFoundError();
     }
     const candidate: CmsContentDocument = {
@@ -226,7 +227,7 @@ export class CmsContentService {
         publishedBy: undefined
       },
       { actorId: principal.id, requestId, expectedVersion },
-      auditDraft(principal.id, "updated", id, current.version, current.version + 1, requestId, {
+      auditDraft(principal.id, "restored", id, current.version, current.version + 1, requestId, {
         restoredFromVersion: sourceVersion
       })
     );
