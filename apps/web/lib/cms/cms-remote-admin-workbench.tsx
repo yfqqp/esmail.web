@@ -309,6 +309,8 @@ export function CmsRemoteAdminWorkbench({
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const draggedInlineImageRef = useRef<number | null>(null);
   const [notice, setNotice] = useState("");
+  const [remoteSnapshot, setRemoteSnapshot] = useState<{ document: CmsContentDocument; checkedAt: string } | null>(null);
+  const [checkingRemote, setCheckingRemote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
   const [qualityLocaleFilter, setQualityLocaleFilter] = useState<CmsLocale | "all">("all");
@@ -540,6 +542,10 @@ export function CmsRemoteAdminWorkbench({
     setAuditActionFilter("all");
     setPreviewOpen(false);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
+
+  useEffect(() => {
+    setRemoteSnapshot(null);
+  }, [snapshot.selectedId]);
 
   useEffect(() => {
     setTagsDraft(null);
@@ -856,6 +862,25 @@ export function CmsRemoteAdminWorkbench({
     edit("body", replaceCmsBodyImageToken(body, index, updated));
   }
 
+
+  async function checkForRemoteChanges() {
+    if (!selected || checkingRemote) return;
+    setCheckingRemote(true);
+    setNotice("");
+    try {
+      const latest = await session.fetchLatestDetail(selected.id);
+      if (latest.document.version < selected.version) {
+        setNotice(locale === "ar" ? "أعاد الخادم إصداراً أقدم من النسخة المفتوحة؛ لم نغيّر المسودة." : locale === "ru" ? "Сервер вернул более старую версию; черновик не изменён." : "The server returned an older version; your draft was not changed.");
+        return;
+      }
+      setRemoteSnapshot({ document: latest.document as CmsContentDocument, checkedAt: new Date().toISOString() });
+      if (latest.document.version === selected.version) setNotice(locale === "ar" ? "أنت على أحدث إصدار من الخادم." : locale === "ru" ? "У вас последняя версия на сервере." : "Your editor is already on the latest server version.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.failed);
+    } finally {
+      setCheckingRemote(false);
+    }
+  }
 
   async function save() {
     if (!selected || !dirty || metadataIssues.length > 0 || isBusy) return;
@@ -1298,6 +1323,25 @@ export function CmsRemoteAdminWorkbench({
             <div><strong>{recoveryLabels[locale].localFound}</strong><small>{recoveryLabels[locale].localSaved}</small></div>
             <div><button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void restorePendingLocalRecovery()}>{recoveryLabels[locale].restoreLocal}</button><button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={dismissPendingLocalRecovery}>{recoveryLabels[locale].dismissLocal}</button></div>
           </aside>}
+          <section className="qam-cms-remote-check" aria-label={locale === "ar" ? "مقارنة النسخة بالخادم" : locale === "ru" ? "Сверка с сервером" : "Server version check"}>
+            <div className="qam-cms-remote-check-top">
+              <div><strong>{locale === "ar" ? "مزامنة مع الخادم" : locale === "ru" ? "Сверка с сервером" : "Server sync check"}</strong><small>{locale === "ar" ? "يفحص آخر نسخة دون استبدال تعديلاتك المحلية." : locale === "ru" ? "Проверяет последнюю версию, не заменяя локальные изменения." : "Checks the latest server version without replacing your local edits."}</small></div>
+              <button type="button" className="qam-cms-secondary" disabled={isBusy || checkingRemote} onClick={() => void checkForRemoteChanges()}>{checkingRemote ? (locale === "ar" ? "جارٍ الفحص…" : locale === "ru" ? "Проверка…" : "Checking…") : (locale === "ar" ? "فحص تحديثات الخادم" : locale === "ru" ? "Проверить сервер" : "Check server updates")}</button>
+            </div>
+            {remoteSnapshot && remoteSnapshot.document.version > selected.version && <div className="qam-cms-remote-check-result" role="status" aria-live="polite">
+              <strong>{locale === "ar" ? "توجد نسخة أحدث على الخادم" : locale === "ru" ? "На сервере есть более новая версия" : "A newer server version is available"} · v{remoteSnapshot.document.version}</strong>
+              <p>{locale === "ar" ? "نسختك المفتوحة v" + selected.version + "؛ لم ندمج النسختين ولم نغيّر أي حقل. قارن القيم ثم نزّل نسخة احتياطية قبل إعادة تحميل المستند." : locale === "ru" ? "Открыта версия v" + selected.version + "; версии не объединялись и поля не менялись. Сравните значения и сохраните резервную копию перед перезагрузкой документа." : "Your open version is v" + selected.version + ". Nothing was merged or changed. Compare the values and export a backup before reloading the document."}</p>
+              <ul>
+                {(["title","summary","body","seoTitle","seoDescription"] as Field[]).filter((field) => JSON.stringify((activeTranslationDraft as Record<string, unknown> | undefined)?.[field] ?? "") !== JSON.stringify(remoteSnapshot.document.translations[activeLocale]?.[field] ?? "")).map((field) => <li key={field}>{field}</li>)}
+                {JSON.stringify(slugDraft ?? selected.slug) !== JSON.stringify(remoteSnapshot.document.slug) && <li>{locale === "ar" ? "الرابط المختصر" : locale === "ru" ? "Адрес страницы" : "Slug"}</li>}
+                {JSON.stringify(tagsDraft === null ? selected.tags : parseTags(tagsDraft)) !== JSON.stringify(remoteSnapshot.document.tags) && <li>{locale === "ar" ? "الوسوم" : locale === "ru" ? "Теги" : "Tags"}</li>}
+                {JSON.stringify(coverImageDraft ?? selected.coverImage ?? null) !== JSON.stringify(remoteSnapshot.document.coverImage ?? null) && <li>{locale === "ar" ? "صورة الغلاف" : locale === "ru" ? "Обложка" : "Cover image"}</li>}
+              </ul>
+              <small>{locale === "ar" ? "وقت الفحص: " : locale === "ru" ? "Проверено: " : "Checked: "}{new Date(remoteSnapshot.checkedAt).toLocaleString(locale)}</small>
+              <div><button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.select(selected.id))}>{locale === "ar" ? "تحميل نسخة الخادم" : locale === "ru" ? "Загрузить версию сервера" : "Load server version"}</button><button type="button" className="qam-cms-secondary" onClick={() => setRemoteSnapshot(null)}>{locale === "ar" ? "إغلاق المقارنة" : locale === "ru" ? "Закрыть сравнение" : "Dismiss comparison"}</button></div>
+            </div>}
+            {remoteSnapshot && remoteSnapshot.document.version === selected.version && <p className="qam-cms-remote-check-current" role="status">{locale === "ar" ? "لا توجد نسخة أحدث. تعديلاتك المحلية محفوظة كما هي." : locale === "ru" ? "Новой версии нет. Локальные изменения сохранены без изменений." : "No newer version found. Your local edits remain untouched."}</p>}
+          </section>
           <header className="qam-cms-editor-heading">
             <div><h2>{(form.title ?? translation?.title)?.trim() || documentTitle(selected, activeLocale)}</h2><p>{slugDraft ?? selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p><span className={"qam-cms-save-state " + (dirty ? "is-dirty" : "is-clean")} role="status" aria-live="polite">{dirty ? (locale === "ar" ? "توجد تعديلات غير محفوظة" : locale === "ru" ? "Есть несохранённые изменения" : "Unsaved changes") : (locale === "ar" ? "لا توجد تعديلات معلّقة" : locale === "ru" ? "Нет несохранённых изменений" : "All changes saved")}</span></div>
             <div className="qam-cms-locale-tabs" role="group" aria-label={t.locale}>
