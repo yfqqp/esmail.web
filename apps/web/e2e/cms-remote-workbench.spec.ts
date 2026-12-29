@@ -727,6 +727,12 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator(".qam-quick-notice")).toContainText("Changes saved.");
   await expect(page.locator(".qam-quick-library")).toContainText("A new robotics project");
+  await page.locator(".qam-quick-filters").getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(page.locator(".qam-quick-library")).toContainText("A new robotics project");
+  await expect(page.locator(".qam-quick-library")).not.toContainText("Remote CMS article");
+  await page.locator(".qam-quick-filters").getByRole("button", { name: "All", exact: true }).click();
+  await page.locator(".qam-quick-filter-row").getByLabel("Sort").selectOption("title");
+  await page.locator(".qam-quick-filter-row").getByLabel("Status").selectOption("draft");
 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Hide / archive" }).click();
