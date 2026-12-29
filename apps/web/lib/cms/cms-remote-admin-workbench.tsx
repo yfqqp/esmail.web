@@ -670,6 +670,12 @@ export function CmsRemoteAdminWorkbench({
       : change.locale ?? null;
     openEditorTarget(selected?.id, language, field);
   }
+  function openAuditDocument(documentId: string) {
+    navigateAway(() => {
+      if (documentId === selected?.id) return;
+      void run(() => session.select(documentId));
+    });
+  }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
     const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
@@ -2089,6 +2095,8 @@ export function CmsRemoteAdminWorkbench({
                   <small>{t.auditActor}: {entry.actorId || t.auditUnknownActor}</small>
                   {entry.metadata?.source === "bulk_import" && <small>{t.auditSource}: {t.auditBulkImport}</small>}
                   {importedAt && <small>{t.auditImportedAt}: {formatAuditDate(importedAt, locale)}</small>}
+                  {entry.requestId && <small title={entry.requestId}>{locale === "ar" ? "معرّف الطلب" : locale === "ru" ? "ID запроса" : "Request ID"}: {entry.requestId.length > 24 ? entry.requestId.slice(0, 24) + "…" : entry.requestId}</small>}
+                  {entry.resourceId && <button type="button" className="qam-cms-audit-open-document" disabled={isBusy} onClick={() => openAuditDocument(entry.resourceId)}>{locale === "ar" ? "فتح السجل" : locale === "ru" ? "Открыть запись" : "Open record"}</button>}
                 </li>;
               })}</ol> : <p>{t.noHistory}</p>}
               {visibleAuditEntries.length > auditLogLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? "المعروض " + auditLogLimit + " من " + visibleAuditEntries.length : locale === "ru" ? "Показано " + auditLogLimit + " из " + visibleAuditEntries.length : "Showing " + auditLogLimit + " of " + visibleAuditEntries.length}</span><button type="button" onClick={() => setAuditLogLimit((current) => Math.min(current + 50, visibleAuditEntries.length))}>{locale === "ar" ? "عرض 50 سجلاً إضافياً" : locale === "ru" ? "Показать ещё 50" : "Show 50 more"}</button><button type="button" onClick={() => setAuditLogLimit(visibleAuditEntries.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
