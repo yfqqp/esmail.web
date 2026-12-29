@@ -24,6 +24,30 @@ export function parseCmsBodyImages(body) {
   });
 }
 
+/**
+ * Split a CMS Markdown body into ordered text and image blocks.
+ * Image tokens are matched in source order so repeated identical Markdown tokens remain distinct.
+ */
+export function splitCmsBodyImages(body) {
+  if (typeof body !== "string" || !body.trim()) return [];
+  const normalized = body.replace(/\r\n?/g, "\n");
+  const images = parseCmsBodyImages(normalized);
+  if (!images.length) return [{ type: "text", value: normalized.trim() }];
+  const blocks = [];
+  let cursor = 0;
+  for (const image of images) {
+    const position = normalized.indexOf(image.token, cursor);
+    if (position < 0) continue;
+    const before = normalized.slice(cursor, position).trim();
+    if (before) blocks.push({ type: "text", value: before });
+    blocks.push({ type: "image", value: image.url, alt: image.alt, assetId: image.assetId, source: image.source });
+    cursor = position + image.token.length;
+  }
+  const tail = normalized.slice(cursor).trim();
+  if (tail) blocks.push({ type: "text", value: tail });
+  return blocks;
+}
+
 /** Index references from the supplied CMS result set. Stable verified IDs win; URL matching is legacy fallback only. */
 export function buildCmsMediaUsage(documents, locale = "en") {
   if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
