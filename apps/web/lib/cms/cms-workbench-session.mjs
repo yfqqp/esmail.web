@@ -140,7 +140,12 @@ export class CmsWorkbenchSession {
     this.#listRequest += 1;
     const request = ++this.#detailRequest;
     const retainedDetail = preserveDetail && this.#state.detail?.document?.id === id ? this.#state.detail : null;
-    this.#commit({ selectedId: id, detail: retainedDetail, error: null });
+    // Selecting a document cancels any in-flight list read. Do not leave the
+    // external store stuck in "loading" after that superseded request resolves.
+    const status = this.#state.status === "loading"
+      ? (this.#state.items.length > 0 ? "ready" : "idle")
+      : this.#state.status;
+    this.#commit({ status, selectedId: id, detail: retainedDetail, error: null });
     try {
       const detail = assertDetail(await this.#source.loadDetail(id), id);
       if (request !== this.#detailRequest || this.#state.selectedId !== id) return this.#state;
