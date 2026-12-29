@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import type { SearchableProject } from "../../lib/project-search.mjs";
 import type { PortfolioLocale } from "../../lib/portfolio";
 import styles from "./project-comparison.module.css";
+
+const projectSlugs: Record<string, string> = { "01": "smart-tank", "02": "smart-farm", "03": "doctor-assistant-robot", "04": "safe-home", "05": "autonomous-navigation-robot" };
 
 const copy = {
   ar: {
@@ -24,7 +27,7 @@ const copy = {
     outcome: "ما توضحه التجربة",
     tags: "التقنيات والموضوعات",
     empty: "اختر مشروعين على الأقل لبدء المقارنة.",
-    share: "نسخ رابط المقارنة", print: "طباعة المقارنة", copied: "تم نسخ رابط المقارنة.", copyFailed: "تعذر نسخ الرابط. يمكنك نسخ عنوان الصفحة من المتصفح."
+    open: "فتح دراسة المشروع", share: "نسخ رابط المقارنة", print: "طباعة المقارنة", copied: "تم نسخ رابط المقارنة.", copyFailed: "تعذر نسخ الرابط. يمكنك نسخ عنوان الصفحة من المتصفح."
   },
   en: {
     eyebrow: "Q / COMPARE",
@@ -44,7 +47,7 @@ const copy = {
     outcome: "What the experiment demonstrates",
     tags: "Technologies and topics",
     empty: "Select at least two projects to start comparing.",
-    share: "Copy comparison link", print: "Print comparison", copied: "Comparison link copied.", copyFailed: "Could not copy the link. You can copy the page address from your browser."
+    open: "Open project case study", share: "Copy comparison link", print: "Print comparison", copied: "Comparison link copied.", copyFailed: "Could not copy the link. You can copy the page address from your browser."
   },
   ru: {
     eyebrow: "Q / СРАВНЕНИЕ",
@@ -64,7 +67,7 @@ const copy = {
     outcome: "Что показывает эксперимент",
     tags: "Технологии и темы",
     empty: "Выберите как минимум два проекта для сравнения.",
-    share: "Скопировать ссылку", print: "Распечатать сравнение", copied: "Ссылка на сравнение скопирована.", copyFailed: "Не удалось скопировать ссылку. Скопируйте адрес страницы из браузера."
+    open: "Открыть описание проекта", share: "Скопировать ссылку", print: "Распечатать сравнение", copied: "Ссылка на сравнение скопирована.", copyFailed: "Не удалось скопировать ссылку. Скопируйте адрес страницы из браузера."
   }
 } as const;
 
@@ -180,7 +183,7 @@ export default function ProjectComparison({
             <thead>
               <tr>
                 <th scope="col">{t.dimension}</th>
-                {selected.map((item) => <th scope="col" key={item.number}>{item.name}</th>)}
+                {selected.map((item) => <th scope="col" key={item.number}><Link className={styles.projectLink} href={"/" + locale + "/projects/" + projectSlugs[item.number]} aria-label={t.open + ": " + item.name}>{item.name}<span aria-hidden="true"> ↗</span></Link></th>)}
               </tr>
             </thead>
             <tbody>
