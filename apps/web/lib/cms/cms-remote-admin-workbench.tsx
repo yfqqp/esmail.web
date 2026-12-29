@@ -662,6 +662,14 @@ export function CmsRemoteAdminWorkbench({
   function openTranslationGap(gap: { documentId: string; language: CmsLocale; field: Field }) {
     openEditorTarget(gap.documentId, gap.language, gap.field);
   }
+  function openVersionChange(change: { path: string; locale?: CmsLocale | null }) {
+    const segments = change.path.split(".");
+    const field = segments.length >= 3 && segments[0] === "translations" ? segments[2] : segments[0];
+    const language = segments.length >= 3 && segments[0] === "translations"
+      ? segments[1] as CmsLocale
+      : change.locale ?? null;
+    openEditorTarget(selected?.id, language, field);
+  }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
     const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
@@ -1916,7 +1924,7 @@ export function CmsRemoteAdminWorkbench({
                 ];
                 return <article key={value} className={value === activeLocale ? "is-current" : ""} dir={value === "ar" ? "rtl" : "ltr"}>
                   <header><strong>{value.toUpperCase()}</strong><span>{isTranslationComplete(data) ? (locale === "ar" ? "مكتملة" : locale === "ru" ? "Готово" : "Complete") : (locale === "ar" ? "ناقصة" : locale === "ru" ? "Не заполнено" : "Incomplete")}</span></header>
-                  {fields.map((field) => <div key={field.key}><small>{field.label}</small><p>{field.value?.trim() ? field.key === "body" ? field.value.slice(0, 360) + (field.value.length > 360 ? "…" : "") : field.value : "—"}</p></div>)}
+                  {fields.map((field) => <div key={field.key} className="qam-cms-translation-compare-field"><small>{field.label}</small><p>{field.value?.trim() ? field.key === "body" ? field.value.slice(0, 360) + (field.value.length > 360 ? "…" : "") : field.value : "—"}</p><button type="button" disabled={isBusy} onClick={() => openEditorTarget(selected.id, value, field.key)}>{locale === "ar" ? "فتح هذا الحقل" : locale === "ru" ? "Открыть поле" : "Open this field"}</button></div>)}
                   <button type="button" disabled={isBusy || value === activeLocale} onClick={() => navigateAway(() => setActiveLocale(value))}>{locale === "ar" ? "فتح في المحرر" : locale === "ru" ? "Открыть редактор" : "Open in editor"}</button>
                 </article>;
               })}
@@ -2114,7 +2122,7 @@ export function CmsRemoteAdminWorkbench({
               </div>
             </>}
             {visibleVersionChanges.length ? <ol>{visibleVersionChanges.map((change) => <li key={change.path} className={"is-" + change.kind}>
-              <strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span>
+              <div className="qam-cms-version-diff-change-heading"><strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span><button type="button" disabled={isBusy} onClick={() => openVersionChange(change)}>{locale === "ar" ? "فتح موضع التغيير" : locale === "ru" ? "Открыть поле" : "Open changed field"}</button></div>
               <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
             </li>)}</ol> : <p>{versionChanges.length ? (locale === "ar" ? "لا توجد تغييرات تطابق عوامل التصفية." : locale === "ru" ? "Нет изменений, соответствующих фильтрам." : "No changes match these filters.") : t.noChanges}</p>}
           </section>}
