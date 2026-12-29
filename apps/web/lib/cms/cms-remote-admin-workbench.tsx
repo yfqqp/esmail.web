@@ -287,7 +287,8 @@ export function CmsRemoteAdminWorkbench({
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
-  const coverImage = coverImageDraft ?? selected?.coverImage;\n  const inlineImages = useMemo(() => parseCmsBodyImages(form.body ?? translation?.body ?? ""), [form.body, translation?.body]);
+  const coverImage = coverImageDraft ?? selected?.coverImage;
+  const inlineImages = useMemo(() => parseCmsBodyImages(form.body ?? translation?.body ?? ""), [form.body, translation?.body]);
   const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null || coverImageDraft !== null;
   useEffect(() => {
     if (!dirty) return;
