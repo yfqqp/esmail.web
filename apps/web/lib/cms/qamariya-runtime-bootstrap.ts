@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { configurePostgresCmsRuntime } from "./cms-postgres-runtime-bootstrap.ts";
 import { resolveAdminPrincipal, verifyAdminCsrf, isTrustedAdminOrigin } from "../admin/admin-auth.mjs";
 import { createPostgresMediaRuntime } from "../media/media-postgres-runtime.mjs";
-import { configureMediaRuntimeResolver } from "../media/media-runtime-provider.mjs";
+import { configureMediaRuntimeResolver, configureMediaLibraryRuntimeResolver } from "../media/media-runtime-provider.mjs";
 import { createStoredAiRuntimeResolver } from "../ai/stored-runtime.mjs";
 import { configureAiRuntimeResolver } from "../ai/ai-runtime-provider.mjs";
 import { createPostgresAiAuditWriter } from "../ai/postgres-audit-writer.mjs";
@@ -103,6 +103,7 @@ export function ensureQamariyaCmsRuntime() {
     }
   });
   configureMediaRuntimeResolver(async () => mediaRuntime.handler);
+  configureMediaLibraryRuntimeResolver(async () => mediaRuntime.libraryHandler);
 
   const aiAudit = createPostgresAiAuditWriter(pool);
   configureAiRuntimeResolver(createStoredAiRuntimeResolver({
