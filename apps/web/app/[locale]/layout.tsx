@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./../globals.css";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -10,6 +10,10 @@ import { createStaticPageMetadata } from "../../lib/static-page-metadata.mjs";
 const locales = ["ar", "en", "ru"] as const;
 const indexingAllowed = isIndexingAllowed();
 
+export const viewport: Viewport = {
+  themeColor: "#F7F4EC"
+};
+
 const sharedMetadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "QAMARIYA — Esmail Almekhlafi", template: "%s | QAMARIYA" },
@@ -19,7 +23,6 @@ const sharedMetadata: Metadata = {
   creator: "Esmail Almekhlafi",
   publisher: "QAMARIYA",
   manifest: "/favicon/site.webmanifest",
-  themeColor: "#F7F4EC",
   icons: {
     icon: [
       { url: "/favicon/favicon.svg", type: "image/svg+xml" },
