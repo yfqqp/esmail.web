@@ -1,6 +1,7 @@
 const TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const STATUSES = new Set(["draft", "review", "published", "archived"]);
-const ASSET_ID = /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;\nconst INLINE_IMAGE = /!\\[([^\\]\\n]{1,300})\\]\\((https?:\\/\\/[^\\s)]+)(?:\\s+"(asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")?\\)/g;\n\n/** Parse explicit CMS inline-image references. Asset IDs are never inferred from delivery URLs. */\nexport function parseCmsBodyImages(body) {\n  if (typeof body !== "string") return [];\n  return [...body.matchAll(INLINE_IMAGE)].flatMap((match, index) => {\n    const url = safeImageUrl(match[2]);\n    if (!url) return [];\n    return [Object.freeze({ index, alt: match[1], url, assetId: match[3] && ASSET_ID.test(match[3]) ? match[3] : undefined, source: match[3] && ASSET_ID.test(match[3]) ? "verified-linked" : "url-only", token: match[0] })];\n  });\n}
+const ASSET_ID = /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const INLINE_IMAGE = /!\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)(?:\s+"(asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")?\)/g;
 
 function safeImageUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -12,6 +13,17 @@ function safeImageUrl(value) {
   } catch { return null; }
 }
 
+/** Parse Markdown image references. Stable IDs are accepted only when explicitly stored in the title field. */
+export function parseCmsBodyImages(body) {
+  if (typeof body !== "string") return [];
+  return [...body.matchAll(INLINE_IMAGE)].flatMap((match, index) => {
+    const url = safeImageUrl(match[2]);
+    if (!url) return [];
+    const assetId = ASSET_ID.test(match[3] || "") ? match[3] : undefined;
+    return [Object.freeze({ index, alt: match[1], url, assetId, source: assetId ? "verified-linked" : "url-only", token: match[0] })];
+  });
+}
+
 /** Index references from the supplied CMS result set. Stable verified IDs win; URL matching is legacy fallback only. */
 export function buildCmsMediaUsage(documents, locale = "en") {
   if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
@@ -20,31 +32,41 @@ export function buildCmsMediaUsage(documents, locale = "en") {
   for (const document of documents) {
     if (!document || typeof document.id !== "string" || !document.id || !TYPES.has(document.type) ||
         typeof document.slug !== "string" || !STATUSES.has(document.status)) continue;
-    const cover = document.coverImage;
-    const url = safeImageUrl(cover?.url);
-    const assetId = typeof cover?.assetId === "string" && ASSET_ID.test(cover.assetId) ? cover.assetId : null;
-    if (!url) continue;
-    const source = assetId ? "verified-linked" : "url-only";
-    const key = assetId ? "id:" + assetId : "url:" + url;
     const translation = document.translations?.[locale] || {};
-    const title = typeof translation.title === "string" && translation.title.trim()
-      ? translation.title.trim()
-      : document.slug;
-    const current = grouped.get(key) || {
-      key,
-      assetId: assetId || undefined,
-      url: url || undefined,
-      source,
-      alt: typeof cover?.alt === "string" ? cover.alt : "",
-      width: Number.isSafeInteger(cover?.width) ? cover.width : undefined,
-      height: Number.isSafeInteger(cover?.height) ? cover.height : undefined,
-      mimeType: typeof cover?.mimeType === "string" ? cover.mimeType : undefined,
-      documents: []
-    };
-    current.documents.push(Object.freeze({ id: document.id, type: document.type, slug: document.slug, status: document.status, title }));
-    grouped.set(key, current);
+    const title = typeof translation.title === "string" && translation.title.trim() ? translation.title.trim() : document.slug;
+    const references = [];
+    if (document.coverImage) references.push({ ...document.coverImage, position: "cover", fieldPath: "coverImage" });
+    for (const [index, inline] of parseCmsBodyImages(translation.body).entries()) {
+      references.push({ ...inline, position: "body", fieldPath: `translations.${locale}.body#image-${index + 1}` });
+    }
+    for (const reference of references) {
+      const url = safeImageUrl(reference.url);
+      const assetId = typeof reference.assetId === "string" && ASSET_ID.test(reference.assetId) ? reference.assetId : null;
+      if (!url) continue;
+      const source = assetId ? "verified-linked" : "url-only";
+      const key = assetId ? "id:" + assetId : "url:" + url;
+      const current = grouped.get(key) || {
+        key, assetId: assetId || undefined, url, source,
+        alt: typeof reference.alt === "string" ? reference.alt : "",
+        width: Number.isSafeInteger(reference.width) ? reference.width : undefined,
+        height: Number.isSafeInteger(reference.height) ? reference.height : undefined,
+        mimeType: typeof reference.mimeType === "string" ? reference.mimeType : undefined,
+        documents: []
+      };
+      let usageDocument = current.documents.find(item => item.id === document.id);
+      if (!usageDocument) {
+        usageDocument = { id: document.id, type: document.type, slug: document.slug, status: document.status, title, usages: [] };
+        current.documents.push(usageDocument);
+      }
+      usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath }));
+      grouped.set(key, current);
+    }
   }
   return Object.freeze([...grouped.values()]
-    .map((asset) => Object.freeze({ ...asset, documents: Object.freeze(asset.documents.sort((a, b) => a.title.localeCompare(b.title)).map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) }))) }))
+    .map(asset => Object.freeze({
+      ...asset,
+      documents: Object.freeze(asset.documents.sort((a, b) => a.title.localeCompare(b.title))
+        .map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) })))
+    }))
     .sort((a, b) => b.documents.length - a.documents.length || a.key.localeCompare(b.key)));
 }
