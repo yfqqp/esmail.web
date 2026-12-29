@@ -640,10 +640,8 @@ export function CmsRemoteAdminWorkbench({
       next = replaceCmsBodyImageToken(body, index, "").replace(/\n{3,}/g, "\n\n");
     } else {
       const otherIndex = action === "up" ? index - 1 : index + 1;
-      const first = images[index].token;
-      const second = images[otherIndex].token;
-      const marker = `__QAMARIYA_INLINE_IMAGE_SWAP_${index}_${otherIndex}__`;
-      next = body.replace(first, marker).replace(second, first).replace(marker, second);
+      moveInlineImage(index, otherIndex);
+      return;
     }
     edit("body", next);
   }
@@ -654,10 +652,25 @@ export function CmsRemoteAdminWorkbench({
     const ordered = [...images];
     const [moving] = ordered.splice(from, 1);
     ordered.splice(to, 0, moving);
-    const markerByIndex = new Map(images.map(image => [image.index, `__QAMARIYA_IMAGE_${image.index}_MOVE__`]));
-    let next = body;
-    for (const image of images) next = next.replace(image.token, markerByIndex.get(image.index)!);
-    for (const image of ordered) next = next.replace(markerByIndex.get(image.index)!, image.token);
+
+    // Rebuild by source positions instead of String.replace: identical Markdown
+    // tokens may occur more than once and each placement must remain addressable.
+    const positions: Array<{ start: number; end: number }> = [];
+    let cursor = 0;
+    for (const image of images) {
+      const start = body.indexOf(image.token, cursor);
+      if (start < 0) return;
+      positions.push({ start, end: start + image.token.length });
+      cursor = start + image.token.length;
+    }
+    let next = "";
+    cursor = 0;
+    for (let index = 0; index < positions.length; index += 1) {
+      const position = positions[index];
+      next += body.slice(cursor, position.start) + ordered[index].token;
+      cursor = position.end;
+    }
+    next += body.slice(cursor);
     edit("body", next);
   }
   function updateInlineImageAlt(index: number, value: string) {
