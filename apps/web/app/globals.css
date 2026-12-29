@@ -3159,3 +3159,24 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-import-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .qam-cms-import-actions button{width:100%;min-width:0}
 }
+
+/* Public CMS discovery: resilient touch controls and readable result states */
+.qam-cms-public-search button:disabled,.qam-cms-load-more button:disabled{opacity:.55;cursor:wait}
+.qam-cms-public-search input{border-radius:8px}
+.qam-cms-card{min-height:100%;border-radius:12px;overflow:hidden}
+.qam-cms-card-image:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:-3px}
+.qam-cms-card h2 a:focus-visible,.qam-cms-card-link:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:3px}
+.qam-cms-result-count{font-variant-numeric:tabular-nums}
+.qam-cms-detail-cover{border-radius:14px}
+.qam-cms-detail-body figure{margin:2rem 0}
+.qam-cms-detail-body figure img{display:block;width:100%;height:auto;border-radius:10px}
+.qam-cms-detail-body figcaption{margin-top:.55rem;color:var(--qam-muted);font-size:.72rem;line-height:1.6}
+@media(max-width:620px){
+ .qam-cms-public-explorer{width:min(100% - 1.5rem,1200px)}
+ .qam-cms-public-search{padding:.8rem;border-radius:12px}
+ .qam-cms-public-search>div{display:grid;grid-template-columns:minmax(0,1fr)}
+ .qam-cms-public-search input,.qam-cms-public-search button{width:100%;min-width:0}
+ .qam-cms-card{border-radius:10px}
+ .qam-cms-card-image{aspect-ratio:16/10}
+ .qam-cms-detail-cover{border-radius:10px}
+}
