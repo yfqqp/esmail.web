@@ -3095,3 +3095,6 @@ button, input, select, textarea { font: inherit; }
     margin-inline-start: auto;
   }
 }
+
+/* Editorial utility details */
+.qam-cms-character-count{display:block;margin-top:5px;color:#7a8490;font-size:10px;font-variant-numeric:tabular-nums;text-align:end}.qam-media-selection-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.qam-media-selection-actions>span{margin-inline-end:auto;color:#667085;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}.qam-media-selection-clear{min-height:36px;padding:7px 11px;border:1px solid #d8dbe0;border-radius:9px;background:#fff;color:#344054;font:inherit;font-size:11px;cursor:pointer}.qam-media-selection-clear:hover{background:#f5f6f7}.qam-media-selection-clear:focus-visible{outline:2px solid #315b91;outline-offset:2px}
