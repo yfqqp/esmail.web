@@ -185,7 +185,12 @@ export function AdminAiWorkspace({ locale, active = true }: { locale: "ar" | "en
 
   const taskLabels: Record<TaskId, string> = { "draft-content": t.draft, translate: t.translate, summarize: t.summarize, "seo-metadata": t.seo };
   const taskDescriptions: Record<TaskId, string> = { "draft-content": t.draftDesc, translate: t.translateDesc, summarize: t.summarizeDesc, "seo-metadata": t.seoDesc };
-  return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} aria-busy={loading || saving}>
+  return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} aria-busy={loading || saving} onKeyDownCapture={(event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
+    if (saving || loading || !hasChanges || settings.primary === settings.fallback) return;
+    event.preventDefault();
+    void save();
+  }}>
     <header className="qam-admin-ai-heading"><div><p>QAMARIYA / AI</p><h2>{t.title}</h2><span>{t.intro}</span></div><button type="button" onClick={() => void load()} disabled={loading || saving || hasChanges} title={hasChanges ? t.unsavedHint : t.refresh}>{loading ? "…" : t.refresh}</button></header>
     {error && <p role="alert" className="qam-admin-ai-error">{error}</p>}
     {notice && <p role="status" className="qam-admin-ai-success">{notice}</p>}
@@ -217,7 +222,7 @@ export function AdminAiWorkspace({ locale, active = true }: { locale: "ar" | "en
               {status && status.tasks[id]?.enabled !== settings.tasks[id].enabled ? <small>{t.pendingApply}</small> : null}
             </p></div><label className="qam-admin-ai-field"><span>{t.limit}</span><input disabled={saving || loading} type="number" min={64} max={8192} step={64} value={settings.tasks[id].maxOutputTokens} onChange={event => { const raw = Number(event.target.value); const bounded = Math.min(8192, Math.max(64, Number.isFinite(raw) ? raw : 64)); updateTask(id, { maxOutputTokens: Math.round(bounded / 64) * 64 }); }}/><small className="qam-admin-ai-presets-label">{t.presets}</small><div className="qam-admin-ai-presets" role="group" aria-label={`${taskLabels[id]} — ${t.presets}`}>{[512, 1024, 2048, 4096].map(value => <button key={value} type="button" disabled={saving || loading} aria-pressed={settings.tasks[id].maxOutputTokens === value} className={settings.tasks[id].maxOutputTokens === value ? "is-active" : ""} onClick={() => updateTask(id, { maxOutputTokens: value })}>{value.toLocaleString(locale)}</button>)}</div></label></article>)}</div>
     <aside className="qam-admin-ai-security"><strong>{t.security}</strong><p>{t.runtime}</p></aside>
-    <div className="qam-admin-ai-actions">{hasChanges && <button type="button" className="qam-admin-ai-discard" onClick={discardChanges} disabled={saving || loading}>{t.discard}</button>}<button type="button" onClick={() => void save()} disabled={saving || loading || !hasChanges}>{saving ? t.saving : t.save}</button><a href={"/" + locale + "/ai"}>{t.admin} ↗</a></div>
+    <div className="qam-admin-ai-actions">{hasChanges && <button type="button" className="qam-admin-ai-discard" onClick={discardChanges} disabled={saving || loading}>{t.discard}</button>}<button type="button" aria-keyshortcuts="Control+S Meta+S" title="Ctrl / ⌘ + S" onClick={() => void save()} disabled={saving || loading || !hasChanges}>{saving ? t.saving : t.save}</button><a href={"/" + locale + "/ai"}>{t.admin} ↗</a></div>
     <style jsx>{`
       .qam-admin-ai{--ink:#0e1117;--blue:#002d62;--green:#08735b;display:grid;gap:22px;color:var(--ink)}
       .qam-admin-ai-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.qam-admin-ai-heading p{margin:0 0 7px;color:#097969;font-size:10px;letter-spacing:.18em}.qam-admin-ai-heading h2{margin:0;font:600 clamp(28px,3vw,42px)/1.2 var(--font-display,Georgia,serif)}.qam-admin-ai-heading span{display:block;margin-top:8px;color:#0e111780;font-size:13px}.qam-admin-ai-heading button{min-height:42px;padding:0 16px;border:1px solid #002d6230;border-radius:999px;background:white;color:var(--blue);cursor:pointer}
