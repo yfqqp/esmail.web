@@ -275,19 +275,21 @@ export function CmsRemoteAdminWorkbench({
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
+  const normalizedQuery = query.trim().normalize("NFKC");
+  const normalizedQualityQuery = qualityQuery.trim().normalize("NFKC");
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),
     ...(type !== "all" ? { type } : {}),
     ...(localeFilter !== "all" ? { locale: localeFilter } : {}),
-    ...(query.trim() ? { search: query.trim().normalize("NFKC") } : {})
-  }), [status, type, localeFilter, query]);
+    ...(normalizedQuery ? { search: normalizedQuery } : {})
+  }), [status, type, localeFilter, normalizedQuery]);
 
   useEffect(() => {
     session.load(filters).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
   }, [session, filters, t.failed]);
 
   const documents = snapshot.items as unknown as CmsContentDocument[];
-  const hasActiveFilters = Boolean(query.trim()) || status !== "all" || type !== "all" || localeFilter !== "all";
+  const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
   const coverImage = coverImageDraft ?? selected?.coverImage;
@@ -324,7 +326,7 @@ export function CmsRemoteAdminWorkbench({
       ? "assetId" in asset && asset.assetId === selected.coverImage.assetId
       : asset.url === selectedCoverUrl
   ) : undefined;
-  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
+  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }), [qualityQueue, qualityFilter, normalizedQualityQuery]);
   const qualityDocument = selected && dirty ? {
     ...selected,
     ...(slugDraft !== null ? { slug: slugDraft } : {}),
@@ -774,14 +776,14 @@ export function CmsRemoteAdminWorkbench({
     </section>
 
     <section className="qam-cms-toolbar" aria-label={t.list}>
-      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input value={query} onChange={(event) => navigateAway(() => setQuery(event.target.value))} placeholder={t.search} /></label>
+      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input type="search" autoComplete="off" maxLength={160} value={query} onChange={(event) => navigateAway(() => setQuery(event.target.value))} placeholder={t.search} /></label>
       <label><span>{t.status}</span><select value={status} onChange={(event) => navigateAway(() => setStatus(event.target.value as StatusFilter))}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
       <label><span>{t.type}</span><select value={type} onChange={(event) => navigateAway(() => setType(event.target.value as TypeFilter))}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : contentTypeLabel(value, locale)}</option>)}</select></label>
       <label><span>{t.locale}</span><select value={localeFilter} onChange={(event) => navigateAway(() => setLocaleFilter(event.target.value as CmsLocale | "all"))}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
       <button type="button" disabled={!hasActiveFilters || isBusy} onClick={() => navigateAway(() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); })} style={{ minHeight: 44, alignSelf: "end", padding: "9px 14px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff", color: "#344054", font: "inherit", fontSize: 12, cursor: hasActiveFilters && !isBusy ? "pointer" : "not-allowed", opacity: hasActiveFilters ? 1 : .55 }}>{t.clearFilters}</button>
     </section>
     <p className="qam-cms-filter-count" role="status" aria-live="polite">{snapshot.items.length} {t.resultsCount}</p>
-    <div className="qam-cms-status-breakdown" aria-label={locale === "ar" ? "توزيع حالات المحتوى" : locale === "ru" ? "Распределение статусов материалов" : "Content status breakdown"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <span key={value}><i className={"is-" + value}/>{statusLabel(value, locale)} <strong>{count}</strong></span> : null; })}</div>
+    <div className="qam-cms-status-breakdown" role="group" aria-label={locale === "ar" ? "توزيع حالات المحتوى — اضغط للتصفية" : locale === "ru" ? "Распределение статусов — нажмите для фильтрации" : "Content status breakdown — select to filter"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <button type="button" key={value} className={status === value ? "is-active" : ""} aria-pressed={status === value} onClick={() => navigateAway(() => setStatus(status === value ? "all" : value))} disabled={isBusy}><i className={"is-" + value}/>{statusLabel(value, locale)} <strong>{count}</strong></button> : null; })}</div>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
     {snapshot.error !== null && snapshot.error !== undefined && <p className="qam-cms-notice" role="alert">{t.error}: {snapshot.error instanceof Error ? snapshot.error.message : t.failed}</p>}
