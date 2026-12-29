@@ -111,3 +111,15 @@ test("mutation options cannot replace the protected method or request body", asy
 test("passes AbortSignal through CMS requests", async()=>{const {client,calls}=harness();const controller=new AbortController();await client.list({}, {signal:controller.signal});assert.equal(calls[0].init.signal,controller.signal);});
 
 test("forwards AbortSignal through CMS document, version and audit reads",async()=>{const {client,calls}=harness();const controller=new AbortController();await client.get("page-home",{signal:controller.signal});await client.versions("page-home",10,{signal:controller.signal});await client.audit("page-home",10,{signal:controller.signal});assert.deepEqual(calls.map(x=>x.init.signal),[controller.signal,controller.signal,controller.signal]);});
+
+
+test("sends a CSRF-protected manual reorder request and validates its input", async () => {
+  const { client, calls } = harness({ response: { status: 200, ok: true, data: { type: "project", ids: ["p2", "p1"] } } });
+  assert.deepEqual(await client.reorder("project", ["p2", "p1"]), { type: "project", ids: ["p2", "p1"] });
+  assert.match(calls[0].url, /mode=reorder$/);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers["x-csrf-token"], "csrf-token-123");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { type: "project", ids: ["p2", "p1"] });
+  assert.throws(() => client.reorder("experience", ["p1"]), /supported collection/);
+  assert.throws(() => client.reorder("project", ["p1", "p1"]), /unique content IDs/);
+});
