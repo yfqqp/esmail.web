@@ -52,7 +52,7 @@ export function createTotpCode(secret, timestamp = Date.now()) {
 }
 
 export function verifyTotpCode(secret, code, timestamp = Date.now(), window = 1) {
-  if (typeof code !== "string" || !/^\\d{6}$/.test(code)) return false;
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return false;
   const supplied = Buffer.from(code);
   for (let offset = -window; offset <= window; offset += 1) {
     const expected = Buffer.from(createTotpCode(secret, timestamp + offset * 30000));
