@@ -1,4 +1,7 @@
 export function requestAdminOtp(request: Request): Promise<Response>;
+export function beginAdminTotpSetup(request: Request): Promise<Response>;
+export function confirmAdminTotpSetup(request: Request, code: string): Promise<Response>;
+export function verifyAdminTotp(request: Request, code: string): Promise<Response>;
 export function verifyAdminOtp(code: string): Promise<Response>;
 export function getAdminSession(request: Request): Promise<Response>;
 export function logoutAdmin(request: Request): Promise<Response>;
