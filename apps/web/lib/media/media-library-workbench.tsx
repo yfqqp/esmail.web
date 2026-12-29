@@ -99,6 +99,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   const relinkInputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const sourceFiles = useRef(new Map<string, File>());
+  const duplicateScanGeneration = useRef(0);
   const activeIdRef = useRef<string | null>(null);
   const uploadSession = useRef(createMediaUploadSession());
   const [uploadedVersion, setUploadedVersion] = useState(0);
@@ -259,6 +260,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   }
 
   function replaceAssets(next: MediaDraft[]) {
+    duplicateScanGeneration.current += 1;
     setDuplicateGroups([]); setDuplicateOnly(false); setDuplicateScanState("idle"); setDuplicateScannedCount(0); setDuplicateScanTotal(0);
     assetsRef.current = next;
     setAssets(next);
@@ -689,6 +691,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   async function scanExactDuplicates() {
     if (duplicateScanState === "scanning" || backupImporting || uploadStatus === "uploading") return;
     if (!window.crypto?.subtle) { setDuplicateScanState("error"); setWorkspaceFeedback(t.scanUnavailable); return; }
+    const scanGeneration = ++duplicateScanGeneration.current;
     setDuplicateScanState("scanning"); setDuplicateGroups([]); setDuplicateScannedCount(0);
     const scanAssets = assetsRef.current;
     setDuplicateScanTotal(scanAssets.length);
@@ -701,18 +704,20 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
         const file = sourceFiles.current.get(asset.id);
         if (!asset.valid || !file) { missing += 1; setDuplicateScannedCount(index + 1); continue; }
         const digest = await window.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+        if (scanGeneration !== duplicateScanGeneration.current) return;
         const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const group = hashes.get(hash) ?? [];
         group.push(asset.id); hashes.set(hash, group); scanned += 1;
         setDuplicateScannedCount(index + 1);
       }
-      if (assetsRef.current !== scanAssets) { setDuplicateScanState("idle"); return; }
+      if (scanGeneration !== duplicateScanGeneration.current || assetsRef.current !== scanAssets) { setDuplicateScanState("idle"); return; }
       const groups = [...hashes.values()].filter(group => group.length > 1);
       setDuplicateGroups(groups); setDuplicateScannedCount(scanned);
       setDuplicateScanState(missing ? "partial" : "done");
       setDuplicateOnly(groups.length > 0);
       setWorkspaceFeedback((groups.length ? groups.length + " " + t.duplicatesFound : t.noDuplicates) + " · " + scanned + " " + t.scannedFiles + (missing ? " · " + t.scanUnavailable : ""));
     } catch {
+      if (scanGeneration !== duplicateScanGeneration.current) return;
       setDuplicateGroups([]); setDuplicateScanState("error"); setWorkspaceFeedback(t.scanUnavailable);
     }
   }
