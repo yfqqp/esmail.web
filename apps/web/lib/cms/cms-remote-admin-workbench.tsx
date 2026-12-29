@@ -482,7 +482,6 @@ export function CmsRemoteAdminWorkbench({
   }
 
   async function uploadInlineImage(file?: File) {
-  function updateInlineImage(index: number, action: "remove" | "up" | "down") {
     if (!file || !selected || currentStatus !== "draft" || uploadingInlineImage) return;
     const textarea = bodyTextareaRef.current;
     const body = form.body ?? translation?.body ?? "";
@@ -515,6 +514,7 @@ export function CmsRemoteAdminWorkbench({
     }
   }
 
+  function updateInlineImage(index: number, action: "remove" | "up" | "down") {
     const body = form.body ?? translation?.body ?? "";
     const images = parseCmsBodyImages(body);
     if (!images[index] || (action === "up" && index === 0) || (action === "down" && index === images.length - 1)) return;
@@ -530,8 +530,6 @@ export function CmsRemoteAdminWorkbench({
     }
     edit("body", next);
   }
-
-
   async function save() {
     if (!selected || !dirty || metadataIssues.length > 0) return;
     const nextTranslation = { ...translation, ...form };
