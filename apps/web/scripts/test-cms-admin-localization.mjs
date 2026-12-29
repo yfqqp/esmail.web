@@ -50,17 +50,17 @@ test("authenticated admin exposes the media library as a first-class workspace s
   assert.ok(source.includes('mediaTab: "Media library"'), "English media tab is localized");
   assert.ok(source.includes('mediaTab: "Медиатека"'), "Russian media tab is localized");
   assert.ok(source.includes('visitedTabs.has("media") && <div hidden={workspaceTab !== "media"}><MediaLibraryWorkbench locale={locale} uploadClient={csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined} cmsMediaUsage={cmsMediaUsage} />'), "media workbench is mounted lazily inside the authenticated workspace tab");
-  assert.ok(source.includes('onClick={() => setWorkspaceTab("media")}'), "media tab is navigable");
+  assert.ok(source.includes('onClick={() => selectWorkspaceTab("media")}'), "media tab is navigable through the workspace tab controller");
 });
 
 
 test("CMS media usage map is based on actual cover references", async () => {
   const source = await read("lib/cms/cms-remote-admin-workbench.tsx");
   assert.ok(source.includes('import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken, serializeCmsMediaUsageCsv, splitCmsBodyImages } from "./cms-media-usage.mjs"'), "CMS imports the real usage index and placement export");
-  assert.ok(source.includes("buildCmsMediaUsage(scope, locale)"), "usage is derived from loaded CMS documents");
+  assert.ok(source.includes('return buildCmsMediaUsage(scope, "all")'), "usage is derived from loaded CMS documents across all locales");
   assert.ok(source.includes('className="qam-cms-media-usage"'), "the usage map is rendered in the CMS workspace");
   assert.ok(source.includes("asset.documents.map((document)"), "every actual referencing record is listed");
-  assert.ok(source.includes("session.select(document.id)"), "a reference opens its actual content record");
+  assert.ok(source.includes("openEditorTarget(document.id, usage.locale ?? null"), "a reference opens the exact content record and locale placement");
   assert.ok(source.includes('mediaUsageScope: "النطاق: النتائج المحمّلة فقط"'), "Arabic scope avoids claiming a full provider inventory");
   assert.ok(source.includes('mediaUsageScope: "Scope: currently loaded results only"'), "English scope is explicit");
   assert.ok(source.includes('mediaUsageScope: "Область: только загруженные результаты"'), "Russian scope is explicit");
