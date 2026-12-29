@@ -70,6 +70,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
   }
 
   async function save() {
+    if (saving || loading || !hasChanges) return;
     if (settings.primary === settings.fallback) { setError(t.routeError); return; }
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
     if (!csrf) { setError(t.error); return; }
@@ -106,6 +107,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
 
   const hasChanges = JSON.stringify(settings) !== JSON.stringify(baseline) || Boolean(keys.openai || keys.anthropic) || clearKeys.openai || clearKeys.anthropic;
   function discardChanges() {
+    if (saving || loading) return;
     setSettings(baseline);
     setKeys({ openai: "", anthropic: "" });
     setClearKeys({ openai: false, anthropic: false });
