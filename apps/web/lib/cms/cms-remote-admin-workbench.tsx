@@ -358,11 +358,11 @@ export function CmsRemoteAdminWorkbench({
   useEffect(() => {
     if (snapshot.status !== "ready" || !onMediaUsageChange) return;
     onMediaUsageChange(mediaUsage.map((asset) => ({
-      ...(asset.assetId ? { assetId: asset.assetId } : {}),
+      ...("assetId" in asset && asset.assetId ? { assetId: asset.assetId } : {}),
       url: asset.url,
       documentCount: asset.documents.length,
       placementCount: asset.usageCount,
-      matchType: asset.assetId ? "verified-id" : "url-only"
+      matchType: "assetId" in asset && asset.assetId ? "verified-id" : "url-only"
     })));
   }, [mediaUsage, onMediaUsageChange, snapshot.status]);
   const normalizedMediaUsageQuery = mediaUsageQuery.trim().normalize("NFKC").toLocaleLowerCase();
