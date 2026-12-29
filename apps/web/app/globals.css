@@ -3368,3 +3368,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-version-diff-summary>span{padding:5px 9px;border:1px solid var(--qam-border,rgb(120 130 150 / 22%));border-radius:999px;font-size:10px;opacity:.85}
 .qam-cms-version-diff-summary strong{font-variant-numeric:tabular-nums}
 @media(max-width:680px){.qam-cms-version-diff-toolbar{grid-template-columns:1fr 1fr}.qam-cms-version-diff-toolbar .qam-cms-version-diff-search{grid-column:1/-1}.qam-cms-version-diff-toolbar>button{grid-column:1/-1}}
+
+.qam-cms-version-diff-export{display:flex;justify-content:flex-end;margin:0 0 8px}
+.qam-cms-version-diff-export button{min-height:32px;padding:6px 11px;border:1px solid var(--qam-border,rgb(120 130 150 / 28%));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.qam-cms-version-diff-export button:disabled{opacity:.4;cursor:default}
+.qam-cms-version-diff-export button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
