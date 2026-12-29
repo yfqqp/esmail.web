@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
 import { buildCmsMediaUsage } from "./cms-media-usage.mjs";
@@ -85,7 +85,7 @@ const words = {
     search: "ابحث في المحتوى…", all: "الكل", create: "مسودة جديدة", reload: "تحديث",
     type: "النوع", status: "الحالة", locale: "اللغة", list: "المحتوى", edit: "تحرير",
     noSelection: "اختر محتوى من القائمة.", noItems: "لا توجد نتائج.", loading: "جارٍ التحميل…",
-    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", inlineImageHint: "للصور داخل النص: استخدم صيغة Markdown ![وصف الصورة](رابط-الصورة \"معرّف-الأصل-الموثّق\"). المعرّف اختياري للصور القديمة، ولا تكتبه إلا من نتيجة رفع موثّقة.", coverUsageNotice: "هذه الصورة مرتبطة بـ {count} سجلات ضمن البيانات المحمّلة والسجل المحدد. هذا ليس جرداً شاملاً لكل المحتوى.", coverImage: "صورة الغلاف", uploadCover: "رفع صورة الغلاف", uploadingCover: "جارٍ رفع الصورة والتحقق منها…", coverUploaded: "تم رفع الصورة والتحقق منها. احفظ المسودة لتثبيت التغيير.", coverUploadFailed: "تعذّر رفع الصورة. تحقق من إعدادات Cloudinary وحاول مجددًا.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", inlineImageHint: "ارفع الصورة من هنا لإدراجها في موضع المؤشر مع معرّف الأصل الموثّق تلقائياً.", inlineImageUpload: "إدراج صورة داخل المحتوى", inlineImageUploading: "جارٍ رفع الصورة…", inlineImageUploaded: "أُدرجت الصورة في النص؛ احفظ المسودة لتثبيت التغيير.", coverUsageNotice: "هذه الصورة مرتبطة بـ {count} سجلات ضمن البيانات المحمّلة والسجل المحدد. هذا ليس جرداً شاملاً لكل المحتوى.", coverImage: "صورة الغلاف", uploadCover: "رفع صورة الغلاف", uploadingCover: "جارٍ رفع الصورة والتحقق منها…", coverUploaded: "تم رفع الصورة والتحقق منها. احفظ المسودة لتثبيت التغيير.", coverUploadFailed: "تعذّر رفع الصورة. تحقق من إعدادات Cloudinary وحاول مجددًا.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
     versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.", auditCreated: "إنشاء مسودة", auditUpdated: "تحديث المحتوى", auditSubmitted: "إرسال للمراجعة", auditPublished: "نشر المحتوى", auditArchived: "أرشفة المحتوى", auditRestored: "استعادة المحتوى", auditVersion: "الإصدار", auditActor: "المنفّذ", auditInitial: "البداية", auditUnknownActor: "مستخدم غير معروف", auditUnknownAction: "عملية غير معروفة", auditSource: "المصدر", auditBulkImport: "استيراد جماعي", auditImportedAt: "وقت الاستيراد",
@@ -103,7 +103,7 @@ const words = {
     search: "Search content…", all: "All", create: "New draft", reload: "Refresh",
     type: "Type", status: "Status", locale: "Language", list: "Content", edit: "Edit",
     noSelection: "Choose an item from the list.", noItems: "No matching content.", loading: "Loading…",
-    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", inlineImageHint: "Inline images: insert Markdown ![description](https://image-url \"asset-verified-public-id\"). The asset ID is optional for older URL-only images and must come from the verified upload response.", coverUsageNotice: "This image is referenced by {count} records in the loaded results and selected record. This is not a complete site-wide inventory.", coverImage: "Cover image", uploadCover: "Upload cover image", uploadingCover: "Uploading and verifying image…", coverUploaded: "Image uploaded and verified. Save the draft to keep the change.", coverUploadFailed: "The image could not be uploaded. Check Cloudinary configuration and try again.", discard: "Discard changes", invalidSlug: "Use lowercase letters, numbers and single hyphens only.", invalidTagsCount: "Use no more than 30 tags.", invalidTag: "Each tag must contain 40 characters or fewer.", duplicateTags: "Tags must be unique, ignoring letter case.", invalidCoverAlt: "Alternative text is required and must be 300 characters or fewer.",
+    titleField: "Title", summary: "Summary", body: "Body", seoTitle: "SEO title", seoDescription: "SEO description", tags: "Tags", tagsHint: "Separate tags with commas or new lines (up to 30 tags).", slugField: "URL slug", slugHint: "Use lowercase letters, numbers, and hyphens; keep it unique within this content type.", coverAlt: "Cover image alt text", coverAltHint: "Write a concise image description for screen readers.", inlineImageHint: "Upload an image here to insert it at the cursor with its verified asset ID automatically.", inlineImageUpload: "Insert image in body", inlineImageUploading: "Uploading image…", inlineImageUploaded: "Image inserted into the body; save the draft to keep it.", coverUsageNotice: "This image is referenced by {count} records in the loaded results and selected record. This is not a complete site-wide inventory.", coverImage: "Cover image", uploadCover: "Upload cover image", uploadingCover: "Uploading and verifying image…", coverUploaded: "Image uploaded and verified. Save the draft to keep the change.", coverUploadFailed: "The image could not be uploaded. Check Cloudinary configuration and try again.", discard: "Discard changes", invalidSlug: "Use lowercase letters, numbers and single hyphens only.", invalidTagsCount: "Use no more than 30 tags.", invalidTag: "Each tag must contain 40 characters or fewer.", duplicateTags: "Tags must be unique, ignoring letter case.", invalidCoverAlt: "Alternative text is required and must be 300 characters or fewer.",
     save: "Save to server", review: "Submit for review", withdraw: "Return to draft",
     publish: "Publish", archive: "Archive", restore: "Restore", restoreVersion: "Restore version",
     versions: "Version history", audit: "Activity log", noHistory: "No history available.", auditCreated: "Draft created", auditUpdated: "Content updated", auditSubmitted: "Submitted for review", auditPublished: "Content published", auditArchived: "Content archived", auditRestored: "Content restored", auditVersion: "Version", auditActor: "By", auditInitial: "Initial", auditUnknownActor: "Unknown user", auditUnknownAction: "Unknown action", auditSource: "Source", auditBulkImport: "Bulk import", auditImportedAt: "Imported at",
@@ -121,7 +121,7 @@ const words = {
     search: "Поиск контента…", all: "Все", create: "Новый черновик", reload: "Обновить",
     type: "Тип", status: "Статус", locale: "Язык", list: "Контент", edit: "Редактирование",
     noSelection: "Выберите материал из списка.", noItems: "Ничего не найдено.", loading: "Загрузка…",
-    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", inlineImageHint: "Встроенные изображения: Markdown ![описание](https://image-url \"asset-verified-public-id\"). ID берётся только из проверенного ответа загрузки.", coverUsageNotice: "Это изображение связано с {count} записями в загруженных данных и выбранной записи. Это не полный обзор всего сайта.", coverImage: "Изображение обложки", uploadCover: "Загрузить обложку", uploadingCover: "Загрузка и проверка изображения…", coverUploaded: "Изображение загружено и проверено. Сохраните черновик.", coverUploadFailed: "Не удалось загрузить изображение. Проверьте настройки Cloudinary.", discard: "Отменить изменения", invalidSlug: "Используйте строчные латинские буквы, цифры и одиночные дефисы.", invalidTagsCount: "Не более 30 тегов.", invalidTag: "Длина каждого тега — не более 40 символов.", duplicateTags: "Теги не должны повторяться с учётом регистра.", invalidCoverAlt: "Альтернативный текст обязателен и не должен превышать 300 символов.",
+    titleField: "Заголовок", summary: "Описание", body: "Текст", seoTitle: "SEO-заголовок", seoDescription: "SEO-описание", tags: "Теги", tagsHint: "Разделяйте теги запятыми или новыми строками (до 30 тегов).", slugField: "Короткий адрес", slugHint: "Используйте строчные латинские буквы, цифры и дефисы; адрес должен быть уникальным для типа контента.", coverAlt: "Альтернативный текст обложки", coverAltHint: "Кратко опишите изображение для программ чтения с экрана.", inlineImageHint: "Загрузите изображение здесь: оно вставится в позицию курсора с проверенным ID.", inlineImageUpload: "Вставить изображение в текст", inlineImageUploading: "Загрузка изображения…", inlineImageUploaded: "Изображение вставлено; сохраните черновик.", coverUsageNotice: "Это изображение связано с {count} записями в загруженных данных и выбранной записи. Это не полный обзор всего сайта.", coverImage: "Изображение обложки", uploadCover: "Загрузить обложку", uploadingCover: "Загрузка и проверка изображения…", coverUploaded: "Изображение загружено и проверено. Сохраните черновик.", coverUploadFailed: "Не удалось загрузить изображение. Проверьте настройки Cloudinary.", discard: "Отменить изменения", invalidSlug: "Используйте строчные латинские буквы, цифры и одиночные дефисы.", invalidTagsCount: "Не более 30 тегов.", invalidTag: "Длина каждого тега — не более 40 символов.", duplicateTags: "Теги не должны повторяться с учётом регистра.", invalidCoverAlt: "Альтернативный текст обязателен и не должен превышать 300 символов.",
     save: "Сохранить на сервере", review: "Отправить на проверку", withdraw: "Вернуть в черновики",
     publish: "Опубликовать", archive: "В архив", restore: "Восстановить", restoreVersion: "Восстановить версию",
     versions: "История версий", audit: "Журнал действий", noHistory: "История недоступна.", auditCreated: "Создан черновик", auditUpdated: "Контент обновлён", auditSubmitted: "Отправлено на проверку", auditPublished: "Контент опубликован", auditArchived: "Контент архивирован", auditRestored: "Контент восстановлен", auditVersion: "Версия", auditActor: "Автор действия", auditInitial: "Начало", auditUnknownActor: "Неизвестный пользователь", auditUnknownAction: "Неизвестное действие", auditSource: "Источник", auditBulkImport: "Массовый импорт", auditImportedAt: "Импортировано",
@@ -263,7 +263,7 @@ export function CmsRemoteAdminWorkbench({
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
-  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);\n  const [uploadingInlineImage, setUploadingInlineImage] = useState(false);\n  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
@@ -474,6 +474,39 @@ export function CmsRemoteAdminWorkbench({
       setNotice(error instanceof Error ? error.message : t.coverUploadFailed);
     } finally {
       setUploadingCover(false);
+    }
+  }
+
+  async function uploadInlineImage(file?: File) {
+    if (!file || !selected || currentStatus !== "draft" || uploadingInlineImage) return;
+    const textarea = bodyTextareaRef.current;
+    const body = form.body ?? translation?.body ?? "";
+    const start = textarea?.selectionStart ?? body.length;
+    const end = textarea?.selectionEnd ?? start;
+    setUploadingInlineImage(true);
+    setNotice("");
+    try {
+      const uploaded = await mediaClient.upload(file) as { publicId?: string; secureUrl?: string; width?: number; height?: number; mimeType?: string };
+      if (typeof uploaded?.publicId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uploaded.publicId) ||
+          typeof uploaded?.secureUrl !== "string" || !uploaded.secureUrl.startsWith("https://res.cloudinary.com/") ||
+          !Number.isSafeInteger(uploaded.width) || !Number.isSafeInteger(uploaded.height) || typeof uploaded.mimeType !== "string") {
+        throw new Error(t.coverUploadFailed);
+      }
+      const alt = file.name.replace(/\\.[^.]+$/, "").replace(/[\\[\\]\\r\\n]/g, " ").trim().slice(0, 180) || "Image";
+      const markdown = `![${alt}](${uploaded.secureUrl} "${uploaded.publicId}")`;
+      const next = body.slice(0, start) + (start > 0 && body[start - 1] !== "\\n" ? "\\n\\n" : "") + markdown + (end < body.length && body[end] !== "\\n" ? "\\n\\n" : "") + body.slice(end);
+      edit("body", next);
+      setNotice(t.inlineImageUploaded);
+      requestAnimationFrame(() => {
+        if (!bodyTextareaRef.current) return;
+        const cursor = start + (start > 0 && body[start - 1] !== "\\n" ? 2 : 0) + markdown.length;
+        bodyTextareaRef.current.focus();
+        bodyTextareaRef.current.setSelectionRange(cursor, cursor);
+      });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.coverUploadFailed);
+    } finally {
+      setUploadingInlineImage(false);
     }
   }
 
@@ -692,7 +725,7 @@ export function CmsRemoteAdminWorkbench({
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].editorial}</h3><span>{contentTypeLabel(selected.type, locale)}</span></div>
             {editorialFields.map((field) => <label className="qam-cms-field" key={field}>
               <span>{t[field === "title" ? "titleField" : field]}</span>
-              {field === "body" ? <><textarea rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />{field === "body" ? <small>{t.inlineImageHint}</small> : null}</> :
+              {field === "body" ? <><textarea ref={bodyTextareaRef} rows={9} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />{field === "body" ? <><small>{t.inlineImageHint}</small><label className="qam-cms-secondary qam-cms-inline-image-upload" aria-disabled={isBusy || uploadingInlineImage || currentStatus !== "draft" || !csrfToken}>{uploadingInlineImage ? t.inlineImageUploading : t.inlineImageUpload}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden disabled={isBusy || uploadingInlineImage || currentStatus !== "draft" || !csrfToken} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadInlineImage(file); }} /></label></> : null}</> :
                 <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />}
             </label>)}
           </section>
