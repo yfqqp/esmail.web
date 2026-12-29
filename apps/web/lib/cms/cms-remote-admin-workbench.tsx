@@ -356,15 +356,6 @@ export function CmsRemoteAdminWorkbench({
   useEffect(() => {
     session.load(filters).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
   }, [session, filters, t.failed]);
-  useEffect(() => {
-    if (snapshot.status !== "ready") return;
-    const availableIds = new Set(qualityQueue.map((item) => item.documentId));
-    const next = selectedQualityIds.filter((id) => availableIds.has(id));
-    if (next.length !== selectedQualityIds.length) {
-      setSelectedQualityIds(next);
-      setBulkActionPreview(null);
-    }
-  }, [snapshot.status, qualityQueue, selectedQualityIds]);
 
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
@@ -510,6 +501,15 @@ export function CmsRemoteAdminWorkbench({
     });
     return { rows, eligible: rows.filter((row) => row.eligible), blocked: rows.filter((row) => !row.eligible) };
   }, [bulkActionPreview, qualityQueue, selectedQualityIds, qualityAuditByDocument]);
+  useEffect(() => {
+    if (snapshot.status !== "ready") return;
+    const availableIds = new Set(qualityQueue.map((item) => item.documentId));
+    const next = selectedQualityIds.filter((id) => availableIds.has(id));
+    if (next.length !== selectedQualityIds.length) {
+      setSelectedQualityIds(next);
+      setBulkActionPreview(null);
+    }
+  }, [snapshot.status, qualityQueue, selectedQualityIds]);
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter)) && (qualityTypeFilter === "all" || item.type === qualityTypeFilter) && (qualityStatusFilter === "all" || item.status === qualityStatusFilter)).sort((a, b) => qualitySort === "score" ? a.averageScore - b.averageScore || b.blockerCount - a.blockerCount : qualitySort === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : qualitySort === "warnings" ? b.warningCount - a.warningCount || b.blockerCount - a.blockerCount : b.blockerCount - a.blockerCount || b.warningCount - a.warningCount || a.averageScore - b.averageScore), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualitySort, qualityTypeFilter, qualityStatusFilter, qualityAuditByDocument]);
   const translationGapRows = useMemo(() => documents.flatMap((document) => locales.flatMap((language) => {
     const data = document.translations?.[language] ?? {};
@@ -1320,7 +1320,7 @@ export function CmsRemoteAdminWorkbench({
     if (!bulkActionPlan || !bulkActionPreview) return;
     const columns = ["document_id","slug","title","status","action","eligible","blocker_count","warning_count","skip_reasons","first_blocker_locale","first_blocker_field","first_blocker_code"];
     const rows = bulkActionPlan.rows.map(({ item, firstBlocker, eligible, reasons }) => [item.documentId, item.slug, item.title, item.status, bulkActionPreview, eligible, item.blockerCount, item.warningCount, reasons.map((reason) => reason === "status" ? t.bulkReasonStatus : reason === "blocker" ? t.bulkReasonBlocker : t.bulkReasonAudit).join(" | "), firstBlocker?.locale ?? "", firstBlocker?.field ?? "", firstBlocker?.code ?? ""]);
-    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"' ; };
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"' ; };
     const newline = String.fromCharCode(13, 10);
     const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
