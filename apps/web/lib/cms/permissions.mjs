@@ -1,5 +1,5 @@
 const ROLE_CAPABILITIES = Object.freeze({
-  owner: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"],
+  owner: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "content:reorder", "audit:read", "ai:manage", "media:upload", "media:manage"],
   admin: ["content:read", "content:write", "content:review", "content:publish", "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"],
   editor: ["content:read", "content:write", "content:review", "media:upload"],
   translator: ["content:read", "content:write"],
@@ -8,7 +8,7 @@ const ROLE_CAPABILITIES = Object.freeze({
 
 const VALID_CAPABILITIES = new Set(Object.values(ROLE_CAPABILITIES).flat());
 const VALID_ROLES = new Set(Object.keys(ROLE_CAPABILITIES));
-const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "audit:read", "ai:manage", "media:manage"]);
+const AAL2_CAPABILITIES = new Set(["content:publish", "content:archive", "content:reorder", "audit:read", "ai:manage", "media:manage"]);
 
 export function hasCmsCapability(principal, capability) {
   if (!principal || principal.authenticated !== true ||
