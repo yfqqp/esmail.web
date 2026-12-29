@@ -100,7 +100,8 @@
     "test:cms-admin-localization": "node --test scripts/test-cms-admin-localization.mjs",
     "test:cms-media-usage": "node --test scripts/test-cms-media-usage.mjs",
     "test:media-library-safety": "node --test scripts/test-media-library-safety.mjs",
-    "test:media-library-http": "node --test scripts/test-media-library-http-handler.mjs"
+    "test:media-library-http": "node --test scripts/test-media-library-http-handler.mjs",
+    "test:media-inventory-ui": "node --test scripts/test-media-inventory-ui.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
