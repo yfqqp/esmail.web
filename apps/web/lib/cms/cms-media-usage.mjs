@@ -23,7 +23,7 @@ export function buildCmsMediaUsage(documents, locale = "en") {
     const cover = document.coverImage;
     const url = safeImageUrl(cover?.url);
     const assetId = typeof cover?.assetId === "string" && ASSET_ID.test(cover.assetId) ? cover.assetId : null;
-    if (!url && !assetId) continue;
+    if (!url) continue;
     const source = assetId ? "verified-linked" : "url-only";
     const key = assetId ? "id:" + assetId : "url:" + url;
     const translation = document.translations?.[locale] || {};
