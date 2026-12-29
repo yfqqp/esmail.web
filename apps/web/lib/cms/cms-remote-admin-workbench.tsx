@@ -1336,7 +1336,8 @@ export function CmsRemoteAdminWorkbench({
       documentId: row.documentId,
       title: (locale === "ar" ? "عملية جماعية" : locale === "ru" ? "Массовая операция" : "Bulk operation") + " · " + bulkRunReport!.action,
       detail: [row.outcome, row.reason, row.statusBefore && row.statusAfter ? row.statusBefore + " → " + row.statusAfter : "", row.versionBefore !== undefined ? "v" + row.versionBefore + " → v" + (row.versionAfter ?? "—") : ""].filter(Boolean).join(" · "),
-      outcome: row.outcome
+      outcome: row.outcome,
+      compareVersion: undefined
     }));
     const needle = auditQuery.trim().normalize("NFKC").toLocaleLowerCase();
     return [...documentEvents, ...bulkEvents]
