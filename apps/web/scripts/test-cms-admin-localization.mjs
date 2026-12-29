@@ -57,7 +57,7 @@ test("authenticated admin exposes the media library as a first-class workspace s
 test("CMS media usage map is based on actual cover references", async () => {
   const source = await read("lib/cms/cms-remote-admin-workbench.tsx");
   assert.ok(source.includes('import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken, splitCmsBodyImages } from "./cms-media-usage.mjs"'), "CMS imports the real usage index");
-  assert.ok(source.includes("buildCmsMediaUsage(documents, locale)"), "usage is derived from loaded CMS documents");
+  assert.ok(source.includes("buildCmsMediaUsage(scope, locale)"), "usage is derived from loaded CMS documents");
   assert.ok(source.includes('className="qam-cms-media-usage"'), "the usage map is rendered in the CMS workspace");
   assert.ok(source.includes("asset.documents.map((document)"), "every actual referencing record is listed");
   assert.ok(source.includes("session.select(document.id)"), "a reference opens its actual content record");
