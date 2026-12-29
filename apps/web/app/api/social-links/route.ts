@@ -26,6 +26,21 @@ async function owner(request: Request) {
   const principal = await resolveAdminPrincipal(request);
   return principal?.authenticated === true && principal.roles?.includes("owner") ? principal : null;
 }
+const platformHosts: Record<string, string[]> = {
+  github: ["github.com"],
+  instagram: ["instagram.com"],
+  linkedin: ["linkedin.com"],
+  telegram: ["t.me", "telegram.me", "telegram.org"],
+  youtube: ["youtube.com", "youtu.be"],
+  x: ["x.com", "twitter.com"],
+  tiktok: ["tiktok.com"],
+  vk: ["vk.com"],
+  tellonym: ["tellonym.me"]
+};
+function isPlatformHostAllowed(platform: string, hostname: string) {
+  const allowed = platformHosts[platform];
+  return !allowed || allowed.some(host => hostname === host || hostname.endsWith("." + host));
+}
 function validate(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
@@ -40,7 +55,7 @@ function validate(input: unknown) {
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(value.url);
-    if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password) return null;
+    if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password || !isPlatformHostAllowed(value.platform, parsedUrl.hostname)) return null;
   } catch { return null; }
   return { id: value.id, platform: value.platform, displayName: value.displayName.trim(), username: value.username.trim(), url: parsedUrl.toString(), isVisible: value.isVisible, sortOrder: Number(value.sortOrder) };
 }
