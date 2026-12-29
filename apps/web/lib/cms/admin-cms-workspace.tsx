@@ -11,7 +11,7 @@ const securityNote = {
   ru: "Создание черновиков, редактирование и отправка на проверку доступны. Публикация, архивирование и журнал аудита требуют второго фактора (AAL2); мы не будем ослаблять эту защиту."
 } as const;
 
-export function AdminCmsWorkspace({ locale, csrfToken, onOpenMediaLibrary, onMediaUsageChange }: { locale: "ar" | "en" | "ru"; csrfToken: string; onOpenMediaLibrary?: () => void; onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }>) => void }) {
+export function AdminCmsWorkspace({ locale, csrfToken, onOpenMediaLibrary, onMediaUsageChange }: { locale: "ar" | "en" | "ru"; csrfToken: string; onOpenMediaLibrary?: () => void; onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }> | null) => void }) {
   const dataSource = useMemo(() => {
     const client = new CmsApiClient({
       getCsrfToken: async () => csrfToken
