@@ -18,7 +18,7 @@ test("lists only registered verified assets with bounded stable cursor paginatio
   {public_id:"asset-123e4567-e89b-12d3-a456-426614174000",secure_url:asset.secureUrl,resource_type:"image",format:"webp",mime_type:"image/webp",size_bytes:2048,width:800,height:600,version:3,folder:"qamariya/media",uploaded_at:new Date("2030-03-17T17:46:40.000Z")},
   {public_id:"asset-223e4567-e89b-12d3-a456-426614174000",secure_url:asset.secureUrl.replace(id,"asset-223e4567-e89b-12d3-a456-426614174000"),resource_type:"image",format:"webp",mime_type:"image/webp",size_bytes:2048,width:800,height:600,version:3,folder:"qamariya/media",uploaded_at:new Date("2030-03-17T17:46:39.000Z")}
  ]};
- const pool={async query(sql,values){state.queries.push({sql,values});return{rows:state.rows.slice(0,values.at(-1))};},async connect(){throw Error("not used");}};
+ const pool={async query(sql,values){state.queries.push({sql,values});const filtered=values.length===3?state.rows.filter(row=>row.uploaded_at.toISOString()<values[0]||(row.uploaded_at.toISOString()===values[0]&&row.public_id<values[1])):state.rows;return{rows:filtered.slice(0,values.at(-1))};},async connect(){throw Error("not used");}};
  const r=new MediaPostgresRepository(pool);
  const first=await r.listVerifiedAssets({limit:1});
  assert.equal(first.items.length,1);assert.ok(first.nextCursor);
