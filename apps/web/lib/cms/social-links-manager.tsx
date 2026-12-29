@@ -23,6 +23,21 @@ function isSocialLink(value: unknown): value is SocialLink {
   return typeof item.isVisible === "boolean" && Number.isSafeInteger(item.sortOrder)
     && Number(item.sortOrder) >= 0 && Number(item.sortOrder) <= 10000;
 }
+const platformHosts: Partial<Record<Platform, string[]>> = {
+  github: ["github.com"],
+  instagram: ["instagram.com"],
+  linkedin: ["linkedin.com"],
+  telegram: ["t.me", "telegram.me", "telegram.org"],
+  youtube: ["youtube.com", "youtu.be"],
+  x: ["x.com", "twitter.com"],
+  tiktok: ["tiktok.com"],
+  vk: ["vk.com"],
+  tellonym: ["tellonym.me"]
+};
+function isPlatformUrlAllowed(platform: Platform, url: URL) {
+  const allowed = platformHosts[platform];
+  return !allowed || allowed.some(host => url.hostname === host || url.hostname.endsWith("." + host));
+}
 const platforms: { value: Platform; label: string }[] = [
   { value: "github", label: "GitHub" }, { value: "instagram", label: "Instagram" },
   { value: "linkedin", label: "LinkedIn" }, { value: "telegram", label: "Telegram" },
@@ -93,7 +108,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     if (busy || loading || !draft) return;
     let parsedUrl: URL | null = null;
     try { parsedUrl = new URL(draft.url.trim()); } catch { parsedUrl = null; }
-    if (!draft.displayName.trim() || !draft.username.trim() || !Number.isSafeInteger(draft.sortOrder) || draft.sortOrder < 0 || draft.sortOrder > 10000 || !parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
+    if (!draft.displayName.trim() || !draft.username.trim() || !Number.isSafeInteger(draft.sortOrder) || draft.sortOrder < 0 || draft.sortOrder > 10000 || !parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || !isPlatformUrlAllowed(draft.platform, parsedUrl)) {
       setNotice(words.invalidDraft);
       return;
     }
