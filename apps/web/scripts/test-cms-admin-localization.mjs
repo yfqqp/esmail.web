@@ -49,7 +49,7 @@ test("authenticated admin exposes the media library as a first-class workspace s
   assert.ok(source.includes('mediaTab: "مكتبة الوسائط"'), "Arabic media tab is localized");
   assert.ok(source.includes('mediaTab: "Media library"'), "English media tab is localized");
   assert.ok(source.includes('mediaTab: "Медиатека"'), "Russian media tab is localized");
-  assert.ok(source.includes('visitedTabs.has("media") && <div hidden={workspaceTab !== "media"}><MediaLibraryWorkbench locale={locale} uploadClient={csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined} cmsMediaUsage={cmsMediaUsage} />'), "media workbench is mounted lazily inside the authenticated workspace tab");
+  assert.ok(source.includes('{workspaceTab === "media" && <MediaLibraryWorkbench locale={locale} uploadClient={csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined} cmsMediaUsage={cmsMediaUsage} />}'), "media workbench is mounted only while its authenticated workspace tab is active");
   assert.ok(source.includes('onClick={() => selectWorkspaceTab("media")}'), "media tab is navigable through the workspace tab controller");
 });
 
