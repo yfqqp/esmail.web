@@ -406,8 +406,8 @@ export function CmsRemoteAdminWorkbench({
       ? "assetId" in asset && asset.assetId === selected.coverImage.assetId
       : asset.url === selectedCoverUrl
   ) : undefined;
-  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }), [qualityQueue, qualityFilter, normalizedQualityQuery]);
   const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
+  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityAuditByDocument]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
