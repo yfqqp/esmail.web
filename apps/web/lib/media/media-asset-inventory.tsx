@@ -13,8 +13,8 @@ const copy = {
 function safeAsset(value: unknown): Asset | null {
   if (!value || typeof value !== "object") return null;
   const v = value as Record<string, unknown>;
-  if (typeof v.publicId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v.publicId) || typeof v.secureUrl !== "string" || typeof v.mimeType !== "string" || !Number.isSafeInteger(v.sizeBytes) || !Number.isSafeInteger(v.width) || !Number.isSafeInteger(v.height) || !Number.isSafeInteger(v.version) || typeof v.folder !== "string" || typeof v.uploadedAt !== "string") return null;
-  try { const url = new URL(v.secureUrl); if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || url.username || url.password || url.search || url.hash) return null; } catch { return null; }
+  if (typeof v.publicId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v.publicId) || typeof v.secureUrl !== "string" || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(String(v.mimeType)) || !Number.isSafeInteger(v.sizeBytes) || Number(v.sizeBytes) <= 0 || Number(v.sizeBytes) > 10 * 1024 * 1024 || !Number.isSafeInteger(v.width) || Number(v.width) <= 0 || Number(v.width) > 12000 || !Number.isSafeInteger(v.height) || Number(v.height) <= 0 || Number(v.height) > 12000 || !Number.isSafeInteger(v.version) || Number(v.version) < 1 || typeof v.folder !== "string" || v.folder.length > 240 || typeof v.uploadedAt !== "string" || !Number.isFinite(Date.parse(v.uploadedAt))) return null;
+  try { const url = new URL(v.secureUrl); if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || url.username || url.password || url.search || url.hash || !url.pathname.includes("/image/upload/")) return null; } catch { return null; }
   return v as Asset;
 }
 function bytes(value: number, locale: Locale) { return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : locale === "ar" ? "ar" : "en", { maximumFractionDigits: 1 }).format(value / 1024) + " KB"; }
@@ -24,7 +24,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const [items, setItems] = useState<Asset[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const loadingRef = useRef(false);
+  const loadingRef = useRef(false);\n  const requestedCursorsRef = useRef(new Set<string>());
   const [error, setError] = useState<"locked" | "error" | "">("");
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,6 +33,9 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const [notice, setNotice] = useState("");
   const load = useCallback(async (next: string | null, reset: boolean) => {
     if (loadingRef.current) return;
+    if (next && requestedCursorsRef.current.has(next)) { setError("error"); return; }
+    if (reset) requestedCursorsRef.current.clear();
+    if (next) requestedCursorsRef.current.add(next);
     loadingRef.current = true;
     setLoading(true); setError(""); setNotice("");
     try {
@@ -41,8 +44,18 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       const payload = await response.json().catch(() => null);
       if (response.status === 403) { setError("locked"); return; }
       if (!response.ok || payload?.data?.scope !== "registered-verified-assets" || !Array.isArray(payload.data.items)) throw new Error("inventory unavailable");
-      const page: Page = { items: payload.data.items.map(safeAsset).filter(Boolean) as Asset[], nextCursor: typeof payload.data.nextCursor === "string" ? payload.data.nextCursor : null };
-      setItems(current => reset ? page.items : [...current, ...page.items.filter(item => !current.some(old => old.publicId === item.publicId))]);
+      const uniquePageItems = new Map<string, Asset>();
+      for (const raw of payload.data.items) {
+        const asset = safeAsset(raw);
+        if (asset) uniquePageItems.set(asset.publicId, asset);
+      }
+      const page: Page = { items: [...uniquePageItems.values()], nextCursor: typeof payload.data.nextCursor === "string" && payload.data.nextCursor.length <= 2048 ? payload.data.nextCursor : null };
+      setItems(current => {
+        if (reset) return page.items;
+        const merged = new Map(current.map(item => [item.publicId, item]));
+        for (const item of page.items) merged.set(item.publicId, item);
+        return [...merged.values()];
+      });
       setCursor(page.nextCursor); setReady(true);
     } catch { setError("error"); }
     finally { loadingRef.current = false; setLoading(false); }
@@ -56,8 +69,11 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     return matchesQuery && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
   }), [items, normalizedQuery, folder, format, locale]);
   async function copyValue(value: string, kind: "url" | "id") {
-    try { await navigator.clipboard.writeText(value); setNotice(kind === "url" ? t.copiedUrl : t.copiedId); }
-    catch { setNotice(t.copyFailed); }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      setNotice(kind === "url" ? t.copiedUrl : t.copiedId);
+    } catch { setNotice(t.copyFailed); }
   }
   const hasFilters = Boolean(query.trim()) || folder !== "all" || format !== "all";
   return <section className="qam-media-remote-inventory" aria-labelledby="qam-media-remote-title">
