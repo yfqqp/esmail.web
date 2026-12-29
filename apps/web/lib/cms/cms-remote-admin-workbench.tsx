@@ -376,6 +376,10 @@ export function CmsRemoteAdminWorkbench({
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const selectedListIndex = selected ? sortedDocuments.findIndex((item) => item.id === selected.id) : -1;
+  const selectedCompleteLocales = selected ? locales.filter((language) => {
+    const translation = selected.translations[language];
+    return Boolean(translation?.title?.trim() && translation?.summary?.trim() && translation?.body?.trim());
+  }).length : 0;
   const previousListDocument = selectedListIndex > 0 ? sortedDocuments[selectedListIndex - 1] : undefined;
   const nextListDocument = selectedListIndex >= 0 ? sortedDocuments[selectedListIndex + 1] : undefined;
   const translation = selected?.translations[activeLocale];
@@ -1748,7 +1752,7 @@ export function CmsRemoteAdminWorkbench({
             <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => navigateAway(() => { void run(() => session.select(item.id)); })}>
               <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
-              <small>v{item.version} · {contentTypeLabel(item.type, locale)}</small>
+              <small>v{item.version} · {contentTypeLabel(item.type, locale)} · {locale === "ar" ? "تحديث" : locale === "ru" ? "Обновлено" : "Updated"} {formatAuditDate(item.updatedAt, locale)}</small>
               <span className="qam-cms-list-locales" aria-label={editorSectionLabels[locale].translationProgress}>{locales.map((code) => { const entry = item.translations[code]; const complete = Boolean(entry?.title?.trim() && entry?.summary?.trim() && entry?.body?.trim()); return <i key={code} className={complete ? "is-complete" : "is-incomplete"} title={code.toUpperCase() + (complete ? " · " + editorSectionLabels[locale].fieldsReady : " · " + (locale === "ar" ? "تحتاج استكمال" : locale === "ru" ? "Требует заполнения" : "Needs completion"))}>{code.toUpperCase()}</i>; })}</span>
             </button>
           </li>)}
@@ -1760,7 +1764,7 @@ export function CmsRemoteAdminWorkbench({
           <nav className="qam-cms-document-navigator" aria-label={locale === "ar" ? "التنقل بين المستندات" : locale === "ru" ? "Навигация по документам" : "Document navigation"}>
             <div className="qam-cms-document-navigator-context">
               <strong>{locale === "ar" ? "المستند الحالي" : locale === "ru" ? "Текущий документ" : "Current document"}</strong>
-              <span>{selectedListIndex >= 0 ? (selectedListIndex + 1).toLocaleString(locale) + " / " + documents.length.toLocaleString(locale) : "—"} · {contentTypeLabel(selected.type, locale)} · v{selected.version}</span>
+              <span>{selectedListIndex >= 0 ? (selectedListIndex + 1).toLocaleString(locale) + " / " + sortedDocuments.length.toLocaleString(locale) : "—"} · {contentTypeLabel(selected.type, locale)} · v{selected.version} · {selectedCompleteLocales}/3 {locale === "ar" ? "لغات مكتملة" : locale === "ru" ? "языка заполнено" : "locales complete"}</span>
             </div>
             <label>
               <span className="qam-cms-visually-hidden">{locale === "ar" ? "الانتقال إلى مستند" : locale === "ru" ? "Перейти к документу" : "Jump to document"}</span>
