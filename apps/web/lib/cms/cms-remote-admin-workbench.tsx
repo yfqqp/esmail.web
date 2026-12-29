@@ -62,10 +62,10 @@ const newDraftGuidance: Record<CmsLocale, Record<CmsContentType, { purpose: stri
 };
 
 
-const previewLabels: Record<CmsLocale, { show: string; hide: string; eyebrow: string; missingTitle: string; missingSummary: string; missingBody: string; imageHint: string; noImage: string }> = {
-  ar: { show: "معاينة شكل الصفحة", hide: "إخفاء المعاينة", eyebrow: "معاينة قبل النشر", missingTitle: "عنوان المحتوى سيظهر هنا", missingSummary: "أضف ملخصاً ليظهر في مقدمة الصفحة.", missingBody: "سيظهر نص المحتوى هنا بعد كتابته.", imageHint: "مكان صورة الغلاف", noImage: "لم تُضف صورة غلاف بعد" },
-  en: { show: "Preview page layout", hide: "Hide preview", eyebrow: "Pre-publication preview", missingTitle: "Your content title will appear here", missingSummary: "Add a summary to introduce this page.", missingBody: "Your content will appear here when written.", imageHint: "Cover image area", noImage: "No cover image has been added" },
-  ru: { show: "Предпросмотр страницы", hide: "Скрыть предпросмотр", eyebrow: "Предпросмотр перед публикацией", missingTitle: "Здесь появится заголовок", missingSummary: "Добавьте краткое описание страницы.", missingBody: "Здесь появится основной текст.", imageHint: "Область обложки", noImage: "Обложка ещё не добавлена" }
+const previewLabels: Record<CmsLocale, { show: string; hide: string; eyebrow: string; missingTitle: string; missingSummary: string; missingBody: string; imageHint: string; noImage: string; desktop: string; tablet: string; mobile: string }> = {
+  ar: { show: "معاينة شكل الصفحة", hide: "إخفاء المعاينة", eyebrow: "معاينة قبل النشر", missingTitle: "عنوان المحتوى سيظهر هنا", missingSummary: "أضف ملخصاً ليظهر في مقدمة الصفحة.", missingBody: "سيظهر نص المحتوى هنا بعد كتابته.", imageHint: "مكان صورة الغلاف", noImage: "لم تُضف صورة غلاف بعد", desktop: "سطح المكتب", tablet: "الجهاز اللوحي", mobile: "الهاتف" },
+  en: { show: "Preview page layout", hide: "Hide preview", eyebrow: "Pre-publication preview", missingTitle: "Your content title will appear here", missingSummary: "Add a summary to introduce this page.", missingBody: "Your content will appear here when written.", imageHint: "Cover image area", noImage: "No cover image has been added", desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" },
+  ru: { show: "Предпросмотр страницы", hide: "Скрыть предпросмотр", eyebrow: "Предпросмотр перед публикацией", missingTitle: "Здесь появится заголовок", missingSummary: "Добавьте краткое описание страницы.", missingBody: "Здесь появится основной текст.", imageHint: "Область обложки", noImage: "Обложка ещё не добавлена", desktop: "Компьютер", tablet: "Планшет", mobile: "Телефон" }
 };
 
 
@@ -261,6 +261,7 @@ export function CmsRemoteAdminWorkbench({
   const [newDraftType, setNewDraftType] = useState<CmsContentType>("achievement");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewViewport, setPreviewViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
   const [tagsDraft, setTagsDraft] = useState<string | null>(null);
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
@@ -921,7 +922,13 @@ export function CmsRemoteAdminWorkbench({
               <div><strong>{previewLabels[locale].eyebrow}</strong><small>{activeLocale.toUpperCase()} · {contentTypeLabel(selected.type, locale)}</small></div>
               <button type="button" className="qam-cms-secondary" aria-expanded={previewOpen} onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? previewLabels[locale].hide : previewLabels[locale].show}</button>
             </div>
-            {previewOpen && <article className="qam-cms-live-preview" lang={activeLocale} dir={activeLocale === "ar" ? "rtl" : "ltr"}>
+            {previewOpen && <>
+              <div className="qam-cms-preview-viewport" role="group" aria-label={locale === "ar" ? "حجم شاشة المعاينة" : locale === "ru" ? "Размер экрана предпросмотра" : "Preview viewport"}>
+                <button type="button" aria-pressed={previewViewport === "desktop"} className={previewViewport === "desktop" ? "is-active" : ""} onClick={() => setPreviewViewport("desktop")}>{previewLabels[locale].desktop}</button>
+                <button type="button" aria-pressed={previewViewport === "tablet"} className={previewViewport === "tablet" ? "is-active" : ""} onClick={() => setPreviewViewport("tablet")}>{previewLabels[locale].tablet}</button>
+                <button type="button" aria-pressed={previewViewport === "mobile"} className={previewViewport === "mobile" ? "is-active" : ""} onClick={() => setPreviewViewport("mobile")}>{previewLabels[locale].mobile}</button>
+              </div>
+              <article className={"qam-cms-live-preview is-" + previewViewport} lang={activeLocale} dir={activeLocale === "ar" ? "rtl" : "ltr"}>
               {coverImage ? <Image src={coverImage.url} alt={coverAltDraft ?? coverImage.alt} width={coverImage.width ?? 1200} height={coverImage.height ?? 720} unoptimized className="qam-cms-live-preview-cover" /> :
                 <div className="qam-cms-live-preview-placeholder"><span>{previewLabels[locale].imageHint}</span><small>{previewLabels[locale].noImage}</small></div>}
               <div className="qam-cms-live-preview-copy">
@@ -932,7 +939,8 @@ export function CmsRemoteAdminWorkbench({
                 <div className="qam-cms-preview-reading-meta" aria-live="polite"><span>{previewWordCount.toLocaleString(activeLocale)} {activeLocale === "ar" ? "كلمة تقريباً" : activeLocale === "ru" ? "слов примерно" : "approx. words"}</span><span>{previewReadingMinutes} {activeLocale === "ar" ? "دقيقة قراءة" : activeLocale === "ru" ? "мин. чтения" : "min read"}</span></div>
                 <div className="qam-cms-live-preview-body">{previewBody.trim() ? splitCmsBodyImages(previewBody).map((block, index) => block.type === "image" ? <figure className="qam-cms-preview-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={900} height={620} unoptimized/><figcaption>{block.alt}</figcaption></figure> : <section key={index} className="qam-cms-preview-text">{renderCmsMarkdown(block.value)}</section>) : previewLabels[locale].missingBody}</div>
               </div>
-            </article>}
+              </article>
+            </>}
           </section>
           {metadataIssues.length > 0 && <ul className="qam-cms-metadata-errors" role="alert">{metadataIssues.map((message) => <li key={message}>{message}</li>)}</ul>}
           {dirty && <p className="qam-cms-workspace-status is-saving">{t.dirty}</p>}
