@@ -689,7 +689,7 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === restoreVersionCandidate;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const restoreDocument = restoreEntry?.snapshot ?? restoreEntry?.document;
-  const restoreChanges = selected && restoreDocument ? compareCmsVersions(selected, restoreDocument, locale) : [];
+  const restoreChanges = selected && restoreDocument ? compareCmsVersions(restoreDocument, selected, locale) : [];
   const restoreDiffCounts = restoreChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   function exportRestorePreflight() {
     if (!selected || !restoreDocument || restoreVersionCandidate === null || !restoreChanges.length) return;
