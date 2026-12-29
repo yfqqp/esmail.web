@@ -7,6 +7,7 @@ function harness(overrides = {}) {
   const service = {
     async list(query) { calls.push(["list", query]); return { items: [], total: 0, nextCursor: null }; },
     async getById(id) { calls.push(["getById", id]); return { id }; },
+    async reorder(type, ids, requestId) { calls.push(["reorder", type, ids, requestId]); return { type, ids }; },
     async submitForReview(id, version, requestId) { calls.push(["submitForReview", id, version, requestId]); return { id, version: version + 1 }; },
     async withdrawFromReview(id, version, requestId) { calls.push(["withdrawFromReview", id, version, requestId]); return { id, version: version + 1 }; },
     async publish(id, version, requestId) { calls.push(["publish", id, version, requestId]); return { id, version: version + 1 }; },
@@ -253,4 +254,22 @@ test("rejects query parameters on mutation routes except the single action mode"
   const patch = await h.handler(request("?unexpected=1", "PATCH", { id: "page-home", patch: {}, expectedVersion: 1 }));
   assert.equal(patch.status, 400);
   assert.equal(h.calls.length, 0);
+});
+
+
+test("accepts only a complete, unique project or article reorder payload", async () => {
+  const h = harness();
+  const response = await h.handler(request("?mode=reorder", "POST", { type: "project", ids: ["p2", "p1"] }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(h.calls[0].slice(0, 3), ["reorder", "project", ["p2", "p1"]]);
+  assert.equal(h.calls[0][3], response.headers.get("x-request-id"));
+  for (const body of [
+    { type: "experience", ids: ["a"] },
+    { type: "project", ids: [] },
+    { type: "article", ids: ["a", "a"] },
+    { type: "project", ids: ["a"], unexpected: true }
+  ]) {
+    assert.equal((await h.handler(request("?mode=reorder", "POST", body))).status, 400);
+  }
+  assert.equal(h.calls.length, 1);
 });
