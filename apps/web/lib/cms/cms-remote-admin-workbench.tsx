@@ -352,7 +352,6 @@ export function CmsRemoteAdminWorkbench({
   const [versionDiffKind, setVersionDiffKind] = useState<"all" | "added" | "changed" | "removed">("all");
   const [versionDiffLocale, setVersionDiffLocale] = useState<CmsLocale | "all">("all");
   const [versionDiffQuery, setVersionDiffQuery] = useState("");
-  const [auditQuery, setAuditQuery] = useState("");
   const [activityQuery, setActivityQuery] = useState("");
   const [activityLimit, setActivityLimit] = useState(40);
   const [auditLogQuery, setAuditLogQuery] = useState("");
@@ -2051,7 +2050,7 @@ export function CmsRemoteAdminWorkbench({
                   <option value="all">{t.all} ({auditEntries.length})</option>{auditActions.map((value) => <option key={value} value={value}>{auditActionLabels[locale][value] ?? value}</option>)}
                 </select>
                 <span>{visibleAuditEntries.length} / {auditEntries.length}</span>
-                <button type="button" className="qam-cms-secondary" onClick={exportAuditEntries} disabled={!visibleAuditEntries.length}>{locale === "ar" ? "تصدير CSV" : locale === "ru" ? "Экспорт CSV" : "Export CSV"}</button>
+                <button type="button" className="qam-cms-secondary" onClick={exportAuditEntries} disabled={!visibleAuditEntries.length}>{locale === "ar" ? "تصدير CSV" : locale === "ru" ? "Экспорт CSV" : "Export CSV"}</button><button type="button" className="qam-cms-secondary" onClick={() => { setAuditLogQuery(""); setAuditActionFilter("all"); setAuditLogLimit(50); }} disabled={!auditLogQuery && auditActionFilter === "all" && auditLogLimit === 50}>{locale === "ar" ? "مسح الفلاتر" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>
               </div>}
               {visibleAuditEntries.length ? <ol className="qam-cms-audit-list">{visibleAuditEntries.slice(0, auditLogLimit).map((entry, index) => {
                 const action = auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction;
