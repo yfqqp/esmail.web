@@ -1265,6 +1265,20 @@ export function CmsRemoteAdminWorkbench({
     })
     .sort((a, b) => b.priority - a.priority || (b.ageDays ?? -1) - (a.ageDays ?? -1))
     .slice(0, 5);
+  function exportTranslationWorkload() {
+    const columns = ["document_id","slug","title","status","locale_filter","missing_required_fields","missing_seo_fields","core_fields_complete","core_fields_total","next_locale","next_field"];
+    const rows = visibleTranslationWorkload.map((item) => [item.document.id, item.document.slug, documentTitle(item.document, locale), item.document.status, translationGapLocale, item.requiredGaps, item.seoGaps, item.completeCoreFields, translationGapLocale === "all" ? 9 : 3, item.firstGap?.language ?? "", item.firstGap?.field ?? ""]);
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-translation-work-queue.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(locale === "ar" ? "تم تصدير قائمة أولوية الترجمات الحالية." : locale === "ru" ? "Текущая очередь переводов экспортирована." : "Current translation work queue exported.");
+  }
+
   function exportTranslationGaps() {
     const columns = ["document_id","slug","title","status","content_type","locale","missing_field","severity"];
     const rows = visibleTranslationGaps.map((item) => [item.documentId, item.slug, item.title, item.status, item.type, item.language, item.field, item.kind === "required" ? "required" : "seo"]);
@@ -1362,7 +1376,7 @@ export function CmsRemoteAdminWorkbench({
         })}
       </div>
       <div className="qam-cms-translation-workload">
-        <header><strong>{locale === "ar" ? "أولوية استكمال المحتوى" : locale === "ru" ? "Приоритет заполнения материалов" : "Translation work queue"}</strong><span>{visibleTranslationWorkload.length} / {translationWorkloadRows.length} {locale === "ar" ? "سجل ناقص" : locale === "ru" ? "неполных записей" : "incomplete records"}</span></header>
+        <header><strong>{locale === "ar" ? "أولوية استكمال المحتوى" : locale === "ru" ? "Приоритет заполнения материалов" : "Translation work queue"}</strong><span>{visibleTranslationWorkload.length} / {translationWorkloadRows.length} {locale === "ar" ? "سجل ناقص" : locale === "ru" ? "неполных записей" : "incomplete records"}</span><button type="button" className="qam-cms-secondary" onClick={exportTranslationWorkload} disabled={!visibleTranslationWorkload.length}>{locale === "ar" ? "تصدير خطة العمل" : locale === "ru" ? "Экспорт очереди" : "Export work queue"}</button></header>
         <div className="qam-cms-translation-workload-controls">
           <label><span>{locale === "ar" ? "حالة المحتوى" : locale === "ru" ? "Статус материала" : "Content status"}</span><select value={translationGapStatusFilter} onChange={(event) => setTranslationGapStatusFilter(event.target.value)}><option value="all">{locale === "ar" ? "كل الحالات" : locale === "ru" ? "Все статусы" : "All statuses"}</option><option value="draft">{t.draft}</option><option value="review">{t.reviewStatus}</option><option value="published">{t.published}</option><option value="archived">{t.archived}</option></select></label>
           <label><span>{locale === "ar" ? "ترتيب الأولوية" : locale === "ru" ? "Сортировка" : "Sort order"}</span><select value={translationGapSort} onChange={(event) => setTranslationGapSort(event.target.value)}><option value="priority">{locale === "ar" ? "الحقول الأساسية أولاً" : locale === "ru" ? "Сначала обязательные поля" : "Core gaps first"}</option><option value="status">{locale === "ar" ? "حسب حالة المحتوى" : locale === "ru" ? "По статусу" : "By content status"}</option><option value="document">{locale === "ar" ? "حسب اسم المحتوى" : locale === "ru" ? "По названию" : "By document title"}</option></select></label>
