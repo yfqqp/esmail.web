@@ -2966,6 +2966,21 @@ button, input, select, textarea { font: inherit; }
 .qam-media-remote-grid strong{overflow-wrap:anywhere;font-size:10px}
 .qam-media-remote-grid small{color:#667487;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .qam-media-remote-more{display:block;margin:14px auto 0}
+.qam-media-remote-filters{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(2,minmax(150px,.7fr)) minmax(120px,.6fr);align-items:center;gap:9px;margin:14px 0 16px}
+.qam-media-remote-filters input,.qam-media-remote-filters select{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #16385b24;border-radius:10px;background:#fff;color:#16385b;font:inherit;font-size:11px}
+.qam-media-remote-filters>p{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;color:#667487;font-size:10px;white-space:nowrap}
+.qam-media-remote-filters>p button,.qam-media-remote-card-actions button{border:1px solid #16385b24;border-radius:999px;padding:6px 9px;background:#fff;color:#16385b;font-size:10px;font-weight:700;cursor:pointer}
+.qam-media-remote-card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.qam-media-remote-card-actions button{min-height:30px}
+.qam-media-remote-inventory button:focus-visible,.qam-media-remote-inventory input:focus-visible,.qam-media-remote-inventory select:focus-visible{outline:2px solid #087c68;outline-offset:2px}
+.qam-cms-media-inspector-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.qam-cms-media-inspector-actions .qam-cms-secondary{min-height:32px;padding:6px 10px;font-size:.72rem}
+.admin-dashboard-nav button[role=tab]{position:relative}
+.admin-dashboard-nav button[role=tab][aria-selected=true]{font-weight:750}
+.admin-dashboard-nav button[role=tab]:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+@media(max-width:900px){.qam-media-remote-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-filters>p{justify-content:flex-start}}
+@media(max-width:520px){.qam-media-remote-filters{grid-template-columns:1fr}.qam-media-remote-filters>p{white-space:normal}.qam-media-remote-card-actions button{flex:1}}
+
 [dir=rtl] .qam-media-remote-inventory{direction:rtl}
 @media(max-width:640px){.qam-media-remote-inventory{padding:14px}.qam-media-remote-inventory>header{display:grid}.qam-media-remote-actions{justify-content:flex-start}.qam-media-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-grid img{height:115px}}
 
