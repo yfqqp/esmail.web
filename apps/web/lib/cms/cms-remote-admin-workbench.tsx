@@ -665,10 +665,12 @@ export function CmsRemoteAdminWorkbench({
   function openVersionChange(change: { path: string; locale?: CmsLocale | null }) {
     const segments = change.path.split(".");
     const field = segments.length >= 3 && segments[0] === "translations" ? segments[2] : segments[0];
+    if (!Object.prototype.hasOwnProperty.call(editorTargetByField, field)) return false;
     const language = segments.length >= 3 && segments[0] === "translations"
       ? segments[1] as CmsLocale
       : change.locale ?? null;
     openEditorTarget(selected?.id, language, field);
+    return true;
   }
   function openAuditDocument(documentId: string) {
     navigateAway(() => {
@@ -2130,7 +2132,7 @@ export function CmsRemoteAdminWorkbench({
               </div>
             </>}
             {visibleVersionChanges.length ? <ol>{visibleVersionChanges.map((change) => <li key={change.path} className={"is-" + change.kind}>
-              <div className="qam-cms-version-diff-change-heading"><strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span><button type="button" disabled={isBusy} onClick={() => openVersionChange(change)}>{locale === "ar" ? "فتح موضع التغيير" : locale === "ru" ? "Открыть поле" : "Open changed field"}</button></div>
+              <div className="qam-cms-version-diff-change-heading"><strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span>{Object.prototype.hasOwnProperty.call(editorTargetByField, change.path.split(".").length >= 3 && change.path.startsWith("translations.") ? change.path.split(".")[2] : change.path.split(".")[0]) && <button type="button" disabled={isBusy} onClick={() => openVersionChange(change)}>{locale === "ar" ? "فتح موضع التغيير" : locale === "ru" ? "Открыть поле" : "Open changed field"}</button>}</div>
               <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
             </li>)}</ol> : <p>{versionChanges.length ? (locale === "ar" ? "لا توجد تغييرات تطابق عوامل التصفية." : locale === "ru" ? "Нет изменений, соответствующих фильтрам." : "No changes match these filters.") : t.noChanges}</p>}
           </section>}
