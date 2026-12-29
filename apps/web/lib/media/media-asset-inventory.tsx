@@ -24,7 +24,8 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const [items, setItems] = useState<Asset[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const loadingRef = useRef(false);\n  const requestedCursorsRef = useRef(new Set<string>());
+  const loadingRef = useRef(false);
+  const requestedCursorsRef = useRef(new Set<string>());
   const [error, setError] = useState<"locked" | "error" | "">("");
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
