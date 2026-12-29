@@ -300,23 +300,29 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   }, [authenticated, csrfToken, workspaceTab]);
 
   async function logout() {
+    if (busy) return;
     setBusy(true);
     setNotice("");
-    let logoutUnconfirmed = false;
+    let logoutConfirmed = false;
     try {
       const response = await fetch("/api/admin/auth", {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "same-origin", body: JSON.stringify({ action: "logout" })
       });
-      if (!response.ok) logoutUnconfirmed = true;
+      if (response.ok) {
+        const payload: unknown = await response.json();
+        logoutConfirmed = Boolean(payload && typeof payload === "object" && (payload as { ok?: unknown }).ok === true);
+      }
     } catch {
-      logoutUnconfirmed = true;
+      logoutConfirmed = false;
     } finally {
-      setAuthenticated(false);
-      setCsrfToken("");
-      setStage("request");
+      if (logoutConfirmed) {
+        setAuthenticated(false);
+        setCsrfToken("");
+        setStage("request");
+      }
       setBusy(false);
-      setNotice(logoutUnconfirmed ? t.logoutError : "");
+      setNotice(logoutConfirmed ? "" : t.logoutError);
     }
   }
 
