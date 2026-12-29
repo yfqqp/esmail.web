@@ -3300,3 +3300,21 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-quality-queue-finding.is-blocker{border-color:rgb(175 70 70 / 28%)}
 .qam-cms-quality-queue-finding.is-warning{border-color:rgb(161 106 34 / 28%)}
 @media(max-width:640px){.qam-cms-quality-locale-filters{width:100%}.qam-cms-quality-locale-filters button{flex:1}.qam-cms-quality-queue-finding{min-height:34px}}
+
+
+/* Editorial quality analytics and duplicate review. */
+.qam-cms-quality-top-issues{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:12px 0}
+.qam-cms-quality-top-issues>strong{flex:0 0 100%;font-size:12px}
+.qam-cms-quality-top-issues button{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:11px;text-align:start;cursor:pointer}
+.qam-cms-quality-top-issues button[aria-pressed=true]{border-color:var(--qam-accent,#315b91);background:rgb(49 91 145 / 10%)}
+.qam-cms-quality-top-issues button span{font-variant-numeric:tabular-nums;font-weight:750;opacity:.75}
+.qam-cms-quality-top-issues button:focus-visible,.qam-cms-quality-duplicates button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+.qam-cms-quality-duplicates{margin:8px 0;padding:10px 12px;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:12px}
+.qam-cms-quality-duplicates>summary{cursor:pointer;font-size:12px;font-weight:700}
+.qam-cms-quality-duplicates>div{display:grid;gap:6px;margin-top:12px}
+.qam-cms-quality-duplicates>div>strong{font-size:11px}
+.qam-cms-quality-duplicates button{display:grid;gap:3px;width:100%;padding:8px 10px;border:1px solid var(--qam-border, rgb(120 130 150 / 18%));border-radius:8px;background:transparent;color:inherit;text-align:start;font:inherit;cursor:pointer}
+.qam-cms-quality-duplicates button span{font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.qam-cms-quality-duplicates button small{font-size:10px;opacity:.7;overflow-wrap:anywhere}
+.qam-cms-quality-queue-summary article small{display:block;margin-top:3px;font-size:10px;opacity:.68}
+@media(max-width:640px){.qam-cms-quality-top-issues button{flex:1 1 auto}.qam-cms-quality-duplicates{padding:9px}}
