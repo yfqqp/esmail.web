@@ -3419,3 +3419,13 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-local-recovery button{min-height:34px}
 .qam-cms-local-recovery :is(button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:620px){.qam-cms-local-recovery{align-items:stretch;flex-direction:column}.qam-cms-local-recovery>div:last-child{display:grid;grid-template-columns:1fr 1fr}.qam-cms-local-recovery button{min-width:0}}
+
+.qam-cms-remote-check{display:grid;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--qam-border,#d9dee7);border-radius:14px;background:var(--qam-surface-subtle,#f8fafc)}
+.qam-cms-remote-check-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.qam-cms-remote-check-top>div{display:grid;gap:4px;min-width:0}
+.qam-cms-remote-check-top small,.qam-cms-remote-check-result p,.qam-cms-remote-check-result small{color:var(--qam-muted,#667085);font-size:12px;line-height:1.6}
+.qam-cms-remote-check-result{display:grid;gap:8px;padding:12px;border:1px solid #e7c98a;border-radius:11px;background:#fffaf0}
+.qam-cms-remote-check-result ul{display:flex;flex-wrap:wrap;gap:7px 18px;margin:0;padding-inline-start:20px;font-size:12px}
+.qam-cms-remote-check-result>div{display:flex;flex-wrap:wrap;gap:8px}
+.qam-cms-remote-check-current{margin:0;color:var(--qam-success,#16794b);font-size:12px}
+@media(max-width:640px){.qam-cms-remote-check{padding:12px}.qam-cms-remote-check-top{align-items:stretch}.qam-cms-remote-check-top>button{width:100%}.qam-cms-remote-check-result>div>button{flex:1 1 100%}}
