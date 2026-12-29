@@ -423,7 +423,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   async function importWorkspaceBackup(file: File | undefined, mode: "replace" | "merge" = "replace") {
-    if (!file || backupImportRef.current) return;
+    if (!file || backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     if (uploadSession.current.isBusy()) return;
     backupImportRef.current = true;
     setBackupImporting(true);
@@ -546,7 +546,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   async function uploadActive() {
-    if (!uploadClient || !active?.valid) return;
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || !uploadClient || !active?.valid) return;
     const uploadId = active.id;
     if (!uploadSession.current.begin(uploadId)) return;
     const file = sourceFiles.current.get(uploadId);
