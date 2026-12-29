@@ -10,12 +10,33 @@ export function renderCmsInline(value: string) {
   });
 }
 
+/** Render the deliberately small, safe Markdown subset supported by the CMS editor. */
 export function renderCmsMarkdown(value: string) {
-  const lines = value.split(/\r?\n/);
+  const lines = value.replace(/\r\n?/g, "\n").split("\n");
   const output = [];
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
     if (!line.trim()) { index += 1; continue; }
+
+    if (/^\`{3}/.test(line)) {
+      const language = line.slice(3).trim();
+      const code = [];
+      index += 1;
+      while (index < lines.length && !/^\`{3}\s*$/.test(lines[index])) {
+        code.push(lines[index]);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      output.push(<pre key={index} data-language={language || undefined}><code>{code.join("\n")}</code></pre>);
+      continue;
+    }
+
+    if (/^(?:---+|___+|\*\*\*+)\s*$/.test(line)) {
+      output.push(<hr key={index} />);
+      index += 1;
+      continue;
+    }
+
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       const Tag = heading[1].length === 1 ? "h2" : heading[1].length === 2 ? "h3" : "h4";
@@ -23,26 +44,44 @@ export function renderCmsMarkdown(value: string) {
       index += 1;
       continue;
     }
+
     if (/^>\s?/.test(line)) {
       const quote = [];
-      while (index < lines.length && /^>\s?/.test(lines[index])) { quote.push(lines[index].replace(/^>\s?/, "")); index += 1; }
+      while (index < lines.length && /^>\s?/.test(lines[index])) {
+        quote.push(lines[index].replace(/^>\s?/, ""));
+        index += 1;
+      }
       output.push(<blockquote key={index}>{quote.map((item, itemIndex) => <p key={itemIndex}>{renderCmsInline(item)}</p>)}</blockquote>);
       continue;
     }
+
     if (/^[-*]\s+/.test(line)) {
       const items = [];
-      while (index < lines.length && /^[-*]\s+/.test(lines[index])) { items.push(lines[index].replace(/^[-*]\s+/, "")); index += 1; }
+      while (index < lines.length && /^[-*]\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^[-*]\s+/, ""));
+        index += 1;
+      }
       output.push(<ul key={index}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderCmsInline(item)}</li>)}</ul>);
       continue;
     }
+
     if (/^\d+\.\s+/.test(line)) {
       const items = [];
-      while (index < lines.length && /^\d+\.\s+/.test(lines[index])) { items.push(lines[index].replace(/^\d+\.\s+/, "")); index += 1; }
+      while (index < lines.length && /^\d+\.\s+/.test(lines[index])) {
+        items.push(lines[index].replace(/^\d+\.\s+/, ""));
+        index += 1;
+      }
       output.push(<ol key={index}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderCmsInline(item)}</li>)}</ol>);
       continue;
     }
-    output.push(<p key={index}>{renderCmsInline(line)}</p>);
+
+    const paragraph = [line];
     index += 1;
+    while (index < lines.length && lines[index].trim() && !/^(#{1,3})\s+|^>\s?|^[-*]\s+|^\d+\.\s+|^\`{3}|^(?:---+|___+|\*\*\*+)\s*$/.test(lines[index])) {
+      paragraph.push(lines[index]);
+      index += 1;
+    }
+    output.push(<p key={index}>{paragraph.map((part, partIndex) => <>{partIndex ? <br key={`br-${partIndex}`} /> : null}{renderCmsInline(part)}</>)}</p>);
   }
   return output;
 }
