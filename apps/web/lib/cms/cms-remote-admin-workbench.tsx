@@ -317,8 +317,8 @@ export function CmsRemoteAdminWorkbench({
     } catch { return null; }
   })() : null;
   const selectedCoverUsage = selected?.coverImage ? mediaUsage.find((asset) =>
-    selected.coverImage?.assetId
-      ? asset.assetId === selected.coverImage.assetId
+    selected.coverImage && "assetId" in selected.coverImage && selected.coverImage.assetId
+      ? "assetId" in asset && asset.assetId === selected.coverImage.assetId
       : asset.url === selectedCoverUrl
   ) : undefined;
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
@@ -535,7 +535,7 @@ export function CmsRemoteAdminWorkbench({
         throw new Error(t.coverUploadFailed);
       }
       const alt = coverImage?.alt || translation?.title || "";
-      setCoverImageDraft({ assetId: uploaded.publicId, url: uploaded.secureUrl, alt, width: uploaded.width, height: uploaded.height, mimeType: uploaded.mimeType });
+      setCoverImageDraft({ assetId: uploaded.publicId, url: uploaded.secureUrl, alt, width: uploaded.width, height: uploaded.height, mimeType: uploaded.mimeType } as CmsAsset);
       setCoverAltDraft(alt);
       setNotice(t.coverUploaded);
     } catch (error) {
@@ -758,7 +758,7 @@ export function CmsRemoteAdminWorkbench({
       {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
         <div className="qam-cms-quality-queue-main">
           <strong>{item.title}</strong>
-          <span>{t.type}: {contentTypeLabel(item.type, locale)} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
+          <span>{t.type}: {contentTypeLabel(item.type as CmsContentType, locale)} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
           <small>{t.qualityGaps}: {item.missingLocales.map((value) => value.toUpperCase()).join(" · ") || "—"}</small>
           <div className="qam-cms-quality-queue-findings" aria-label={t.qualityIssues}>
             {item.issueCodes.slice(0, 4).map((code, index) => <span key={`${code}-${index}`} data-issue-code={code} className={code === "duplicate_title" ? "is-duplicate" : ""}>{issueLabels[code] ?? code}</span>)}
