@@ -327,6 +327,8 @@ export function CmsRemoteAdminWorkbench({
   const [translationGapLocale, setTranslationGapLocale] = useState<CmsLocale | "all">("all");
   const [translationGapKind, setTranslationGapKind] = useState<"all" | "required" | "seo">("all");
   const [translationGapQuery, setTranslationGapQuery] = useState("");
+  const [translationGapStatusFilter, setTranslationGapStatusFilter] = useState("all");
+  const [translationGapSort, setTranslationGapSort] = useState("priority");
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
@@ -493,6 +495,19 @@ export function CmsRemoteAdminWorkbench({
   const normalizedTranslationGapQuery = translationGapQuery.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleTranslationGaps = useMemo(() => translationGapRows.filter((item) => (translationGapLocale === "all" || item.language === translationGapLocale) && (translationGapKind === "all" || item.kind === translationGapKind) && (!normalizedTranslationGapQuery || [item.title, item.slug, item.documentId, item.field].join(" ").normalize("NFKC").toLocaleLowerCase().includes(normalizedTranslationGapQuery))), [translationGapRows, translationGapLocale, translationGapKind, normalizedTranslationGapQuery]);
   const translationGapSummary = useMemo(() => ({ total: translationGapRows.length, required: translationGapRows.filter((item) => item.kind === "required").length, seo: translationGapRows.filter((item) => item.kind === "seo").length, ar: translationGapRows.filter((item) => item.language === "ar").length, en: translationGapRows.filter((item) => item.language === "en").length, ru: translationGapRows.filter((item) => item.language === "ru").length, documents: new Set(translationGapRows.map((item) => item.documentId)).size }), [translationGapRows]);
+  const translationWorkloadRows = useMemo(() => documents.map((document) => {
+    const gaps = translationGapRows.filter((item) => item.documentId === document.id);
+    const requiredGaps = gaps.filter((item) => item.kind === "required");
+    const completeCoreFields = 9 - requiredGaps.length;
+    return { document, gaps, requiredGaps: requiredGaps.length, seoGaps: gaps.length - requiredGaps.length, completeCoreFields, corePercent: Math.round(completeCoreFields / 9 * 100), firstGap: gaps[0] ?? null };
+  }).filter((item) => item.gaps.length > 0), [documents, translationGapRows]);
+  const visibleTranslationWorkload = useMemo(() => translationWorkloadRows
+    .filter((item) => translationGapStatusFilter === "all" || item.document.status === translationGapStatusFilter)
+    .sort((a, b) => translationGapSort === "document"
+      ? documentTitle(a.document, locale).localeCompare(documentTitle(b.document, locale), locale)
+      : translationGapSort === "status"
+        ? ["draft","review","published","archived"].indexOf(a.document.status) - ["draft","review","published","archived"].indexOf(b.document.status) || b.requiredGaps - a.requiredGaps
+        : b.requiredGaps - a.requiredGaps || b.seoGaps - a.seoGaps || ["draft","review","published","archived"].indexOf(a.document.status) - ["draft","review","published","archived"].indexOf(b.document.status)), [translationWorkloadRows, translationGapStatusFilter, translationGapSort, locale]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
