@@ -317,6 +317,9 @@ export function CmsRemoteAdminWorkbench({
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
+  const [versionDiffKind, setVersionDiffKind] = useState<"all" | "added" | "changed" | "removed">("all");
+  const [versionDiffLocale, setVersionDiffLocale] = useState<CmsLocale | "all">("all");
+  const [versionDiffQuery, setVersionDiffQuery] = useState("");
   const normalizedQuery = query.trim().normalize("NFKC");
   const normalizedQualityQuery = qualityQuery.trim().normalize("NFKC");
   const filters = useMemo(() => ({
@@ -458,6 +461,13 @@ export function CmsRemoteAdminWorkbench({
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
   const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
+  const versionDiffCounts = versionChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
+  const visibleVersionChanges = versionChanges.filter((change) =>
+    (versionDiffKind === "all" || change.kind === versionDiffKind) &&
+    (versionDiffLocale === "all" || change.locale === versionDiffLocale) &&
+    (!versionDiffQuery.trim() || [change.label, change.path, change.before, change.after, change.locale ?? "global"].some((value) => String(value).toLocaleLowerCase().includes(versionDiffQuery.trim().toLocaleLowerCase())))
+  );
+
   const isBusy = busy || uploadingCover || uploadingInlineImage || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
@@ -1226,10 +1236,34 @@ export function CmsRemoteAdminWorkbench({
           </div>
           {compareVersion !== null && compareDocument && <section className="qam-cms-version-diff" aria-label={t.compareWith}>
             <div className="qam-cms-version-diff-heading"><h3>{t.compareWith} v{compareVersion}</h3><span>{versionChanges.length} {t.changes}</span></div>
-            {versionChanges.length ? <ol>{versionChanges.map((change) => <li key={change.path} className={"is-" + change.kind}>
+            {versionChanges.length > 0 && <>
+              <div className="qam-cms-version-diff-toolbar">
+                <label><span>{locale === "ar" ? "نوع التغيير" : locale === "ru" ? "Тип изменения" : "Change type"}</span>
+                  <select value={versionDiffKind} onChange={(event) => setVersionDiffKind(event.target.value as typeof versionDiffKind)}>
+                    <option value="all">{t.all} ({versionChanges.length})</option>
+                    <option value="added">{t.added} ({versionDiffCounts.added})</option>
+                    <option value="changed">{t.changed} ({versionDiffCounts.changed})</option>
+                    <option value="removed">{t.removed} ({versionDiffCounts.removed})</option>
+                  </select>
+                </label>
+                <label><span>{locale === "ar" ? "اللغة" : locale === "ru" ? "Язык" : "Language"}</span>
+                  <select value={versionDiffLocale} onChange={(event) => setVersionDiffLocale(event.target.value as typeof versionDiffLocale)}>
+                    <option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option>
+                  </select>
+                </label>
+                <label className="qam-cms-version-diff-search"><span>{locale === "ar" ? "بحث في التغييرات" : locale === "ru" ? "Поиск изменений" : "Search changes"}</span>
+                  <input value={versionDiffQuery} onChange={(event) => setVersionDiffQuery(event.target.value)} placeholder={locale === "ar" ? "الحقل أو النص…" : locale === "ru" ? "Поле или текст…" : "Field or text…"} />
+                </label>
+                <button type="button" onClick={() => { setVersionDiffKind("all"); setVersionDiffLocale("all"); setVersionDiffQuery(""); }}>{locale === "ar" ? "مسح" : locale === "ru" ? "Сбросить" : "Clear"}</button>
+              </div>
+              <div className="qam-cms-version-diff-summary" aria-live="polite">
+                <span>{t.added}: <strong>{versionDiffCounts.added}</strong></span><span>{t.changed}: <strong>{versionDiffCounts.changed}</strong></span><span>{t.removed}: <strong>{versionDiffCounts.removed}</strong></span><span>{locale === "ar" ? "المعروض" : locale === "ru" ? "Показано" : "Shown"}: <strong>{visibleVersionChanges.length}</strong></span>
+              </div>
+            </>}
+            {visibleVersionChanges.length ? <ol>{visibleVersionChanges.map((change) => <li key={change.path} className={"is-" + change.kind}>
               <strong>{change.label}</strong><span>{change.locale?.toUpperCase() ?? "GLOBAL"} · {change.kind === "added" ? t.added : change.kind === "removed" ? t.removed : t.changed}</span>
               <div><del>{change.before || "—"}</del><ins>{change.after || "—"}</ins></div>
-            </li>)}</ol> : <p>{t.noChanges}</p>}
+            </li>)}</ol> : <p>{versionChanges.length ? (locale === "ar" ? "لا توجد تغييرات تطابق عوامل التصفية." : locale === "ru" ? "Нет изменений, соответствующих фильтрам." : "No changes match these filters.") : t.noChanges}</p>}
           </section>}
         </> : <p className="qam-cms-empty">{snapshot.status === "loading" ? t.loading : t.noSelection}</p>}
       </section>
