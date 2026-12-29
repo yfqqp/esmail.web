@@ -779,6 +779,7 @@ export function CmsRemoteAdminWorkbench({
       <button type="button" disabled={!hasActiveFilters || isBusy} onClick={() => navigateAway(() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); })} style={{ minHeight: 44, alignSelf: "end", padding: "9px 14px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff", color: "#344054", font: "inherit", fontSize: 12, cursor: hasActiveFilters && !isBusy ? "pointer" : "not-allowed", opacity: hasActiveFilters ? 1 : .55 }}>{t.clearFilters}</button>
     </section>
     <p className="qam-cms-filter-count" role="status" aria-live="polite">{snapshot.items.length} {t.resultsCount}</p>
+    <div className="qam-cms-status-breakdown" aria-label={locale === "ar" ? "توزيع حالات المحتوى" : locale === "ru" ? "Распределение статусов материалов" : "Content status breakdown"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <span key={value}><i className={"is-" + value}/>{statusLabel(value, locale)} <strong>{count}</strong></span> : null; })}</div>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
     {snapshot.error !== null && snapshot.error !== undefined && <p className="qam-cms-notice" role="alert">{t.error}: {snapshot.error instanceof Error ? snapshot.error.message : t.failed}</p>}
