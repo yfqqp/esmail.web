@@ -87,3 +87,43 @@ test("marks legacy URL references separately from verified asset links", () => {
   assert.equal(legacy.source, "url-only");
   assert.equal(legacy.documents.length, 2);
 });
+
+
+test("splits text and inline images in their original order", async () => {
+  const { splitCmsBodyImages } = await import("../lib/cms/cms-media-usage.mjs");
+  const body = [
+    "Opening paragraph",
+    "",
+    "![First](https://cdn.example.com/first.webp)",
+    "",
+    "Middle section",
+    "",
+    "![Second](https://cdn.example.com/second.webp)",
+    "",
+    "Closing paragraph"
+  ].join("\n");
+  const blocks = splitCmsBodyImages(body);
+  assert.deepEqual(blocks.map(block => block.type), ["text", "image", "text", "image", "text"]);
+  assert.equal(blocks[0].value, "Opening paragraph");
+  assert.equal(blocks[1].alt, "First");
+  assert.equal(blocks[2].value, "Middle section");
+  assert.equal(blocks[3].alt, "Second");
+  assert.equal(blocks[4].value, "Closing paragraph");
+});
+
+test("keeps repeated identical image tokens as separate ordered placements", async () => {
+  const { splitCmsBodyImages } = await import("../lib/cms/cms-media-usage.mjs");
+  const token = "![Same](https://cdn.example.com/same.webp)";
+  const blocks = splitCmsBodyImages("Before\n" + token + "\nBetween\n" + token + "\nAfter");
+  assert.deepEqual(blocks.map(block => block.type), ["text", "image", "text", "image", "text"]);
+  assert.equal(blocks.filter(block => block.type === "image").length, 2);
+});
+
+test("normalizes line endings and handles empty or image-only bodies", async () => {
+  const { splitCmsBodyImages } = await import("../lib/cms/cms-media-usage.mjs");
+  assert.deepEqual(splitCmsBodyImages("  \r\n  "), []);
+  assert.equal(splitCmsBodyImages("Intro\r\n\r\nEnd").length, 1);
+  const imageOnly = splitCmsBodyImages("![Only](https://cdn.example.com/only.webp)");
+  assert.equal(imageOnly.length, 1);
+  assert.equal(imageOnly[0].type, "image");
+});
