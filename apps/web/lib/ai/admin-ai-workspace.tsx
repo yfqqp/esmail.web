@@ -9,6 +9,32 @@ type Task = { enabled: boolean; maxOutputTokens: number };
 type Settings = { providers: Record<ProviderId, Provider>; primary: ProviderId; fallback: ProviderId; tasks: Record<TaskId, Task> };
 type Status = { open: boolean; state: "open" | "closed"; runtimeConfigured: boolean; providers: Provider[]; routing: { primary: string | null; fallback: string | null; ready: boolean; fallbackReady: boolean; crossCompanyFallback: boolean }; tasks: Record<TaskId, Task> };
 
+function isSettings(value: unknown): value is Settings {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<Settings>;
+  if (!candidate.providers || !candidate.tasks || (candidate.primary !== "openai" && candidate.primary !== "anthropic") || (candidate.fallback !== "openai" && candidate.fallback !== "anthropic")) return false;
+  for (const id of ["openai", "anthropic"] as const) {
+    const provider = candidate.providers[id];
+    if (!provider || provider.id !== id || (provider.model !== null && typeof provider.model !== "string") || typeof provider.keyPresent !== "boolean" || typeof provider.configured !== "boolean") return false;
+  }
+  for (const id of ["draft-content", "translate", "summarize", "seo-metadata"] as const) {
+    const task = candidate.tasks[id];
+    if (!task || typeof task.enabled !== "boolean" || !Number.isSafeInteger(task.maxOutputTokens) || task.maxOutputTokens < 64 || task.maxOutputTokens > 8192 || task.maxOutputTokens % 64 !== 0) return false;
+  }
+  return true;
+}
+function isStatus(value: unknown): value is Status {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<Status>;
+  if (typeof candidate.open !== "boolean" || typeof candidate.runtimeConfigured !== "boolean" || !candidate.routing || !candidate.tasks) return false;
+  if (typeof candidate.routing.ready !== "boolean" || typeof candidate.routing.fallbackReady !== "boolean" || typeof candidate.routing.crossCompanyFallback !== "boolean") return false;
+  for (const id of ["draft-content", "translate", "summarize", "seo-metadata"] as const) {
+    const task = candidate.tasks[id];
+    if (!task || typeof task.enabled !== "boolean" || !Number.isSafeInteger(task.maxOutputTokens)) return false;
+  }
+  return Array.isArray(candidate.providers);
+}
+
 const defaults: Settings = {
   providers: {
     openai: { id: "openai", model: null, keyPresent: false, configured: false },
@@ -49,11 +75,13 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
         fetch("/api/ai/settings", { cache: "no-store" })
       ]);
       if (!statusResponse.ok || !settingsResponse.ok) throw new Error(t.loadError);
-      const nextStatus = await statusResponse.json() as Status;
-      const payload = await settingsResponse.json() as { data: Settings };
+      const nextStatus: unknown = await statusResponse.json();
+      const payload: unknown = await settingsResponse.json();
+      const nextSettings = payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null;
+      if (!isStatus(nextStatus) || !isSettings(nextSettings)) throw new Error(t.loadError);
       setStatus(nextStatus);
-      setSettings(payload.data);
-      setBaseline(payload.data);
+      setSettings(nextSettings);
+      setBaseline(nextSettings);
     } catch { setError(t.loadError); }
     finally { setLoading(false); }
   }, [t.loadError]);
@@ -90,16 +118,21 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
         body: JSON.stringify({ providers, primary: settings.primary, fallback: settings.fallback, tasks: settings.tasks })
       });
       if (!response.ok) throw new Error(t.error);
-      const payload = await response.json() as { data: Settings };
-      setSettings(payload.data);
-      setBaseline(payload.data);
+      const payload: unknown = await response.json();
+      const savedSettings = payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null;
+      if (!isSettings(savedSettings)) throw new Error(t.error);
+      setSettings(savedSettings);
+      setBaseline(savedSettings);
       setKeys({ openai: "", anthropic: "" });
       setClearKeys({ openai: false, anthropic: false });
       setNotice(t.saved);
       // The PUT response is authoritative for settings. Refresh readiness separately so
       // a transient status endpoint failure cannot report a successful save as failed.
       fetch("/api/ai/status", { cache: "no-store" }).then(async statusResponse => {
-        if (statusResponse.ok) setStatus(await statusResponse.json() as Status);
+        if (statusResponse.ok) {
+          const refreshedStatus: unknown = await statusResponse.json();
+          if (isStatus(refreshedStatus)) setStatus(refreshedStatus);
+        }
       }).catch(() => undefined);
     } catch { setError(t.error); }
     finally { setSaving(false); }
