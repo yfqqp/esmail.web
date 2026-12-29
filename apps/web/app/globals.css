@@ -3774,3 +3774,8 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-translation-compare-field>button{width:100%;text-align:center}
 }
 
+.qam-cms-audit-open-document{justify-self:start;min-height:34px;padding:6px 10px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:650;cursor:pointer}
+.qam-cms-audit-open-document:hover{background:var(--qam-surface-subtle,#f8fafc)}
+.qam-cms-audit-open-document:focus-visible{outline:3px solid var(--qam-accent,#64748b);outline-offset:2px}
+@media(max-width:560px){.qam-cms-audit-open-document{width:100%;text-align:center}}
+
