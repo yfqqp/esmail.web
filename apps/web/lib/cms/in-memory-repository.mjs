@@ -66,7 +66,7 @@ export class InMemoryCmsRepository {
       (!query.type || item.type === query.type) && (!query.status || item.status === query.status) &&
       (!query.locale || Boolean(item.translations?.[query.locale])) &&
       (!search || [item.slug, item.id, ...Object.values(item.translations ?? {}).flatMap(t => [t.title,t.summary,t.body])].some(v => String(v ?? "").normalize("NFC").toLocaleLowerCase().includes(search)))
-    ).sort((a,b) => a.type === b.type && this.#order.has(a.id) && this.#order.has(b.id) ? this.#order.get(a.id) - this.#order.get(b.id) : String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
+    ).sort((a,b) => a.type.localeCompare(b.type) || (this.#order.get(a.id) ?? 2147483647) - (this.#order.get(b.id) ?? 2147483647) || String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
     const items = rows.slice(offset, offset + limit), next = offset + items.length;
     return { items: copy(items), nextCursor: next < rows.length ? String(next) : null, total: rows.length };
   }
