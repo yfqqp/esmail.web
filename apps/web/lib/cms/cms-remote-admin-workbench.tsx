@@ -803,7 +803,7 @@ export function CmsRemoteAdminWorkbench({
       <section className="qam-cms-editor-panel" aria-label={t.edit}>
         {selected ? <>
           <header className="qam-cms-editor-heading">
-            <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p></div>
+            <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p><span className={"qam-cms-save-state " + (dirty ? "is-dirty" : "is-clean")} role="status" aria-live="polite">{dirty ? (locale === "ar" ? "توجد تعديلات غير محفوظة" : locale === "ru" ? "Есть несохранённые изменения" : "Unsaved changes") : (locale === "ar" ? "لا توجد تعديلات معلّقة" : locale === "ru" ? "Нет несохранённых изменений" : "All changes saved")}</span></div>
             <div className="qam-cms-locale-tabs" role="group" aria-label={t.locale}>
               {locales.map((value) => {
                 const complete = isTranslationComplete(selected.translations[value]);
