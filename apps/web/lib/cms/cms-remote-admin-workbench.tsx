@@ -17,7 +17,7 @@ import { compareCmsVersions } from "./cms-version-diff.mjs";
 
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
-type CmsAuditEntry = { id?: string; actorId?: string; action?: string; resourceId?: string; previousVersion?: number | null; nextVersion?: number; occurredAt?: string; metadata?: Record<string, unknown> };
+type CmsAuditEntry = { id?: string; actorId?: string; action?: string; resourceId?: string; previousVersion?: number | null; nextVersion?: number; occurredAt?: string; requestId?: string; metadata?: Record<string, unknown> };
 type CmsBulkRunRow = { documentId: string; title: string; slug: string; outcome: "completed" | "skipped" | "failed"; reason: string; versionBefore?: number; versionAfter?: number; statusBefore?: string; statusAfter?: string };
 type CmsBulkRunReport = { action: "review" | "publish" | "withdraw" | "archive"; completedAt: string; rows: CmsBulkRunRow[] };
 type TypeFilter = CmsContentType | "all";
@@ -1326,7 +1326,7 @@ export function CmsRemoteAdminWorkbench({
       occurredAt: entry.occurredAt ?? "",
       documentId: entry.resourceId ?? "",
       title: auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction,
-      detail: [entry.actorId || t.auditUnknownActor, entry.previousVersion === null ? t.auditInitial : entry.previousVersion ? "v" + entry.previousVersion : "", entry.nextVersion ? "v" + entry.nextVersion : "", typeof entry.metadata?.source === "string" ? entry.metadata.source : ""].filter(Boolean).join(" · "),
+      detail: [entry.actorId || t.auditUnknownActor, entry.previousVersion === null ? t.auditInitial : entry.previousVersion ? "v" + entry.previousVersion : "", entry.nextVersion ? "v" + entry.nextVersion : "", typeof entry.metadata?.source === "string" ? entry.metadata.source : "", typeof entry.metadata?.importedAt === "string" ? "imported " + entry.metadata.importedAt : "", entry.requestId ? "request " + entry.requestId : ""].filter(Boolean).join(" · "),
       outcome: "activity" as const,
       compareVersion: Number.isSafeInteger(entry.nextVersion) && (entry.nextVersion ?? 0) > 0 ? entry.nextVersion : undefined
     }));
