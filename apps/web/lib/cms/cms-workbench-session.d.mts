@@ -34,6 +34,7 @@ export declare class CmsWorkbenchSession {
   listAll(filters?: Record<string, unknown>): Promise<{ items: readonly CmsContentDocument[]; total: number; loaded: number }>;
   load(filters?: Record<string, unknown>): Promise<CmsWorkbenchSessionSnapshot>;
   select(id: string): Promise<CmsWorkbenchSessionSnapshot>;
+  fetchLatestDetail(id: string): Promise<CmsWorkbenchDetail>;
   createDraft(document: unknown, options?: unknown): Promise<unknown>;
   importDrafts(documents: unknown[], options?: unknown): Promise<unknown>;
   saveDraft(patch: unknown, options?: unknown): Promise<unknown>;
