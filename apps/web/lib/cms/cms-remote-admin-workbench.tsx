@@ -292,6 +292,8 @@ export function CmsRemoteAdminWorkbench({
   const translation = selected?.translations[activeLocale];
   const coverImage = coverImageDraft ?? selected?.coverImage;
   const previewBody = form.body ?? translation?.body ?? "";
+  const previewWordCount = previewBody.trim() ? previewBody.trim().split(/\\s+/u).filter(Boolean).length : 0;
+  const previewReadingMinutes = Math.max(1, Math.ceil(previewWordCount / 200));
   const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null || coverImageDraft !== null;
   useEffect(() => {
     if (!dirty) return;
@@ -889,6 +891,7 @@ export function CmsRemoteAdminWorkbench({
                 <p className="qam-cms-live-preview-meta">{contentTypeLabel(selected.type, locale)} · {selected.slug}</p>
                 <h2>{(form.title ?? translation?.title)?.trim() || previewLabels[locale].missingTitle}</h2>
                 <p className="qam-cms-live-preview-summary">{(form.summary ?? translation?.summary)?.trim() || previewLabels[locale].missingSummary}</p>
+                <div className="qam-cms-preview-reading-meta" aria-live="polite"><span>{previewWordCount.toLocaleString(activeLocale)} {activeLocale === "ar" ? "كلمة تقريباً" : activeLocale === "ru" ? "слов примерно" : "approx. words"}</span><span>{previewReadingMinutes} {activeLocale === "ar" ? "دقيقة قراءة" : activeLocale === "ru" ? "мин. чтения" : "min read"}</span></div>
                 <div className="qam-cms-live-preview-body">{previewBody.trim() ? splitCmsBodyImages(previewBody).map((block, index) => block.type === "image" ? <figure className="qam-cms-preview-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={900} height={620} unoptimized/><figcaption>{block.alt}</figcaption></figure> : <section key={index} className="qam-cms-preview-text">{renderCmsMarkdown(block.value)}</section>) : previewLabels[locale].missingBody}</div>
               </div>
             </article>}
