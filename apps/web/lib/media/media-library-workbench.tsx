@@ -17,10 +17,10 @@ function parseTags(value: string) { const seen = new Set<string>(); return value
 const messages = {
   ar: {
     title: "مكتبة الوسائط", subtitle: "جهّز صورك وراجع بياناتها قبل إضافتها إلى صفحات الموقع",
-    preview: "مساحة عمل محلية — لا يتم رفع الملفات أو إرسالها إلى Cloudinary", localWorkspace: "مساحة عمل محلية", previewBadge: "معاينة", unsorted: "غير مصنّف", sessionUnit: "ملفاً في الجلسة", librarySection: "المكتبة", visualSection: "المعاينة", inspectorSection: "التفاصيل", footerWorkspace: "مساحة عمل الوسائط",
+    preview: "تبقى الصور في مساحة العمل المحلية حتى تختار رفعها؛ الرفع يتم عبر الخادم بعد التحقق من الصلاحيات والملف.", localWorkspace: "مساحة عمل محلية", previewBadge: "معاينة", unsorted: "غير مصنّف", sessionUnit: "ملفاً في الجلسة", librarySection: "المكتبة", visualSection: "المعاينة", inspectorSection: "التفاصيل", footerWorkspace: "مساحة عمل الوسائط",
     choose: "اختر صوراً", drop: "أفلت الصور هنا أو اخترها من جهازك", selected: "تفاصيل الصورة",
     noFile: "لم تتم إضافة صور بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى لكل صورة",
-    upload: "رفع الصور", blocked: "الرفع متوقف حتى ربط صلاحيات الخادم وحدود الاستخدام وسجل التدقيق.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
+    upload: "رفع الصور", blocked: "الرفع غير متاح في هذه الجلسة؛ سجّل الدخول بصلاحية إدارة الوسائط.", uploadReady: "الصورة جاهزة للرفع إلى Cloudinary بعد التحقق من الخادم.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
     valid: "مطابقة للسياسة", invalid: "غير مقبولة", reset: "إزالة الصورة", name: "اسم الملف",
     type: "الصيغة", size: "الحجم", dimensions: "الأبعاد", alt: "النص البديل للصورة",
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
@@ -37,10 +37,10 @@ const messages = {
   },
   en: {
     title: "Media library", subtitle: "Prepare images and review their details before adding them to site pages",
-    preview: "Local workspace — files are not uploaded or sent to Cloudinary", localWorkspace: "LOCAL WORKSPACE", previewBadge: "PREVIEW", unsorted: "Unsorted", sessionUnit: "files / session", librarySection: "LIBRARY", visualSection: "VISUAL", inspectorSection: "INSPECTOR", footerWorkspace: "MEDIA WORKSPACE",
+    preview: "Images stay in this local workspace until you choose to upload; uploads pass through server-side permission and file verification.", localWorkspace: "LOCAL WORKSPACE", previewBadge: "PREVIEW", unsorted: "Unsorted", sessionUnit: "files / session", librarySection: "LIBRARY", visualSection: "VISUAL", inspectorSection: "INSPECTOR", footerWorkspace: "MEDIA WORKSPACE",
     choose: "Choose images", drop: "Drop images here or browse your device", selected: "Image details",
     noFile: "No images added yet", accepted: "Accepted formats", limit: "Maximum per image",
-    upload: "Upload images", blocked: "Uploads are paused until server permissions, rate limiting and audit storage are connected.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
+    upload: "Upload images", blocked: "Uploading is unavailable in this session. Sign in with media-management permission.", uploadReady: "The image is ready for server-verified upload to Cloudinary.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
     valid: "Policy compliant", invalid: "Rejected", reset: "Remove image", name: "File name",
     type: "Format", size: "Size", dimensions: "Dimensions", alt: "Image alternative text",
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
@@ -57,10 +57,10 @@ const messages = {
   },
   ru: {
     title: "Медиатека", subtitle: "Подготовьте изображения и проверьте их перед добавлением на страницы сайта",
-    preview: "Локальная рабочая область — файлы не отправляются в Cloudinary", localWorkspace: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", previewBadge: "ПРЕДПРОСМОТР", unsorted: "Без папки", sessionUnit: "файлов за сеанс", librarySection: "МЕДИАТЕКА", visualSection: "ПРЕДПРОСМОТР", inspectorSection: "СВЕДЕНИЯ", footerWorkspace: "МЕДИАБИБЛИОТЕКА",
+    preview: "Изображения остаются в локальной рабочей области, пока вы не выберете загрузку; сервер проверяет права и файл.", localWorkspace: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", previewBadge: "ПРЕДПРОСМОТР", unsorted: "Без папки", sessionUnit: "файлов за сеанс", librarySection: "МЕДИАТЕКА", visualSection: "ПРЕДПРОСМОТР", inspectorSection: "СВЕДЕНИЯ", footerWorkspace: "МЕДИАБИБЛИОТЕКА",
     choose: "Выбрать изображения", drop: "Перетащите изображения сюда или выберите на устройстве", selected: "Сведения об изображении",
     noFile: "Изображения ещё не добавлены", accepted: "Поддерживаемые форматы", limit: "Максимум для одного файла",
-    upload: "Загрузить изображения", blocked: "Загрузка отключена до подключения серверных прав, ограничений частоты и аудита.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
+    upload: "Загрузить изображения", blocked: "Загрузка недоступна в этом сеансе. Войдите с правом управления медиа.", uploadReady: "Изображение готово к загрузке в Cloudinary после проверки сервером.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
     valid: "Соответствует требованиям", invalid: "Отклонено", reset: "Удалить изображение", name: "Имя файла",
     type: "Формат", size: "Размер", dimensions: "Размеры", alt: "Альтернативный текст",
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
@@ -678,7 +678,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           {!sourceFiles.current.has(active.id) && <><input ref={relinkInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.relinkImage} onChange={(event) => { void relinkMissingFile(event.currentTarget.files?.[0]); }} /><button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => relinkInputRef.current?.click()}>{t.relinkImage}</button></>}
           <button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => replaceInputRef.current?.click()}>{t.replaceImage}</button>
           <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadSession.current.isBusy() || uploadSession.current.hasUploaded(active.id)} onClick={() => void uploadActive()}>{uploadSession.current.isUploading(active.id) ? t.uploading : uploadSession.current.hasUploaded(active.id) ? t.uploaded : t.upload}</button>
-          <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.blocked : t.uploadUnavailable) : t.blocked)}</p>
+          <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.uploadReady : t.uploadUnavailable) : t.blocked)}</p>
           <button type="button" className="qam-media-reset" disabled={uploadStatus === "uploading"} onClick={() => removeOne(active.id)}>{t.reset}</button>
         </> : <div className="qam-media-no-selection"><span aria-hidden="true">＋</span><p>{t.chooseOne}</p><small>{t.localOnly}</small><button type="button" className="qam-media-upload" disabled>{t.upload}</button><p className="qam-media-blocked">{t.blocked}</p></div>}
       </aside>
