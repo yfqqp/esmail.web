@@ -14,6 +14,8 @@ export interface CmsAsset {
   width?: number;
   height?: number;
   mimeType?: string;
+  /** Verified Cloudinary public ID returned by the server-side verification step. */
+  assetId?: string;
 }
 export interface CmsContentDocument {
   id: string;
