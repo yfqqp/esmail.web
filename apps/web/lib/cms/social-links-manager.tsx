@@ -62,6 +62,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   }, [load, words.failed]);
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (busy || loading || !draft) return;
     if (!draft || busy) return;
     setBusy(true); setNotice("");
     try {
@@ -71,7 +72,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   async function toggle(item: SocialLink) {
-    if (!canMutateList()) return;
+    if (busy || loading || !canMutateList()) return;
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/social-links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify({ ...item, isVisible: !item.isVisible }) });
@@ -80,7 +81,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   async function move(item: SocialLink, direction: -1 | 1) {
-    if (!canMutateList()) return;
+    if (busy || loading || !canMutateList()) return;
     const ordered = [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.displayName.localeCompare(b.displayName));
     const index = ordered.findIndex(entry => entry.id === item.id);
     const target = index + direction;
@@ -99,7 +100,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } finally { setBusy(false); }
   }
   async function remove(item: SocialLink) {
-    if (busy || !window.confirm(words.confirm) || !canMutateList()) return;
+    if (busy || loading || !window.confirm(words.confirm) || !canMutateList()) return;
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/social-links?id=" + encodeURIComponent(item.id), { method: "DELETE", credentials: "same-origin", headers: { "x-csrf-token": csrfToken } });
