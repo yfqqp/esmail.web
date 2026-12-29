@@ -901,10 +901,10 @@ export function CmsRemoteAdminWorkbench({
           {qualityReport && <section className="qam-cms-quality" aria-label={t.qualityTitle}>
             <div className="qam-cms-quality-heading"><h3>{t.qualityTitle}</h3><span className={qualityReport.ready ? "is-ready" : "is-warning"}>{qualityReport.ready ? t.qualityReady : t.qualityNeedsWork}</span></div>
             {!qualityReport.ready && <p className="qam-cms-publish-blocker" role="alert"><strong>{mediaLabels[locale].blockers}: {qualityReport.blockerCount}</strong><span>{mediaLabels[locale].reviewBlocked}</span></p>}
-            <div className="qam-cms-quality-locales">{qualityReport.locales.map((item) => <div key={item.locale} className="qam-cms-quality-locale">
+            <div className="qam-cms-quality-locales">{qualityReport.locales.map((item) => <button type="button" key={item.locale} className={"qam-cms-quality-locale qam-cms-quality-locale-action" + (activeLocale === item.locale ? " is-active" : "")} aria-pressed={activeLocale === item.locale} aria-label={(locale === "ar" ? "فتح ترجمة " : locale === "ru" ? "Открыть перевод " : "Open translation ") + item.locale.toUpperCase() + " · " + item.score + "%"} disabled={isBusy} onClick={() => navigateAway(() => setActiveLocale(item.locale))}>
               <strong>{item.locale.toUpperCase()}</strong><span>{item.score}%</span><span className={item.ready ? "is-ready" : "is-warning"}>{item.ready ? t.qualityReady : t.qualityNeedsWork}</span>
-              <div className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></div>
-            </div>)}</div>
+              <span className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></span>
+            </button>)}</div>
             {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code}</li>)}</ul></div>}
           </section>}
           <div className="qam-cms-editor-actions">
