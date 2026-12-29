@@ -1234,6 +1234,19 @@ export function CmsRemoteAdminWorkbench({
     })
     .sort((a, b) => b.priority - a.priority || (b.ageDays ?? -1) - (a.ageDays ?? -1))
     .slice(0, 5);
+  function exportTranslationGaps() {
+    const columns = ["document_id","slug","title","status","content_type","locale","missing_field","severity"];
+    const rows = visibleTranslationGaps.map((item) => [item.documentId, item.slug, item.title, item.status, item.type, item.language, item.field, item.kind === "required" ? "required" : "seo"]);
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const csv = "\\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-translation-gaps.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(locale === "ar" ? "تم تصدير قائمة نواقص الترجمات الظاهرة." : locale === "ru" ? "Список видимых пробелов переводов экспортирован." : "Visible translation gaps exported.");
+  }
+
   const lifecycleSelectStatus = (nextStatus: StatusFilter) => navigateAway(() => {
     setStatus(nextStatus); setQuery(""); setType("all"); setLocaleFilter("all");
   });
