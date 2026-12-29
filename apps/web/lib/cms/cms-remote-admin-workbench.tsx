@@ -1096,7 +1096,7 @@ export function CmsRemoteAdminWorkbench({
                   { key: "body", label: locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body", value: data?.body }
                 ];
                 return <article key={value} className={value === activeLocale ? "is-current" : ""} dir={value === "ar" ? "rtl" : "ltr"}>
-                  <header><strong>{value.toUpperCase()}</strong><span>{isTranslationComplete(selected.translations[value]) ? (locale === "ar" ? "مكتملة" : locale === "ru" ? "Готово" : "Complete") : (locale === "ar" ? "ناقصة" : locale === "ru" ? "Не заполнено" : "Incomplete")}</span></header>
+                  <header><strong>{value.toUpperCase()}</strong><span>{isTranslationComplete(data) ? (locale === "ar" ? "مكتملة" : locale === "ru" ? "Готово" : "Complete") : (locale === "ar" ? "ناقصة" : locale === "ru" ? "Не заполнено" : "Incomplete")}</span></header>
                   {fields.map((field) => <div key={field.key}><small>{field.label}</small><p>{field.value?.trim() ? field.key === "body" ? field.value.slice(0, 360) + (field.value.length > 360 ? "…" : "") : field.value : "—"}</p></div>)}
                   <button type="button" disabled={isBusy || value === activeLocale} onClick={() => navigateAway(() => setActiveLocale(value))}>{locale === "ar" ? "فتح في المحرر" : locale === "ru" ? "Открыть редактор" : "Open in editor"}</button>
                 </article>;
