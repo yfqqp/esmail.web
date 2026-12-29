@@ -303,6 +303,7 @@ export function CmsRemoteAdminWorkbench({
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
   const [qualityLocaleFilter, setQualityLocaleFilter] = useState<CmsLocale | "all">("all");
+  const [qualityIssueFilter, setQualityIssueFilter] = useState<string | null>(null);
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
@@ -407,7 +408,7 @@ export function CmsRemoteAdminWorkbench({
       : asset.url === selectedCoverUrl
   ) : undefined;
   const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
-  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityAuditByDocument]);
+  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter))), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualityAuditByDocument]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
@@ -914,6 +915,11 @@ export function CmsRemoteAdminWorkbench({
         <article><span>{t.qualityDuplicateTitles}</span><strong>{qualityAudit.summary.duplicateTitleGroups}</strong></article>
         <article><span>{t.qualityDuplicateSlugs}</span><strong>{qualityAudit.duplicateSlugGroups.length}</strong></article>
       </div>
+      <div className="qam-cms-quality-top-issues" aria-label={t.qualityIssues}>
+        <strong>{t.qualityIssues}</strong>
+        {qualityAudit.topIssues.slice(0, 8).map((finding) => <button type="button" key={finding.code} aria-pressed={qualityIssueFilter === finding.code} onClick={() => setQualityIssueFilter((current) => current === finding.code ? null : finding.code)}>{issueLabels[finding.code] ?? finding.code}<span>{finding.count}</span></button>)}
+        {qualityIssueFilter && <button type="button" className="qam-cms-quality-clear-issue" onClick={() => setQualityIssueFilter(null)}>{t.clearFilters}</button>}
+      </div>
       <div className="qam-cms-quality-queue-locales" aria-label={t.qualityGaps}>
         <span>{t.qualityGaps}</span><strong>AR {qualitySummary.missingByLocale.ar}</strong><strong>EN {qualitySummary.missingByLocale.en}</strong><strong>RU {qualitySummary.missingByLocale.ru}</strong>
       </div>
@@ -933,7 +939,7 @@ export function CmsRemoteAdminWorkbench({
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityAudit} disabled={!qualityAudit.summary.total}>{t.qualityAuditExport}</button>
       </div>
-      <p className="qam-cms-quality-queue-count" role="status" aria-live="polite">{visibleQualityQueue.length} / {qualityQueue.length}</p>
+      <p className="qam-cms-quality-queue-count" role="status" aria-live="polite">{visibleQualityQueue.length} / {qualityQueue.length}{qualityIssueFilter ? ` · ${issueLabels[qualityIssueFilter] ?? qualityIssueFilter}` : ""}</p>
       {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
         <div className="qam-cms-quality-queue-main">
           <strong>{item.title}</strong>
