@@ -71,17 +71,20 @@ export function splitCmsBodyImages(body) {
 /** Index references from the supplied CMS result set. Stable verified IDs win; URL matching is legacy fallback only. */
 export function buildCmsMediaUsage(documents, locale = "en") {
   if (!Array.isArray(documents)) throw new TypeError("CMS documents must be an array.");
-  if (!["ar", "en", "ru"].includes(locale)) throw new TypeError("A supported locale is required.");
+  const locales = locale === "all" ? ["ar", "en", "ru"] : [locale];
+  if (locales.some(value => !["ar", "en", "ru"].includes(value))) throw new TypeError("A supported locale or all is required.");
   const grouped = new Map();
   for (const document of documents) {
     if (!document || typeof document.id !== "string" || !document.id || !TYPES.has(document.type) ||
         typeof document.slug !== "string" || !STATUSES.has(document.status)) continue;
-    const translation = document.translations?.[locale] || {};
-    const title = typeof translation.title === "string" && translation.title.trim() ? translation.title.trim() : document.slug;
     const references = [];
-    if (document.coverImage) references.push({ ...document.coverImage, position: "cover", fieldPath: "coverImage" });
-    for (const [index, inline] of parseCmsBodyImages(translation.body).entries()) {
-      references.push({ ...inline, position: "body", fieldPath: `translations.${locale}.body#image-${index + 1}` });
+    if (document.coverImage) references.push({ ...document.coverImage, position: "cover", fieldPath: "coverImage", locale: null });
+    for (const language of locales) {
+      const translation = document.translations?.[language] || {};
+      const title = typeof translation.title === "string" && translation.title.trim() ? translation.title.trim() : document.slug;
+      for (const [index, inline] of parseCmsBodyImages(translation.body).entries()) {
+        references.push({ ...inline, position: "body", fieldPath: `translations.${language}.body#image-${index + 1}`, locale: language, title });
+      }
     }
     for (const reference of references) {
       const url = safeImageUrl(reference.url);
@@ -92,17 +95,18 @@ export function buildCmsMediaUsage(documents, locale = "en") {
       const current = grouped.get(key) || {
         key, assetId: assetId || undefined, url, source,
         alt: typeof reference.alt === "string" ? reference.alt : "",
-        width: Number.isSafeInteger(reference.width) ? reference.width : undefined,
-        height: Number.isSafeInteger(reference.height) ? reference.height : undefined,
+        width: Number.isSafeInteger(reference.width) && reference.width > 0 ? reference.width : undefined,
+        height: Number.isSafeInteger(reference.height) && reference.height > 0 ? reference.height : undefined,
         mimeType: typeof reference.mimeType === "string" ? reference.mimeType : undefined,
         documents: []
       };
       let usageDocument = current.documents.find(item => item.id === document.id);
       if (!usageDocument) {
-        usageDocument = { id: document.id, type: document.type, slug: document.slug, status: document.status, title, usages: [] };
+        const firstTitle = reference.title || document.slug;
+        usageDocument = { id: document.id, type: document.type, slug: document.slug, status: document.status, title: firstTitle, usages: [] };
         current.documents.push(usageDocument);
       }
-      usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath }));
+      usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath, locale: reference.locale ?? null }));
       grouped.set(key, current);
     }
   }
