@@ -350,6 +350,7 @@ export function CmsRemoteAdminWorkbench({
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
+  const [restoreVersionCandidate, setRestoreVersionCandidate] = useState<number | null>(null);
   const [versionDiffKind, setVersionDiffKind] = useState<"all" | "added" | "changed" | "removed">("all");
   const [versionDiffLocale, setVersionDiffLocale] = useState<CmsLocale | "all">("all");
   const [versionDiffQuery, setVersionDiffQuery] = useState("");
@@ -683,6 +684,13 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
+  const restoreEntry = snapshot.detail?.versions.find((entry) => {
+    const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
+    return (value.version ?? value.snapshot?.version ?? value.document?.version) === restoreVersionCandidate;
+  }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
+  const restoreDocument = restoreEntry?.snapshot ?? restoreEntry?.document;
+  const restoreChanges = selected && restoreDocument ? compareCmsVersions(selected, restoreDocument, locale) : [];
+  const restoreDiffCounts = restoreChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument, locale) : [];
   const versionDiffCounts = versionChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   const visibleVersionChanges = versionChanges.filter((change) =>
@@ -705,6 +713,7 @@ export function CmsRemoteAdminWorkbench({
     setForm({});
     setNotice("");
     setCompareVersion(null);
+    setRestoreVersionCandidate(null);
     setVersionDiffKind("all");
     setVersionDiffLocale("all");
     setVersionDiffQuery("");
@@ -2035,6 +2044,11 @@ export function CmsRemoteAdminWorkbench({
           </div>
           <div className="qam-cms-remote-history">
             <section><h3>{t.versions}</h3>
+              {restoreVersionCandidate !== null && <div className="qam-cms-restore-preflight" role="region" aria-label={locale === "ar" ? "معاينة استعادة الإصدار" : locale === "ru" ? "Предпросмотр восстановления версии" : "Version restore preflight"}>
+                <div className="qam-cms-restore-preflight-heading"><div><strong>{locale === "ar" ? `مراجعة استعادة الإصدار v${restoreVersionCandidate}` : locale === "ru" ? `Проверка восстановления версии v${restoreVersionCandidate}` : `Review restore of version v${restoreVersionCandidate}`}</strong><p>{locale === "ar" ? `الإصدار الحالي v${selected?.version ?? "—"} سيُستبدل بمحتوى الإصدار المختار. ستُنشأ نسخة جديدة؛ لن يُحذف سجل الإصدارات السابق.` : locale === "ru" ? `Текущая версия v${selected?.version ?? "—"} будет заменена выбранным содержимым. Будет создана новая версия; предыдущая история сохранится.` : `Current version v${selected?.version ?? "—"} will be replaced by the selected snapshot. A new version will be created; prior history remains intact.`}</p></div><span>{restoreChanges.length} {locale === "ar" ? "تغيير" : locale === "ru" ? "изменений" : "changes"}</span></div>
+                {restoreDocument ? <><div className="qam-cms-restore-preflight-counts"><span>{locale === "ar" ? "مضاف" : locale === "ru" ? "Добавлено" : "Added"} <b>{restoreDiffCounts.added}</b></span><span>{locale === "ar" ? "معدّل" : locale === "ru" ? "Изменено" : "Changed"} <b>{restoreDiffCounts.changed}</b></span><span>{locale === "ar" ? "محذوف" : locale === "ru" ? "Удалено" : "Removed"} <b>{restoreDiffCounts.removed}</b></span></div>{restoreChanges.length ? <ul>{restoreChanges.slice(0, 8).map((change) => <li key={change.path}><strong>{change.label}</strong><small>{change.path}</small><div><del>{change.before.slice(0, 180) || "—"}</del><ins>{change.after.slice(0, 180) || "—"}</ins></div></li>)}</ul> : <p>{locale === "ar" ? "لا توجد اختلافات بين الإصدارين." : locale === "ru" ? "Между версиями нет различий." : "No differences were found between these versions."}</p>}{restoreChanges.length > 8 && <small>{locale === "ar" ? `يعرض 8 من ${restoreChanges.length} تغييرات.` : locale === "ru" ? `Показано 8 из ${restoreChanges.length} изменений.` : `Showing 8 of ${restoreChanges.length} changes.`}</small>}</> : <p>{locale === "ar" ? "لا تتوفر لقطة الإصدار في بيانات المعاينة. سيظل الخادم يتحقق من وجود الإصدار وصحة النسخة ورقم الإصدار الحالي قبل تنفيذ الاستعادة." : locale === "ru" ? "Снимок версии недоступен для предварительного просмотра. Сервер всё равно проверит наличие версии, целостность снимка и актуальный номер версии перед восстановлением." : "The snapshot is unavailable for preview. The server will still validate the source version, snapshot integrity, and current version before restoring."}</p>}
+                <div className="qam-cms-restore-preflight-actions"><button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { const version = restoreVersionCandidate; if (version === null) return; void run(async () => { await session.restoreVersion(version); setRestoreVersionCandidate(null); }); }}>{locale === "ar" ? "تأكيد الاستعادة" : locale === "ru" ? "Подтвердить восстановление" : "Confirm restore"}</button><button type="button" disabled={isBusy} onClick={() => setRestoreVersionCandidate(null)}>{locale === "ar" ? "إلغاء" : locale === "ru" ? "Отмена" : "Cancel"}</button></div>
+              </div>}
               {snapshot.detail?.versions.length ? <ol>{snapshot.detail.versions.map((entry, index) => {
                 const value = entry as { version?: number; createdAt?: string; created_at?: string; createdBy?: string; snapshot?: CmsContentDocument; document?: CmsContentDocument };
                 const version = value.version ?? value.snapshot?.version ?? value.document?.version;
@@ -2042,7 +2056,7 @@ export function CmsRemoteAdminWorkbench({
                 const versionStatus = value.snapshot?.status ?? value.document?.status;
                 return <li key={version ?? index}><div className="qam-cms-history-entry-meta"><strong>v{version ?? "—"}</strong><time>{versionDate ? formatAuditDate(versionDate, locale) : "—"}</time><small>{value.createdBy ? (locale === "ar" ? "بواسطة " : locale === "ru" ? "Автор: " : "By ") + value.createdBy : ""}{versionStatus ? " · " + statusLabel(versionStatus) : ""}</small></div>
                   {version && <div className="qam-cms-history-actions">
-                    <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { if (window.confirm(t.confirmRestoreVersion)) void run(() => session.restoreVersion(version)); }}>{t.restoreVersion}</button>
+                    <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} aria-pressed={restoreVersionCandidate === version} onClick={() => setRestoreVersionCandidate(restoreVersionCandidate === version ? null : version)}>{t.restoreVersion}</button>
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
                   </div>}</li>;
               })}</ol> : <p>{locale === "ar" ? "لا توجد لقطات إصدارات محفوظة لهذا المستند." : locale === "ru" ? "Для этого документа нет сохранённых снимков версий." : "No saved version snapshots are available for this document."}</p>}
