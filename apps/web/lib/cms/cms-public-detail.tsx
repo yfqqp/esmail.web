@@ -29,7 +29,7 @@ export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"pa
   <Link className="qam-cms-detail-back" href={"/"+locale+"/"+routeSegment}>← {t.back}</Link>
   <header>{document.publishedAt?<p className="qam-cms-detail-date">{t.published} · <time dateTime={document.publishedAt}>{new Date(document.publishedAt).toLocaleDateString(locale)}</time></p>:null}
    <h1 id="qam-cms-detail-title">{document.title}</h1><p className="qam-cms-detail-summary">{document.summary}</p></header>
-  {document.coverImage?<div className="qam-cms-detail-cover"><Image src={document.coverImage} alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority unoptimized/></div>:null}
+  {document.coverImage?<div className="qam-cms-detail-cover"><Image src={document.coverImage} alt={document.title} fill sizes="(max-width: 900px) 100vw, 900px" priority unoptimized/></div>:null}
   <div className="qam-cms-detail-body qam-cms-preview-text">{body.length?body.map((block,index)=>block.type==="image"?<figure className="qam-cms-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={1600} height={1100} sizes="(max-width: 900px) 100vw, 900px" unoptimized/><figcaption>{block.alt}</figcaption></figure>:<section key={index}>{renderCmsMarkdown(block.value)}</section>):<p>{document.summary}</p>}</div>
   {document.tags.length?<ul className="qam-cms-detail-tags" aria-label={t.tags}>{document.tags.map(tag=><li key={tag}>{tag}</li>)}</ul>:null}
  </article>;
