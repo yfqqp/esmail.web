@@ -60,7 +60,7 @@ export function AdminTotpPanel({ locale, enabled, assuranceLevel, onVerified }: 
       <button type="button" onClick={() => void submit()} disabled={busy || code.length !== 6}>{t.confirm}</button>
     </div> : null}
     {enabled && assuranceLevel !== "aal2" ? <div className="totp-fields">
-      <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} /></label>
+      <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} inputMode="text" autoComplete="one-time-code" maxLength={10} /></label>
       <button type="button" onClick={() => void submit()} disabled={busy || (code.length !== 6 && code.length !== 10)}>{t.verify}</button>
     </div> : null}
     {recoveryCodes.length ? <div className="totp-recovery"><strong>{t.recovery}</strong><code>{recoveryCodes.join("   ")}</code><small>{t.recoveryNote}</small></div> : null}
