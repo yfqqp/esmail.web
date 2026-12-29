@@ -921,11 +921,11 @@ export function CmsRemoteAdminWorkbench({
   function exportAuditEntries() {
     const cell = (value: unknown) => {
       const raw = String(value ?? "");
-      const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw;
+      const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/gu, '""') + '"';
     };
     const rows = visibleAuditEntries.map((entry) => [entry.id, entry.occurredAt, entry.action, entry.actorId, entry.previousVersion, entry.nextVersion, entry.resourceId, entry.metadata?.source, entry.metadata?.importedAt]);
-    const csv = "\\uFEFF" + [["id","occurred_at","action","actor_id","previous_version","next_version","resource_id","source","imported_at"], ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+    const csv = "\uFEFF" + [["id","occurred_at","action","actor_id","previous_version","next_version","resource_id","source","imported_at"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
