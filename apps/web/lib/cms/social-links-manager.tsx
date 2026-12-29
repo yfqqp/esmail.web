@@ -145,14 +145,14 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       {[{ label: words.total, value: items.length }, { label: words.visibleCount, value: visibleCount }, { label: words.hiddenCount, value: hiddenCount }].map(metric => <div key={metric.label} style={{ padding: "13px 15px", border: "1px solid #e6e9ed", borderRadius: 12, background: "#fbfaf7" }}><small style={{ display: "block", color: "#667085", fontSize: 11 }}>{metric.label}</small><strong style={{ display: "block", marginTop: 4, fontSize: 22, fontVariantNumeric: "tabular-nums" }}>{metric.value}</strong></div>)}
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: 10, marginTop: 16 }}>
-      <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#667085" }}>{words.search}<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={words.search} style={inputStyle}/></label>
+      <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#667085" }}>{words.search}<input type="search" autoComplete="off" maxLength={160} value={query} onChange={event => setQuery(event.target.value)} placeholder={words.search} style={inputStyle}/></label>
       <div role="group" aria-label={words.visibleCount + " / " + words.hiddenCount} style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 6 }}>
         {(["all","visible","hidden"] as const).map(value => <button key={value} type="button" aria-pressed={visibilityFilter === value} onClick={() => setVisibilityFilter(value)} style={{ minHeight: 44, padding: "9px 13px", border: visibilityFilter === value ? "1px solid #002d62" : "1px solid #d6dbe2", borderRadius: 999, background: visibilityFilter === value ? "#002d620c" : "#fff", color: visibilityFilter === value ? "#002d62" : "#475467", cursor: "pointer", font: "inherit", fontSize: 12 }}>{value === "all" ? words.all : value === "visible" ? words.visibleCount : words.hiddenCount}</button>)}
       </div>
       <button type="button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setVisibilityFilter("all"); }} style={{ minHeight: 44, alignSelf: "end", padding: "9px 13px", border: "1px solid #d6dbe2", borderRadius: 999, background: "#fff", color: "#475467", font: "inherit", fontSize: 12, opacity: hasActiveFilters ? 1 : .5 }}>{words.clearFilters}</button>
     </div>
     <p role="status" aria-live="polite" style={{ margin: "10px 0 0", color: "#667085", fontSize: 11 }}>{filteredItems.length} / {items.length} {words.results}</p>
-    <div role="list" aria-label={words.title} style={{ display: "grid", gap: 10, marginTop: 18 }}>
+    <div role="list" aria-label={words.title} aria-busy={busy || loading} style={{ display: "grid", gap: 10, marginTop: 18 }}>
       {!loading && !loadFailed && items.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.empty}</p>}
       {!loading && !loadFailed && items.length > 0 && filteredItems.length === 0 && <p role="status" style={{ color: "#667085", fontSize: 14 }}>{words.noMatches}</p>}
       {filteredItems.map(item => <article role="listitem" key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, border: "1px solid #e6e9ed", borderRadius: 12 }}>
