@@ -16,8 +16,8 @@ test("admin media workspace is connected to the CSRF-protected upload client",()
 test("remote inventory is rendered separately from local browser drafts",()=>{
  assert.match(workbench,/<MediaAssetInventory locale=\{locale\} cmsMediaUsage=\{cmsMediaUsage\} \/>/);
  assert.match(inventory,/payload\?\.data\?\.scope\s*!==\s*"registered-verified-assets"/);
- assert.match(inventory,/credentials:\"same-origin\"/);
- assert.match(inventory,/cache:\"no-store\"/);
+ assert.match(inventory,/credentials\s*:\s*\"same-origin\"/);
+ assert.match(inventory,/cache\s*:\s*\"no-store\"/);
 });
 test("inventory UI is localized and validates Cloudinary image origins",()=>{
  for(const phrase of ["الأصول الموثقة على Cloudinary","Verified Cloudinary assets","Проверенные ресурсы Cloudinary"])assert.ok(inventory.includes(phrase));
