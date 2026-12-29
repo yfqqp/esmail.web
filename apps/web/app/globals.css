@@ -3857,3 +3857,25 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .qam-cms-related a { transition: none; }
 }
+
+/* Achievement links inside the learning timeline */
+.qam-timeline-achievement-link {
+  color: var(--qam-cobalt);
+  text-decoration: underline;
+  text-decoration-color: rgb(0 45 98 / 28%);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+  transition: color .18s ease, text-decoration-color .18s ease;
+}
+.qam-timeline-achievement-link:hover {
+  color: var(--qam-ruby);
+  text-decoration-color: currentColor;
+}
+.qam-timeline-achievement-link:focus-visible {
+  outline: 2px solid var(--qam-ruby);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qam-timeline-achievement-link { transition: none; }
+}
