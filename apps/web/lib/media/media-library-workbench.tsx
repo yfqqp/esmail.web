@@ -684,7 +684,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
               <button type="button" className="qam-media-tile-select" onClick={() => selectActive(asset.id)} aria-label={asset.name + ": " + (asset.title || asset.name)} aria-pressed={activeId === asset.id}>
                 <span className="qam-media-tile-image">{asset.previewUrl && !asset.previewFailed ? <img src={asset.previewUrl} alt="" /> : <span aria-hidden="true">▧</span>}</span>
                 <span className="qam-media-tile-copy"><strong>{asset.title || asset.name}</strong><small className="qam-media-tile-filename" title={asset.name}>{asset.name}</small><small className="qam-media-tile-size">{formatBytes(asset.sizeBytes, locale)} · {(asset.folder || DEFAULT_MEDIA_FOLDER) === DEFAULT_MEDIA_FOLDER ? t.unsorted : asset.folder}</small>{asset.tags?.length ? <small className="qam-media-tile-tags">{asset.tags.join(" · ")}</small> : null}</span>
-                <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>
+                <span className={asset.valid ? "qam-media-tile-status is-valid" : "qam-media-tile-status is-invalid"}>{asset.valid ? "✓" : "!"} {asset.valid ? t.valid : t.invalid}</span>{uploadSession.current.hasUploaded(asset.id) ? <span className="qam-media-tile-status is-valid">{t.uploaded}</span> : null}
               </button>
               <button type="button" className="qam-media-tile-remove" onClick={() => removeOne(asset.id)} aria-label={t.remove + " " + asset.name}>×</button>
             </article>) : <p className="qam-media-no-results">{assets.length ? t.noResults : t.noFile}</p>}
