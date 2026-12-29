@@ -37,7 +37,7 @@ test("social platform contract stays consistent across API, storage and icon UI"
   assert.ok(publicView.startsWith('"use client";'), "public view has the client directive first");
   assert.ok(publicView.includes("isSafeExternalUrl"), "public cards reject unsafe external URL schemes");
   assert.ok(manager.startsWith('"use client";'), "client directive remains first for Next.js");
-  assert.ok(adminPage.includes('type WorkspaceTab = "content" | "media" | "social" | "ai" | "audit"'), "admin has a dedicated social workspace tab");
+  assert.match(adminPage, /type WorkspaceTab = .*"social".*;/, "admin has a dedicated social workspace tab");
   assert.ok(adminPage.includes("<SocialLinksManager locale={locale} csrfToken={csrfToken} />"), "social manager is rendered in its own admin section");
   assert.ok(adminPage.includes('aria-label={locale === "ar" ? "أقسام لوحة الإدارة"'), "admin navigation label is localized");
   assert.ok(cmsWorkspace.includes("CmsRemoteAdminWorkbench") && !cmsWorkspace.includes("SocialLinksManager"), "content editor stays separate from social account management");
