@@ -2002,7 +2002,7 @@ export function CmsRemoteAdminWorkbench({
                   <a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a>
                   <div className="qam-cms-media-inspector-actions">
                     <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.url, "url")} disabled={isBusy}>{t.copyCoverUrl}</button>
-                    {"assetId" in coverImage && typeof coverImage.assetId === "string" && coverImage.assetId ? <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.assetId, "id")} disabled={isBusy}>{t.copyAssetId}</button> : null}
+                    {"assetId" in coverImage && typeof coverImage.assetId === "string" && coverImage.assetId ? <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.assetId as string, "id")} disabled={isBusy}>{t.copyAssetId}</button> : null}
                   </div>
                 </div>
               </div>
