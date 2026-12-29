@@ -406,6 +406,7 @@ export function CmsRemoteAdminWorkbench({
       : asset.url === selectedCoverUrl
   ) : undefined;
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }), [qualityQueue, qualityFilter, normalizedQualityQuery]);
+  const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
@@ -427,13 +428,20 @@ export function CmsRemoteAdminWorkbench({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [qualityFocusField, activeLocale, selected?.id]);
-  function openQualityIssue(issue: { locale: CmsLocale | null; field: string }) {
+  function openQualityIssue(issue: { locale: CmsLocale | null; field: string }, documentId?: string) {
     const targetByField: Record<string, string> = { title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription", "coverImage.alt": "qam-cms-cover-alt", coverImage: "qam-cms-cover-upload", tags: "qam-cms-tags", slug: "qam-cms-slug" };
     const target = targetByField[issue.field];
     if (!target) return;
     navigateAway(() => {
-      if (issue.locale) setActiveLocale(issue.locale);
-      setQualityFocusField(target);
+      const focus = () => {
+        if (issue.locale) setActiveLocale(issue.locale);
+        setQualityFocusField(target);
+      };
+      if (!documentId || documentId === selected?.id) {
+        focus();
+        return;
+      }
+      session.select(documentId).then(focus).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
     });
   }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
@@ -926,8 +934,10 @@ export function CmsRemoteAdminWorkbench({
           <span>{t.type}: {contentTypeLabel(item.type as CmsContentType, locale)} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
           <small>{t.qualityGaps}: {item.missingLocales.map((value) => value.toUpperCase()).join(" · ") || "—"}</small>
           <div className="qam-cms-quality-queue-findings" aria-label={t.qualityIssues}>
-            {item.issueCodes.slice(0, 4).map((code, index) => <span key={`${code}-${index}`} data-issue-code={code} className={code === "duplicate_title" ? "is-duplicate" : ""}>{issueLabels[code] ?? code}</span>)}
-            {item.issueCodes.length > 4 && <span>+{item.issueCodes.length - 4} {t.qualityMoreFindings}</span>}
+            {(qualityAuditByDocument.get(item.documentId)?.issues ?? []).slice(0, 5).map((finding, index) => <button type="button" key={`${finding.code}-${finding.locale ?? "global"}-${finding.field}-${index}`} data-issue-code={finding.code} className={"qam-cms-quality-queue-finding is-" + finding.severity} disabled={isBusy} onClick={() => openQualityIssue(finding, item.documentId)} title={`${finding.locale ? finding.locale.toUpperCase() + " · " : ""}${finding.field}`}>
+              {finding.locale ? <strong>{finding.locale.toUpperCase()}</strong> : null}<span>{issueLabels[finding.code] ?? finding.code}</span><small>{finding.severity === "blocker" ? t.qualityBlockers : t.qualityWarningsCount}</small>
+            </button>)}
+            {(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) > 5 && <span>+{(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) - 5} {t.qualityMoreFindings}</span>}
           </div>
         </div>
         <div className="qam-cms-quality-queue-metrics"><span className={item.blockerCount ? "has-blockers" : ""}>{item.blockerCount} {t.qualityBlockers}</span><span>{item.warningCount} {t.qualityWarningsCount}</span><span>{item.averageScore}% {t.qualityScore}</span></div>
