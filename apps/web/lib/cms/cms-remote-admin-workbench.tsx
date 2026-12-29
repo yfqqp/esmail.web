@@ -548,9 +548,9 @@ export function CmsRemoteAdminWorkbench({
   async function copySeoPreview() {
     const title = (form.seoTitle ?? translation?.seoTitle)?.trim() || (form.title ?? translation?.title)?.trim() || "";
     const description = (form.seoDescription ?? translation?.seoDescription)?.trim() || (form.summary ?? translation?.summary)?.trim() || "";
-    const path = "/" + locale + "/" + (slugDraft ?? selected?.slug ?? "");
+    const path = "/" + activeLocale + "/" + (slugDraft ?? selected?.slug ?? "");
     try {
-      await navigator.clipboard.writeText([title, description, path].filter(Boolean).join("\\n"));
+      await navigator.clipboard.writeText([title, description, path].filter(Boolean).join("\n"));
       setNotice(t.seoPreviewCopied);
     } catch {
       setNotice(t.clipboardFailed);
