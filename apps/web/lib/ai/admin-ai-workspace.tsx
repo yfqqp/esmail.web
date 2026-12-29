@@ -69,6 +69,8 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const hasChanges = JSON.stringify(settings) !== JSON.stringify(baseline) || Boolean(keys.openai.trim() || keys.anthropic.trim()) || clearKeys.openai || clearKeys.anthropic;
+
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError("");
     try {
@@ -162,7 +164,6 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
     finally { setSaving(false); }
   }
 
-  const hasChanges = JSON.stringify(settings) !== JSON.stringify(baseline) || Boolean(keys.openai.trim() || keys.anthropic.trim()) || clearKeys.openai || clearKeys.anthropic;
   function discardChanges() {
     if (saving || loading) return;
     setSettings(baseline);
