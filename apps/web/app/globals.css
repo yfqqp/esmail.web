@@ -3505,6 +3505,7 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-translation-workload>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .qam-cms-translation-workload>header strong{font-size:13px}
 .qam-cms-translation-workload>header>span{font-size:11px;color:var(--qam-muted,#667085);font-variant-numeric:tabular-nums}
+.qam-cms-translation-workload>header>button{flex:0 0 auto;min-height:32px;padding:5px 9px;font-size:10px}
 .qam-cms-translation-workload-controls{display:flex;gap:9px;flex-wrap:wrap}
 .qam-cms-translation-workload-controls label{display:grid;gap:4px;min-width:160px;flex:1}
 .qam-cms-translation-workload-controls label span{font-size:10px;color:var(--qam-muted,#667085)}
