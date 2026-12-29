@@ -1391,6 +1391,22 @@ export function CmsRemoteAdminWorkbench({
           </article>;
         })}
       </div>
+      <div className="qam-cms-translation-gates">
+        <header><div><strong>{locale === "ar" ? "جاهزية المراجعة والنشر" : locale === "ru" ? "Готовность к проверке и публикации" : "Review & publishing readiness"}</strong><small>{locale === "ar" ? "بوابة الجودة تمنع الانتقال عند وجود مانع في أي لغة. لا يتم النشر تلقائياً." : locale === "ru" ? "Переход блокируется при наличии критической проблемы на любом языке. Автопубликации нет." : "The quality gate blocks transitions while any locale has a blocker. Nothing is published automatically."}</small></div><span>{translationWorkflowReadiness.rows.length}</span></header>
+        <div className="qam-cms-translation-gate-stats">
+          <article><span>{locale === "ar" ? "مسودات جاهزة للمراجعة" : locale === "ru" ? "Готово к проверке" : "Ready for review"}</span><strong>{translationWorkflowReadiness.draftsReady}</strong></article>
+          <article><span>{locale === "ar" ? "مسودات معطّلة" : locale === "ru" ? "Черновики заблокированы" : "Drafts blocked"}</span><strong>{translationWorkflowReadiness.draftsBlocked}</strong></article>
+          <article><span>{locale === "ar" ? "مراجعات جاهزة للنشر" : locale === "ru" ? "Готово к публикации" : "Ready to publish"}</span><strong>{translationWorkflowReadiness.reviewsReady}</strong></article>
+          <article><span>{locale === "ar" ? "مراجعات معطّلة" : locale === "ru" ? "Проверки заблокированы" : "Reviews blocked"}</span><strong>{translationWorkflowReadiness.reviewsBlocked}</strong></article>
+        </div>
+        {translationWorkflowReadiness.rows.length ? <div className="qam-cms-translation-gate-list">{translationWorkflowReadiness.rows.slice(0, 10).map(({ item, firstBlocker, blockerCount, warningCount, canReview, canPublish }) => <article key={item.documentId}>
+          <div><strong>{item.title}</strong><small>{item.slug} · {statusLabel(item.status as CmsStatus)}</small></div>
+          <span className={blockerCount ? "is-blocked" : "is-ready"}>{blockerCount ? (locale === "ar" ? "يتطلب معالجة" : locale === "ru" ? "Требует исправления" : "Needs fixes") : canReview ? (locale === "ar" ? "جاهز للمراجعة" : locale === "ru" ? "Готово к проверке" : "Review ready") : canPublish ? (locale === "ar" ? "جاهز للنشر" : locale === "ru" ? "Готово к публикации" : "Publish ready") : (locale === "ar" ? "جاهز" : locale === "ru" ? "Готово" : "Ready")}</span>
+          <small>{blockerCount} {t.qualityBlockers} · {warningCount} {t.qualityWarningsCount}</small>
+          {firstBlocker ? <button type="button" disabled={isBusy} onClick={() => openQualityIssue(firstBlocker, item.documentId)}>{locale === "ar" ? "معالجة أول مانع" : locale === "ru" ? "Исправить проблему" : "Fix first blocker"}</button> : <button type="button" disabled={isBusy} onClick={() => navigateAway(() => { setActiveLocale(locale); void run(() => session.select(item.documentId)); })}>{locale === "ar" ? "فتح السجل" : locale === "ru" ? "Открыть запись" : "Open record"}</button>}
+        </article>)}</div> : <p>{locale === "ar" ? "لا توجد مسودات أو مراجعات ضمن السجلات المحمّلة." : locale === "ru" ? "Среди загруженных записей нет черновиков или проверок." : "No drafts or reviews in the currently loaded records."}</p>}
+        {translationWorkflowReadiness.rows.length > 10 && <small>{locale === "ar" ? "تُعرض أعلى 10 سجلات حسب الحاجة للمعالجة." : locale === "ru" ? "Показаны 10 записей с наивысшим приоритетом." : "Showing the 10 highest-priority records."}</small>}
+      </div>
       <div className="qam-cms-translation-workload">
         <header><strong>{locale === "ar" ? "أولوية استكمال المحتوى" : locale === "ru" ? "Приоритет заполнения материалов" : "Translation work queue"}</strong><span>{visibleTranslationWorkload.length} / {translationWorkloadRows.length} {locale === "ar" ? "سجل ناقص" : locale === "ru" ? "неполных записей" : "incomplete records"}</span><button type="button" className="qam-cms-secondary" onClick={exportTranslationWorkload} disabled={!visibleTranslationWorkload.length}>{locale === "ar" ? "تصدير خطة العمل" : locale === "ru" ? "Экспорт очереди" : "Export work queue"}</button></header>
         <div className="qam-cms-translation-workload-controls">
