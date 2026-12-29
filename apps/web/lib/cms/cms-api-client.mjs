@@ -110,6 +110,13 @@ export class CmsApiClient {
   publish(id, version, options) { return this.#action("publish", id, version, options); }
   archive(id, version, options) { return this.#action("archive", id, version, options); }
   restoreArchived(id, version, options) { return this.#action("restore-archived", id, version, options); }
+  reorder(type, ids, options = {}) {
+    if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) || new Set(ids).size !== ids.length) {
+      throw new TypeError("CMS reorder requires a supported collection and 1 to 500 unique content IDs.");
+    }
+    return this.#send("?mode=reorder", { ...options, method: "POST", body: { type, ids } });
+  }
   restoreVersion(id, sourceVersion, expectedVersion, options = {}) {
     assertId(id); assertVersion(sourceVersion); assertVersion(expectedVersion);
     return this.#send("?mode=restore-version", {
