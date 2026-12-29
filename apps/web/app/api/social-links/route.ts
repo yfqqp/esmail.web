@@ -122,6 +122,22 @@ export async function POST(request: Request) {
       if (Number(result.rows[0]?.updated_count ?? 0) !== normalized.length) return json({ error: "REORDER_CONFLICT" }, 409);
       return json({ data: { reordered: result.rowCount } });
     }
+    if (body && typeof body === "object" && !Array.isArray(body) && (body as Record<string, unknown>).action === "bulk-visibility") {
+      const value = body as Record<string, unknown>;
+      if (typeof value.isVisible !== "boolean" || !Array.isArray(value.ids) || value.ids.length < 1 || value.ids.length > 100) {
+        return json({ error: "INVALID_BULK_VISIBILITY" }, 422);
+      }
+      const ids = value.ids;
+      if (ids.some(id => typeof id !== "string" || !/^[a-zA-Z0-9_-]{8,80}$/.test(id)) || new Set(ids).size !== ids.length) {
+        return json({ error: "INVALID_BULK_VISIBILITY" }, 422);
+      }
+      const result = await pool().query(
+        "UPDATE qamariya_social_links SET is_visible = $1, updated_at = now(), updated_by = $3 WHERE id = ANY($2::text[]) RETURNING id",
+        [value.isVisible, ids, principal.id]
+      );
+      if (result.rowCount !== ids.length) return json({ error: "BULK_VISIBILITY_CONFLICT" }, 409);
+      return json({ data: { updated: result.rowCount } });
+    }
     const item = validate(body);
     if (!item) return json({ error: "INVALID_SOCIAL_LINK" }, 422);
     await pool().query(
