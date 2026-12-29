@@ -303,6 +303,7 @@ export function CmsRemoteAdminWorkbench({
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
+  const mediaUsageSyncRequested = useRef(false);
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
@@ -356,15 +357,22 @@ export function CmsRemoteAdminWorkbench({
     return { placements: Object.values(counts).reduce((total, count) => total + count, 0), ...counts };
   }, [mediaUsage]);
   useEffect(() => {
-    if (snapshot.status !== "ready" || !onMediaUsageChange) return;
-    onMediaUsageChange(mediaUsage.map((asset) => ({
-      ...("assetId" in asset && asset.assetId ? { assetId: asset.assetId } : {}),
-      url: asset.url,
-      documentCount: asset.documents.length,
-      placementCount: asset.usageCount,
-      matchType: "assetId" in asset && asset.assetId ? "verified-id" : "url-only"
-    })));
-  }, [mediaUsage, onMediaUsageChange, snapshot.status]);
+    if (snapshot.status !== "ready" || !onMediaUsageChange || mediaUsageSyncRequested.current) return;
+    mediaUsageSyncRequested.current = true;
+    let active = true;
+    session.listAll({}).then((result) => {
+      if (!active) return;
+      const completeLoadedUsage = buildCmsMediaUsage(result.items as CmsContentDocument[], "all");
+      onMediaUsageChange(completeLoadedUsage.map((asset) => ({
+        ...("assetId" in asset && asset.assetId ? { assetId: asset.assetId } : {}),
+        url: asset.url,
+        documentCount: asset.documents.length,
+        placementCount: asset.usageCount,
+        matchType: "assetId" in asset && asset.assetId ? "verified-id" : "url-only"
+      })));
+    }).catch(() => { if (active) onMediaUsageChange(null); });
+    return () => { active = false; };
+  }, [onMediaUsageChange, session, snapshot.status]);
   const normalizedMediaUsageQuery = mediaUsageQuery.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleMediaUsage = useMemo(() => mediaUsage.filter((asset) => {
     if (mediaUsageFilter === "shared" && asset.documents.length < 2) return false;
