@@ -284,6 +284,10 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   const initialVersion = versionHistory.locator('li:has(strong:text-is("v1"))');
   await expect(initialVersion).toBeVisible();
   await initialVersion.getByRole("button", { name: "Restore version" }).click();
+  const restorePreflight = page.getByRole("region", { name: "Version restore preflight" });
+  await expect(restorePreflight).toBeVisible();
+  await expect(restorePreflight).toContainText("Review restore of version v1");
+  await restorePreflight.getByRole("button", { name: "Confirm restore" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Draft");
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("v5");
