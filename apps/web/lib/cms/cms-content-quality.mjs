@@ -271,10 +271,10 @@ export function serializeCmsContentQualityQueueCsv(queue) {
 /** Export the full audit, including readiness and issue codes, as spreadsheet-safe CSV. */
 export function serializeCmsContentQualityReportCsv(report) {
  if(!report||report.schemaVersion!==1||!Array.isArray(report.items))throw new TypeError("A valid CMS content quality report is required.");
- const columns=["documentId","type","slug","title","status","ready","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
+ const columns=["documentId","type","slug","title","status","ready","blockerCount","warningCount","averageScore","missingLocales","issueCodes","issueDetails","updatedAt"];
  const rows=report.items.map(item=>[
   item.documentId,item.type,item.slug,item.title,item.status,item.ready,item.blockerCount,item.warningCount,item.averageScore,
-  item.missingLocales,[...new Set((item.issues??[]).map(finding=>finding.code))],item.updatedAt
+  item.missingLocales,[...new Set((item.issues??[]).map(finding=>finding.code))],(item.issues??[]).map(finding=>`${finding.locale??"global"}:${finding.field}:${finding.severity}:${finding.code}`).join(" | "),item.updatedAt
  ]);
  return "\uFEFF"+[columns.map(csvCell).join(","),...rows.map(row=>row.map(csvCell).join(","))].join("\r\n")+"\r\n";
 }
