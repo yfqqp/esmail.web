@@ -22,6 +22,7 @@ function harness({ roles = ["owner"], assuranceLevel = "aal2", authenticated = t
   const repository = {
     async list() { return { items: [], nextCursor: null, total: 0 }; },
     async getById() { return document; },
+    async reorder(type, ids, context) { calls.push({ type, ids, context, operation: "reorder" }); return { type, ids }; },
     async getPublishedBySlug() { return null; },
     async listVersions(id, limit = 20) { return versions.filter((item) => item.resourceId === id).sort((a, b) => b.version - a.version).slice(0, limit); },
     async getVersion(id, version) { return versions.find((item) => item.resourceId === id && item.version === version) ?? null; },
@@ -479,4 +480,20 @@ test("rejects a historical snapshot whose embedded version does not match its ve
   h.versions[0].snapshot.version = 2;
   await assert.rejects(() => h.service.restoreVersion("project-smart-tank", 3, 3, "req-bad-snapshot"), CmsNotFoundError);
   assert.equal(h.calls.length, 0);
+});
+
+
+test("manual ordering is limited to privileged AAL2 owners and admins", async () => {
+  const h = harness();
+  const ids = ["project-smart-tank", "project-smart-farm"];
+  assert.deepEqual(await h.service.reorder("project", ids, "req-order0001"), { type: "project", ids });
+  assert.equal(h.calls.at(-1).operation, "reorder");
+  assert.equal(h.calls.at(-1).context.actorId, "actor-1");
+  assert.equal(h.calls.at(-1).context.expectedVersion, null);
+  const aal1 = harness({ assuranceLevel: "aal1" });
+  await assert.rejects(() => aal1.service.reorder("project", ids, "req-order0002"), CmsPermissionError);
+  const editor = harness({ roles: ["editor"] });
+  await assert.rejects(() => editor.service.reorder("project", ids, "req-order0003"), CmsPermissionError);
+  await assert.rejects(() => h.service.reorder("experience", ids, "req-order0004"), CmsRequestError);
+  await assert.rejects(() => h.service.reorder("project", ["same", "same"], "req-order0005"), CmsRequestError);
 });
