@@ -223,6 +223,10 @@ export async function confirmAdminTotpSetup(request, code) {
   const owner = await readOwnerSession(request);
   if (!owner) return json({ error: "ADMIN_SESSION_REQUIRED" }, 401);
   const { secret } = config();
+  const setupAttemptsKey = "qamariya:admin:totp:setup-attempts:" + createHash("sha256").update(owner.token).digest("hex");
+  const setupAttempts = Number(await redis(["INCR", setupAttemptsKey]));
+  if (setupAttempts === 1) await redis(["EXPIRE", setupAttemptsKey, "600"]);
+  if (setupAttempts > 5) return json({ error: "TOTP_ATTEMPTS_EXCEEDED" }, 429);
   const pending = await redis(["GET", TOTP_PENDING_KEY]);
   if (!pending) return json({ error: "TOTP_SETUP_EXPIRED" }, 410);
   let totpSecret;
@@ -239,6 +243,7 @@ export async function confirmAdminTotpSetup(request, code) {
     "return 1";
   const enrolled = Number(await redis(["EVAL", enrollScript, "4", TOTP_SECRET_KEY, TOTP_RECOVERY_KEY, TOTP_PENDING_KEY, sessionKey(owner.token), pending, JSON.stringify(recoveryHashes), JSON.stringify(elevatedSession), String(SESSION_TTL_SECONDS)]));
   if (enrolled !== 1) return json({ error: "TOTP_ALREADY_ENABLED" }, 409);
+  await redis(["DEL", setupAttemptsKey]);
   return json({ ok: true, recoveryCodes, assuranceLevel: "aal2" });
 }
 
