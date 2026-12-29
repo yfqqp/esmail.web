@@ -29,6 +29,9 @@ class FakePgPool {
     if (sql.includes("SELECT document FROM qamariya_cms_documents") && sql.includes("WHERE id = $1")) {
       return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
     }
+    if (sql.includes("SELECT d.document FROM qamariya_cms_documents")) {
+      return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
+    }
     if (sql.includes("SELECT document FROM qamariya_cms_documents")) {
       return { rows: this.document ? [{ document: this.document }] : [], rowCount: this.document ? 1 : 0 };
     }
@@ -104,6 +107,7 @@ test("validates list filters and uses parameterized SQL with stable pagination",
   assert.equal(pool.statements.length, 2);
   assert.ok(pool.statements.every(item => !item.sql.includes("home")));
   assert.deepEqual(pool.statements[0].values, ["page", "draft", "en", "%home%", 10, 20]);
+  assert.match(pool.statements[0].sql, /ORDER BY d\.content_type ASC, COALESCE\(ordering\.position/);
   await assert.rejects(() => repo.list({ type: "unknown" }), /Unsupported CMS content type/);
 });
 
@@ -116,6 +120,7 @@ test("creates document, first version, audit event and idempotency result in one
   const sql = pool.statements.map(item => item.sql);
   assert.equal(sql[0], "BEGIN");
   assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_versions")));
+  assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_content_order")));
   assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_audit")));
   assert.ok(sql.some(value => value.includes("UPDATE qamariya_cms_idempotency")));
   assert.equal(sql.at(-1), "COMMIT");
