@@ -3757,3 +3757,20 @@ button, input, select, textarea { font: inherit; }
   .qam-cms-translation-workload-locales>button{min-width:0;padding:6px 4px}
 }
 
+/* Direct field actions in translation and version comparison panels. */
+.qam-cms-translation-compare-field{display:grid;align-content:start;gap:6px;min-width:0}
+.qam-cms-translation-compare-field>p{min-width:0;overflow-wrap:anywhere}
+.qam-cms-translation-compare-field>button,
+.qam-cms-version-diff-change-heading>button{justify-self:start;min-height:34px;padding:6px 10px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:650;cursor:pointer}
+.qam-cms-translation-compare-field>button:hover,
+.qam-cms-version-diff-change-heading>button:hover{background:var(--qam-surface-subtle,#f8fafc)}
+.qam-cms-translation-compare-field>button:focus-visible,
+.qam-cms-version-diff-change-heading>button:focus-visible{outline:3px solid var(--qam-accent,#64748b);outline-offset:2px}
+.qam-cms-version-diff-change-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.qam-cms-version-diff-change-heading>button{margin-inline-start:auto}
+@media(max-width:560px){
+  .qam-cms-version-diff-change-heading{align-items:flex-start}
+  .qam-cms-version-diff-change-heading>button{margin-inline-start:0;flex-basis:100%}
+  .qam-cms-translation-compare-field>button{width:100%;text-align:center}
+}
+
