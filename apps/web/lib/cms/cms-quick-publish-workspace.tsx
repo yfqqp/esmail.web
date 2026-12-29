@@ -87,6 +87,33 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
     await run(() => session.createDraft(draft), t.created);
     if (session.getSnapshot().detail?.document?.id === id) setEditorMode("edit");
   }
+  async function uploadCover(file?: File) {
+    if (!file || !uploadClient || imageUploading || busy) return;
+    setImageUploading(true);
+    setNotice("");
+    try {
+      const asset = await uploadClient.upload(file);
+      if (!asset || typeof asset.secureUrl !== "string" || !asset.secureUrl.startsWith("https://") ||
+          typeof asset.publicId !== "string" || !Number.isSafeInteger(asset.width) ||
+          !Number.isSafeInteger(asset.height) || typeof asset.mimeType !== "string") {
+        throw new Error(t.imageError);
+      }
+      setCoverImage(current => ({
+        url: asset.secureUrl,
+        assetId: asset.publicId,
+        width: asset.width,
+        height: asset.height,
+        mimeType: asset.mimeType,
+        alt: current?.alt ?? ""
+      }));
+      setNotice(t.imageUploaded);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.imageError);
+    } finally {
+      setImageUploading(false);
+    }
+  }
+
   async function save() {
     if (!selected || !slug.trim() || !title.trim()) { setNotice(locale === "ar" ? "أدخل العنوان والرابط أولاً." : locale === "ru" ? "Укажите заголовок и адрес." : "Add a title and URL first."); return; }
     if (coverImage && !coverImage.alt.trim()) { setNotice(t.imageRequiredAlt); return; }
