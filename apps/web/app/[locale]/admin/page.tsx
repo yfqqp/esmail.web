@@ -12,6 +12,21 @@ type Locale = "ar" | "en" | "ru";
 type WorkspaceTab = "content" | "media" | "social" | "ai" | "audit";
 type AuditItem = { id: string; actorId: string; task: string; locale: string; provider: string; model: string; usedFallback: boolean; inputCharacters: number; outputCharacters: number; createdAt: string };
 
+function isAuditItem(value: unknown): value is AuditItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<AuditItem>;
+  return typeof item.id === "string" && item.id.length > 0 && item.id.length <= 160
+    && typeof item.actorId === "string" && item.actorId.length <= 160
+    && typeof item.task === "string" && item.task.length > 0 && item.task.length <= 120
+    && typeof item.locale === "string" && item.locale.length <= 16
+    && typeof item.provider === "string" && item.provider.length > 0 && item.provider.length <= 80
+    && typeof item.model === "string" && item.model.length <= 160
+    && typeof item.usedFallback === "boolean"
+    && Number.isSafeInteger(item.inputCharacters) && Number(item.inputCharacters) >= 0
+    && Number.isSafeInteger(item.outputCharacters) && Number(item.outputCharacters) >= 0
+    && typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt));
+}
+
 const messages = {
   ar: {
     title: "مساحة عمل قمرية",
@@ -204,8 +219,11 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     try {
       const response = await fetch("/api/ai/audit?limit=50", { cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error("AUDIT_LOAD_FAILED");
-      const payload = await response.json() as { data: { items: AuditItem[] } };
-      setAuditItems(payload.data.items);
+      const payload: unknown = await response.json();
+      const data = payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null;
+      const rawItems = data && typeof data === "object" ? (data as { items?: unknown }).items : null;
+      if (!Array.isArray(rawItems) || !rawItems.every(isAuditItem)) throw new Error("AUDIT_INVALID_RESPONSE");
+      setAuditItems(rawItems);
     } catch { setAuditError(t.auditError); }
     finally { setAuditLoading(false); }
   }, [t.auditError]);
