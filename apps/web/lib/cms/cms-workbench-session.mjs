@@ -48,7 +48,7 @@ export class CmsWorkbenchSession {
 
   constructor({ dataSource } = {}) {
     const required = ["listAll", "loadDetail", "createDraft", "importDrafts", "saveDraft",
-      "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
+      "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion", "reorder"];
     if (!dataSource || required.some((name) => typeof dataSource[name] !== "function")) {
       throw new TypeError("A complete remote CMS workbench data source is required.");
     }
@@ -176,6 +176,22 @@ export class CmsWorkbenchSession {
   async importDrafts(documents, options) {
     return this.#mutate("import", async () => {
       const result = await this.#source.importDrafts(documents, options);
+      await this.#load(this.#state.filters, true);
+      return result;
+    });
+  }
+
+  async reorder(type, ids, options) {
+    if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
+      throw new TypeError("A supported CMS collection and a unique ordered ID list are required.");
+    }
+    return this.#mutate("reorder", async () => {
+      const result = await this.#source.reorder(type, ids, options);
+      if (!result || result.type !== type || !Array.isArray(result.ids) ||
+          result.ids.length !== ids.length || result.ids.some((id, index) => id !== ids[index])) {
+        throw new TypeError("CMS ordering returned a mismatched result.");
+      }
       await this.#load(this.#state.filters, true);
       return result;
     });
