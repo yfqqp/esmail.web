@@ -582,6 +582,7 @@ export function CmsRemoteAdminWorkbench({
       const alt = file.name.replace(/\.[^.]+$/, "").replace(/[\[\]\r\n]/g, " ").trim().slice(0, 180) || "Image";
       const markdown = `![${alt}](${uploaded.secureUrl} "${uploaded.publicId}")`;
       const next = body.slice(0, start) + (start > 0 && body[start - 1] !== "\n" ? "\n\n" : "") + markdown + (end < body.length && body[end] !== "\n" ? "\n\n" : "") + body.slice(end);
+      if (next.length > 20000) throw new Error(t.bodyLimit);
       edit("body", next);
       setNotice(t.inlineImageUploaded);
       requestAnimationFrame(() => {
