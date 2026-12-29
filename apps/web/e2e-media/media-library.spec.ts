@@ -75,7 +75,7 @@ test("media queue supports multiple files, local preview, metadata editing, filt
   await page.getByRole("button", { name: "Remove vector-art.svg" }).click();
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Upload images" })).toBeDisabled();
-  await expect(page.getByText(/files are not uploaded or sent to Cloudinary/)).toBeVisible();
+  await expect(page.getByText("Uploading is unavailable in this session. Sign in with media-management permission.")).toBeVisible();
   await page.getByRole("button", { name: "Remove all" }).click();
   await expect(page.locator(".qam-media-tile")).toHaveCount(0);
 });
