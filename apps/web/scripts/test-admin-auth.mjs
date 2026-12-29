@@ -33,6 +33,7 @@ function mockFetch(url, options = {}) {
 
 globalThis.fetch = mockFetch;
 const auth = await import("../lib/admin/admin-auth.mjs");
+const totp = await import("../lib/admin/totp.mjs");
 
 test("owner OTP is delivered only after a Redis cooldown is acquired", async () => {
   const response = await auth.requestAdminOtp(new Request("https://qamariya.example/api/admin/auth", {
@@ -65,6 +66,17 @@ test("session lookup rejects missing cookies", async () => {
   const response = await auth.getAdminSession(new Request("https://qamariya.example/api/admin/auth"));
   assert.equal(response.status, 401);
   assert.equal((await response.json()).authenticated, false);
+});
+
+test("TOTP follows RFC 6238, validates a narrow time window and creates an authenticator URI", () => {
+  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  assert.equal(totp.createTotpCode(secret, 59000), "287082");
+  assert.equal(totp.verifyTotpCode(secret, "287082", 59000), true);
+  assert.equal(totp.verifyTotpCode(secret, "287083", 59000), false);
+  assert.equal(totp.verifyTotpCode(secret, "287082", 59000 + 120000, 1), false);
+  const generated = totp.createTotpSecret();
+  assert.equal(totp.decodeBase32(generated).length, 20);
+  assert.match(totp.createTotpProvisioningUri(generated, "owner@example.com"), /^otpauth:\/\/totp\//);
 });
 
 test.after(() => {
