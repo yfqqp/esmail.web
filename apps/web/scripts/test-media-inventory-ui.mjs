@@ -29,4 +29,11 @@ test("inventory endpoint is a GET-only API route",()=>{
  assert.doesNotMatch(api,/export async function (POST|DELETE|PUT)/);
 });
 
-test("verified Cloudinary assets can be selected directly into the publishing editor",()=>{\n assert.match(inventory,/onSelectAsset\?: \(asset: Asset\) => void/);\n assert.match(inventory,/t\.useInPost/);\n assert.match(quickPublish,/<MediaAssetInventory locale=\{locale\} onSelectAsset=/);\n assert.match(quickPublish,/assetId: asset\.publicId/);\n assert.match(quickPublish,/setShowMediaPicker\(false\)/);\n assert.match(quickPublish,/imageRequiredAlt/);\n});\n
+test("verified Cloudinary assets can be selected directly into the publishing editor",()=>{
+ assert.match(inventory,/onSelectAsset\?: \(asset: Asset\) => void/);
+ assert.match(inventory,/t\.useInPost/);
+ assert.match(quickPublish,/<MediaAssetInventory locale=\{locale\} onSelectAsset=/);
+ assert.match(quickPublish,/assetId: asset\.publicId/);
+ assert.match(quickPublish,/setShowMediaPicker\(false\)/);
+ assert.match(quickPublish,/imageRequiredAlt/);
+});
