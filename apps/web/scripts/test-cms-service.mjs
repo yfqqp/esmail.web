@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CmsContentService, CmsRequestError, CmsValidationError, CmsNotFoundError } from "../lib/cms/content-service.ts";
-import { CmsConflictError, CmsPermissionError } from "../lib/cms/repository-errors.mjs";
+import { CmsAal2RequiredError, CmsConflictError, CmsPermissionError } from "../lib/cms/repository-errors.mjs";
 import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 
 const translations = {
@@ -114,7 +114,7 @@ test("rejects stale versions before asking the repository to mutate", async () =
 
 test("publishing requires AAL2, complete translations and atomic audit persistence", async () => {
   const denied = harness({ assuranceLevel: "aal1" });
-  await assert.rejects(() => denied.service.publish("project-smart-tank", 3, "req-00000003"), CmsPermissionError);
+  await assert.rejects(() => denied.service.publish("project-smart-tank", 3, "req-00000003"), CmsAal2RequiredError);
   assert.equal(denied.calls.length, 0);
 
   const allowed = harness();
@@ -144,7 +144,7 @@ test("audit trail reads require AAL2 and enforce bounded pagination", async () =
   const events = await h.service.getAuditTrail("project-smart-tank", 10);
   assert.equal(events.length, 1);
   const low = harness({ assuranceLevel: "aal1" });
-  await assert.rejects(() => low.service.getAuditTrail("project-smart-tank"), CmsPermissionError);
+  await assert.rejects(() => low.service.getAuditTrail("project-smart-tank"), CmsAal2RequiredError);
   await assert.rejects(() => h.service.getAuditTrail("project-smart-tank", 101), CmsRequestError);
 });
 
@@ -491,7 +491,7 @@ test("manual ordering is limited to privileged AAL2 owners and admins", async ()
   assert.equal(h.calls.at(-1).context.actorId, "actor-1");
   assert.equal(h.calls.at(-1).context.expectedVersion, null);
   const aal1 = harness({ assuranceLevel: "aal1" });
-  await assert.rejects(() => aal1.service.reorder("project", ids, "req-order0002"), CmsPermissionError);
+  await assert.rejects(() => aal1.service.reorder("project", ids, "req-order0002"), CmsAal2RequiredError);
   const editor = harness({ roles: ["editor"] });
   await assert.rejects(() => editor.service.reorder("project", ids, "req-order0003"), CmsPermissionError);
   await assert.rejects(() => h.service.reorder("experience", ids, "req-order0004"), CmsRequestError);
