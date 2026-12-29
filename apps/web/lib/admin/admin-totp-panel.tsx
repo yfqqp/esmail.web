@@ -56,7 +56,7 @@ export function AdminTotpPanel({ locale, enabled, assuranceLevel, onVerified }: 
     {!enabled && secret ? <div className="totp-fields">
       <label>{t.secret}<input readOnly value={secret} onFocus={event => event.currentTarget.select()} /></label>
       <a href={uri}>{t.link}</a>
-      <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} /></label>
+      <label>{t.code}<input value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
       <button type="button" onClick={() => void submit()} disabled={busy || code.length !== 6}>{t.confirm}</button>
     </div> : null}
     {enabled && assuranceLevel !== "aal2" ? <div className="totp-fields">
