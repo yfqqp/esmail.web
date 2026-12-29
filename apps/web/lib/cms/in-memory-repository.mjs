@@ -41,17 +41,22 @@ export class InMemoryCmsRepository {
     if (!Array.isArray(documents) || typeof now !== "function" || typeof idFactory !== "function" || typeof beforeCommit !== "function") throw new TypeError("Invalid in-memory CMS repository configuration.");
     this.#now = now; this.#id = idFactory; this.#beforeCommit = beforeCommit;
     const ids = new Set(), slugs = new Set();
-    const initialOrder = [...documents].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
-    const positions = new Map();
-    for (const raw of initialOrder) {
+    for (const raw of documents) {
       const item = copy(raw);
       if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) || !Number.isSafeInteger(item.version) || item.version < 1) throw new TypeError("Initial CMS documents need unique IDs and positive versions.");
       const key = slugKey(item);
       if (slugs.has(key)) throw new TypeError("Initial CMS documents contain duplicate type/slug pairs.");
       ids.add(item.id); slugs.add(key); this.#documents.set(item.id, item);
-      const position = positions.get(item.type) ?? 0; this.#order.set(item.id, position); positions.set(item.type, position + 1);
       this.#versions.set(item.id, [{ id: this.#id(), resourceId: item.id, version: item.version, snapshot: copy(item), createdAt: item.updatedAt, createdBy: item.updatedBy }]);
     }
+    for (const type of new Set([...this.#documents.values()].map(item => item.type))) {
+      const rows = [...this.#documents.values()].filter(item => item.type === type).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
+      rows.forEach((item, index) => this.#order.set(item.id, index));
+    }
+  }
+  #appendOrder(document) {
+    const positions = [...this.#documents.values()].filter(item => item.type === document.type && this.#order.has(item.id)).map(item => this.#order.get(item.id));
+    this.#order.set(document.id, positions.length ? Math.max(...positions) + 1 : 0);
   }
   async list(query = {}) {
     const limit = query.limit ?? 20;
@@ -61,7 +66,7 @@ export class InMemoryCmsRepository {
       (!query.type || item.type === query.type) && (!query.status || item.status === query.status) &&
       (!query.locale || Boolean(item.translations?.[query.locale])) &&
       (!search || [item.slug, item.id, ...Object.values(item.translations ?? {}).flatMap(t => [t.title,t.summary,t.body])].some(v => String(v ?? "").normalize("NFC").toLocaleLowerCase().includes(search)))
-    ).sort((a,b) => a.type.localeCompare(b.type) || (this.#order.get(a.id) ?? 2147483647) - (this.#order.get(b.id) ?? 2147483647) || String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
+    ).sort((a,b) => a.type === b.type && this.#order.has(a.id) && this.#order.has(b.id) ? this.#order.get(a.id) - this.#order.get(b.id) : String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
     const items = rows.slice(offset, offset + limit), next = offset + items.length;
     return { items: copy(items), nextCursor: next < rows.length ? String(next) : null, total: rows.length };
   }
@@ -97,7 +102,7 @@ export class InMemoryCmsRepository {
     if ([...this.#documents.values()].some(item => slugKey(item) === slugKey(document))) throw new Error("CMS content slug already exists.");
     this.#beforeCommit({ operation:"create", document:copy(document) });
     const saved = { ...copy(document), version:1, updatedAt:now, updatedBy:context.actorId };
-    this.#documents.set(saved.id,saved);
+    this.#documents.set(saved.id,saved); this.#appendOrder(saved);
     this.#versions.set(saved.id,[{id:this.#id(),resourceId:saved.id,version:1,snapshot:copy(saved),createdAt:now,createdBy:context.actorId}]);
     return copy(saved);
   }
@@ -114,7 +119,7 @@ export class InMemoryCmsRepository {
     const saved={...copy(document),version:1,updatedAt:now,updatedBy:context.actorId};
     const version={id:this.#id(),resourceId:saved.id,version:1,snapshot:copy(saved),createdAt:now,createdBy:context.actorId};
     const event={...copy(audit),id:this.#id(),occurredAt:now};
-    this.#documents.set(saved.id,saved); this.#versions.set(saved.id,[version]); this.#audit.push(event); rememberIdempotency(this.#idempotency,key,payloadFingerprint,saved);
+    this.#documents.set(saved.id,saved); this.#appendOrder(saved); this.#versions.set(saved.id,[version]); this.#audit.push(event); rememberIdempotency(this.#idempotency,key,payloadFingerprint,saved);
     return copy(saved);
   }
   async createManyWithAudit(documents,context,audits) {
@@ -135,7 +140,7 @@ export class InMemoryCmsRepository {
     const now=this.#now(), saved=documents.map(doc=>({...copy(doc),version:1,updatedAt:now,updatedBy:context.actorId}));
     const versions=saved.map(doc=>({id:this.#id(),resourceId:doc.id,version:1,snapshot:copy(doc),createdAt:now,createdBy:context.actorId}));
     const events=audits.map(event=>({...copy(event),id:this.#id(),occurredAt:now}));
-    saved.forEach((doc,index)=>{this.#documents.set(doc.id,doc);this.#versions.set(doc.id,[versions[index]]);});
+    saved.forEach((doc,index)=>{this.#documents.set(doc.id,doc);this.#appendOrder(doc);this.#versions.set(doc.id,[versions[index]]);});
     this.#audit.push(...events);rememberIdempotency(this.#idempotency,key,payloadFingerprint,saved);return copy(saved);
   }
   async update(id,patch,context) {
