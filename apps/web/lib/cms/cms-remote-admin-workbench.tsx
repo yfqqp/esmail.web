@@ -460,7 +460,7 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
-  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
+  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument, locale) : [];
   const versionDiffCounts = versionChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   const visibleVersionChanges = versionChanges.filter((change) =>
     (versionDiffKind === "all" || change.kind === versionDiffKind) &&
