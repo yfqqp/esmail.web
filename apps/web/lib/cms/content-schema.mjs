@@ -102,6 +102,9 @@ export function validateContentDocument(value, { requireAllLocales = false } = {
       add(errors, "coverImage", "invalid_asset", "Cover image metadata must be an object.");
     } else {
       rejectUnknownFields(value.coverImage, ASSET_FIELDS, "coverImage", errors);
+      if (value.coverImage.assetId !== undefined && (typeof value.coverImage.assetId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.coverImage.assetId))) {
+        add(errors, "coverImage.assetId", "invalid_asset_id", "Asset identity must be a verified Cloudinary public ID.");
+      }
       if (value.coverImage.assetId !== undefined && (typeof value.coverImage.assetId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.coverImage.assetId))) {\n        add(errors, "coverImage.assetId", "invalid_asset_id", "Asset identity must be a verified Cloudinary public ID.");\n      }\n      if (!isSafeUrl(value.coverImage.url)) {
         add(errors, "coverImage.url", "invalid_asset_url", "Cover image must use a safe HTTP(S) or same-origin URL without credentials.");
       }
