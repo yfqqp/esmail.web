@@ -3210,3 +3210,15 @@ button, input, select, textarea { font: inherit; }
  .qam-cms-card-image{aspect-ratio:16/10}
  .qam-cms-detail-cover{border-radius:10px}
 }
+
+
+/* Verified asset inventory: explicit, responsive bulk-selection controls. */
+.qam-media-remote-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 12px;border:1px solid #16385b18;border-radius:12px;background:#f5f8fb}
+.qam-media-remote-selection>span{font-size:11px;font-weight:800;color:#16385b}
+.qam-media-remote-selection button{min-height:32px;padding:6px 11px;border:1px solid #16385b24;border-radius:999px;background:#fff;color:#16385b;font-size:10px;font-weight:750;cursor:pointer}
+.qam-media-remote-selection button:disabled{opacity:.45;cursor:not-allowed}
+.qam-media-remote-selection small{flex-basis:100%;color:#667487;font-size:10px;line-height:1.5}
+.qam-media-remote-select{display:flex;align-items:center;gap:7px;padding:9px 10px 0;color:#526174;font-size:10px;overflow-wrap:anywhere}
+.qam-media-remote-select input{width:16px;height:16px;accent-color:#16385b;flex:0 0 auto}
+.qam-media-remote-grid article:has(.qam-media-remote-select input:checked){border-color:#477b9e;box-shadow:0 0 0 2px #477b9e20}
+@media(max-width:520px){.qam-media-remote-selection{align-items:stretch}.qam-media-remote-selection button{flex:1 1 auto;min-height:38px}}
