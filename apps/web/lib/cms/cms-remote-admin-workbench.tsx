@@ -1319,6 +1319,41 @@ export function CmsRemoteAdminWorkbench({
 
   const auditEntries = (snapshot.detail?.audit ?? []) as CmsAuditEntry[];
   const auditActions = [...new Set(auditEntries.map((entry) => entry.action).filter((value): value is string => Boolean(value)))].sort();
+  const unifiedCmsActivity = useMemo(() => {
+    const documentEvents = auditEntries.map((entry, index) => ({
+      id: entry.id ?? "audit-" + String(entry.resourceId ?? "document") + "-" + String(entry.nextVersion ?? index),
+      occurredAt: entry.occurredAt ?? "",
+      documentId: entry.resourceId ?? "",
+      title: auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction,
+      detail: [entry.actorId || t.auditUnknownActor, entry.previousVersion === null ? t.auditInitial : entry.previousVersion ? "v" + entry.previousVersion : "", entry.nextVersion ? "v" + entry.nextVersion : "", typeof entry.metadata?.source === "string" ? entry.metadata.source : ""].filter(Boolean).join(" · "),
+      outcome: "activity" as const
+    }));
+    const bulkEvents = (bulkRunReport?.rows ?? []).map((row) => ({
+      id: "bulk-" + bulkRunReport!.completedAt + "-" + row.documentId,
+      occurredAt: bulkRunReport!.completedAt,
+      documentId: row.documentId,
+      title: (locale === "ar" ? "عملية جماعية" : locale === "ru" ? "Массовая операция" : "Bulk operation") + " · " + bulkRunReport!.action,
+      detail: [row.outcome, row.reason, row.statusBefore && row.statusAfter ? row.statusBefore + " → " + row.statusAfter : "", row.versionBefore !== undefined ? "v" + row.versionBefore + " → v" + (row.versionAfter ?? "—") : ""].filter(Boolean).join(" · "),
+      outcome: row.outcome
+    }));
+    const needle = auditQuery.trim().normalize("NFKC").toLocaleLowerCase();
+    return [...documentEvents, ...bulkEvents]
+      .filter((entry) => !needle || [entry.title, entry.detail, entry.documentId, entry.occurredAt].join(" ").normalize("NFKC").toLocaleLowerCase().includes(needle))
+      .sort((a, b) => Date.parse(b.occurredAt || "") - Date.parse(a.occurredAt || ""));
+  }, [auditEntries, bulkRunReport, locale, auditQuery, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
+  function exportUnifiedCmsActivity() {
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const columns = ["event_id","occurred_at","document_id","event","details","outcome"];
+    const rows = unifiedCmsActivity.map((entry) => [entry.id, entry.occurredAt, entry.documentId, entry.title, entry.detail, entry.outcome]);
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-cms-unified-activity.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const visibleAuditEntries = auditEntries.filter((entry) => {
     if (auditActionFilter !== "all" && entry.action !== auditActionFilter) return false;
     const needle = auditQuery.trim().toLocaleLowerCase();
@@ -1910,6 +1945,12 @@ export function CmsRemoteAdminWorkbench({
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
                   </div>}</li>;
               })}</ol> : <p>{auditEntries.length ? (locale === "ar" ? "لا توجد أنشطة تطابق البحث أو الفلتر." : locale === "ru" ? "Нет действий, соответствующих поиску или фильтру." : "No activity matches this search or filter.") : t.noHistory}</p>}
+            </section>
+            <section className="qam-cms-unified-activity">
+              <div className="qam-cms-unified-activity-heading"><div><h3>{locale === "ar" ? "مركز النشاط الموحد" : locale === "ru" ? "Единая лента активности" : "Unified activity center"}</h3><p>{locale === "ar" ? "يجمع سجل المستند الحالي مع نتائج آخر عملية جماعية." : locale === "ru" ? "Объединяет историю документа и результаты последней массовой операции." : "Combines this document’s audit trail with the latest bulk execution report."}</p></div><button type="button" onClick={exportUnifiedCmsActivity} disabled={!unifiedCmsActivity.length}>{locale === "ar" ? "تصدير السجل" : locale === "ru" ? "Экспорт ленты" : "Export activity"}</button></div>
+              <div className="qam-cms-unified-activity-summary"><span>{locale === "ar" ? "إجمالي الأحداث" : locale === "ru" ? "Всего событий" : "Events"} <strong>{unifiedCmsActivity.length}</strong></span><span>{locale === "ar" ? "عمليات جماعية" : locale === "ru" ? "Массовые операции" : "Bulk rows"} <strong>{bulkRunReport?.rows.length ?? 0}</strong></span></div>
+              {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, 40).map((entry) => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.documentId || "—"} · {entry.detail}</small></div><time>{entry.occurredAt ? formatAuditDate(entry.occurredAt, locale) : "—"}</time>{entry.documentId && <button type="button" onClick={() => navigateAway(() => { void session.select(entry.documentId); })}>{locale === "ar" ? "فتح المستند" : locale === "ru" ? "Открыть" : "Open document"}</button>}</li>)}</ol> : <p>{t.noHistory}</p>}
+              {unifiedCmsActivity.length > 40 && <small>{locale === "ar" ? "يعرض أحدث 40 حدثاً؛ صدّر السجل للاحتفاظ بكامل النتائج المعروضة." : locale === "ru" ? "Показаны 40 последних событий; экспортируйте ленту для сохранения полного набора." : "Showing the latest 40 events; export the activity to retain the full filtered set."}</small>}
             </section>
             <section><h3>{t.audit}</h3>
               {auditEntries.length > 0 && <div className="qam-cms-audit-controls">
