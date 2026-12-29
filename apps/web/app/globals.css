@@ -3222,3 +3222,15 @@ button, input, select, textarea { font: inherit; }
 .qam-media-remote-select input{width:16px;height:16px;accent-color:#16385b;flex:0 0 auto}
 .qam-media-remote-grid article:has(.qam-media-remote-select input:checked){border-color:#477b9e;box-shadow:0 0 0 2px #477b9e20}
 @media(max-width:520px){.qam-media-remote-selection{align-items:stretch}.qam-media-remote-selection button{flex:1 1 auto;min-height:38px}}
+
+
+/* CMS cross-reference status inside the verified Cloudinary inventory. */
+.qam-media-remote-scope{margin:0 0 12px;padding:9px 11px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220c;color:#704b1c;font-size:10px;line-height:1.65}
+.qam-media-cms-link{display:grid;gap:3px;margin:0;padding:8px 10px;border-block:1px solid #16385b12;background:#f8fafc}
+.qam-media-cms-link strong{font-size:10px;color:#245a47}
+.qam-media-cms-link small{font-size:9px;color:#667487}
+.qam-media-cms-link.url-only strong{color:#8a5a18}
+.qam-media-cms-link.is-unknown strong{color:#667487}
+.qam-media-remote-filters{grid-template-columns:minmax(200px,1.5fr) repeat(3,minmax(125px,.75fr)) minmax(150px,.9fr)}
+@media(max-width:900px){.qam-media-remote-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.qam-media-remote-filters{grid-template-columns:1fr}}
