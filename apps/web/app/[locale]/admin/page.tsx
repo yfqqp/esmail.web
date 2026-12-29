@@ -235,7 +235,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   function exportAuditCsv() {
     const headers = [t.auditTime, t.auditActor, t.auditTask, t.auditProvider, t.auditModel, t.auditInput, t.auditOutput, t.auditFallback];
     const rows = filteredAuditItems.map(item => [item.createdAt, item.actorId, item.task, item.provider, item.model, item.inputCharacters, item.outputCharacters, item.usedFallback ? "true" : "false"]);
-    const escapeCell = (value: string | number) => { const raw = String(value); const safe = typeof value === "string" && /^\\s*[=+@-]/.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/g, '""') + '"'; };
+    const escapeCell = (value: string | number) => { const raw = String(value); const safe = typeof value === "string" && /^\s*[=+@-]/.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/g, '""') + '"'; };
     const csv = [headers, ...rows].map(row => row.map(escapeCell).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
