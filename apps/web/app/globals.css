@@ -3632,3 +3632,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-bulk-run-report-list article.is-skipped>span{color:var(--qam-warning,#9a6700)}
 .qam-cms-bulk-run-report-list article.is-failed>span{color:var(--qam-danger,#b42318)}
 @media(max-width:620px){.qam-cms-bulk-run-report{padding:9px}.qam-cms-bulk-run-report>header{align-items:flex-start;flex-direction:column}.qam-cms-bulk-run-report>header button{width:100%}.qam-cms-bulk-run-report-stats{gap:5px}.qam-cms-bulk-run-report-stats article{padding:7px}.qam-cms-bulk-run-report-stats article strong{font-size:16px}}
+
+
+.qam-cms-bulk-run-report-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.qam-cms-bulk-run-report-actions button{min-height:31px;padding:5px 8px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:var(--qam-surface-subtle,#f8fafc);color:inherit;font:inherit;font-size:10px;cursor:pointer}
+@media(max-width:620px){.qam-cms-bulk-run-report-actions{width:100%;justify-content:stretch}.qam-cms-bulk-run-report-actions button{flex:1}}
