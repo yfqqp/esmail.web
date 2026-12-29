@@ -230,12 +230,34 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
 
       return json({ error: { code: "CMS_METHOD_NOT_ALLOWED", message: "This CMS method is not supported." } }, 405, requestId);
     } catch (error) {
+      if (error?.code !== "CMS_VALIDATION_FAILED" && error?.code !== "CMS_INVALID_REQUEST" &&
+          error?.code !== "CMS_NOT_FOUND" && error?.code !== "CMS_VERSION_CONFLICT" &&
+          error?.code !== "CMS_IDEMPOTENCY_CONFLICT" && error?.code !== "CMS_PERMISSION_DENIED" &&
+          error?.code !== "CMS_AAL2_REQUIRED") {
+        console.error("QAMARIYA_CMS_REQUEST_FAILED", {
+          requestId,
+          method: request.method,
+          path: new URL(request.url).pathname,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          errorCode: typeof error?.code === "string" ? error.code : "UNCLASSIFIED",
+          errorMessage: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        });
+      }
       return errorResponse(error, requestId);
     }
     };
     try {
       return await withPrincipal(request, execute);
-    } catch {
+    } catch (error) {
+      console.error("QAMARIYA_CMS_REQUEST_CONTEXT_FAILED", {
+        requestId: contextFailureRequestId(request),
+        method: request.method,
+        path: new URL(request.url).pathname,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        errorMessage: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
       // Session resolver failures are intentionally redacted at this boundary.
       return json({ error: { code: "CMS_REQUEST_CONTEXT_FAILED", message: "The CMS request context could not be established." } }, 500, contextFailureRequestId(request));
     }
