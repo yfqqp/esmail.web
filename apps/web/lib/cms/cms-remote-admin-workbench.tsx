@@ -338,6 +338,7 @@ export function CmsRemoteAdminWorkbench({
   const [translationGapSort, setTranslationGapSort] = useState("priority");
   const [translationGapFieldFilter, setTranslationGapFieldFilter] = useState<Field | "all">("all");
   const [qualityQuery, setQualityQuery] = useState("");
+  const [qualityExpandedDocuments, setQualityExpandedDocuments] = useState<string[]>([]);
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
   const mediaUsageSyncRequested = useRef(false);
@@ -1712,10 +1713,10 @@ export function CmsRemoteAdminWorkbench({
           <span>{t.type}: {contentTypeLabel(item.type as CmsContentType, locale)} · {item.slug} · {statusLabel(item.status as CmsStatus)}</span>
           <small>{t.qualityGaps}: {item.missingLocales.map((value) => value.toUpperCase()).join(" · ") || "—"}</small>
           <div className="qam-cms-quality-queue-findings" aria-label={t.qualityIssues}>
-            {(qualityAuditByDocument.get(item.documentId)?.issues ?? []).slice(0, 5).map((finding, index) => <button type="button" key={`${finding.code}-${finding.locale ?? "global"}-${finding.field}-${index}`} data-issue-code={finding.code} className={"qam-cms-quality-queue-finding is-" + finding.severity} disabled={isBusy} onClick={() => openQualityIssue(finding, item.documentId)} title={`${finding.locale ? finding.locale.toUpperCase() + " · " : ""}${finding.field}`}>
-              {finding.locale ? <strong>{finding.locale.toUpperCase()}</strong> : null}<span>{issueLabels[finding.code] ?? finding.code}</span><small>{finding.severity === "blocker" ? t.qualityBlockers : t.qualityWarningsCount}</small>
+            {(qualityAuditByDocument.get(item.documentId)?.issues ?? []).slice(0, qualityExpandedDocuments.includes(item.documentId) ? undefined : 5).map((finding, index) => <button type="button" key={`${finding.code}-${finding.locale ?? "global"}-${finding.field}-${index}`} data-issue-code={finding.code} className={"qam-cms-quality-queue-finding is-" + finding.severity} disabled={isBusy} onClick={() => openQualityIssue(finding, item.documentId)} title={`${finding.locale ? finding.locale.toUpperCase() + " · " : ""}${finding.field}`}>
+              {finding.locale ? <strong>{finding.locale.toUpperCase()}</strong> : null}<span>{issueLabels[finding.code] ?? finding.code}</span><small>{finding.severity === "blocker" ? t.qualityBlockers : t.qualityWarningsCount} · {finding.field}</small>
             </button>)}
-            {(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) > 5 && <span>+{(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) - 5} {t.qualityMoreFindings}</span>}
+            {(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) > 5 && <button type="button" className="qam-cms-quality-expand-findings" aria-expanded={qualityExpandedDocuments.includes(item.documentId)} onClick={() => setQualityExpandedDocuments((current) => current.includes(item.documentId) ? current.filter((id) => id !== item.documentId) : [...current, item.documentId])}>{qualityExpandedDocuments.includes(item.documentId) ? (locale === "ar" ? "عرض أقل" : locale === "ru" ? "Свернуть" : "Show less") : (locale === "ar" ? `عرض كل المشكلات (${(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0)})` : locale === "ru" ? `Показать все проблемы (${(qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0)})` : `Show all findings (${qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0})`)}</button>}
           </div>
         </div>
         <div className="qam-cms-quality-queue-metrics"><span className={item.blockerCount ? "has-blockers" : ""}>{item.blockerCount} {t.qualityBlockers}</span><span>{item.warningCount} {t.qualityWarningsCount}</span><span>{item.averageScore}% {t.qualityScore}</span></div>
