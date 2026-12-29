@@ -20,7 +20,7 @@ const messages = {
     preview: "تبقى الصور في مساحة العمل المحلية حتى تختار رفعها؛ الرفع يتم عبر الخادم بعد التحقق من الصلاحيات والملف.", localWorkspace: "مساحة عمل محلية", previewBadge: "معاينة", unsorted: "غير مصنّف", sessionUnit: "ملفاً في الجلسة", librarySection: "المكتبة", visualSection: "المعاينة", inspectorSection: "التفاصيل", footerWorkspace: "مساحة عمل الوسائط",
     choose: "اختر صوراً", drop: "أفلت الصور هنا أو اخترها من جهازك", selected: "تفاصيل الصورة",
     noFile: "لم تتم إضافة صور بعد", accepted: "الصيغ المدعومة", limit: "الحد الأقصى لكل صورة",
-    upload: "رفع الصور", blocked: "الرفع غير متاح في هذه الجلسة؛ سجّل الدخول بصلاحية إدارة الوسائط.", uploadReady: "الصورة جاهزة للرفع إلى Cloudinary بعد التحقق من الخادم.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
+    upload: "رفع الصور", uploadSelected: "رفع الصور المحددة", batchUploading: "جارٍ رفع الصور المحددة…", batchDone: "اكتمل رفع الصور المحددة.", batchPartial: "اكتمل الرفع مع وجود ملفات تعذّر رفعها.", batchNone: "لا توجد صور محددة جاهزة للرفع.", blocked: "الرفع غير متاح في هذه الجلسة؛ سجّل الدخول بصلاحية إدارة الوسائط.", uploadReady: "الصورة جاهزة للرفع إلى Cloudinary بعد التحقق من الخادم.", uploadUnavailable: "ملف الصورة غير متاح في هذه الجلسة؛ أعد اختياره من جهازك.", uploading: "جارٍ رفع الصورة والتحقق منها…", uploadSuccess: "تم رفع الصورة والتحقق منها بنجاح.", uploaded: "تم رفعها", uploadFailed: "تعذّر رفع الصورة أو التحقق منها.",
     valid: "مطابقة للسياسة", invalid: "غير مقبولة", reset: "إزالة الصورة", name: "اسم الملف",
     type: "الصيغة", size: "الحجم", dimensions: "الأبعاد", alt: "النص البديل للصورة",
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
@@ -40,7 +40,7 @@ const messages = {
     preview: "Images stay in this local workspace until you choose to upload; uploads pass through server-side permission and file verification.", localWorkspace: "LOCAL WORKSPACE", previewBadge: "PREVIEW", unsorted: "Unsorted", sessionUnit: "files / session", librarySection: "LIBRARY", visualSection: "VISUAL", inspectorSection: "INSPECTOR", footerWorkspace: "MEDIA WORKSPACE",
     choose: "Choose images", drop: "Drop images here or browse your device", selected: "Image details",
     noFile: "No images added yet", accepted: "Accepted formats", limit: "Maximum per image",
-    upload: "Upload images", blocked: "Uploading is unavailable in this session. Sign in with media-management permission.", uploadReady: "The image is ready for server-verified upload to Cloudinary.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
+    upload: "Upload images", uploadSelected: "Upload selected images", batchUploading: "Uploading selected images…", batchDone: "Selected image upload completed.", batchPartial: "Upload completed with some files failing.", batchNone: "No selected images are ready to upload.", blocked: "Uploading is unavailable in this session. Sign in with media-management permission.", uploadReady: "The image is ready for server-verified upload to Cloudinary.", uploadUnavailable: "The image bytes are not available in this session. Choose the file again.", uploading: "Uploading and verifying the image…", uploadSuccess: "The image was uploaded and verified.", uploaded: "Uploaded", uploadFailed: "The image could not be uploaded or verified.",
     valid: "Policy compliant", invalid: "Rejected", reset: "Remove image", name: "File name",
     type: "Format", size: "Size", dimensions: "Dimensions", alt: "Image alternative text",
     altHint: "A concise description for screen readers and search engines", titleField: "Internal title",
@@ -60,7 +60,7 @@ const messages = {
     preview: "Изображения остаются в локальной рабочей области, пока вы не выберете загрузку; сервер проверяет права и файл.", localWorkspace: "ЛОКАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ", previewBadge: "ПРЕДПРОСМОТР", unsorted: "Без папки", sessionUnit: "файлов за сеанс", librarySection: "МЕДИАТЕКА", visualSection: "ПРЕДПРОСМОТР", inspectorSection: "СВЕДЕНИЯ", footerWorkspace: "МЕДИАБИБЛИОТЕКА",
     choose: "Выбрать изображения", drop: "Перетащите изображения сюда или выберите на устройстве", selected: "Сведения об изображении",
     noFile: "Изображения ещё не добавлены", accepted: "Поддерживаемые форматы", limit: "Максимум для одного файла",
-    upload: "Загрузить изображения", blocked: "Загрузка недоступна в этом сеансе. Войдите с правом управления медиа.", uploadReady: "Изображение готово к загрузке в Cloudinary после проверки сервером.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
+    upload: "Загрузить изображения", uploadSelected: "Загрузить выбранные изображения", batchUploading: "Загрузка выбранных изображений…", batchDone: "Загрузка выбранных изображений завершена.", batchPartial: "Загрузка завершена, но некоторые файлы не удалось отправить.", batchNone: "Нет выбранных изображений, готовых к загрузке.", blocked: "Загрузка недоступна в этом сеансе. Войдите с правом управления медиа.", uploadReady: "Изображение готово к загрузке в Cloudinary после проверки сервером.", uploadUnavailable: "Файл недоступен в этом сеансе. Выберите его на устройстве ещё раз.", uploading: "Загрузка и проверка изображения…", uploadSuccess: "Изображение загружено и проверено.", uploaded: "Загружено", uploadFailed: "Не удалось загрузить или проверить изображение.",
     valid: "Соответствует требованиям", invalid: "Отклонено", reset: "Удалить изображение", name: "Имя файла",
     type: "Формат", size: "Размер", dimensions: "Размеры", alt: "Альтернативный текст",
     altHint: "Краткое описание для программ чтения с экрана и поисковых систем", titleField: "Внутреннее название",
@@ -551,6 +551,33 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     setBulkTags("");
   }
 
+  async function uploadSelected() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || !uploadClient) return;
+    const queue = assetsRef.current.filter((asset) =>
+      selectedIds.includes(asset.id) && asset.valid && !uploadSession.current.hasUploaded(asset.id)
+    );
+    if (!queue.length) { setUploadStatus("error"); setUploadMessage(t.batchNone); return; }
+    setUploadStatus("uploading");
+    let completed = 0;
+    let failed = 0;
+    for (const asset of queue) {
+      const file = sourceFiles.current.get(asset.id);
+      if (!file || !uploadSession.current.begin(asset.id)) { failed += 1; continue; }
+      setUploadMessage(`${t.batchUploading} ${completed + failed + 1}/${queue.length}`);
+      try {
+        await uploadClient.upload(file);
+        uploadSession.current.complete(asset.id);
+        completed += 1;
+      } catch {
+        uploadSession.current.fail(asset.id);
+        failed += 1;
+      }
+    }
+    setUploadedVersion((value) => value + completed);
+    setUploadStatus(failed ? "error" : "success");
+    setUploadMessage(failed ? `${t.batchPartial} ${completed}/${queue.length}` : `${t.batchDone} ${completed}`);
+  }
+
   async function uploadActive() {
     if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || !uploadClient || !active?.valid) return;
     const uploadId = active.id;
@@ -616,7 +643,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
               <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
               <label><span className="sr-only">{t.bulkTags}</span><input value={bulkTags} maxLength={400} onChange={(event) => setBulkTags(event.target.value)} placeholder={t.bulkTagsHint} /></label>
               <button type="button" onClick={applyBulkMetadata} disabled={uploadStatus === "uploading" || (!bulkFolder.trim() && !parseTags(bulkTags).length)}>{t.applyBulk} ({selectedIds.length})</button>
-            </div><div className="qam-media-selection-actions"><span>{locale === "ar" ? "محدد: " : locale === "ru" ? "Выбрано: " : "Selected: "}{selectedIds.length}</span><button type="button" className="qam-media-selection-clear" disabled={uploadStatus === "uploading"} onClick={() => { setSelectedIds([]); setBulkFolder(""); setBulkTags(""); }}>{locale === "ar" ? "إلغاء التحديد" : locale === "ru" ? "Снять выделение" : "Clear selection"}</button><button type="button" className="qam-media-bulk-remove" disabled={uploadStatus === "uploading"} onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button></div></>}
+            </div><div className="qam-media-selection-actions"><span>{locale === "ar" ? "محدد: " : locale === "ru" ? "Выбрано: " : "Selected: "}{selectedIds.length}</span><button type="button" className="qam-media-selection-clear" disabled={uploadStatus === "uploading"} onClick={() => { setSelectedIds([]); setBulkFolder(""); setBulkTags(""); }}>{locale === "ar" ? "إلغاء التحديد" : locale === "ru" ? "Снять выделение" : "Clear selection"}</button><button type="button" className="qam-media-bulk-remove" disabled={uploadStatus === "uploading"} onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button><button type="button" className="qam-media-upload" disabled={!uploadClient || uploadStatus === "uploading" || !assets.some((asset) => selectedIds.includes(asset.id) && asset.valid && !uploadSession.current.hasUploaded(asset.id))} onClick={() => void uploadSelected()}>{uploadStatus === "uploading" ? t.batchUploading : t.uploadSelected}</button></div></>}
             {assets.length > 0 && <button type="button" className="qam-media-reset" disabled={uploadStatus === "uploading"} onClick={clearAll}>{t.clearAll}</button>}
           </div>
           <p className="qam-media-removal-scope">{t.localRemovalScope}</p>
