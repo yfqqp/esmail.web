@@ -1954,7 +1954,13 @@ export function CmsRemoteAdminWorkbench({
             </section>
             <section className="qam-cms-unified-activity">
               <div className="qam-cms-unified-activity-heading"><div><h3>{locale === "ar" ? "مركز النشاط الموحد" : locale === "ru" ? "Единая лента активности" : "Unified activity center"}</h3><p>{locale === "ar" ? "يجمع سجل المستند الحالي مع نتائج آخر عملية جماعية." : locale === "ru" ? "Объединяет историю документа и результаты последней массовой операции." : "Combines this document’s audit trail with the latest bulk execution report."}</p></div><button type="button" onClick={exportUnifiedCmsActivity} disabled={!unifiedCmsActivity.length}>{locale === "ar" ? "تصدير السجل" : locale === "ru" ? "Экспорт ленты" : "Export activity"}</button></div>
-              <div className="qam-cms-unified-activity-summary"><span>{locale === "ar" ? "الأحداث المعروضة" : locale === "ru" ? "События" : "Visible events"} <strong>{unifiedCmsActivity.length}</strong></span><span>{locale === "ar" ? "عمليات جماعية" : locale === "ru" ? "Массовые операции" : "Bulk rows"} <strong>{bulkRunReport?.rows.length ?? 0}</strong></span></div>
+              <div className="qam-cms-unified-activity-summary" aria-live="polite">
+                <span>{locale === "ar" ? "المعروض" : locale === "ru" ? "Показано" : "Visible"} <strong>{unifiedCmsActivity.length}</strong></span>
+                <span>{locale === "ar" ? "سجل المستند" : locale === "ru" ? "История" : "Audit"} <strong>{auditEntries.length}</strong></span>
+                <span>{locale === "ar" ? "ناجحة" : locale === "ru" ? "Успешно" : "Completed"} <strong>{bulkRunReport?.rows.filter((row) => row.outcome === "completed").length ?? 0}</strong></span>
+                <span>{locale === "ar" ? "متخطاة" : locale === "ru" ? "Пропущено" : "Skipped"} <strong>{bulkRunReport?.rows.filter((row) => row.outcome === "skipped").length ?? 0}</strong></span>
+                <span>{locale === "ar" ? "فاشلة" : locale === "ru" ? "Ошибки" : "Failed"} <strong>{bulkRunReport?.rows.filter((row) => row.outcome === "failed").length ?? 0}</strong></span>
+              </div>
               <div className="qam-cms-unified-activity-filters">
                 <input type="search" value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث بالحدث أو المستند أو التفاصيل…" : locale === "ru" ? "Поиск по событию, документу или деталям…" : "Search event, document or details…"} aria-label={locale === "ar" ? "بحث النشاط الموحد" : locale === "ru" ? "Поиск активности" : "Search unified activity"}/>
                 <select value={activityOutcomeFilter} onChange={(event) => setActivityOutcomeFilter(event.target.value as typeof activityOutcomeFilter)} aria-label={locale === "ar" ? "نوع الحدث" : locale === "ru" ? "Тип события" : "Event type"}>
