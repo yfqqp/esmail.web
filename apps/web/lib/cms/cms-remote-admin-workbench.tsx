@@ -302,6 +302,7 @@ export function CmsRemoteAdminWorkbench({
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
   const recoveryFileInputRef = useRef<HTMLInputElement>(null);
+  const preserveRecoveryOnLocaleChange = useRef(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -480,6 +481,10 @@ export function CmsRemoteAdminWorkbench({
   const isBusy = busy || uploadingCover || uploadingInlineImage || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
+    if (preserveRecoveryOnLocaleChange.current) {
+      preserveRecoveryOnLocaleChange.current = false;
+      return;
+    }
     setForm({});
     setNotice("");
     setCompareVersion(null);
@@ -851,12 +856,7 @@ export function CmsRemoteAdminWorkbench({
       const validTags = rawTags === null || rawTags === undefined ||
         (typeof rawTags === "string" && rawTags.length <= 1200);
       const rawCover = value.coverImage;
-      const validCover = rawCover === null || rawCover === undefined ||
-        (typeof rawCover === "object" && !Array.isArray(rawCover) &&
-          typeof (rawCover as Record<string, unknown>).publicId === "string" &&
-          typeof (rawCover as Record<string, unknown>).secureUrl === "string" &&
-          typeof (rawCover as Record<string, unknown>).width === "number" &&
-          typeof (rawCover as Record<string, unknown>).height === "number");
+      const validCover = rawCover === null || rawCover === undefined || isVerifiedCmsImageUpload(rawCover);
       if (value.format !== "qamariya-cms-draft-recovery" || value.schemaVersion !== 1 ||
           typeof value.documentId !== "string" || !Number.isSafeInteger(value.baseVersion) ||
           !["ar", "en", "ru"].includes(String(value.locale)) || !validForm ||
@@ -868,6 +868,7 @@ export function CmsRemoteAdminWorkbench({
         return;
       }
       if (value.baseVersion !== selected.version && !window.confirm(recoveryLabels[locale].recoveryVersionMismatch)) return;
+      if (value.locale !== activeLocale) preserveRecoveryOnLocaleChange.current = true;
       setActiveLocale(value.locale as CmsLocale);
       setForm(rawForm as Partial<Record<Field, string>>);
       setSlugDraft(typeof value.slug === "string" ? value.slug : null);
