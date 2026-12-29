@@ -133,7 +133,7 @@ export function buildCmsContentQualityQueue(documents, locale = "en") {
   const duplicateIssues=(duplicateByDocument.get(document.id)??[]).map(group=>group.kind==="slug"?issue("duplicate_slug","slug","warning",null):issue("duplicate_title","title","warning",group.locale));
   const allIssues=[...report.issues,...duplicateIssues];
   const averageScore=Math.round(report.locales.reduce((sum,item)=>sum+item.score,0)/Math.max(1,report.locales.length));
-  return Object.freeze({documentId:document.id,type:typeof document.type==="string"?document.type:"unknown",slug:document.slug??document.id,title:document.translations?.[locale]?.title||document.translations?.en?.title||document.translations?.ar?.title||document.translations?.ru?.title||document.slug||document.id,status:document.status??"draft",blockerCount:report.blockerCount,warningCount:allIssues.filter(item=>item.severity==="warning").length,averageScore,missingLocales:Object.freeze(report.locales.filter(item=>!item.ready).map(item=>item.locale)),issueCodes:Object.freeze([...new Set(allIssues.map(item=>item.code))]),updatedAt:document.updatedAt??""});
+  return Object.freeze({documentId:document.id,type:typeof document.type==="string"?document.type:"unknown",slug:document.slug??document.id,title:document.translations?.[locale]?.title||document.translations?.en?.title||document.translations?.ar?.title||document.translations?.ru?.title||document.slug||document.id,status:document.status??"draft",blockerCount:report.blockerCount,warningCount:allIssues.filter(item=>item.severity==="warning").length,averageScore,missingLocales:Object.freeze(report.locales.filter(item=>!item.ready).map(item=>item.locale)),issueCodes:Object.freeze([...new Set(allIssues.map(item=>item.code))]),issues:Object.freeze(allIssues),updatedAt:document.updatedAt??""});
  }).filter(item => item.blockerCount>0||item.warningCount>0)
  .sort((a,b)=>b.blockerCount-a.blockerCount||b.warningCount-a.warningCount||a.averageScore-b.averageScore||b.updatedAt.localeCompare(a.updatedAt)||a.documentId.localeCompare(b.documentId));
 }
@@ -150,7 +150,7 @@ export function filterCmsContentQualityQueue(queue, { filter = "all", query = ""
   if (filter==="warnings" && (item.blockerCount>0 || item.warningCount===0)) return false;
   if (filter==="duplicates" && !(item.issueCodes??[]).some(code=>code==="duplicate_title"||code==="duplicate_slug")) return false;
   if (!needle) return true;
-  return [item.title,item.slug,item.documentId].some(value=>normalizeEditorialText(value).toLocaleLowerCase().includes(needle));
+  return [item.title,item.slug,item.documentId,...(item.issueCodes??[]),...(item.issues??[]).flatMap(finding=>[finding.field,finding.locale,finding.severity])].some(value=>normalizeEditorialText(value).toLocaleLowerCase().includes(needle));
  });
 }
 
@@ -265,8 +265,8 @@ const csvCell=value=>{
 /** Serialize the editorial queue as spreadsheet-safe UTF-8 CSV. */
 export function serializeCmsContentQualityQueueCsv(queue) {
  if (!Array.isArray(queue)) throw new TypeError("CMS quality queue must be an array.");
- const columns=["documentId","type","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","updatedAt"];
- return "\uFEFF"+[columns.map(csvCell).join(","),...queue.map(item=>columns.map(key=>csvCell(item[key])).join(","))].join("\r\n")+"\r\n";
+ const columns=["documentId","type","slug","title","status","blockerCount","warningCount","averageScore","missingLocales","issueCodes","issueDetails","updatedAt"];
+ return "\uFEFF"+[columns.map(csvCell).join(","),...queue.map(item=>columns.map(key=>csvCell(key==="issueDetails"?(item.issues??[]).map(finding=>`${finding.locale??"global"}:${finding.field}:${finding.severity}:${finding.code}`).join(" | "):item[key])).join(","))].join("\r\n")+"\r\n";
 }
 /** Export the full audit, including readiness and issue codes, as spreadsheet-safe CSV. */
 export function serializeCmsContentQualityReportCsv(report) {
