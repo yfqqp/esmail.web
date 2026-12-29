@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { CmsContentDocument, CmsContentType, CmsLocale } from "./content-schema";
+import { CmsApiClient } from "./cms-api-client.mjs";
+import { CmsWorkbenchRemoteDataSource } from "./cms-workbench-remote-data-source.mjs";
+import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
+import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
+
+const copy = {
+  ar: { title: "مساحة النشر", intro: "اكتب المحتوى واحفظه كمسودة. يمكنك الرجوع لأي مادة موجودة وتعديلها من القائمة.", new: "إنشاء محتوى", post: "منشور", project: "مشروع", article: "مقال", achievement: "إنجاز", list: "كل المحتوى", search: "ابحث بالعنوان أو الرابط", all: "الكل", draft: "مسودة", review: "قيد المراجعة", published: "منشور", archived: "مؤرشف", titleField: "العنوان", summary: "وصف مختصر", body: "المحتوى", slug: "رابط الصفحة", save: "حفظ المسودة", publish: "نشر", restore: "استعادة", hide: "إخفاء / أرشفة", preview: "معاينة", seo: "تحسين محركات البحث", seoTitle: "عنوان SEO", seoDescription: "وصف محركات البحث", language: "لغة التحرير", media: "إدارة الصور والوسائط", saved: "تم حفظ التغييرات.", created: "تم إنشاء المسودة.", confirm: "هل تريد نشر هذا المحتوى الآن؟", empty: "لا يوجد محتوى هنا بعد.", loading: "جارٍ تحميل المحتوى…", error: "تعذر إكمال العملية.", security: "يتطلب النشر أو الأرشفة تحققاً إضافياً (AAL2). إذا لم يكن مفعلاً، ستظهر رسالة من النظام ولن يتم تجاوز الحماية.", advanced: "الإدارة المتقدمة", projectHint: "أضف وصف المشروع ومراحله ونتائجه. يمكنك إضافة الصور من مكتبة الوسائط.", type: "نوع المحتوى", noSelection: "اختر مادة من القائمة أو أنشئ واحدة جديدة." },
+  en: { title: "Publishing space", intro: "Write content and save it as a draft. Open any existing item from the list to edit it.", new: "Create content", post: "Post", project: "Project", article: "Article", achievement: "Achievement", list: "All content", search: "Search by title or URL", all: "All", draft: "Draft", review: "In review", published: "Published", archived: "Archived", titleField: "Title", summary: "Short description", body: "Content", slug: "Page URL", save: "Save draft", publish: "Publish", restore: "Restore", hide: "Hide / archive", preview: "Preview", seo: "Search engine optimization", seoTitle: "SEO title", seoDescription: "Meta description", language: "Editing language", media: "Manage images and media", saved: "Changes saved.", created: "Draft created.", confirm: "Publish this content now?", empty: "There is no content here yet.", loading: "Loading content…", error: "The operation could not be completed.", security: "Publishing and archiving require additional verification (AAL2). If it is not enabled, the system will report that; security is never bypassed.", advanced: "Advanced management", projectHint: "Add the project description, stages and outcomes. Add images from the media library.", type: "Content type", noSelection: "Choose an item from the list or create a new one." },
+  ru: { title: "Публикация", intro: "Создавайте материалы и сохраняйте их как черновики. Выберите существующую запись для редактирования.", new: "Создать материал", post: "Пост", project: "Проект", article: "Статья", achievement: "Достижение", list: "Все материалы", search: "Поиск по заголовку или адресу", all: "Все", draft: "Черновик", review: "На проверке", published: "Опубликовано", archived: "В архиве", titleField: "Заголовок", summary: "Краткое описание", body: "Содержание", slug: "Адрес страницы", save: "Сохранить черновик", publish: "Опубликовать", restore: "Восстановить", hide: "Скрыть / архивировать", preview: "Предпросмотр", seo: "Поисковая оптимизация", seoTitle: "SEO-заголовок", seoDescription: "Meta description", language: "Язык редактирования", media: "Управление медиа", saved: "Изменения сохранены.", created: "Черновик создан.", confirm: "Опубликовать этот материал?", empty: "Материалов пока нет.", loading: "Загрузка материалов…", error: "Не удалось выполнить операцию.", security: "Публикация и архивирование требуют дополнительной проверки (AAL2). Защита не обходится.", advanced: "Расширенное управление", projectHint: "Добавьте описание проекта, этапы и результаты. Изображения можно добавить через медиатеку.", type: "Тип материала", noSelection: "Выберите запись или создайте новую." }
+} as const;
+
+const typeLabels: Record<CmsLocale, Record<CmsContentType, string>> = {
+  ar: { page: "صفحة", project: "مشروع", experience: "خبرة", achievement: "إنجاز", article: "مقال / منشور" },
+  en: { page: "Page", project: "Project", experience: "Experience", achievement: "Achievement", article: "Article / post" },
+  ru: { page: "Страница", project: "Проект", experience: "Опыт", achievement: "Достижение", article: "Статья / пост" }
+};
+
+export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary }: { locale: CmsLocale; csrfToken: string; onOpenMediaLibrary?: () => void }) {
+  const t = copy[locale];
+  const session = useMemo(() => new CmsWorkbenchSession({ dataSource: new CmsWorkbenchRemoteDataSource({ client: new CmsApiClient({ getCsrfToken: async () => csrfToken }), maxDocuments: 500, pageSize: 100 }) }), [csrfToken]);
+  const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  const [query, setQuery] = useState("");
+  const [type, setType] = useState<CmsContentType>("article");
+  const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [body, setBody] = useState("");
+  const [slug, setSlug] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const selected = snapshot.detail?.document as CmsContentDocument | undefined;
+  const items = snapshot.items as CmsContentDocument[];
+  const visible = items.filter(item => {
+    const text = [item.slug, ...Object.values(item.translations ?? {}).flatMap(value => value ? [value.title, value.summary] : [])].join(" ").toLocaleLowerCase(locale);
+    return !query || text.includes(query.toLocaleLowerCase(locale));
+  });
+  const selectedTranslation = selected?.translations?.[activeLocale];
+
+  useEffect(() => { void session.load({}).catch(error => setNotice(error instanceof Error ? error.message : t.error)); }, [session, t.error]);
+  useEffect(() => {
+    if (!selected) { setTitle(""); setSummary(""); setBody(""); setSlug(""); setSeoTitle(""); setSeoDescription(""); return; }
+    const value = selected.translations?.[activeLocale];
+    setTitle(value?.title ?? ""); setSummary(value?.summary ?? ""); setBody(value?.body ?? "");
+    setSlug(selected.slug); setSeoTitle(value?.seoTitle ?? ""); setSeoDescription(value?.seoDescription ?? "");
+  }, [selected?.id, selected?.version, activeLocale]);
+
+  async function run(action: () => Promise<unknown>, success?: string) {
+    if (busy) return;
+    setBusy(true); setNotice("");
+    try { await action(); if (success) setNotice(success); }
+    catch (error) { setNotice(error instanceof Error ? error.message : t.error); }
+    finally { setBusy(false); }
+  }
+  async function create(kind: CmsContentType) {
+    if (!globalThis.crypto?.randomUUID) { setNotice(t.error); return; }
+    const id = "cms-" + globalThis.crypto.randomUUID();
+    const draft = createCmsPreviewDraft(id, "cms-editor") as CmsContentDocument;
+    draft.type = kind;
+    draft.translations = { [activeLocale]: { title: "", summary: "", body: "", seoTitle: "", seoDescription: "" } };
+    await run(() => session.createDraft(draft), t.created);
+  }
+  async function save() {
+    if (!selected || !slug.trim() || !title.trim()) { setNotice(locale === "ar" ? "أدخل العنوان والرابط أولاً." : locale === "ru" ? "Укажите заголовок и адрес." : "Add a title and URL first."); return; }
+    const translation = { title, summary, body, seoTitle, seoDescription };
+    await run(() => session.saveDraft({ slug: slug.trim(), translations: { [activeLocale]: translation } }), t.saved);
+  }
+  async function publish() {
+    if (!selected || !window.confirm(t.confirm)) return;
+    await run(() => session.publish(), t.publish);
+  }
+  async function archive() {
+    if (!selected || !window.confirm(locale === "ar" ? "سيتم نقل المحتوى إلى الأرشيف ويمكن استعادته لاحقاً. متابعة؟" : locale === "ru" ? "Материал будет архивирован и его можно будет восстановить. Продолжить?" : "This item will be archived and can be restored later. Continue?")) return;
+    await run(() => session.archive(), t.hide);
+  }
+  async function restore() { if (selected) await run(() => session.restoreArchived(), t.restore); }
+
+  return <section className="qam-quick-publish" aria-label={t.title}>
+    <header className="qam-quick-heading"><div><p className="qam-quick-kicker">QAMARIYA / STUDIO</p><h2>{t.title}</h2><p>{t.intro}</p></div><div className="qam-quick-create">{(["article", "project", "achievement", "experience"] as CmsContentType[]).map(kind => <button key={kind} type="button" disabled={busy} onClick={() => void create(kind)}>＋ {kind === "article" ? t.post : kind === "project" ? t.project : kind === "achievement" ? t.achievement : typeLabels[locale][kind]}</button>)}</div></header>
+    <div className="qam-quick-grid">
+      <aside className="qam-quick-library"><div className="qam-quick-library-head"><h3>{t.list} <span>{visible.length}</span></h3><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} aria-label={t.search}/></div>
+        {snapshot.status === "loading" && <p role="status">{t.loading}</p>}
+        {visible.length ? <ul>{visible.map(item => { const name = item.translations?.[locale]?.title || item.translations?.ar?.title || item.slug; return <li key={item.id}><button type="button" className={selected?.id === item.id ? "is-current" : ""} onClick={() => void run(() => session.select(item.id))}><span><strong>{name || item.slug}</strong><small>{typeLabels[locale][item.type]} · {t[item.status]}</small></span><span aria-hidden="true">‹</span></button></li>; })}</ul> : snapshot.status !== "loading" ? <p className="qam-quick-empty">{t.empty}</p> : null}
+      </aside>
+      <div className="qam-quick-editor">
+        {selected ? <>
+          <div className="qam-quick-editor-top"><div><span className={"qam-quick-status is-" + selected.status}>{t[selected.status]}</span><small>v{selected.version} · {typeLabels[locale][selected.type]}</small></div><label>{t.language}<select value={activeLocale} onChange={event => setActiveLocale(event.target.value as CmsLocale)}><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label></div>
+          <label className="qam-quick-field">{t.titleField}<input value={title} maxLength={90} onChange={event => setTitle(event.target.value)} placeholder={t.titleField}/></label>
+          <label className="qam-quick-field">{t.summary}<textarea value={summary} maxLength={180} rows={2} onChange={event => setSummary(event.target.value)} placeholder={t.summary}/></label>
+          <label className="qam-quick-field">{t.body}<textarea value={body} maxLength={20000} rows={9} onChange={event => setBody(event.target.value)} placeholder={selected.type === "project" ? t.projectHint : t.body}/></label>
+          <div className="qam-quick-field"><label>{t.slug}<input dir="ltr" value={slug} maxLength={120} onChange={event => setSlug(event.target.value)}/></label></div>
+          <details className="qam-quick-seo"><summary>{t.seo}</summary><label className="qam-quick-field">{t.seoTitle}<input value={seoTitle} maxLength={60} onChange={event => setSeoTitle(event.target.value)} placeholder={title}/></label><label className="qam-quick-field">{t.seoDescription}<textarea rows={2} maxLength={160} value={seoDescription} onChange={event => setSeoDescription(event.target.value)} placeholder={summary}/></label></details>
+          <div className="qam-quick-preview"><span>{t.preview}</span><article><small>QAMARIYA · {selected.type.toUpperCase()}</small><h3>{title || t.titleField}</h3><p>{summary || body || "…"}</p><small dir="ltr">/{slug}</small></article></div>
+          <div className="qam-quick-actions"><button type="button" disabled={busy || selected.status === "archived"} onClick={() => void save()}>{t.save}</button>{selected.status === "archived" ? <button type="button" disabled={busy} onClick={() => void restore()}>{t.restore}</button> : <><button type="button" disabled={busy || selected.status !== "draft"} onClick={() => void publish()}>{t.publish}</button><button type="button" className="is-subtle" disabled={busy || selected.status === "archived"} onClick={() => void archive()}>{t.hide}</button></>}</div>
+          <button type="button" className="qam-quick-media" onClick={onOpenMediaLibrary}>{t.media} ↗</button>
+        </> : <div className="qam-quick-no-selection">{t.noSelection}</div>}
+        {notice && <p className="qam-quick-notice" role="status" aria-live="polite">{notice}</p>}
+        <p className="qam-quick-security">{t.security}</p>
+      </div>
+    </div>
+    <style jsx>{`
+      .qam-quick-publish{display:grid;gap:22px;color:#0e1117}.qam-quick-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap}.qam-quick-kicker{margin:0 0 8px;color:#08735b;font-size:10px;letter-spacing:.14em;font-weight:700}.qam-quick-heading h2{margin:0;font:600 clamp(28px,4vw,42px)/1.2 var(--font-display,Georgia,serif)}.qam-quick-heading p:not(.qam-quick-kicker){max-width:620px;color:#667085;font-size:13px;line-height:1.8}.qam-quick-create{display:flex;flex-wrap:wrap;gap:8px}.qam-quick-create button,.qam-quick-actions button{min-height:42px;padding:0 15px;border:1px solid #002d6230;border-radius:999px;background:#002d62;color:#fff;font:inherit;font-size:12px;cursor:pointer}.qam-quick-create button:disabled,.qam-quick-actions button:disabled{opacity:.5;cursor:wait}.qam-quick-grid{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(0,1.7fr);gap:18px;align-items:start}.qam-quick-library,.qam-quick-editor{border:1px solid #0e11171b;border-radius:16px;background:#ffffffa8;padding:17px;min-width:0}.qam-quick-library-head{display:grid;gap:12px}.qam-quick-library h3{margin:0;font-size:15px}.qam-quick-library h3 span{color:#667085;font-size:12px}.qam-quick-library input,.qam-quick-field input,.qam-quick-field textarea,.qam-quick-editor select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #0e11172b;border-radius:10px;background:#fff;color:#0e1117;font:inherit;font-size:13px}.qam-quick-library ul{display:grid;gap:5px;margin:14px 0 0;padding:0;list-style:none;max-height:680px;overflow:auto}.qam-quick-library li button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:start;color:inherit;cursor:pointer}.qam-quick-library li button.is-current{border-color:#002d6240;background:#002d620a}.qam-quick-library li button span:first-child{display:grid;gap:5px;min-width:0}.qam-quick-library li strong{font-size:12px;overflow-wrap:anywhere}.qam-quick-library li small,.qam-quick-editor-top small{color:#667085;font-size:10px}.qam-quick-editor{display:grid;gap:14px}.qam-quick-editor-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.qam-quick-editor-top>div{display:flex;align-items:center;gap:10px}.qam-quick-editor-top label{display:flex;align-items:center;gap:8px;font-size:11px;color:#667085}.qam-quick-editor select{width:auto;min-width:115px}.qam-quick-status{padding:5px 9px;border-radius:999px;background:#eef2f6;font-size:10px}.qam-quick-status.is-published{background:#e8f5ef;color:#08735b}.qam-quick-status.is-archived{background:#f1eeee;color:#667085}.qam-quick-field{display:grid;gap:7px;font-size:12px;font-weight:650}.qam-quick-field textarea{resize:vertical;line-height:1.8}.qam-quick-seo{border:1px solid #0e11171b;border-radius:12px;padding:12px}.qam-quick-seo summary{cursor:pointer;font-size:12px;font-weight:700}.qam-quick-seo .qam-quick-field{margin-top:13px}.qam-quick-preview{display:grid;gap:8px}.qam-quick-preview>span{font-size:11px;color:#667085}.qam-quick-preview article{padding:17px;border-radius:12px;background:#f7f4ec;border:1px solid #0e111710}.qam-quick-preview article small{color:#667085;font-size:9px;letter-spacing:.08em}.qam-quick-preview h3{margin:9px 0;font:600 23px/1.3 var(--font-display,Georgia,serif)}.qam-quick-preview p{margin:0 0 12px;color:#667085;font-size:12px;line-height:1.8}.qam-quick-actions{display:flex;flex-wrap:wrap;gap:8px}.qam-quick-actions button.is-subtle{background:#fff;color:#344054}.qam-quick-media{justify-self:start;border:0;background:transparent;color:#002d62;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:12px}.qam-quick-notice,.qam-quick-security{margin:0;padding:11px 13px;border-radius:10px;background:#f2f5f8;color:#475467;font-size:11px;line-height:1.8}.qam-quick-no-selection,.qam-quick-empty{padding:25px;color:#667085;text-align:center}.qam-quick-empty{font-size:12px}@media(max-width:850px){.qam-quick-grid{grid-template-columns:1fr}.qam-quick-library ul{max-height:320px}}@media(max-width:520px){.qam-quick-library,.qam-quick-editor{padding:13px}.qam-quick-heading{align-items:flex-start}.qam-quick-create{width:100%}.qam-quick-create button{flex:1 1 42%}.qam-quick-editor-top{align-items:flex-start}.qam-quick-editor-top label{width:100%;justify-content:space-between}.qam-quick-editor select{flex:1}}`
+    }</style>
+  </section>;
+}
