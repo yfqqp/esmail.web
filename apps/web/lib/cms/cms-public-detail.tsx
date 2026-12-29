@@ -21,11 +21,13 @@ function bodyBlocks(body: string): Array<{ type: "text" | "image"; value: string
    const index = body.indexOf(image.token, cursor);
    if (index < 0) continue;
    const before = body.slice(cursor,index);
-   const text = before.replace(/\r\n?/g,"\n").trim();\n   if (text) blocks.push({type:"text",value:text});
+   const text = before.replace(/\r\n?/g,"\n").trim();
+   if (text) blocks.push({type:"text",value:text});
    blocks.push({type:"image",value:image.url,alt:image.alt});
    cursor = index + image.token.length;
  }
- const tail = body.slice(cursor).replace(/\r\n?/g,"\n").trim();\n if (tail) blocks.push({type:"text",value:tail});
+ const tail = body.slice(cursor).replace(/\r\n?/g,"\n").trim();
+ if (tail) blocks.push({type:"text",value:tail});
  return blocks;
 }
 export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"page"|"project"|"experience"|"achievement"|"article";slug:string}) {
