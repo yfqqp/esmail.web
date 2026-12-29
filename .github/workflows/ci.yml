@@ -75,6 +75,14 @@ jobs:
         run: npm run test:media-client --workspace @qamariya/web
       - name: Test media library queue and metadata model
         run: npm run test:media-library --workspace @qamariya/web
+      - name: Test media library safety and authorization boundaries
+        run: npm run test:media-library-safety --workspace @qamariya/web
+      - name: Test media library HTTP boundary
+        run: npm run test:media-library-http --workspace @qamariya/web
+      - name: Test media inventory UI interactions
+        run: npm run test:media-inventory-ui --workspace @qamariya/web
+      - name: Test CMS inline media usage and body block ordering
+        run: npm run test:cms-media-usage --workspace @qamariya/web
       - name: Test media upload session locking and idempotency
         run: npm run test:media-upload-session --workspace @qamariya/web
       - name: Test recoverable local media workspace and backups
