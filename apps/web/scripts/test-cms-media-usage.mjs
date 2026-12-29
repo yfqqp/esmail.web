@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCmsMediaUsage, parseCmsBodyImages } from "../lib/cms/cms-media-usage.mjs";
+import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken } from "../lib/cms/cms-media-usage.mjs";
 
 const records = [
   { id: "p1", type: "page", slug: "home", status: "published", translations: { en: { title: "Home" }, ar: { title: "الرئيسية" } }, coverImage: { url: "https://cdn.example.com/hero.webp", alt: "Hero", width: 1200, height: 800, mimeType: "image/webp" } },
@@ -126,4 +126,15 @@ test("normalizes line endings and handles empty or image-only bodies", async () 
   const imageOnly = splitCmsBodyImages("![Only](https://cdn.example.com/only.webp)");
   assert.equal(imageOnly.length, 1);
   assert.equal(imageOnly[0].type, "image");
+});
+
+
+test("updates and removes the selected occurrence when identical image tokens repeat", () => {
+  const token = "![Same](https://cdn.example.com/same.webp)";
+  const body = "Before\n" + token + "\nBetween\n" + token + "\nAfter";
+  const updated = replaceCmsBodyImageToken(body, 1, "![Second image](https://cdn.example.com/same.webp)");
+  assert.equal(updated, "Before\n" + token + "\nBetween\n![Second image](https://cdn.example.com/same.webp)\nAfter");
+  const removed = replaceCmsBodyImageToken(body, 1, "");
+  assert.equal(removed, "Before\n" + token + "\nBetween\n\nAfter");
+  assert.equal(replaceCmsBodyImageToken(body, 8, ""), body);
 });
