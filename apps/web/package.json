@@ -98,7 +98,8 @@
     "test:ai-audit-migration": "node --test scripts/test-ai-audit-migration.mjs",
     "test:social-platforms": "node --test scripts/test-social-platforms.mjs",
     "test:cms-admin-localization": "node --test scripts/test-cms-admin-localization.mjs",
-    "test:cms-media-usage": "node --test scripts/test-cms-media-usage.mjs"
+    "test:cms-media-usage": "node --test scripts/test-cms-media-usage.mjs",
+    "test:media-library-safety": "node --test scripts/test-media-library-safety.mjs"
   },
   "dependencies": {
     "next": "^15.5.9",
