@@ -261,8 +261,10 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
   await expect(title).toHaveValue("Edited through the remote CMS UI");
 
+  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Submit for review", exact: true }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("In review");
+  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Published");
 
