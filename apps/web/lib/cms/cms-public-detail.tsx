@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getCmsPublicContent } from "./cms-public-content";
-import { createCmsPublicStructuredDataScript } from "./cms-structured-data.mjs";
+import { createCmsPublicStructuredDataScript } from "./cms-structured-data.mjs";\nimport { parseCmsBodyImages } from "./cms-media-usage.mjs";
 import { siteUrl } from "../site";
 
 type Locale = "ar" | "en" | "ru";
@@ -19,7 +19,7 @@ export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"pa
  let document;
  try { document=await getCmsPublicContent({locale,type,slug}); } catch { document=null; }
  if(!document)return <div className="qam-cms-state qam-cms-state-error" role="status"><p>{t.unavailable}</p><p><Link href={"/"+locale+"/"+routeSegment}>{t.back}</Link></p></div>;
- const body=paragraphs(document.body);
+ const body=bodyBlocks(document.body);
  const structuredData=createCmsPublicStructuredDataScript(document,locale,siteUrl);
  return <article className="qam-cms-public-detail" aria-labelledby="qam-cms-detail-title">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:structuredData}}/>
@@ -27,7 +27,7 @@ export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"pa
   <header>{document.publishedAt?<p className="qam-cms-detail-date">{t.published} · <time dateTime={document.publishedAt}>{new Date(document.publishedAt).toLocaleDateString(locale)}</time></p>:null}
    <h1 id="qam-cms-detail-title">{document.title}</h1><p className="qam-cms-detail-summary">{document.summary}</p></header>
   {document.coverImage?<div className="qam-cms-detail-cover"><Image src={document.coverImage} alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority unoptimized/></div>:null}
-  <div className="qam-cms-detail-body">{body.length?body.map((paragraph,index)=><p key={index}>{paragraph}</p>):<p>{document.summary}</p>}</div>
+  <div className="qam-cms-detail-body">{body.length?body.map((block,index)=>block.type==="image"?<figure className="qam-cms-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={1600} height={1100} sizes="(max-width: 900px) 100vw, 900px" unoptimized/><figcaption>{block.alt}</figcaption></figure>:<p key={index}>{block.value}</p>):<p>{document.summary}</p>}</div>
   {document.tags.length?<ul className="qam-cms-detail-tags" aria-label={t.tags}>{document.tags.map(tag=><li key={tag}>{tag}</li>)}</ul>:null}
  </article>;
 }
