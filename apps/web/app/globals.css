@@ -3142,3 +3142,11 @@ button, input, select, textarea { font: inherit; }
 .qam-media-remote-inventory button:focus-visible,
 .qam-media-remote-inventory input:focus-visible,
 .qam-media-remote-inventory select:focus-visible{outline-offset:3px}
+
+/* CMS inline-image metadata controls */
+.qam-cms-inline-image-library figure{display:grid;align-content:start;gap:.4rem;cursor:grab}
+.qam-cms-inline-image-library figure:active{cursor:grabbing}
+.qam-cms-inline-image-library figure input{width:100%;min-width:0}
+.qam-cms-inline-image-library figure input:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+.qam-cms-inline-image-alt-count{justify-self:end;color:var(--qam-muted,#667085);font-size:.68rem;font-variant-numeric:tabular-nums}
+.qam-cms-inline-image-library figure .qam-cms-inline-image-actions{display:flex;flex-wrap:wrap}
