@@ -55,7 +55,8 @@ export function evaluateCmsContentQuality(document){
    }catch{return true;}
   });
   if(hasUnsafeInlineImage)issues.push(issue("inline_image_url_invalid","body","blocker",locale));
-  const markdownDestinations=[...asText(translation.body).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)];
+  const markdownBody=asText(translation.body);
+  const markdownDestinations=[...markdownBody.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)].filter(match=>match.index===0||markdownBody[match.index-1]!=="!");
   if(markdownDestinations.some(match=>!isSafeMarkdownDestination(match[1])))issues.push(issue("inline_link_url_invalid","body","blocker",locale));
   const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
   const score=Math.round(completed/5*100);
