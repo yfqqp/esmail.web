@@ -952,6 +952,7 @@ export function CmsRemoteAdminWorkbench({
       setRemoteSnapshot(null);
       setRemoteMergeChoices({});
       setPendingLocalRecovery(null);
+      if (localRecoveryKey && typeof window !== "undefined") { try { window.localStorage.removeItem(localRecoveryKey); } catch { /* recovery storage may be unavailable */ } }
       setNotice(locale === "ar" ? "أُعيد تأسيس المسودة على أحدث إصدار. احتفظنا باختياراتك المحلية؛ راجعها ثم احفظ." : locale === "ru" ? "Черновик перенесён на последнюю версию. Локальные выбранные изменения сохранены; проверьте их и сохраните." : "Your draft is now based on the latest server version. Chosen local edits were preserved; review and save them.");
     } catch (error) {
       preserveDraftOnVersionChange.current = false;
