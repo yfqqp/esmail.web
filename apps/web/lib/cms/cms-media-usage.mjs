@@ -109,8 +109,7 @@ export function buildCmsMediaUsage(documents, locale = "en") {
   return Object.freeze([...grouped.values()]
     .map(asset => Object.freeze({
       ...asset,
-      documents: Object.freeze(asset.documents.sort((a, b) => a.title.localeCompare(b.title))
-        .map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) })))
+      documents: Object.freeze(asset.map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) })))
     }))
     .sort((a, b) => b.documents.length - a.documents.length || a.key.localeCompare(b.key)));
 }
