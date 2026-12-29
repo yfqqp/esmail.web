@@ -70,7 +70,15 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
   }
   async function publish() {
     if (!selected || !window.confirm(t.confirm)) return;
-    await run(() => session.publish(), t.publish);
+    const missing = (["ar", "en", "ru"] as CmsLocale[]).filter(code => {
+      const value = selected.translations?.[code];
+      return !value?.title?.trim() || !value?.summary?.trim() || !value?.body?.trim();
+    });
+    if (missing.length) {
+      setNotice(locale === "ar" ? "أكمل العنوان والوصف والمحتوى بالعربية والإنجليزية والروسية قبل إرسال المادة للنشر." : locale === "ru" ? "Перед публикацией заполните заголовок, описание и текст на арабском, английском и русском." : "Complete the title, summary and body in Arabic, English and Russian before publishing.");
+      return;
+    }
+    await run(async () => { await session.submitForReview(); await session.publish(); }, t.publish);
   }
   async function archive() {
     if (!selected || !window.confirm(locale === "ar" ? "سيتم نقل المحتوى إلى الأرشيف ويمكن استعادته لاحقاً. متابعة؟" : locale === "ru" ? "Материал будет архивирован и его можно будет восстановить. Продолжить?" : "This item will be archived and can be restored later. Continue?")) return;
