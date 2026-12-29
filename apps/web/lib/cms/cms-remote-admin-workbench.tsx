@@ -1991,7 +1991,7 @@ export function CmsRemoteAdminWorkbench({
                 const version = value.version ?? value.snapshot?.version ?? value.document?.version;
                 const versionDate = value.createdAt ?? value.created_at;
                 const versionStatus = value.snapshot?.status ?? value.document?.status;
-                return <li key={version ?? index}><div className="qam-cms-history-entry-meta"><strong>v{version ?? "—"}</strong><time>{versionDate ? formatAuditDate(versionDate, locale) : "—"}</time><small>{value.createdBy ? (locale === "ar" ? "بواسطة " : locale === "ru" ? "Автор: " : "By ") + value.createdBy : ""}{versionStatus ? " · " + statusLabel(versionStatus, locale) : ""}</small></div>
+                return <li key={version ?? index}><div className="qam-cms-history-entry-meta"><strong>v{version ?? "—"}</strong><time>{versionDate ? formatAuditDate(versionDate, locale) : "—"}</time><small>{value.createdBy ? (locale === "ar" ? "بواسطة " : locale === "ru" ? "Автор: " : "By ") + value.createdBy : ""}{versionStatus ? " · " + statusLabel(versionStatus) : ""}</small></div>
                   {version && <div className="qam-cms-history-actions">
                     <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { if (window.confirm(t.confirmRestoreVersion)) void run(() => session.restoreVersion(version)); }}>{t.restoreVersion}</button>
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
