@@ -140,7 +140,7 @@ export function serializeCmsMediaUsageCsv(assets) {
       }
       for (const usage of document.usages) {
         rows.push([
-          asset.assetId, asset.url, asset.alt, asset.mimeType, asset.width, asset.height,
+          asset.assetId, asset.url, usage.alt, asset.mimeType, asset.width, asset.height,
           asset.source, document.id, document.type, document.slug, document.title, document.status,
           usage.locale, usage.position, usage.fieldPath
         ]);
