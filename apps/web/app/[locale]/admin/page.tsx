@@ -237,21 +237,29 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  const loadAudit = useCallback(async () => {
+  const loadAudit = useCallback(async (signal?: AbortSignal) => {
     setAuditLoading(true); setAuditError("");
     try {
-      const response = await fetch("/api/ai/audit?limit=50", { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch("/api/ai/audit?limit=50", { cache: "no-store", credentials: "same-origin", signal });
       if (!response.ok) throw new Error("AUDIT_LOAD_FAILED");
       const payload: unknown = await response.json();
       const data = payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null;
       const rawItems = data && typeof data === "object" ? (data as { items?: unknown }).items : null;
       if (!Array.isArray(rawItems) || !rawItems.every(isAuditItem)) throw new Error("AUDIT_INVALID_RESPONSE");
-      setAuditItems(rawItems);
-    } catch { setAuditError(t.auditError); }
-    finally { setAuditLoading(false); }
+      if (!signal?.aborted) setAuditItems(rawItems);
+    } catch {
+      if (!signal?.aborted) setAuditError(t.auditError);
+    } finally {
+      if (!signal?.aborted) setAuditLoading(false);
+    }
   }, [t.auditError]);
 
-  useEffect(() => { if (authenticated && csrfToken && workspaceTab === "audit") void loadAudit(); }, [authenticated, csrfToken, workspaceTab, loadAudit]);
+  useEffect(() => {
+    if (!authenticated || !csrfToken || workspaceTab !== "audit") return;
+    const controller = new AbortController();
+    void loadAudit(controller.signal);
+    return () => controller.abort();
+  }, [authenticated, csrfToken, workspaceTab, loadAudit]);
 
   const normalizedAuditQuery = auditQuery.trim().normalize("NFKC").toLocaleLowerCase(locale);
   const filteredAuditItems = auditItems.filter(item => {
