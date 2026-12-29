@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
+import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType, CmsTranslation } from "./content-schema";
 import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
 import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken, serializeCmsMediaUsageCsv, splitCmsBodyImages } from "./cms-media-usage.mjs";
 import { renderCmsMarkdown } from "./cms-body-markdown";
@@ -240,7 +240,7 @@ function documentTitle(document: CmsContentDocument, locale: CmsLocale) {
     document.translations.ar?.title || document.translations.ru?.title || document.slug;
 }
 
-function isTranslationComplete(value: CmsContentDocument["translations"][CmsLocale] | undefined) {
+function isTranslationComplete(value: Partial<CmsTranslation> | undefined) {
   return Boolean(value?.title?.trim() && value?.summary?.trim() && value?.body?.trim());
 }
 
@@ -486,7 +486,7 @@ export function CmsRemoteAdminWorkbench({
         altPresentCount: asset.documents.reduce((count, document) => count + document.usages.filter((usage) => Boolean(usage.alt.trim())).length, 0),
         matchType: "assetId" in asset && asset.assetId ? "verified-id" : "url-only"
       })));
-    }).catch(() => { if (active) onMediaUsageChange(null); });
+    }).catch(() => { if (active) onMediaUsageChange([]); });
     return () => { active = false; };
   }, [onMediaUsageChange, session, snapshot.status, snapshot.busyAction]);
   const normalizedMediaUsageQuery = mediaUsageQuery.trim().normalize("NFKC").toLocaleLowerCase();
@@ -551,7 +551,7 @@ export function CmsRemoteAdminWorkbench({
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter)) && (qualityTypeFilter === "all" || item.type === qualityTypeFilter) && (qualityStatusFilter === "all" || item.status === qualityStatusFilter)).sort((a, b) => qualitySort === "score" ? a.averageScore - b.averageScore || b.blockerCount - a.blockerCount : qualitySort === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : qualitySort === "warnings" ? b.warningCount - a.warningCount || b.blockerCount - a.blockerCount : b.blockerCount - a.blockerCount || b.warningCount - a.warningCount || a.averageScore - b.averageScore), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualitySort, qualityTypeFilter, qualityStatusFilter, qualityAuditByDocument]);
   const displayedQualityQueue = useMemo(() => visibleQualityQueue.slice(0, qualityQueueLimit), [visibleQualityQueue, qualityQueueLimit]);
   const translationGapRows = useMemo(() => documents.flatMap((document) => locales.flatMap((language) => {
-    const data = document.translations?.[language] ?? {};
+    const data: Partial<CmsTranslation> = document.translations?.[language] ?? {};
     const fields: Array<{ key: Field; kind: "required" | "seo" }> = [
       { key: "title", kind: "required" }, { key: "summary", kind: "required" }, { key: "body", kind: "required" },
       { key: "seoTitle", kind: "seo" }, { key: "seoDescription", kind: "seo" }
@@ -691,7 +691,7 @@ export function CmsRemoteAdminWorkbench({
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === restoreVersionCandidate;
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const restoreDocument = restoreEntry?.snapshot ?? restoreEntry?.document;
-  const restoreChanges = selected && restoreDocument ? compareCmsVersions(restoreDocument, selected, locale) : [];
+  const restoreChanges = selected && restoreDocument ? compareCmsVersions(restoreDocument, selected) : [];
   const restoreDiffCounts = restoreChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   function exportRestorePreflight() {
     if (!selected || !restoreDocument || restoreVersionCandidate === null || !restoreChanges.length) return;
@@ -709,7 +709,7 @@ export function CmsRemoteAdminWorkbench({
     anchor.href = url; anchor.download = "qamariya-cms-restore-impact.csv"; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument, locale) : [];
+  const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
   const versionDiffCounts = versionChanges.reduce((counts, change) => { counts[change.kind] += 1; return counts; }, { added: 0, changed: 0, removed: 0 });
   const visibleVersionChanges = versionChanges.filter((change) =>
     (versionDiffKind === "all" || change.kind === versionDiffKind) &&
@@ -735,7 +735,7 @@ export function CmsRemoteAdminWorkbench({
     setVersionDiffKind("all");
     setVersionDiffLocale("all");
     setVersionDiffQuery("");
-    setAuditQuery("");
+    setAuditLogQuery("");
     setActivityQuery(""); setActivityLimit(40); setAuditLogQuery(""); setAuditLogLimit(50);
     setAuditActionFilter("all");
     setPreviewOpen(false);
@@ -1135,7 +1135,7 @@ export function CmsRemoteAdminWorkbench({
       else if (remoteMergeChoices.slug === "local" && slugDraft === null) setSlugDraft(selected.slug);
       else if (slugDraft !== null && slugDraft === refreshed.slug) setSlugDraft(null);
       if (remoteMergeChoices.tags === "server") setTagsDraft(null);
-      else if (remoteMergeChoices.tags === "local" && tagsDraft === null) setTagsDraft(selected.tags.join(", "));
+      else if (remoteMergeChoices.tags === "local" && tagsDraft === null) setTagsDraft((selected.tags ?? []).join(", "));
       else if (tagsDraft !== null && JSON.stringify(parseTags(tagsDraft)) === JSON.stringify(refreshed.tags)) setTagsDraft(null);
       if (remoteMergeChoices.coverImage === "server") {
         setCoverImageDraft(null);
@@ -1244,7 +1244,7 @@ export function CmsRemoteAdminWorkbench({
       setSlugDraft(typeof value.slug === "string" ? value.slug : null);
       setTagsDraft(typeof rawTags === "string" ? rawTags : null);
       setCoverAltDraft(typeof value.coverAlt === "string" ? value.coverAlt : null);
-      setCoverImageDraft(rawCover && typeof rawCover === "object" ? rawCover as CmsAsset : null);
+      setCoverImageDraft(isVerifiedCmsImageUpload(rawCover) ? { assetId: rawCover.publicId, url: rawCover.secureUrl, alt: typeof value.coverAlt === "string" ? value.coverAlt : "", width: rawCover.width, height: rawCover.height, mimeType: rawCover.mimeType } : null);
       setNotice(recoveryLabels[locale].recoveryRestored);
     } catch {
       setNotice(recoveryLabels[locale].recoveryInvalid);
@@ -1641,7 +1641,7 @@ export function CmsRemoteAdminWorkbench({
           <article><span>{locale === "ar" ? "مراجعات جاهزة للنشر" : locale === "ru" ? "Готово к публикации" : "Ready to publish"}</span><strong>{translationWorkflowReadiness.reviewsReady}</strong></article>
           <article><span>{locale === "ar" ? "مراجعات معطّلة" : locale === "ru" ? "Проверки заблокированы" : "Reviews blocked"}</span><strong>{translationWorkflowReadiness.reviewsBlocked}</strong></article>
         </div>
-        {translationWorkflowReadiness.rows.length ? <div className="qam-cms-translation-gate-list">{translationWorkflowReadiness.rows.slice(0, 10).map(({ item, firstBlocker, blockerCount, warningCount, canReview, canPublish }) => <article key={item.documentId}>
+        {translationWorkflowReadiness.rows.length ? <div className="qam-cms-translation-gate-list">{translationWorkflowReadiness.rows.slice(0, 10).map(({ item, firstBlocker, localeReadiness, blockerCount, warningCount, canReview, canPublish }) => <article key={item.documentId}>
           <div><strong>{item.title}</strong><small>{item.slug} · {statusLabel(item.status as CmsStatus)}</small></div>
           <span className={blockerCount ? "is-blocked" : "is-ready"}>{blockerCount ? (locale === "ar" ? "يتطلب معالجة" : locale === "ru" ? "Требует исправления" : "Needs fixes") : canReview ? (locale === "ar" ? "جاهز للمراجعة" : locale === "ru" ? "Готово к проверке" : "Review ready") : canPublish ? (locale === "ar" ? "جاهز للنشر" : locale === "ru" ? "Готово к публикации" : "Publish ready") : (locale === "ar" ? "جاهز" : locale === "ru" ? "Готово" : "Ready")}</span>
           <small>{blockerCount} {t.qualityBlockers} · {warningCount} {t.qualityWarningsCount}</small>
@@ -1752,7 +1752,7 @@ export function CmsRemoteAdminWorkbench({
           {locales.map((value) => <button type="button" key={value} aria-pressed={qualityLocaleFilter === value} onClick={() => setQualityLocaleFilter(value)}>{value.toUpperCase()} · {qualityAudit.items.reduce((count, item) => count + item.issues.filter((finding) => finding.locale === value).length, 0)}</button>)}
         </div>
         <button type="button" className="qam-cms-quality-queue-export" onClick={() => exportQualityQueue(visibleQualityQueue)} disabled={!visibleQualityQueue.length}>{t.qualityExport} · {visibleQualityQueue.length}</button>
-        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button><button type="button" className="qam-cms-quality-queue-export" onClick={() => { setQualityQuery(""); setQualityFilter("all"); setQualityLocaleFilter("all"); setQualityIssueFilter(null); setQualitySort("priority"); setQualityTypeFilter("all"); setQualityStatusFilter("all"); }}>{t.clearFilters}</button>
+        <button type="button" className="qam-cms-quality-queue-export" onClick={() => exportQualityQueue()} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button><button type="button" className="qam-cms-quality-queue-export" onClick={() => { setQualityQuery(""); setQualityFilter("all"); setQualityLocaleFilter("all"); setQualityIssueFilter(null); setQualitySort("priority"); setQualityTypeFilter("all"); setQualityStatusFilter("all"); }}>{t.clearFilters}</button>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityAudit} disabled={!qualityAudit.summary.total}>{t.qualityAuditExport}</button>
       </div>
       <div className="qam-cms-quality-expansion-tools"><span>{locale === "ar" ? "تفاصيل المشكلات" : locale === "ru" ? "Детали проблем" : "Finding details"}</span><button type="button" disabled={!displayedQualityQueue.length} onClick={() => setQualityExpandedDocuments((current) => [...new Set([...current, ...displayedQualityQueue.filter((item) => (qualityAuditByDocument.get(item.documentId)?.issues.length ?? 0) > 5).map((item) => item.documentId)])])}>{locale === "ar" ? "توسيع الكل الظاهر" : locale === "ru" ? "Развернуть видимые" : "Expand visible"}</button><button type="button" disabled={!qualityExpandedDocuments.length} onClick={() => setQualityExpandedDocuments([])}>{locale === "ar" ? "طيّ الكل" : locale === "ru" ? "Свернуть все" : "Collapse all"}</button></div>
@@ -1808,7 +1808,7 @@ export function CmsRemoteAdminWorkbench({
       <button type="button" disabled={!hasActiveFilters || isBusy} onClick={() => navigateAway(() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); })} style={{ minHeight: 44, alignSelf: "end", padding: "9px 14px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff", color: "#344054", font: "inherit", fontSize: 12, cursor: hasActiveFilters && !isBusy ? "pointer" : "not-allowed", opacity: hasActiveFilters ? 1 : .55 }}>{t.clearFilters}</button>
     </section>
     <p className="qam-cms-filter-count" role="status" aria-live="polite">{snapshot.items.length} {t.resultsCount}</p>
-    <div className="qam-cms-status-breakdown" role="group" aria-label={locale === "ar" ? "توزيع حالات المحتوى — اضغط للتصفية" : locale === "ru" ? "Распределение статусов — нажмите для фильтрации" : "Content status breakdown — select to filter"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <button type="button" key={value} className={status === value ? "is-active" : ""} aria-pressed={status === value} onClick={() => navigateAway(() => setStatus(status === value ? "all" : value))} disabled={isBusy}><i className={"is-" + value}/>{statusLabel(value, locale)} <strong>{count}</strong></button> : null; })}</div>
+    <div className="qam-cms-status-breakdown" role="group" aria-label={locale === "ar" ? "توزيع حالات المحتوى — اضغط للتصفية" : locale === "ru" ? "Распределение статусов — нажмите для фильтрации" : "Content status breakdown — select to filter"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <button type="button" key={value} className={status === value ? "is-active" : ""} aria-pressed={status === value} onClick={() => navigateAway(() => setStatus(status === value ? "all" : value))} disabled={isBusy}><i className={"is-" + value}/>{statusLabel(value)} <strong>{count}</strong></button> : null; })}</div>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
     {bulkRunReport && <section className="qam-cms-bulk-run-report" aria-live="polite">
@@ -1874,8 +1874,8 @@ export function CmsRemoteAdminWorkbench({
                 </button>
                 {remoteAllLocalesOpen && <div className="qam-cms-remote-locale-grid">
                   {locales.map((language) => {
-                    const localTranslation = { ...(selected.translations[language] ?? {}), ...(language === activeLocale ? form : {}) };
-                    const serverTranslation = remoteSnapshot.document.translations[language] ?? {};
+                    const localTranslation: Partial<CmsTranslation> = { ...(selected.translations[language] ?? {}), ...(language === activeLocale ? form : {}) };
+                    const serverTranslation: Partial<CmsTranslation> = remoteSnapshot.document.translations[language] ?? {};
                     const changed = (["title","summary","body","seoTitle","seoDescription"] as Field[]).filter((field) => String(localTranslation[field] ?? "") !== String(serverTranslation[field] ?? ""));
                     const languageName = language === "ar" ? "العربية" : language === "en" ? "English" : "Русский";
                     const complete = isTranslationComplete(serverTranslation);
@@ -2002,7 +2002,7 @@ export function CmsRemoteAdminWorkbench({
                   <a href={coverImage.url} target="_blank" rel="noreferrer">{coverImage.url}</a>
                   <div className="qam-cms-media-inspector-actions">
                     <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.url, "url")} disabled={isBusy}>{t.copyCoverUrl}</button>
-                    {"assetId" in coverImage && coverImage.assetId ? <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.assetId, "id")} disabled={isBusy}>{t.copyAssetId}</button> : null}
+                    {"assetId" in coverImage && typeof coverImage.assetId === "string" && coverImage.assetId ? <button type="button" className="qam-cms-secondary" onClick={() => void copyCoverValue(coverImage.assetId, "id")} disabled={isBusy}>{t.copyAssetId}</button> : null}
                   </div>
                 </div>
               </div>
@@ -2130,7 +2130,7 @@ export function CmsRemoteAdminWorkbench({
                   {entry.metadata?.source === "bulk_import" && <small>{t.auditSource}: {t.auditBulkImport}</small>}
                   {importedAt && <small>{t.auditImportedAt}: {formatAuditDate(importedAt, locale)}</small>}
                   {entry.requestId && <small title={entry.requestId}>{locale === "ar" ? "معرّف الطلب" : locale === "ru" ? "ID запроса" : "Request ID"}: {entry.requestId.length > 24 ? entry.requestId.slice(0, 24) + "…" : entry.requestId}</small>}
-                  {entry.resourceId && <button type="button" className="qam-cms-audit-open-document" disabled={isBusy} onClick={() => openAuditDocument(entry.resourceId)}>{locale === "ar" ? "فتح السجل" : locale === "ru" ? "Открыть запись" : "Open record"}</button>}
+                  {entry.resourceId && <button type="button" className="qam-cms-audit-open-document" disabled={isBusy} onClick={() => openAuditDocument(entry.resourceId!)}>{locale === "ar" ? "فتح السجل" : locale === "ru" ? "Открыть запись" : "Open record"}</button>}
                 </li>;
               })}</ol> : <p>{t.noHistory}</p>}
               {visibleAuditEntries.length > auditLogLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? "المعروض " + auditLogLimit + " من " + visibleAuditEntries.length : locale === "ru" ? "Показано " + auditLogLimit + " из " + visibleAuditEntries.length : "Showing " + auditLogLimit + " of " + visibleAuditEntries.length}</span><button type="button" onClick={() => setAuditLogLimit((current) => Math.min(current + 50, visibleAuditEntries.length))}>{locale === "ar" ? "عرض 50 سجلاً إضافياً" : locale === "ru" ? "Показать ещё 50" : "Show 50 more"}</button><button type="button" onClick={() => setAuditLogLimit(visibleAuditEntries.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
