@@ -68,26 +68,35 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError("");
     try {
       const [statusResponse, settingsResponse] = await Promise.all([
-        fetch("/api/ai/status", { cache: "no-store" }),
-        fetch("/api/ai/settings", { cache: "no-store" })
+        fetch("/api/ai/status", { cache: "no-store", signal }),
+        fetch("/api/ai/settings", { cache: "no-store", signal })
       ]);
       if (!statusResponse.ok || !settingsResponse.ok) throw new Error(t.loadError);
       const nextStatus: unknown = await statusResponse.json();
       const payload: unknown = await settingsResponse.json();
       const nextSettings = payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null;
       if (!isStatus(nextStatus) || !isSettings(nextSettings)) throw new Error(t.loadError);
-      setStatus(nextStatus);
-      setSettings(nextSettings);
-      setBaseline(nextSettings);
-    } catch { setError(t.loadError); }
-    finally { setLoading(false); }
+      if (!signal?.aborted) {
+        setStatus(nextStatus);
+        setSettings(nextSettings);
+        setBaseline(nextSettings);
+      }
+    } catch {
+      if (!signal?.aborted) setError(t.loadError);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
   }, [t.loadError]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   function updateTask(id: TaskId, patch: Partial<Task>) {
     setSettings(current => ({ ...current, tasks: { ...current.tasks, [id]: { ...current.tasks[id], ...patch } } }));
