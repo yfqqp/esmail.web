@@ -261,7 +261,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
   await expect(title).toHaveValue("Edited through the remote CMS UI");
 
-  await page.getByRole("button", { name: "Submit for review" }).click();
+  await page.getByRole("button", { name: "Submit for review", exact: true }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("In review");
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Published");
@@ -296,7 +296,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
 test("remote CMS screen surfaces optimistic conflicts and reloads the authoritative version", async ({ page }) => {
   const api = await installRemoteApi(page);
   await page.goto("/en/cms-remote-preview");
-  const title = page.getByLabel("Title", { exact: true });
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
   api.conflictNextSave();
   await title.fill("Stale browser edit");
   await page.getByRole("button", { name: "Save to server" }).click();
@@ -592,7 +592,7 @@ test("remote CMS activity log renders localized, readable audit events without r
   await page.getByRole("button", { name: "Save to server" }).click();
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
 
-  const history = page.locator(".qam-cms-remote-history section").nth(1);
+  const history = page.locator(".qam-cms-audit-list li").first();
   await expect(history).toContainText("Content updated");
   await expect(history).toContainText("Version: v1 → v2");
   await expect(history).toContainText("playwright-editor");
@@ -652,7 +652,7 @@ test("remote CMS protects dirty drafts when changing filters or selecting anothe
   const api = await installRemoteApi(page, [second]);
   await page.goto("/en/cms-remote-preview");
 
-  const title = page.getByLabel("Title", { exact: true });
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
   const search = page.locator(".qam-cms-search input");
   await title.fill("Unsaved title before filtering");
   page.once("dialog", dialog => dialog.dismiss());
