@@ -565,7 +565,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />{t.localWorkspace}</span>
         <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
         <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
-        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => { const mode = event.currentTarget.dataset.importMode === "merge" ? "merge" : "replace"; event.currentTarget.dataset.importMode = "replace"; void importWorkspaceBackup(event.target.files?.[0], mode); }} />\n        <button type="button" className="qam-media-backup-button" onClick={() => { if (backupInputRef.current) { backupInputRef.current.dataset.importMode = "merge"; backupInputRef.current.click(); } }}>{t.mergeBackup}</button>
+        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => { const mode = event.currentTarget.dataset.importMode === "merge" ? "merge" : "replace"; event.currentTarget.dataset.importMode = "replace"; void importWorkspaceBackup(event.target.files?.[0], mode); }} />
+        <button type="button" className="qam-media-backup-button" onClick={() => { if (backupInputRef.current) { backupInputRef.current.dataset.importMode = "merge"; backupInputRef.current.click(); } }}>{t.mergeBackup}</button>
       </div>
     </header>
     <p className="qam-media-preview" role="note"><strong>{t.previewBadge}</strong>{t.preview}</p>
