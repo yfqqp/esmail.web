@@ -304,10 +304,17 @@ export function CmsRemoteAdminWorkbench({
     const scope = selected ? [...documents.filter((document) => document.id !== selected.id), selected] : documents;
     return buildCmsMediaUsage(scope, locale);
   }, [documents, locale, selected]);
+  const selectedCoverUrl = selected?.coverImage?.url ? (() => {
+    try {
+      const url = new URL(selected.coverImage.url);
+      url.hash = "";
+      return url.href;
+    } catch { return null; }
+  })() : null;
   const selectedCoverUsage = selected?.coverImage ? mediaUsage.find((asset) =>
     selected.coverImage?.assetId
       ? asset.assetId === selected.coverImage.assetId
-      : asset.url === selected.coverImage?.url
+      : asset.url === selectedCoverUrl
   ) : undefined;
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
   const qualityDocument = selected && dirty ? {
