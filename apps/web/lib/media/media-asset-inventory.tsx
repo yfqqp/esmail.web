@@ -6,9 +6,9 @@ type Locale = "ar" | "en" | "ru";
 type Asset = { publicId: string; secureUrl: string; mimeType: string; sizeBytes: number; width: number; height: number; version: number; folder: string; uploadedAt: string };
 type Page = { items: Asset[]; nextCursor: string | null };
 const copy = {
-  ar: { title: "الأصول الموثقة على Cloudinary", intro: "أصول رُفعت عبر QAMARIYA وتم التحقق منها وحفظ معرّفاتها في قاعدة البيانات. هذه القائمة لا تمثل كامل حساب Cloudinary.", scope: "الأصول المسجلة فقط", refresh: "تحديث الجرد", more: "تحميل المزيد", loading: "جارٍ تحميل الأصول…", empty: "لا توجد أصول موثقة مسجلة بعد.", locked: "عرض الجرد يتطلب جلسة إدارة مع تحقق إضافي (AAL2).", error: "تعذّر تحميل جرد الوسائط. تحقق من اتصال الخادم وإعداد قاعدة البيانات.", retry: "إعادة المحاولة", dimensions: "الأبعاد", format: "الصيغة", uploaded: "تاريخ الرفع", search: "ابحث بالمعرّف أو المجلد أو الصيغة", allFolders: "كل المجلدات", allFormats: "كل الصيغ", results: "أصل معروض", noMatches: "لا توجد أصول تطابق عوامل التصفية.", clearFilters: "مسح عوامل التصفية", sortLabel: "ترتيب النتائج", newest: "الأحدث أولاً", oldest: "الأقدم أولاً", largest: "الأكبر حجماً", smallest: "الأصغر حجماً", copyUrl: "نسخ الرابط", copyId: "نسخ المعرّف", copiedUrl: "تم نسخ رابط الأصل.", copiedId: "تم نسخ معرّف الأصل.", copyFailed: "تعذّر النسخ من هذا المتصفح." },
-  en: { title: "Verified Cloudinary assets", intro: "Assets uploaded through QAMARIYA, verified, and registered in the database. This list is not a complete inventory of the Cloudinary account.", scope: "Registered assets only", refresh: "Refresh inventory", more: "Load more", loading: "Loading assets…", empty: "No verified assets are registered yet.", locked: "Viewing the inventory requires an administrator session with additional verification (AAL2).", error: "Could not load the media inventory. Check the server connection and database configuration.", retry: "Try again", dimensions: "Dimensions", format: "Format", uploaded: "Uploaded", search: "Search ID, folder or format", allFolders: "All folders", allFormats: "All formats", results: "assets shown", noMatches: "No assets match these filters.", clearFilters: "Clear filters", sortLabel: "Sort results", newest: "Newest first", oldest: "Oldest first", largest: "Largest first", smallest: "Smallest first", copyUrl: "Copy URL", copyId: "Copy ID", copiedUrl: "Asset URL copied.", copiedId: "Asset ID copied.", copyFailed: "Clipboard access is unavailable in this browser." },
-  ru: { title: "Проверенные ресурсы Cloudinary", intro: "Файлы, загруженные через QAMARIYA, проверенные и зарегистрированные в базе данных. Список не является полным каталогом аккаунта Cloudinary.", scope: "Только зарегистрированные ресурсы", refresh: "Обновить список", more: "Загрузить ещё", loading: "Загрузка ресурсов…", empty: "Проверенных ресурсов пока нет.", locked: "Для просмотра требуется сеанс администратора с дополнительной проверкой (AAL2).", error: "Не удалось загрузить медиатеку. Проверьте сервер и настройки базы данных.", retry: "Повторить", dimensions: "Размеры", format: "Формат", uploaded: "Загружено", search: "Поиск по ID, папке или формату", allFolders: "Все папки", allFormats: "Все форматы", results: "ресурсов показано", noMatches: "Нет ресурсов по выбранным фильтрам.", clearFilters: "Сбросить фильтры", sortLabel: "Сортировка", newest: "Сначала новые", oldest: "Сначала старые", largest: "Сначала большие", smallest: "Сначала маленькие", copyUrl: "Копировать URL", copyId: "Копировать ID", copiedUrl: "Ссылка скопирована.", copiedId: "ID ресурса скопирован.", copyFailed: "Буфер обмена недоступен в этом браузере." }
+  ar: { title: "الأصول الموثقة على Cloudinary", intro: "أصول رُفعت عبر QAMARIYA وتم التحقق منها وحفظ معرّفاتها في قاعدة البيانات. هذه القائمة لا تمثل كامل حساب Cloudinary.", scope: "الأصول المسجلة فقط", refresh: "تحديث الجرد", more: "تحميل المزيد", loading: "جارٍ تحميل الأصول…", empty: "لا توجد أصول موثقة مسجلة بعد.", locked: "عرض الجرد يتطلب جلسة إدارة مع تحقق إضافي (AAL2).", error: "تعذّر تحميل جرد الوسائط. تحقق من اتصال الخادم وإعداد قاعدة البيانات.", retry: "إعادة المحاولة", dimensions: "الأبعاد", format: "الصيغة", uploaded: "تاريخ الرفع", search: "ابحث بالمعرّف أو المجلد أو الصيغة", allFolders: "كل المجلدات", allFormats: "كل الصيغ", results: "أصل معروض", noMatches: "لا توجد أصول تطابق عوامل التصفية.", clearFilters: "مسح عوامل التصفية", sortLabel: "ترتيب النتائج", newest: "الأحدث أولاً", oldest: "الأقدم أولاً", largest: "الأكبر حجماً", smallest: "الأصغر حجماً", copyUrl: "نسخ الرابط", copyId: "نسخ المعرّف", copiedUrl: "تم نسخ رابط الأصل.", copiedId: "تم نسخ معرّف الأصل.", copyFailed: "تعذّر النسخ من هذا المتصفح.", select: "تحديد", selectVisible: "تحديد الظاهر", clearSelection: "إلغاء التحديد", selected: "محدد", exportSelected: "تصدير المحدد CSV", selectionScope: "التحديد يشمل الأصول المحمّلة حالياً فقط؛ حمّل الصفحات الأخرى لتضمينها." },
+  en: { title: "Verified Cloudinary assets", intro: "Assets uploaded through QAMARIYA, verified, and registered in the database. This list is not a complete inventory of the Cloudinary account.", scope: "Registered assets only", refresh: "Refresh inventory", more: "Load more", loading: "Loading assets…", empty: "No verified assets are registered yet.", locked: "Viewing the inventory requires an administrator session with additional verification (AAL2).", error: "Could not load the media inventory. Check the server connection and database configuration.", retry: "Try again", dimensions: "Dimensions", format: "Format", uploaded: "Uploaded", search: "Search ID, folder or format", allFolders: "All folders", allFormats: "All formats", results: "assets shown", noMatches: "No assets match these filters.", clearFilters: "Clear filters", sortLabel: "Sort results", newest: "Newest first", oldest: "Oldest first", largest: "Largest first", smallest: "Smallest first", copyUrl: "Copy URL", copyId: "Copy ID", copiedUrl: "Asset URL copied.", copiedId: "Asset ID copied.", copyFailed: "Clipboard access is unavailable in this browser.", select: "Select", selectVisible: "Select visible", clearSelection: "Clear selection", selected: "selected", exportSelected: "Export selected CSV", selectionScope: "Selection includes only currently loaded assets; load other pages to include them." },
+  ru: { title: "Проверенные ресурсы Cloudinary", intro: "Файлы, загруженные через QAMARIYA, проверенные и зарегистрированные в базе данных. Список не является полным каталогом аккаунта Cloudinary.", scope: "Только зарегистрированные ресурсы", refresh: "Обновить список", more: "Загрузить ещё", loading: "Загрузка ресурсов…", empty: "Проверенных ресурсов пока нет.", locked: "Для просмотра требуется сеанс администратора с дополнительной проверкой (AAL2).", error: "Не удалось загрузить медиатеку. Проверьте сервер и настройки базы данных.", retry: "Повторить", dimensions: "Размеры", format: "Формат", uploaded: "Загружено", search: "Поиск по ID, папке или формату", allFolders: "Все папки", allFormats: "Все форматы", results: "ресурсов показано", noMatches: "Нет ресурсов по выбранным фильтрам.", clearFilters: "Сбросить фильтры", sortLabel: "Сортировка", newest: "Сначала новые", oldest: "Сначала старые", largest: "Сначала большие", smallest: "Сначала маленькие", copyUrl: "Копировать URL", copyId: "Копировать ID", copiedUrl: "Ссылка скопирована.", copiedId: "ID ресурса скопирован.", copyFailed: "Буфер обмена недоступен в этом браузере.", select: "Выбрать", selectVisible: "Выбрать показанные", clearSelection: "Снять выделение", selected: "выбрано", exportSelected: "Экспорт выбранного CSV", selectionScope: "Выбор включает только загруженные ресурсы; загрузите другие страницы, чтобы добавить их." }
 } as const;
 function safeAsset(value: unknown): Asset | null {
   if (!value || typeof value !== "object") return null;
@@ -33,6 +33,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const [format, setFormat] = useState("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "largest" | "smallest">("newest");
   const [notice, setNotice] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const load = useCallback(async (next: string | null, reset: boolean) => {
     if (loadingRef.current) return;
     if (next && requestedCursorsRef.current.has(next)) { setError("error"); return; }
@@ -76,6 +77,25 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     if (sortBy === "smallest") return a.sizeBytes - b.sizeBytes;
     return Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt);
   }), [items, normalizedQuery, folder, format, locale, sortBy]);
+  const selectedItems = filteredItems.filter(item => selectedIds.includes(item.publicId));
+  const allVisibleSelected = filteredItems.length > 0 && filteredItems.every(item => selectedIds.includes(item.publicId));
+  function toggleVisibleSelection() {
+    const visibleIds = filteredItems.map(item => item.publicId);
+    setSelectedIds(current => allVisibleSelected ? current.filter(id => !visibleIds.includes(id)) : [...new Set([...current, ...visibleIds])]);
+  }
+  function exportSelected() {
+    if (!selectedItems.length) return;
+    const escapeCell = (value: string | number) => {
+      let text = String(value ?? "");
+      if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const rows = [["public_id","secure_url","mime_type","size_bytes","width","height","version","folder","uploaded_at"], ...selectedItems.map(item => [item.publicId,item.secureUrl,item.mimeType,item.sizeBytes,item.width,item.height,item.version,item.folder,item.uploadedAt])];
+    const csv = "\\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "qamariya-media-assets.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   async function copyValue(value: string, kind: "url" | "id") {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
@@ -94,13 +114,20 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>
       <p role="status" aria-live="polite">{filteredItems.length} / {items.length} {t.results}{hasFilters ? <button type="button" onClick={clearFilters}>{t.clearFilters}</button> : null}</p>
     </div>
+    <div className="qam-media-remote-selection" aria-label={t.select}>
+      <span>{selectedIds.length} {t.selected}</span>
+      <button type="button" onClick={toggleVisibleSelection} disabled={!filteredItems.length}>{allVisibleSelected ? t.clearSelection : t.selectVisible} ({filteredItems.length})</button>
+      <button type="button" onClick={exportSelected} disabled={!selectedItems.length}>{t.exportSelected} ({selectedItems.length})</button>
+      {selectedIds.length ? <button type="button" onClick={() => setSelectedIds([])}>{t.clearSelection}</button> : null}
+      <small>{t.selectionScope}</small>
+    </div>
     {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
     {loading && !ready ? <p className="qam-media-remote-state" role="status">{t.loading}</p> : null}
     {error === "locked" ? <p className="qam-media-remote-state is-locked" role="status">{t.locked}</p> : null}
     {error === "error" ? <div className="qam-media-remote-state" role="alert"><p>{t.error}</p><button type="button" onClick={() => void load(null, true)} disabled={loading}>{t.retry}</button></div> : null}
     {ready && !items.length && !error ? <p className="qam-media-remote-state">{t.empty}</p> : null}
     {ready && items.length > 0 && filteredItems.length === 0 ? <p className="qam-media-remote-state">{t.noMatches}</p> : null}
-    {filteredItems.length > 0 ? <div className="qam-media-remote-grid">{filteredItems.map(asset => <article key={asset.publicId}>
+    {filteredItems.length > 0 ? <div className="qam-media-remote-grid">{filteredItems.map(asset => <article key={asset.publicId}>\n      <label className="qam-media-remote-select"><input type="checkbox" checked={selectedIds.includes(asset.publicId)} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, asset.publicId])] : current.filter(id => id !== asset.publicId))}/><span>{t.select} {asset.publicId}</span></label>
       <img src={asset.secureUrl} alt="" loading="lazy"/>
       <div><strong>{asset.publicId}</strong><small>{asset.folder || "Unsorted"} · {bytes(asset.sizeBytes, locale)}</small><small>{t.dimensions}: {asset.width} × {asset.height} · {t.format}: {asset.mimeType}</small><small>{t.uploaded}: {new Date(asset.uploadedAt).toLocaleDateString(locale)}</small>
         <div className="qam-media-remote-card-actions"><button type="button" onClick={() => void copyValue(asset.secureUrl, "url")}>{t.copyUrl}</button><button type="button" onClick={() => void copyValue(asset.publicId, "id")}>{t.copyId}</button></div>
