@@ -402,28 +402,42 @@ export function CmsRemoteAdminWorkbench({
     let before = "";
     let after = "";
     let value = selected;
+    let selectionStart = 0;
+    let selectionEnd = 0;
+
     if (kind === "heading" || kind === "subheading" || kind === "bullet" || kind === "number" || kind === "quote") {
       const prefix = kind === "heading" ? "## " : kind === "subheading" ? "### " : kind === "bullet" ? "- " : kind === "number" ? "1. " : "> ";
       const line = body.slice(lineStart, lineEnd);
       value = line.split("\n").map(item => item ? prefix + item.replace(/^(#{1,6} |[-*] |\d+\. |> )/, "") : prefix.trimEnd()).join("\n");
       before = body.slice(0, lineStart);
       after = body.slice(lineEnd);
+      selectionStart = selectionEnd = before.length + value.length;
     } else {
       const placeholder = kind === "link" ? (activeLocale === "ar" ? "رابط" : activeLocale === "ru" ? "ссылка" : "link") : (activeLocale === "ar" ? "نص" : activeLocale === "ru" ? "текст" : "text");
       const content = selected || placeholder;
       before = body.slice(0, start);
       after = body.slice(end);
-      if (kind === "bold") value = `**${content}**`;
-      if (kind === "italic") value = `*${content}*`;
-      if (kind === "link") value = `[${content}](https://)`;
+      if (kind === "bold") {
+        value = "**" + content + "**";
+        selectionStart = before.length + 2;
+        selectionEnd = selectionStart + content.length;
+      } else if (kind === "italic") {
+        value = "*" + content + "*";
+        selectionStart = before.length + 1;
+        selectionEnd = selectionStart + content.length;
+      } else {
+        const url = "https://example.com";
+        value = "[" + content + "](" + url + ")";
+        selectionStart = before.length + content.length + 3;
+        selectionEnd = selectionStart + url.length;
+      }
     }
-    const next = before + value + after;
-    edit("body", next);
+
+    edit("body", before + value + after);
     requestAnimationFrame(() => {
       if (!bodyTextareaRef.current) return;
       bodyTextareaRef.current.focus();
-      const cursor = before.length + value.length;
-      bodyTextareaRef.current.setSelectionRange(cursor, cursor);
+      bodyTextareaRef.current.setSelectionRange(selectionStart, selectionEnd);
     });
   }
 
