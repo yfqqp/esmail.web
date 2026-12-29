@@ -3568,3 +3568,10 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-translation-workload-locales>button>i{grid-column:1/-1;display:block;height:4px;overflow:hidden;border-radius:20px;background:var(--qam-border,#e4e7ec)}
 .qam-cms-translation-workload-locales>button>i>span{display:block;height:100%;border-radius:inherit;background:var(--qam-accent,#64748b)}
 @media(max-width:760px){.qam-cms-translation-workload-locales{grid-column:1/-1}}
+
+.qam-cms-translation-gate-locales{display:flex;align-items:center;gap:5px}
+.qam-cms-translation-gate-locales>button{display:flex;align-items:center;gap:5px;min-height:27px;padding:4px 6px;border:1px solid var(--qam-border,#d0d5dd);border-radius:7px;background:var(--qam-surface,#fff);color:inherit;font:inherit;cursor:pointer}
+.qam-cms-translation-gate-locales>button strong{font-size:9px}
+.qam-cms-translation-gate-locales>button span{font-size:9px;font-weight:600}
+.qam-cms-translation-gate-locales>button.is-blocked{border-color:var(--qam-danger-border,#fecdca);color:var(--qam-danger,#b42318)}
+.qam-cms-translation-gate-locales>button.is-ready{border-color:var(--qam-success-border,#abefc6);color:var(--qam-success,#027a48)}
