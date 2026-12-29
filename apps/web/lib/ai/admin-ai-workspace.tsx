@@ -110,8 +110,8 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
 
   const taskLabels: Record<TaskId, string> = { "draft-content": t.draft, translate: t.translate, summarize: t.summarize, "seo-metadata": t.seo };
   const taskDescriptions: Record<TaskId, string> = { "draft-content": t.draftDesc, translate: t.translateDesc, summarize: t.summarizeDesc, "seo-metadata": t.seoDesc };
-  return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-    <header className="qam-admin-ai-heading"><div><p>QAMARIYA / AI</p><h2>{t.title}</h2><span>{t.intro}</span></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? "…" : t.refresh}</button></header>
+  return <section className="qam-admin-ai" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} aria-busy={loading || saving}>
+    <header className="qam-admin-ai-heading"><div><p>QAMARIYA / AI</p><h2>{t.title}</h2><span>{t.intro}</span></div><button type="button" onClick={() => void load()} disabled={loading || saving || hasChanges} title={hasChanges ? t.unsavedHint : t.refresh}>{loading ? "…" : t.refresh}</button></header>
     {error && <p role="alert" className="qam-admin-ai-error">{error}</p>}
     {notice && <p role="status" className="qam-admin-ai-success">{notice}</p>}
     <div className={"qam-admin-ai-change-state" + (hasChanges ? " is-dirty" : " is-clean")} role="status"><span aria-hidden="true">{hasChanges ? "●" : "✓"}</span><strong>{hasChanges ? t.unsaved : t.clean}</strong>{hasChanges && <small>{t.unsavedHint}</small>}</div>
