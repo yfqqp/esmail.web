@@ -8,3 +8,8 @@ export class CmsPermissionError extends Error {
   readonly code: "CMS_PERMISSION_DENIED";
   constructor(message?: string);
 }
+
+export class CmsAal2RequiredError extends Error {
+  readonly code: "CMS_AAL2_REQUIRED";
+  constructor();
+}
