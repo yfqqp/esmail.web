@@ -21,7 +21,7 @@ test("remote inventory is rendered separately from local browser drafts",()=>{
 });
 test("inventory UI is localized and validates Cloudinary image origins",()=>{
  for(const phrase of ["الأصول الموثقة على Cloudinary","Verified Cloudinary assets","Проверенные ресурсы Cloudinary"])assert.ok(inventory.includes(phrase));
- assert.match(inventory,/u\.hostname!==\"res\.cloudinary\.com\"/);
+ assert.match(inventory,/url\.hostname\s*!==\s*\"res\.cloudinary\.com\"/);
 });
 test("inventory endpoint is a GET-only API route",()=>{
  assert.match(api,/export async function GET/);
