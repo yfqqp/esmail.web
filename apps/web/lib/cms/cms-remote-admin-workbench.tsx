@@ -279,7 +279,7 @@ export function CmsRemoteAdminWorkbench({
     ...(status !== "all" ? { status } : {}),
     ...(type !== "all" ? { type } : {}),
     ...(localeFilter !== "all" ? { locale: localeFilter } : {}),
-    ...(query.trim() ? { search: query.trim() } : {})
+    ...(query.trim() ? { search: query.trim().normalize("NFKC") } : {})
   }), [status, type, localeFilter, query]);
 
   useEffect(() => {
@@ -793,6 +793,7 @@ export function CmsRemoteAdminWorkbench({
               <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
               <small>v{item.version} · {contentTypeLabel(item.type, locale)}</small>
+              <span className="qam-cms-list-locales" aria-label={editorSectionLabels[locale].translationProgress}>{locales.map((code) => { const entry = item.translations[code]; const complete = Boolean(entry?.title?.trim() && entry?.summary?.trim() && entry?.body?.trim()); return <i key={code} className={complete ? "is-complete" : "is-incomplete"} title={code.toUpperCase() + (complete ? " · " + editorSectionLabels[locale].fieldsReady : " · " + (locale === "ar" ? "تحتاج استكمال" : locale === "ru" ? "Требует заполнения" : "Needs completion"))}>{code.toUpperCase()}</i>; })}</span>
             </button>
           </li>)}
         </ul> : snapshot.status === "ready" ? <p>{t.noItems}</p> : null}
