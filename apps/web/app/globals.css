@@ -3237,7 +3237,7 @@ button, input, select, textarea { font: inherit; }
 
 
 /* Verified asset inventory: similarity review and at-a-glance metrics. */
-.qam-media-remote-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.qam-media-remote-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
 .qam-media-remote-metrics>div{display:grid;gap:4px;min-width:0;padding:11px 12px;border:1px solid #16385b18;border-radius:12px;background:#f7f9fc}
 .qam-media-remote-metrics strong{color:#16385b;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}
 .qam-media-remote-metrics span{color:#667487;font-size:10px;line-height:1.4}
@@ -3269,3 +3269,10 @@ button, input, select, textarea { font: inherit; }
 .qam-media-review-issues ul{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding-inline-start:18px}
 .qam-media-toolbar select[aria-label="Metadata review"],.qam-media-toolbar select[aria-label="مراجعة البيانات"],.qam-media-toolbar select[aria-label="Проверка метаданных"]{min-width:150px}
 @media(max-width:640px){.qam-media-review-summary{align-items:flex-start}.qam-media-review-summary button{width:100%}.qam-media-review-issues ul{display:grid;gap:5px}}
+
+
+/* Inventory technical-profile filter and local per-tile review signals. */
+.qam-media-remote-filters label:has(select){min-width:0}
+.qam-media-remote-filters select{max-width:100%}
+.qam-media-tile-review{display:inline-flex!important;align-self:flex-start;margin-top:4px;padding:3px 6px;border-radius:5px;background:rgb(161 106 34 / 9%);color:#805318!important;font-size:10px!important;font-weight:650}
+@media(max-width:520px){.qam-media-remote-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-filters select{min-width:0}}
