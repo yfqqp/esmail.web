@@ -236,6 +236,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   }
 
   function replaceAssets(next: MediaDraft[]) {
+    setDuplicateGroups([]); setDuplicateOnly(false); setDuplicateScanState("idle"); setDuplicateScannedCount(0);
     assetsRef.current = next;
     setAssets(next);
     setWorkspaceFeedback("");
