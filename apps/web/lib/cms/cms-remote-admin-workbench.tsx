@@ -728,7 +728,7 @@ export function CmsRemoteAdminWorkbench({
     </section>
 
     <section className="qam-cms-media-usage" aria-label={t.mediaUsageTitle}>
-      <header><div><h2>{t.mediaUsageTitle}</h2><p>{t.mediaUsageIntro}</p></div><div className="qam-cms-media-usage-summary"><strong>{mediaUsage.length}</strong><span>{t.mediaUsageCount}</span><small>{t.mediaUsageScope}</small>{onOpenMediaLibrary ? <button type="button" className="qam-cms-secondary" onClick={onOpenMediaLibrary}>{locale === "ar" ? "فتح مكتبة الوسائط" : locale === "ru" ? "Открыть медиатеку" : "Open media library"} ↗</button> : null}</div></header>
+      <header><div><h2>{t.mediaUsageTitle}</h2><p>{t.mediaUsageIntro}</p></div><div className="qam-cms-media-usage-summary"><strong>{mediaUsage.length}</strong><span>{t.mediaUsageCount}</span><small>{t.mediaUsageScope}</small>{onOpenMediaLibrary ? <button type="button" className="qam-cms-secondary" onClick={() => onOpenMediaLibrary && navigateAway(onOpenMediaLibrary)} disabled={isBusy}>{locale === "ar" ? "فتح مكتبة الوسائط" : locale === "ru" ? "Открыть медиатеку" : "Open media library"} ↗</button> : null}</div></header>
       {mediaUsage.length ? <div className="qam-cms-media-usage-grid">{mediaUsage.map((asset) => <article className="qam-cms-media-usage-card" key={asset.key}>
         <Image src={asset.url} alt={asset.alt} width={asset.width ?? 480} height={asset.height ?? 320} unoptimized />
         <div className="qam-cms-media-usage-card-copy"><div className="qam-cms-media-usage-card-heading"><strong>{asset.documents.length > 1 ? t.mediaUsageShared : t.mediaUsageSingle}</strong><span>{asset.documents.length} {t.mediaUsageDocuments}</span></div>
