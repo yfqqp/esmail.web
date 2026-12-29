@@ -204,6 +204,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   const tagCounts = new Map<string, number>();
   assets.forEach((asset) => (asset.tags || []).forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)));
   const tagOptions = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
+  const getReviewIssues = (asset: MediaDraft) => [
+    asset.valid && !asset.altText.trim() ? t.issueAlt : "",
+    asset.valid && !asset.title.trim() ? t.issueTitle : "",
+    asset.valid && !(asset.tags || []).length ? t.issueTags : "",
+    asset.valid && asset.sizeBytes > 5 * 1024 * 1024 ? t.issueLarge : "",
+    asset.valid && !asset.dimensions ? t.issueDimensions : ""
+  ].filter(Boolean);
   const normalizedQuery = query.trim().normalize("NFKC");
   const visibleAssets = filterMediaDrafts(assets, { query: normalizedQuery, filter: filter === "uploaded" || filter === "pending-upload" ? "all" : filter, sort }).filter((asset) =>
     (folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter) &&
@@ -230,13 +237,6 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   const summary = getMediaLibrarySummary(assets);
   const totalBytes = summary.totalBytes;
   const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
-  const getReviewIssues = (asset: MediaDraft) => [
-    asset.valid && !asset.altText.trim() ? t.issueAlt : "",
-    asset.valid && !asset.title.trim() ? t.issueTitle : "",
-    asset.valid && !(asset.tags || []).length ? t.issueTags : "",
-    asset.valid && asset.sizeBytes > 5 * 1024 * 1024 ? t.issueLarge : "",
-    asset.valid && !asset.dimensions ? t.issueDimensions : ""
-  ].filter(Boolean);
   const reviewCounts = {
     all: assets.filter(asset => asset.valid).length,
     needs: assets.filter(asset => asset.valid && getReviewIssues(asset).length > 0).length,
@@ -442,6 +442,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
     setFilter("all");
     setFolderFilter("all");
     setTagFilter("all");
+    setReviewFilter("all");
     setFolderRename("");
     setFolderManagerMessage("");
     setTagRename("");
