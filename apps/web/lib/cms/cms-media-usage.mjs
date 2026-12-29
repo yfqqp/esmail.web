@@ -107,7 +107,7 @@ export function buildCmsMediaUsage(documents, locale = "en") {
         usageDocument = { id: document.id, type: document.type, slug: document.slug, status: document.status, title: firstTitle, usages: [] };
         current.documents.push(usageDocument);
       }
-      usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath, locale: reference.locale ?? null }));
+      usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath, locale: reference.locale ?? null, alt: typeof reference.alt === "string" ? reference.alt : "" }));
       current.usageCount += 1;
       grouped.set(key, current);
     }
