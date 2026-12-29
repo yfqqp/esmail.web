@@ -3669,3 +3669,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-unified-activity-filters input,.qam-cms-unified-activity-filters select{width:100%;min-width:0;min-height:34px;padding:7px 9px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:var(--qam-surface,#fff);color:inherit;font:inherit;font-size:10px}
 .qam-cms-unified-activity-filters button{min-height:34px;padding:6px 10px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:var(--qam-surface-subtle,#f8fafc);color:inherit;font:inherit;font-size:10px;cursor:pointer}
 @media(max-width:620px){.qam-cms-unified-activity-filters{grid-template-columns:minmax(0,1fr)}.qam-cms-unified-activity-filters button{width:100%}}
+
+.qam-cms-unified-activity li>button:hover,.qam-cms-unified-activity-heading button:hover,.qam-cms-unified-activity-filters button:hover{border-color:var(--qam-accent,#64748b);background:var(--qam-surface-hover,#f1f5f9)}
+.qam-cms-unified-activity li>button:focus-visible,.qam-cms-unified-activity-heading button:focus-visible,.qam-cms-unified-activity-filters button:focus-visible,.qam-cms-unified-activity-filters input:focus-visible,.qam-cms-unified-activity-filters select:focus-visible{outline:2px solid var(--qam-accent,#64748b);outline-offset:2px}
+.qam-cms-unified-activity li>button[aria-pressed=true]{border-color:var(--qam-accent,#64748b);background:var(--qam-accent-soft,rgba(100,116,139,.12))}
+@media(prefers-reduced-motion:no-preference){.qam-cms-unified-activity li>button,.qam-cms-unified-activity-heading button,.qam-cms-unified-activity-filters button{transition:background-color .15s ease,border-color .15s ease}}
