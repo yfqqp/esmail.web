@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 export function renderCmsInline(value: string) {
   const parts = value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
   return parts.map((part, index) => {
@@ -14,14 +14,14 @@ export function renderCmsInline(value: string) {
 /** Render the deliberately small, safe Markdown subset supported by the CMS editor. */
 export function renderCmsMarkdown(value: string) {
   const lines = value.replace(/\r\n?/g, "\n").split("\n");
-  const output = [];
+  const output: ReactNode[] = [];
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
     if (!line.trim()) { index += 1; continue; }
 
     if (/^\`{3}/.test(line)) {
       const language = line.slice(3).trim();
-      const code = [];
+      const code: string[] = [];
       index += 1;
       while (index < lines.length && !/^\`{3}\s*$/.test(lines[index])) {
         code.push(lines[index]);
@@ -47,7 +47,7 @@ export function renderCmsMarkdown(value: string) {
     }
 
     if (/^>\s?/.test(line)) {
-      const quote = [];
+      const quote: string[] = [];
       while (index < lines.length && /^>\s?/.test(lines[index])) {
         quote.push(lines[index].replace(/^>\s?/, ""));
         index += 1;
@@ -57,7 +57,7 @@ export function renderCmsMarkdown(value: string) {
     }
 
     if (/^[-*]\s+/.test(line)) {
-      const items = [];
+      const items: string[] = [];
       while (index < lines.length && /^[-*]\s+/.test(lines[index])) {
         items.push(lines[index].replace(/^[-*]\s+/, ""));
         index += 1;
@@ -76,7 +76,7 @@ export function renderCmsMarkdown(value: string) {
       continue;
     }
 
-    const paragraph = [line];
+    const paragraph: string[] = [line];
     index += 1;
     while (index < lines.length && lines[index].trim() && !/^(#{1,3})\s+|^>\s?|^[-*]\s+|^\d+\.\s+|^\`{3}|^(?:---+|___+|\*\*\*+)\s*$/.test(lines[index])) {
       paragraph.push(lines[index]);
