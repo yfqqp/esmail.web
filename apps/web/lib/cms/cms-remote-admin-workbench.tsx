@@ -847,14 +847,14 @@ export function CmsRemoteAdminWorkbench({
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].discovery}</h3><span>SEO</span></div>
             {seoFields.map((field) => <label className="qam-cms-field" key={field}>
               <span>{t[field]}</span>
-              <input value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
-              <small className="qam-cms-character-count">{(form[field] ?? translation?.[field] ?? "").length.toLocaleString(locale)} {locale === "ar" ? "حرف" : locale === "ru" ? "симв." : "characters"}</small>
+              <input maxLength={field === "seoTitle" ? 70 : 180} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+              <small className="qam-cms-character-count">{(form[field] ?? translation?.[field] ?? "").length}/ {field === "seoTitle" ? 70 : 180} {locale === "ar" ? "حرف" : locale === "ru" ? "симв." : "characters"}</small>
             </label>)}
           </section>
           <label className="qam-cms-field">
             <span>{t.tags}</span>
             <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
-            <small id="qam-cms-tags-hint">{t.tagsHint}</small>
+            <small id="qam-cms-tags-hint">{t.tagsHint}</small><small className="qam-cms-character-count">{(tagsDraft ?? (selected.tags ?? []).join(", ")).length}/1300 · {parseTags(tagsDraft ?? (selected.tags ?? []).join(", ")).length} {locale === "ar" ? "وسم" : locale === "ru" ? "тегов" : "tags"}</small>
           </label>
           <label className="qam-cms-field">
             <span>{t.coverImage}</span>
