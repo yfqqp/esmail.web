@@ -6,4 +6,5 @@ export interface CmsPrincipal {
   authenticated: boolean;
   assuranceLevel: "aal1" | "aal2";
 }
-export function hasCmsCapability(principal: CmsPrincipal | null, capability: CmsCapability): boolean;\nexport function isCmsAal2Required(principal: CmsPrincipal | null, capability: CmsCapability): boolean;
+export function hasCmsCapability(principal: CmsPrincipal | null, capability: CmsCapability): boolean;
+export function isCmsAal2Required(principal: CmsPrincipal | null, capability: CmsCapability): boolean;
