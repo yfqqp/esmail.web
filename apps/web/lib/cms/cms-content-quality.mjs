@@ -6,7 +6,7 @@ const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(valu
 const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("NFC").replace(/\s+/gu," ").trim();
 const issue=(code,field,severity,locale)=>Object.freeze({code,field,severity,locale});
 function isSafeMarkdownDestination(value) {
- if (typeof value !== "string" || !value || value.length > 2048 || /[\\u0000-\\u0020\\u007f]/u.test(value)) return false;
+ if (typeof value !== "string" || !value || value.length > 2048 || /[\u0000-\u0020\u007f]/u.test(value)) return false;
  if (value.startsWith("//")) return false;
  if (/^(?:javascript|data|vbscript):/iu.test(value)) return false;
  if (/^(?:mailto|tel):/iu.test(value)) return true;
@@ -55,7 +55,7 @@ export function evaluateCmsContentQuality(document){
    }catch{return true;}
   });
   if(hasUnsafeInlineImage)issues.push(issue("inline_image_url_invalid","body","blocker",locale));
-  const markdownDestinations=[...asText(translation.body).matchAll(/\\]\\(([^)\\s]+)(?:\\s+"[^"]*")?\\)/gu)];
+  const markdownDestinations=[...asText(translation.body).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)];
   if(markdownDestinations.some(match=>!isSafeMarkdownDestination(match[1])))issues.push(issue("inline_link_url_invalid","body","blocker",locale));
   const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
   const score=Math.round(completed/5*100);
