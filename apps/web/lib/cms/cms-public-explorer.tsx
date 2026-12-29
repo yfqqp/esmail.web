@@ -46,13 +46,13 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
     {appliedQuery?<button type="button" className="qam-cms-search-clear" onClick={clearSearch}>{t.back}</button>:null}
    </div>
   </form>
-  {page?<p className="qam-cms-result-count" aria-live="polite">{page.total} {t.count}</p>:null}
+  {page?<p className="qam-cms-result-count" aria-live="polite">{items.length} / {page.total} {t.count}</p>:null}
   {loading?<p className="qam-cms-state" role="status" aria-live="polite">{t.loading}</p>:null}
   {error?<div className="qam-cms-state qam-cms-state-error" role="alert"><p>{t.unavailable}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>{t.retry}</button></div>:null}
   {!loading&&!error&&items.length===0?<p className="qam-cms-state" role="status">{t.empty}</p>:null}
-  <div className="qam-cms-card-grid" role="list" aria-label={t.results}>{items.map(item=><article className="qam-cms-card" role="listitem" key={item.type+":"+item.slug}>
+  <div className="qam-cms-card-grid" role="list" aria-label={t.results}>{items.map((item,index)=><article className="qam-cms-card" role="listitem" key={item.type+":"+item.slug}>
    {item.coverImage?<Link className="qam-cms-card-image" href={"/"+locale+"/"+routeSegment+"/"+item.slug} aria-label={item.title}>
-    <Image src={item.coverImage} alt="" fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" unoptimized/>
+    <Image src={item.coverImage} alt={item.title} fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" priority={index===0} unoptimized/>
    </Link>:null}
    <div className="qam-cms-card-content">
     {item.publishedAt?<time className="qam-cms-card-date" dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleDateString(locale)}</time>:null}
@@ -61,6 +61,6 @@ export function CmsPublicExplorer({ locale, type }: { locale: Locale; type: CmsP
     <Link className="qam-cms-card-link" href={"/"+locale+"/"+routeSegment+"/"+item.slug}>{t.open} <span aria-hidden="true">↗</span></Link>
    </div>
   </article>)}</div>
-  {page?.nextCursor&&!error?<div className="qam-cms-load-more"><button type="button" disabled={loading} onClick={()=>setCursor(page.nextCursor??undefined)}>{loading?t.loading:t.next}</button></div>:null}
+  {page?.nextCursor&&!error?<div className="qam-cms-load-more"><button type="button" aria-label={t.next} disabled={loading} onClick={()=>setCursor(page.nextCursor??undefined)}>{loading?t.loading:t.next}</button></div>:null}
  </section>;
 }
