@@ -323,6 +323,20 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       if (relinkInputRef.current) relinkInputRef.current.value = "";
     }
   }
+  function downloadOriginal(id: string) {
+    const file = sourceFiles.current.get(id);
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const anchor = window.document.createElement("a");
+    anchor.href = url;
+    anchor.download = file.name;
+    anchor.style.display = "none";
+    window.document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function removeOne(id: string) {
     if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy()) return;
     if (!window.confirm(t.confirmRemoveOne)) return;
@@ -751,6 +765,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           </div>
           <input ref={replaceInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.replaceImage} onChange={(event) => { void replaceActiveFile(event.currentTarget.files?.[0]); }} />
           {!sourceFiles.current.has(active.id) && <><input ref={relinkInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.relinkImage} onChange={(event) => { void relinkMissingFile(event.currentTarget.files?.[0]); }} /><button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => relinkInputRef.current?.click()}>{t.relinkImage}</button></>}
+          <button type="button" className="qam-media-backup-button" disabled={!sourceFiles.current.has(active.id)} onClick={() => downloadOriginal(active.id)}>{t.downloadOriginal}</button>
           <button type="button" className="qam-media-backup-button" disabled={uploadSession.current.isBusy()} onClick={() => replaceInputRef.current?.click()}>{t.replaceImage}</button>
           <button type="button" className="qam-media-upload" disabled={!uploadClient || !active.valid || !sourceFiles.current.has(active.id) || uploadSession.current.isBusy() || uploadSession.current.hasUploaded(active.id)} onClick={() => void uploadActive()}>{uploadSession.current.isUploading(active.id) ? t.uploading : uploadSession.current.hasUploaded(active.id) ? t.uploaded : t.upload}</button>
           <p className="qam-media-blocked" role={uploadStatus === "error" ? "alert" : "status"}>{uploadMessage || (uploadClient ? (sourceFiles.current.has(active.id) ? t.uploadReady : t.uploadUnavailable) : t.blocked)}</p>
