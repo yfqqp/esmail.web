@@ -3286,3 +3286,17 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-quality-locale-action small{display:block;margin-top:3px;color:var(--qam-muted,#667085);font-size:.68rem;line-height:1.45;font-weight:600}
 .qam-cms-field:has(#qam-cms-title:focus),.qam-cms-field:has(#qam-cms-summary:focus),.qam-cms-field:has(#qam-cms-body:focus),.qam-cms-field:has(#qam-cms-seoTitle:focus),.qam-cms-field:has(#qam-cms-seoDescription:focus),.qam-cms-field:has(#qam-cms-cover-alt:focus),.qam-cms-field:has(#qam-cms-tags:focus){scroll-margin-block:7rem}
 @media(max-width:600px){.qam-cms-quality-issue-link{min-height:36px;padding:.3rem .4rem}}
+
+
+/* CMS editorial triage: locale facets and actionable issue chips. */
+.qam-cms-quality-locale-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.qam-cms-quality-locale-filters button{min-height:32px;padding:5px 9px;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.qam-cms-quality-locale-filters button[aria-pressed=true]{border-color:var(--qam-accent,#315b91);background:rgb(49 91 145 / 9%)}
+.qam-cms-quality-queue-finding{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 7px;max-width:100%;padding:5px 8px;border:1px solid rgb(120 130 150 / 22%);border-radius:8px;background:transparent;color:inherit;text-align:start;font:inherit;font-size:11px;cursor:pointer}
+.qam-cms-quality-queue-finding:hover{background:rgb(49 91 145 / 7%)}
+.qam-cms-quality-queue-finding:focus-visible,.qam-cms-quality-locale-filters button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+.qam-cms-quality-queue-finding strong{font-size:10px;letter-spacing:.04em}
+.qam-cms-quality-queue-finding small{opacity:.7;font-size:9px}
+.qam-cms-quality-queue-finding.is-blocker{border-color:rgb(175 70 70 / 28%)}
+.qam-cms-quality-queue-finding.is-warning{border-color:rgb(161 106 34 / 28%)}
+@media(max-width:640px){.qam-cms-quality-locale-filters{width:100%}.qam-cms-quality-locale-filters button{flex:1}.qam-cms-quality-queue-finding{min-height:34px}}
