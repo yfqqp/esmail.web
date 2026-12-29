@@ -595,9 +595,10 @@ export function CmsRemoteAdminWorkbench({
       const localeGaps = translationGapLocale === "all" ? item.gaps : item.gaps.filter((gap) => gap.language === translationGapLocale);
       const gaps = localeGaps.filter((gap) => translationGapKind === "all" || gap.kind === translationGapKind);
       const requiredGaps = gaps.filter((gap) => gap.kind === "required").length;
-      const seoGaps = gaps.length - requiredGaps;
+      const seoGaps = gaps.filter((gap) => gap.kind === "seo").length;
+      const coreMissing = localeGaps.filter((gap) => gap.kind === "required").length;
       const totalCoreFields = translationGapLocale === "all" ? 9 : 3;
-      const completeCoreFields = totalCoreFields - requiredGaps;
+      const completeCoreFields = Math.max(0, totalCoreFields - coreMissing);
       const localeCoverage = locales.map((language) => {
         const localeGaps = item.gaps.filter((gap) => gap.language === language && gap.kind === "required");
         return { language, missing: localeGaps.length, complete: 3 - localeGaps.length, percent: Math.round((3 - localeGaps.length) / 3 * 100), firstGap: localeGaps[0] ?? null };
