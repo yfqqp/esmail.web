@@ -650,18 +650,20 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
     if (duplicateScanState === "scanning" || backupImporting || uploadStatus === "uploading") return;
     if (!window.crypto?.subtle) { setDuplicateScanState("error"); setWorkspaceFeedback(t.scanUnavailable); return; }
     setDuplicateScanState("scanning"); setDuplicateGroups([]); setDuplicateScannedCount(0);
+    const scanAssets = assetsRef.current;
     const hashes = new Map<string, string[]>();
     let scanned = 0;
     let missing = 0;
     try {
-      for (const asset of assetsRef.current) {
+      for (const asset of scanAssets) {
         const file = sourceFiles.current.get(asset.id);
-        if (!file) { missing += 1; continue; }
+        if (!asset.valid || !file) { missing += 1; continue; }
         const digest = await window.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
         const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const group = hashes.get(hash) ?? [];
         group.push(asset.id); hashes.set(hash, group); scanned += 1;
       }
+      if (assetsRef.current !== scanAssets) { setDuplicateScanState("idle"); return; }
       const groups = [...hashes.values()].filter(group => group.length > 1);
       setDuplicateGroups(groups); setDuplicateScannedCount(scanned);
       setDuplicateScanState(missing ? "partial" : "done");
@@ -715,8 +717,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
         <section className="qam-media-queue" aria-labelledby="qam-media-queue-title">
           <div className="qam-media-queue-head">
             <div><span>01 / {t.librarySection}</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {assets.filter((asset) => uploadSession.current.hasUploaded(asset.id)).length} {t.uploadedCount} · {assets.filter((asset) => asset.valid && !uploadSession.current.hasUploaded(asset.id)).length} {t.pendingUploadCount} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
-            {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button>
-            <button type="button" className="qam-media-backup-button" onClick={() => void scanExactDuplicates()} disabled={duplicateScanState === "scanning" || !assets.length || backupImporting || uploadStatus === "uploading"}>{duplicateScanState === "scanning" ? t.scanningDuplicates : t.scanDuplicates}</button> }
+            {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button>}
+            {assets.length > 0 && <button type="button" className="qam-media-backup-button" onClick={() => void scanExactDuplicates()} disabled={duplicateScanState === "scanning" || backupImporting || uploadStatus === "uploading"}>{duplicateScanState === "scanning" ? t.scanningDuplicates : t.scanDuplicates}</button>}
             {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" aria-pressed={visibleAssets.length > 0 && visibleAssets.every((asset) => selectedIds.includes(asset.id))} disabled={!visibleAssets.length || uploadStatus === "uploading"} onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
             {selectedIds.length > 0 && <><div className="qam-media-bulk-metadata" aria-label={t.applyBulk}>
               <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
