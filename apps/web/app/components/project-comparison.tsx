@@ -142,7 +142,7 @@ export default function ProjectComparison({
   ];
 
   return (
-    <section className={styles.section} aria-labelledby="project-comparison-title">
+    <section id="project-comparison" className={styles.section} aria-labelledby="project-comparison-title">
       <div className={styles.heading}>
         <p className={styles.eyebrow}>{t.eyebrow}</p>
         <div className={styles.headingRow}>
