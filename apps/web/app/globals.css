@@ -3023,3 +3023,73 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-preview-text p br{content:"";display:block;margin-top:.25rem;}
 
 .qam-cms-body-shortcuts{display:block;margin:-.2rem 0 .45rem;color:var(--qam-muted);font-size:.68rem;line-height:1.5;}
+
+
+/* QAMARIYA tablet navigation overflow correction.
+   Keep the full desktop navigation only when the header has enough horizontal room. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  .qam-header {
+    position: relative;
+    z-index: 50;
+    min-width: 0;
+  }
+  .qam-menu-toggle {
+    display: flex;
+    margin-inline-start: auto;
+  }
+  .qam-nav {
+    display: none;
+  }
+  .qam-nav.qam-nav-open {
+    position: absolute;
+    z-index: 34;
+    inset-block-start: calc(100% + .45rem);
+    inset-inline: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+    max-height: min(72svh, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .7rem;
+    border: 1px solid var(--qam-border);
+    border-radius: 20px;
+    background: #fffefa;
+    box-shadow: 0 24px 60px rgb(14 17 23 / 15%);
+  }
+  .qam-nav.qam-nav-open > a,
+  .qam-nav.qam-nav-open .qam-nav-group > summary {
+    width: 100%;
+    min-height: 48px;
+    justify-content: flex-start;
+    padding: .65rem .8rem;
+    border-radius: 11px;
+    border-bottom: 0;
+    font-size: .88rem;
+  }
+  .qam-nav.qam-nav-open .qam-nav-group-panel {
+    position: static;
+    min-width: 0;
+    margin: 0 .4rem .4rem;
+    padding: .25rem;
+    border: 0;
+    border-inline-start: 2px solid rgb(9 121 105 / 25%);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .qam-nav.qam-nav-open .qam-nav-group-panel a {
+    min-height: 44px;
+    padding-inline: 1rem;
+  }
+  .qam-nav.qam-nav-open .qam-nav-admin {
+    justify-content: center;
+    margin-top: .35rem;
+    border: 1px solid rgb(0 45 98 / 16%);
+    background: rgb(0 45 98 / 5%);
+  }
+  .qam-nav.qam-nav-open > a[aria-current="page"]::after {
+    margin-inline-start: auto;
+  }
+}
