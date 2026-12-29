@@ -19,7 +19,7 @@ export function renderCmsMarkdown(value: string) {
     const line = lines[index];
     if (!line.trim()) { index += 1; continue; }
 
-    if (/^\`{3}/.test(line)) {
+    if (/^[\\x60]{3}/.test(line)) {
       const language = line.slice(3).trim();
       const code: string[] = [];
       index += 1;
