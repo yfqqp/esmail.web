@@ -1,8 +1,8 @@
 import { cmsContentConstants, validateContentDocument, validatePublishTransition } from "./content-schema.mjs";
 import type { CmsContentDocument, CmsLocale } from "./content-schema";
-import { CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
+import { CmsAal2RequiredError, CmsConflictError, CmsPermissionError } from "./repository-errors.mjs";
 import type { CmsAuditDraft, CmsRepository, CmsWriteContext } from "./repository";
-import { hasCmsCapability, type CmsCapability, type CmsPrincipal } from "./permissions.mjs";
+import { hasCmsCapability, isCmsAal2Required, type CmsCapability, type CmsPrincipal } from "./permissions.mjs";
 
 export interface CmsAuthorizer {
   resolvePrincipal(): Promise<CmsPrincipal | null>;
@@ -90,7 +90,7 @@ export class CmsContentService {
 
   private async require(capability: CmsCapability): Promise<CmsPrincipal> {
     const principal = await this.authorizer.resolvePrincipal();
-    if (!principal || !hasCmsCapability(principal, capability)) throw new CmsPermissionError();
+    if (!principal) throw new CmsPermissionError();\n    if (isCmsAal2Required(principal, capability)) throw new CmsAal2RequiredError();\n    if (!hasCmsCapability(principal, capability)) throw new CmsPermissionError();
     return principal;
   }
 
