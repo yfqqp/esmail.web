@@ -15,7 +15,7 @@ test("admin media workspace is connected to the CSRF-protected upload client",()
 });
 test("remote inventory is rendered separately from local browser drafts",()=>{
  assert.match(workbench,/<MediaAssetInventory locale=\{locale\} cmsMediaUsage=\{cmsMediaUsage\} \/>/);
- assert.match(inventory,/scope!==\"registered-verified-assets\"/);
+ assert.match(inventory,/payload\?\.data\?\.scope\s*!==\s*"registered-verified-assets"/);
  assert.match(inventory,/credentials:\"same-origin\"/);
  assert.match(inventory,/cache:\"no-store\"/);
 });
