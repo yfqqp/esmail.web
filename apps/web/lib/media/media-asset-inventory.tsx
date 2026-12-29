@@ -145,7 +145,7 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
     if (!selectedItems.length) return;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
-      const markdown = selectedItems.map(item => `![](${item.secureUrl} "${item.publicId}")`).join("\\n\\n");
+      const markdown = selectedItems.map(item => `![](${item.secureUrl} "${item.publicId}")`).join("\n\n");
       await navigator.clipboard.writeText(markdown);
       setNotice(t.copySelectedMarkdown + ": " + selectedItems.length);
     } catch { setNotice(t.copyFailed); }
