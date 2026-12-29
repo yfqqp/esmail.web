@@ -1,61 +1,61 @@
-# 🌐 Esmail Web
+# QAMARIYA — Esmail Almekhlafi
 
-A personal website built to reflect the educational and professional journey of **Esmail Safwan**, combining minimalistic design, strong technical structure, and full respect for personal privacy.
+QAMARIYA is the personal platform and portfolio of Esmail Almekhlafi. The repository currently preserves the existing static GitHub Pages website while developing a new multilingual application in an isolated Next.js workspace.
 
----
+## Repository layout
 
-## 🧩 Overview
+- `index.html`, `assets/`, `favicon/`, `robots.txt`, and `sitemap.xml`: the existing public GitHub Pages site. These files remain intact during the new application build.
+- `apps/web/`: the new Next.js application, with Arabic, English, and Russian routes.
+- `apps/web/lib/cms/`: CMS domain contracts, validation, optimistic concurrency, permission policy, and the isolated Neon-backed preview runtime. Owner access uses Redis-backed email OTP; publish/archive/audit actions remain gated behind the separate AAL2 requirement.
+- `apps/web/lib/ai/`: OpenAI/Anthropic provider registry, cross-vendor routing policy and bounded localized generation request validation. It does not call external AI APIs yet.
+- `apps/web/lib/editor/`: validated visual-page document model, operations, undo/redo history, renderer, and development workbench.
+- `docs/`: architecture contracts, design quality gates, and environment configuration guidance.
+- `apps/web/app/[locale]/brand/`: the multilingual QAMARIYA brand identity guide, covering the brand story, primary marks, colour palette, typography, and experience principles.
+- `assets/` and `favicon/`: preserved source media and brand assets copied into the Next.js public directory during local development/build.
 
-**Esmail Web** is a personal project showcasing a balance between **knowledge sharing** and **privacy protection**.  
-The website includes:
-- Personal introduction and background  
-- Certificates and achievements  
-- Professional links (LinkedIn, GitHub, Email)  
-- Lightweight, fast, and clean design  
+## Local development
 
----
+Requirements: Node.js 22.11+ and npm 10.9+.
 
-## 🛠️ Technologies Used
+```bash
+npm install
+npm run dev
+```
 
-- **HTML5** – Structural foundation of the website  
-- **CSS3** – Styling and visual layout  
-- **JavaScript (Vanilla)** – Interactive functions and UI behaviors  
-- **GitHub Pages** – Free and open hosting  
-- **WebP** – Optimized image compression for performance  
+The app runs from the `apps/web` workspace. Before proposing a change, run:
 
----
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm run design-check --workspace @qamariya/web
+npm run test:cms --workspace @qamariya/web
+npm run test:editor --workspace @qamariya/web
+npm run test:e2e --workspace @qamariya/web
+npm run smoke --workspace @qamariya/web
+```
 
-## 📂 Project Structure
+The build copies required source assets into `apps/web/public/`; generated copies are ignored by Git.
 
-esmail-web/ │ ├── index.html                # Main page ├── sitemap.xml               # Website map for search engines ├── robots.txt                # SEO directives ├── assets/ │   ├── css/style.css         # Design and layout styles │   ├── js/script.js          # Interactive scripts │   ├── achievements/         # Achievement certificates │   ├── courses/              # Course certificates │   └── profile.webp          # Profile photo │ ├── IsmailCV.pdf              # Personal CV ├── favicon.svg / .png        # Website icons └── apple-touch-icon.png      # Icon for mobile devices
+## Languages and accessibility
 
----
+The public application supports Arabic (RTL), English (LTR), and Russian (LTR). Shared navigation includes keyboard support, visible focus states, skip navigation, responsive controls, and a direct route to the brand identity guide at `/ar/brand`, `/en/brand`, and `/ru/brand`. The admin entry page uses the same identity system and explains the owner sign-in flow. Public metadata includes localized canonical/alternate links and schema.org Person/WebSite structured data.
 
-## ⚖️ License
+## Security and integration boundaries
 
-This project is protected under the **Selective Licensing Agreement** (see `LICENSE` file).  
+- Never commit credentials or `.env` files.
+- Keep production and development provider projects separate.
+- CMS domain rules are not a substitute for authentication, database RLS, or transactional audit persistence.
+- The visual editor workbench is a development preview and does not persist documents to a server.
+- Supabase migrations, content import, production deployment, cutover, and changes to `main` require their explicit approval checkpoints.
+- The existing GitHub Pages site remains the public site until cutover is approved.
 
-- ✅ **Allowed:** Using and modifying source code (HTML, CSS, JS) for personal, educational, or commercial purposes **with proper credit**.  
-- 🚫 **Forbidden:** Using or reproducing any personal content (photos, texts, CV, certificates, or personal data) without **written permission**.  
+## Configuration
 
-> **Motto:**  
-> 💡 *“Code for learning, privacy for respect.”*
+See [docs/CONFIG.md](docs/CONFIG.md) for the V3.1 environment inventory. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin in Vercel production; the GitHub Pages subpath is only a fallback for the preserved legacy site and CI.
 
----
+## License and personal content
 
-## 📬 Contact
+See [LICENSE](LICENSE). Personal photographs, CV files, certificates, and other personal materials must not be reused without written permission.
 
-For inquiries or special licensing requests:
-- 📧 **esmailll.safwan@gmail.com**  
-- 🌐 [https://yfqqp.github.io/esmail.web](https://yfqqp.github.io/esmail.web)
-
----
-
-## 🧠 Project Purpose
-
-The website aims to serve as a live portfolio demonstrating Esmail’s continuous learning journey, achievements, and professional growth —  
-reflecting values of **dedication, precision, and respect**.
-
----
-
-© 2025 Esmail Almekhlafi — All rights reserved.
+© Esmail Almekhlafi. All rights reserved.

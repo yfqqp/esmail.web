@@ -1,0 +1,72 @@
+name: QAMARIYA encrypted database backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+    - cron: "0 4 1 * *"
+permissions:
+  contents: read
+concurrency:
+  group: qamariya-encrypted-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    name: Dump, encrypt, verify and archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install PostgreSQL and age clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age postgresql-client
+      - name: Create encrypted public-schema backup
+        env:
+          BACKUP_READER_DB_URL: ${{ secrets.BACKUP_READER_DB_URL }}
+          AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+          BACKUP_RETENTION_CLASS: ${{ github.event.schedule == '0 4 1 * *' && 'monthly' || 'weekly' }}
+          BACKUP_OUTPUT_DIR: ${{ runner.temp }}/qamariya-backup-output
+        run: node apps/web/scripts/backup/create-database-backup.mjs
+      - name: Verify encrypted backup before publishing
+        id: verify
+        env:
+          BACKUP_OUTPUT_DIR: ${{ runner.temp }}/qamariya-backup-output
+        run: |
+          archive="$(find "$BACKUP_OUTPUT_DIR" -maxdepth 1 -name '*.dump.age' -print -quit)"
+          manifest="$(find "$BACKUP_OUTPUT_DIR" -maxdepth 1 -name '*.manifest.json' -print -quit)"
+          test -n "$archive" && test -n "$manifest"
+          node apps/web/scripts/backup/verify-database-backup.mjs "$archive" "$manifest"
+          tag="$(node --input-type=module -e 'import {verifyBackupFiles} from "./apps/web/scripts/backup/backup-contract.mjs";const r=await verifyBackupFiles({archivePath:process.argv[1],manifestPath:process.argv[2]});process.stdout.write(r.tag);' "$archive" "$manifest")"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish encrypted release to the private backup repository
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          ARCHIVE: ${{ steps.verify.outputs.archive }}
+          MANIFEST: ${{ steps.verify.outputs.manifest }}
+          TAG: ${{ steps.verify.outputs.tag }}
+        run: |
+          [[ "$BACKUP_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          gh release create "$TAG" "$ARCHIVE" "$MANIFEST" --repo "$BACKUP_REPOSITORY" --title "QAMARIYA database backup $TAG" --notes "Age-encrypted public-schema dump with per-table row counts. Verify manifest SHA-256 before restore."
+      - name: Record successful backup in the append-only database ledger
+        env:
+          BACKUP_RECORDER_DB_URL: ${{ secrets.BACKUP_RECORDER_DB_URL }}
+          QAMARIYA_BACKUP_KIND: backup
+          ARCHIVE: ${{ steps.verify.outputs.archive }}
+          MANIFEST: ${{ steps.verify.outputs.manifest }}
+        run: node apps/web/scripts/backup/record-backup-run.mjs "$ARCHIVE" "$MANIFEST"
+      - name: Retain eight weekly and twelve monthly encrypted releases
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+        run: |
+          gh release list --repo "$BACKUP_REPOSITORY" --limit 1000 --json tagName,publishedAt |
+            node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const w=a.filter(x=>/^qamariya-db-weekly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));const m=a.filter(x=>/^qamariya-db-monthly-[0-9]{8}T[0-9]{6}Z$/.test(x.tagName)).sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt));for(const r of [...w.slice(8),...m.slice(12)])console.log(r.tagName);});' > "$RUNNER_TEMP/old-backups.txt"
+          while IFS= read -r tag; do
+            [ -z "$tag" ] || gh release delete "$tag" --repo "$BACKUP_REPOSITORY" --yes --cleanup-tag
+          done < "$RUNNER_TEMP/old-backups.txt"

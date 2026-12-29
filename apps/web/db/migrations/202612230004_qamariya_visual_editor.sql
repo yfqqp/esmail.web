@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS qamariya_editor_pages(id text PRIMARY KEY,slug text NOT NULL UNIQUE,status text NOT NULL DEFAULT 'draft' CHECK(status='draft'),version integer NOT NULL CHECK(version>0),document jsonb NOT NULL,updated_at timestamptz NOT NULL,updated_by text NOT NULL);
+CREATE INDEX IF NOT EXISTS qamariya_editor_pages_updated_idx ON qamariya_editor_pages(updated_at DESC,id ASC);
+CREATE TABLE IF NOT EXISTS qamariya_editor_page_versions(id text PRIMARY KEY,resource_id text NOT NULL REFERENCES qamariya_editor_pages(id) ON DELETE CASCADE,version integer NOT NULL CHECK(version>0),snapshot jsonb NOT NULL,created_at timestamptz NOT NULL,created_by text NOT NULL,UNIQUE(resource_id,version));
+CREATE INDEX IF NOT EXISTS qamariya_editor_page_versions_history_idx ON qamariya_editor_page_versions(resource_id,version DESC);
+CREATE TABLE IF NOT EXISTS qamariya_editor_page_audit(id text PRIMARY KEY,actor_id text NOT NULL,action text NOT NULL CHECK(action IN('created','updated')),resource_id text NOT NULL REFERENCES qamariya_editor_pages(id) ON DELETE RESTRICT,previous_version integer,next_version integer NOT NULL CHECK(next_version>0),occurred_at timestamptz NOT NULL,request_id text NOT NULL,metadata jsonb NOT NULL DEFAULT '{}'::jsonb);
+CREATE INDEX IF NOT EXISTS qamariya_editor_page_audit_history_idx ON qamariya_editor_page_audit(resource_id,occurred_at DESC,id DESC);
+ALTER TABLE qamariya_editor_pages ENABLE ROW LEVEL SECURITY;ALTER TABLE qamariya_editor_page_versions ENABLE ROW LEVEL SECURITY;ALTER TABLE qamariya_editor_page_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON qamariya_editor_pages,qamariya_editor_page_versions,qamariya_editor_page_audit FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON qamariya_editor_pages,qamariya_editor_page_versions TO service_role;GRANT SELECT,INSERT ON qamariya_editor_page_audit TO service_role;
+CREATE OR REPLACE FUNCTION qamariya_reject_editor_audit_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'QAMARIYA editor audit records are append-only' USING ERRCODE='55000'; END; $$;
+DROP TRIGGER IF EXISTS qamariya_editor_audit_immutable ON qamariya_editor_page_audit;
+CREATE TRIGGER qamariya_editor_audit_immutable BEFORE UPDATE OR DELETE ON qamariya_editor_page_audit FOR EACH ROW EXECUTE FUNCTION qamariya_reject_editor_audit_mutation();

@@ -1,0 +1,1 @@
+import{createConfiguredEditorRouteAdapter}from"../../../lib/editor/editor-runtime-provider.mjs";export const runtime="nodejs";export const dynamic="force-dynamic";const editor=createConfiguredEditorRouteAdapter();export const GET=editor.GET;export const POST=editor.POST;export const PUT=editor.PUT;

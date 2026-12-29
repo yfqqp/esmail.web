@@ -1,0 +1,8 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createPostgresMediaRuntime} from "../lib/media/media-postgres-runtime.mjs";
+function pool(){return{async connect(){return{async query(){return{rows:[],rowCount:0};},release(){}};},async query(){return{rows:[],rowCount:0};}};}
+const dependencies={pool:pool(),resolveSession:async()=>null,verifyCsrf:async()=>false,consumeRateLimit:async()=>true,allowedOrigins:["https://qamariya.example"]};
+test("composes PostgreSQL repository, persistent rate limiting and Cloudinary services without activating them",()=>{const r=createPostgresMediaRuntime(dependencies);assert.equal(typeof r.handler,"function");assert.equal(typeof r.repository.createAuthorizedIntent,"function");assert.equal(typeof r.rateLimitStore.consume,"function");assert.equal(typeof r.uploadService.authorizeUpload,"function");assert.equal(typeof r.verificationService.verifyUploadedAsset,"function");});
+test("rejects incomplete host-owned session and CSRF dependencies",()=>{assert.throws(()=>createPostgresMediaRuntime({...dependencies,resolveSession:null}),/Session, CSRF and rate-limit adapters/);assert.throws(()=>createPostgresMediaRuntime({...dependencies,verifyCsrf:null}),/Session, CSRF and rate-limit adapters/);});
+test("runtime is only constructed by explicit host call and no global resolver is installed",async()=>{const r=createPostgresMediaRuntime(dependencies);const response=await r.handler(new Request("https://qamariya.example/api/media/upload",{method:"POST",headers:{origin:"https://qamariya.example","content-type":"application/json"},body:JSON.stringify({action:"authorize",mimeType:"image/png",sizeBytes:200})}));assert.equal(response.status,403);});
