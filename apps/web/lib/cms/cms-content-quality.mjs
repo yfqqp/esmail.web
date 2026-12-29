@@ -59,7 +59,9 @@ export function evaluateCmsContentQuality(document){
   const markdownDestinations=[...markdownBody.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)].filter(match=>match.index===0||markdownBody[match.index-1]!=="!");
   if(markdownDestinations.some(match=>!isSafeMarkdownDestination(match[1])))issues.push(issue("inline_link_url_invalid","body","blocker",locale));
   const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
-  const score=Math.round(completed/5*100);
+  const blockerPenalty=issues.filter(item=>item.severity==="blocker").length*15;
+  const warningPenalty=issues.filter(item=>item.severity==="warning").length*3;
+  const score=Math.max(0,Math.round(completed/5*100)-blockerPenalty-warningPenalty);
   return Object.freeze({locale,score:Math.max(0,score),ready:!issues.some(item=>item.severity==="blocker"),issues:Object.freeze(issues)});
  });
  const globalIssues=[];
