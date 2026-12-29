@@ -538,19 +538,12 @@ export function CmsRemoteAdminWorkbench({
     const ordered = [...images];
     const [moving] = ordered.splice(from, 1);
     ordered.splice(to, 0, moving);
-    let next = body;
-    for (const image of images) next = next.replace(image.token, `__QAMARIYA_IMAGE_${image.index}_${Date.now()}__`);
-    for (const image of ordered) {
-      const marker = `__QAMARIYA_IMAGE_${image.index}_${Date.now()}__`;
-      // Markers are replaced below using the stable token-index map.
-    }
     const markerByIndex = new Map(images.map(image => [image.index, `__QAMARIYA_IMAGE_${image.index}_MOVE__`]));
-    next = body;
+    let next = body;
     for (const image of images) next = next.replace(image.token, markerByIndex.get(image.index)!);
     for (const image of ordered) next = next.replace(markerByIndex.get(image.index)!, image.token);
     edit("body", next);
   }
-
   function updateInlineImageAlt(index: number, value: string) {
     const body = form.body ?? translation?.body ?? "";
     const image = parseCmsBodyImages(body)[index];
