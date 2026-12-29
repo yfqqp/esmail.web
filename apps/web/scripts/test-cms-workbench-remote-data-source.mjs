@@ -26,6 +26,7 @@ function fakeClient(overrides = {}) {
     archive: async (...args) => { calls.push(["archive", ...args]); return document("a", 8); },
     restoreArchived: async (...args) => { calls.push(["restoreArchived", ...args]); return document("a", 9); },
     restoreVersion: async (...args) => { calls.push(["restoreVersion", ...args]); return document("a", 10); },
+    reorder: async (type, ids, options) => { calls.push(["reorder", type, ids, options]); return { type, ids }; },
     ...overrides
   };
   return { client, calls };
@@ -290,4 +291,15 @@ test("enforces the serialized bulk-import byte limit and rejects non-JSON values
  const cyclic={id:"cyclic"};cyclic.self=cyclic;
  await assert.rejects(()=>source.importDrafts([cyclic]),/valid JSON data/);
  assert.equal(calls.some(call=>call[0]==="importDrafts"),false);
+});
+
+
+test("validates and forwards persistent collection ordering", async () => {
+  const { client, calls } = fakeClient();
+  const source = new CmsWorkbenchRemoteDataSource({ client });
+  assert.deepEqual(await source.reorder("project", ["b", "a"]), { type: "project", ids: ["b", "a"] });
+  assert.deepEqual(calls[0], ["reorder", "project", ["b", "a"], undefined]);
+  await assert.rejects(() => source.reorder("page", ["a"]), /supported collection/);
+  const malformed = fakeClient({ reorder: async () => ({ type: "project", ids: ["a"] }) });
+  await assert.rejects(() => new CmsWorkbenchRemoteDataSource({ client: malformed.client }).reorder("project", ["a", "b"]), /malformed editorial ordering/);
 });
