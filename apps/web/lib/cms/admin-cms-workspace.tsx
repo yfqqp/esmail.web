@@ -5,6 +5,7 @@ import { CmsApiClient } from "./cms-api-client.mjs";
 import { CmsWorkbenchRemoteDataSource } from "./cms-workbench-remote-data-source.mjs";
 import { CmsRemoteAdminWorkbench } from "./cms-remote-admin-workbench";
 import { CmsQuickPublishWorkspace } from "./cms-quick-publish-workspace";
+import type { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
 
 const securityNote = {
   ar: "يمكنك إنشاء المسودات وتحريرها بسهولة. النشر والأرشفة وسجل التدقيق تتطلب تحققاً بعامل ثانٍ (AAL2)، ولن نخفّض هذه الحماية.",
@@ -12,13 +13,13 @@ const securityNote = {
   ru: "Создавайте и редактируйте черновики в простом редакторе. Публикация, архивирование и журнал аудита требуют второго фактора (AAL2); мы не будем ослаблять эту защиту."
 } as const;
 
-export function AdminCmsWorkspace({ locale, csrfToken, onOpenMediaLibrary, onMediaUsageChange }: { locale: "ar" | "en" | "ru"; csrfToken: string; onOpenMediaLibrary?: () => void; onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }> | null) => void }) {
+export function AdminCmsWorkspace({ locale, csrfToken, onOpenMediaLibrary, onMediaUsageChange, uploadClient }: { locale: "ar" | "en" | "ru"; csrfToken: string; onOpenMediaLibrary?: () => void; uploadClient?: MediaUploadApiClient; onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }> | null) => void }) {
   const dataSource = useMemo(() => {
     const client = new CmsApiClient({ getCsrfToken: async () => csrfToken });
     return new CmsWorkbenchRemoteDataSource({ client, maxDocuments: 500, pageSize: 100 });
   }, [csrfToken]);
   return <div role="region" aria-label={locale === "ar" ? "إدارة الموقع" : locale === "ru" ? "Управление сайтом" : "Website management"}>
-    <CmsQuickPublishWorkspace locale={locale} csrfToken={csrfToken} onOpenMediaLibrary={onOpenMediaLibrary} />
+    <CmsQuickPublishWorkspace locale={locale} csrfToken={csrfToken} onOpenMediaLibrary={onOpenMediaLibrary} uploadClient={uploadClient} />
     <details className="qam-advanced-management">
       <summary>{locale === "ar" ? "الإدارة المتقدمة" : locale === "ru" ? "Расширенное управление" : "Advanced management"}</summary>
       <aside role="note" aria-label={locale === "ar" ? "متطلبات الأمان" : locale === "ru" ? "Требования безопасности" : "Security requirements"} style={{ margin: "16px 0 20px", padding: "14px 16px", borderRadius: "14px", background: "#f3f5f8", color: "#46505d", fontSize: "13px", lineHeight: 1.8 }}>
