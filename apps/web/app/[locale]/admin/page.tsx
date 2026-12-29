@@ -133,7 +133,6 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("home");
-  const [visitedTabs, setVisitedTabs] = useState<Set<WorkspaceTab>>(() => new Set(["home"]));
   const [auditItems, setAuditItems] = useState<AuditItem[]>([]);
   const [auditError, setAuditError] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
@@ -151,7 +150,6 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
 
   function selectWorkspaceTab(next: WorkspaceTab, historyMode: "push" | "replace" = "push") {
     setWorkspaceTab(next);
-    setVisitedTabs(current => { const updated = new Set(current); updated.add(next); if (next === "media") updated.add("content"); return updated; });
     const url = new URL(window.location.href);
     if (next === "home") url.searchParams.delete("workspace");
     else url.searchParams.set("workspace", next);
@@ -171,8 +169,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         window.history.replaceState(null, "", url.pathname + url.search + url.hash);
       }
       setWorkspaceTab(next);
-      setVisitedTabs(current => { const updated = new Set(current); updated.add(next); if (next === "media") updated.add("content"); return updated; });
-    };
+      };
     readWorkspaceTab();
     window.addEventListener("popstate", readWorkspaceTab);
     return () => window.removeEventListener("popstate", readWorkspaceTab);
