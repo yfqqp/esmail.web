@@ -2963,6 +2963,17 @@ button, input, select, textarea { font: inherit; }
 [dir=rtl] .qam-cms-media-usage-card li{direction:rtl}
 @media(max-width:600px){.qam-cms-media-usage>header{display:grid}.qam-cms-media-usage-summary{justify-self:start;min-width:110px}.qam-cms-media-usage-card{grid-template-columns:1fr}.qam-cms-media-usage-card>img{max-height:180px}}
 
+
+.qam-cms-media-usage-controls{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(160px,.7fr) auto auto;align-items:end;gap:9px;margin:0 0 14px;padding:12px;border:1px solid #0e111714;border-radius:12px;background:#ffffffa8}
+.qam-cms-media-usage-controls label{display:grid;gap:5px;min-width:0}
+.qam-cms-media-usage-controls label>span{font-size:10px;font-weight:650;color:#0e111780}
+.qam-cms-media-usage-controls input,.qam-cms-media-usage-controls select{width:100%;min-width:0;min-height:39px;padding:8px 10px;border:1px solid #0e111726;border-radius:9px;background:#fff;color:#0e1117;font:inherit;font-size:12px}
+.qam-cms-media-usage-controls>span{font-size:10px;color:#0e111780;white-space:nowrap;padding:10px 0}
+.qam-cms-media-usage-controls button{min-height:39px;white-space:nowrap}
+.qam-cms-media-usage-controls input:focus-visible,.qam-cms-media-usage-controls select:focus-visible{outline:2px solid #245b8f;outline-offset:2px}
+@media(max-width:760px){.qam-cms-media-usage-controls{grid-template-columns:1fr 1fr}.qam-cms-media-usage-controls label:first-child{grid-column:1/-1}.qam-cms-media-usage-controls>span{white-space:normal}}
+@media(max-width:420px){.qam-cms-media-usage-controls{grid-template-columns:1fr}.qam-cms-media-usage-controls label:first-child{grid-column:auto}.qam-cms-media-usage-controls>span{padding:0}}
+
 .qam-cms-cover-usage-notice{margin:8px 0;padding:10px 12px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220d;color:#704b1c;font-size:11px;line-height:1.75}
 
 .qam-media-removal-scope{margin:0;padding:9px 12px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220c;color:#704b1c;font-size:11px;line-height:1.75}
