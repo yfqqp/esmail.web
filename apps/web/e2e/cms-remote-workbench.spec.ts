@@ -705,3 +705,35 @@ test("remote CMS protects dirty translations when switching the editor locale", 
   await expect(russianTab).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Статья CMS");
 });
+
+
+test("admin publishing space creates, edits, archives and restores existing CMS records", async ({ page }) => {
+  await installRemoteApi(page);
+  await page.route("**/api/admin/auth", async route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, csrfToken: "playwright-csrf-token" }) });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+  });
+  await page.goto("/en/admin");
+  await expect(page.getByRole("heading", { name: "Publishing space" })).toBeVisible();
+  await expect(page.locator(".qam-quick-library")).toContainText("Remote CMS article");
+
+  await page.getByRole("button", { name: /Project/ }).click();
+  await page.getByLabel("Title", { exact: true }).fill("A new robotics project");
+  await page.getByLabel("Short description", { exact: true }).fill("A practical project summary.");
+  await page.getByLabel("Content", { exact: true }).fill("Project details and outcomes.");
+  await page.getByLabel("Page URL", { exact: true }).fill("new-robotics-project");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.locator(".qam-quick-notice")).toContainText("Changes saved.");
+  await expect(page.locator(".qam-quick-library")).toContainText("A new robotics project");
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Hide / archive" }).click();
+  await expect(page.locator(".qam-quick-status")).toContainText("Archived");
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.locator(".qam-quick-status")).toContainText("Draft");
+
+  await page.getByRole("button", { name: /Remote CMS article/ }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
+});
