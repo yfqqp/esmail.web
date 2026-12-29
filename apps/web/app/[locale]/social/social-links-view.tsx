@@ -9,6 +9,7 @@ import LegalFooterLinks from "../../components/legal-footer-links";
 
 type Locale = "ar" | "en" | "ru";
 type Item = { id: string; platform: string; displayName: string; username: string; url: string; sortOrder: number };
+const platformNames: Record<string, string> = { github: "GitHub", instagram: "Instagram", linkedin: "LinkedIn", telegram: "Telegram", youtube: "YouTube", x: "X", tiktok: "TikTok", vk: "VK", tellonym: "Tellonym", website: "Website", other: "Other" };
 function isSafeExternalUrl(value: string) {
   try { const url = new URL(value); return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password; }
   catch { return false; }
@@ -45,7 +46,7 @@ export default function SocialLinksView({ locale }: { locale: Locale }) {
       {loading ? <p role="status" style={{ marginTop: 42 }}>{t.loading}</p> : failed ? <div role="alert" style={{ marginTop: 42, color: "#b00020" }}><p>{t.failed}</p><button type="button" onClick={() => { setFailed(false); setLoading(true); setAttempt(value => value + 1); }} style={{ minHeight: 44, marginTop: 12, padding: "0 18px", border: "1px solid currentColor", borderRadius: 999, background: "transparent", color: "inherit", cursor: "pointer" }}>{t.retry} ↻</button></div> : publicItems.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,250px),1fr))", gap: 14, marginTop: 42 }}>
         {publicItems.map(item => <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 16, minHeight: 112, padding: 20, border: "1px solid #d9dedf", borderRadius: 18, background: "rgba(255,255,255,.55)", transition: "transform .2s ease, border-color .2s ease" }}>
           <span aria-hidden="true" style={{ width: 52, height: 52, display: "grid", placeItems: "center", flex: "0 0 auto", borderRadius: 16, background: "#002d62", color: "#fff" }}><SocialPlatformIcon platform={item.platform} size={25}/></span>
-          <span style={{ display: "grid", gap: 5, minWidth: 0 }}><strong>{item.displayName}</strong><span style={{ color: "#667085", fontSize: 13, overflowWrap: "anywhere" }}>{item.username}</span></span><span aria-hidden="true" style={{ marginInlineStart: "auto", color: "#b00020" }}>↗</span>
+          <span style={{ display: "grid", gap: 5, minWidth: 0 }}><small style={{ color: "#097969", fontSize: 10, letterSpacing: ".08em" }}>{platformNames[item.platform] ?? "Website"}</small><strong>{item.displayName}</strong><span style={{ color: "#667085", fontSize: 13, overflowWrap: "anywhere" }}>{item.username}</span></span><span aria-hidden="true" style={{ marginInlineStart: "auto", color: "#b00020" }}>↗</span>
         </a>)}
       </div> : <p style={{ marginTop: 42, padding: 22, border: "1px dashed #c8cdd3", borderRadius: 16, color: "#667085" }}>{t.empty}</p>}
       <Link href={"/" + locale} style={{ display: "inline-flex", marginTop: 38, color: "#002d62" }}>{t.back} ↗</Link>
