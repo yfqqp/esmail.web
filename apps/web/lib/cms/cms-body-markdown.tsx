@@ -1,10 +1,11 @@
 import { Fragment, type ReactNode } from "react";
+
 export function renderCmsInline(value: string) {
-  const parts = value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
+  const parts = value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\x60[^\x60]+\x60|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("\x60") && part.endsWith("\x60")) return <code key={index}>{part.slice(1, -1)}</code>;
     const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
     if (link) return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
     return part;
@@ -17,13 +18,16 @@ export function renderCmsMarkdown(value: string) {
   const output: ReactNode[] = [];
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
-    if (!line.trim()) { index += 1; continue; }
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
 
-    if (/^[\x60]{3}/.test(line)) {
+    if (/^\x60{3}/.test(line)) {
       const language = line.slice(3).trim();
       const code: string[] = [];
       index += 1;
-      while (index < lines.length && !/^[\x60]{3}\s*$/.test(lines[index])) {
+      while (index < lines.length && !/^\x60{3}\s*$/.test(lines[index])) {
         code.push(lines[index]);
         index += 1;
       }
@@ -77,12 +81,25 @@ export function renderCmsMarkdown(value: string) {
     }
 
     const paragraph: string[] = [line];
-    while (index < lines.length && lines[index].trim() && !/^(#{1,3})\s+|^>\s?|^[-*]\s+|^\d+\.\s+|^[\x60]{3}|^(?:---+|___+|\*\*\*+)\s*$/.test(lines[index])) {
-      while (index < lines.length && !/^[\x60]{3}\s*$/.test(lines[index])) {
+    index += 1;
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^(#{1,3})\s+|^>\s?|^[-*]\s+|^\d+\.\s+|^\x60{3}|^(?:---+|___+|\*\*\*+)\s*$/.test(lines[index])
+    ) {
       paragraph.push(lines[index]);
       index += 1;
     }
-    output.push(<p key={index}>{paragraph.map((part, partIndex) => <Fragment key={partIndex}>{partIndex ? <br /> : null}{renderCmsInline(part)}</Fragment>)}</p>);
+    output.push(
+      <p key={index}>
+        {paragraph.map((part, partIndex) => (
+          <Fragment key={partIndex}>
+            {partIndex ? <br /> : null}
+            {renderCmsInline(part)}
+          </Fragment>
+        ))}
+      </p>
+    );
   }
   return output;
 }
