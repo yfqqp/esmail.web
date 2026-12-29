@@ -324,6 +324,9 @@ export function CmsRemoteAdminWorkbench({
   const [qualityStatusFilter, setQualityStatusFilter] = useState<string>("all");
   const [selectedQualityIds, setSelectedQualityIds] = useState<string[]>([]);
   const [translationCompareOpen, setTranslationCompareOpen] = useState(false);
+  const [translationGapLocale, setTranslationGapLocale] = useState<CmsLocale | "all">("all");
+  const [translationGapKind, setTranslationGapKind] = useState<"all" | "required" | "seo">("all");
+  const [translationGapQuery, setTranslationGapQuery] = useState("");
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
@@ -479,6 +482,17 @@ export function CmsRemoteAdminWorkbench({
   const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
   const qualityFindingTotals = useMemo(() => qualityAudit.items.reduce((totals, item) => { for (const finding of item.issues) totals[finding.severity] += 1; return totals; }, { blocker: 0, warning: 0 }), [qualityAudit]);
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter)) && (qualityTypeFilter === "all" || item.type === qualityTypeFilter) && (qualityStatusFilter === "all" || item.status === qualityStatusFilter)).sort((a, b) => qualitySort === "score" ? a.averageScore - b.averageScore || b.blockerCount - a.blockerCount : qualitySort === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : qualitySort === "warnings" ? b.warningCount - a.warningCount || b.blockerCount - a.blockerCount : b.blockerCount - a.blockerCount || b.warningCount - a.warningCount || a.averageScore - b.averageScore), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualitySort, qualityTypeFilter, qualityStatusFilter, qualityAuditByDocument]);
+  const translationGapRows = useMemo(() => documents.flatMap((document) => locales.flatMap((language) => {
+    const data = document.translations?.[language] ?? {};
+    const fields: Array<{ key: Field; kind: "required" | "seo" }> = [
+      { key: "title", kind: "required" }, { key: "summary", kind: "required" }, { key: "body", kind: "required" },
+      { key: "seoTitle", kind: "seo" }, { key: "seoDescription", kind: "seo" }
+    ];
+    return fields.filter((field) => !String(data[field.key] ?? "").trim()).map((field) => ({ documentId: document.id, slug: document.slug, title: documentTitle(document, locale), type: document.type, status: document.status, language, field: field.key, kind: field.kind }));
+  })), [documents, locale]);
+  const normalizedTranslationGapQuery = translationGapQuery.trim().normalize("NFKC").toLocaleLowerCase();
+  const visibleTranslationGaps = useMemo(() => translationGapRows.filter((item) => (translationGapLocale === "all" || item.language === translationGapLocale) && (translationGapKind === "all" || item.kind === translationGapKind) && (!normalizedTranslationGapQuery || [item.title, item.slug, item.documentId, item.field].join(" ").normalize("NFKC").toLocaleLowerCase().includes(normalizedTranslationGapQuery))), [translationGapRows, translationGapLocale, translationGapKind, normalizedTranslationGapQuery]);
+  const translationGapSummary = useMemo(() => ({ total: translationGapRows.length, required: translationGapRows.filter((item) => item.kind === "required").length, seo: translationGapRows.filter((item) => item.kind === "seo").length, ar: translationGapRows.filter((item) => item.language === "ar").length, en: translationGapRows.filter((item) => item.language === "en").length, ru: translationGapRows.filter((item) => item.language === "ru").length, documents: new Set(translationGapRows.map((item) => item.documentId)).size }), [translationGapRows]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
