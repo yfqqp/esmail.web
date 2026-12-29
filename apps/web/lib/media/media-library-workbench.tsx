@@ -470,7 +470,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   }
 
   function exportReviewReport() {
-    const rows = [["file_name","title","alt_text","folder","tags","mime_type","size_bytes","width","height","quality_issues"]];
+    const rows: Array<Array<string | number>> = [["file_name","title","alt_text","folder","tags","mime_type","size_bytes","width","height","quality_issues"]];
     for (const asset of visibleAssets) {
       rows.push([asset.name, asset.title, asset.altText, asset.folder || DEFAULT_MEDIA_FOLDER, (asset.tags || []).join(" | "), asset.mimeType, asset.sizeBytes, asset.dimensions?.width ?? "", asset.dimensions?.height ?? "", getReviewIssues(asset).join(" | ")]);
     }
