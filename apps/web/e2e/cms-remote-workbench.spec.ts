@@ -281,7 +281,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(versionDiff).toContainText("draft");
   await expect(versionDiff).toContainText("published");
 
-  const initialVersion = versionHistory.locator("li").filter({ hasText: "v1 ·" });
+  const initialVersion = versionHistory.locator("li").filter({ hasText: /^v1\\b/u });
   await expect(initialVersion).toBeVisible();
   await initialVersion.getByRole("button", { name: "Restore version" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Draft");
