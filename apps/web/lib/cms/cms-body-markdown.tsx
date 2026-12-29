@@ -67,7 +67,7 @@ export function renderCmsMarkdown(value: string) {
     }
 
     if (/^\d+\.\s+/.test(line)) {
-      const items = [];
+      const items: string[] = [];
       while (index < lines.length && /^\d+\.\s+/.test(lines[index])) {
         items.push(lines[index].replace(/^\d+\.\s+/, ""));
         index += 1;
