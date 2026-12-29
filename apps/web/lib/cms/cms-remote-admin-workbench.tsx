@@ -351,7 +351,7 @@ export function CmsRemoteAdminWorkbench({
   const [auditQuery, setAuditQuery] = useState("");
   const [auditActionFilter, setAuditActionFilter] = useState("all");
   const [activityOutcomeFilter, setActivityOutcomeFilter] = useState<"all" | "activity" | "completed" | "skipped" | "failed">("all");
-  const normalizedQuery = query.trim().normalize("NFKC");
+  const normalizedQuery = query.trim().normalize("NFKC").slice(0, 120);
   const normalizedQualityQuery = qualityQuery.trim().normalize("NFKC");
   const filters = useMemo(() => ({
     ...(status !== "all" ? { status } : {}),
@@ -1396,8 +1396,8 @@ export function CmsRemoteAdminWorkbench({
       const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/gu, '""') + '"';
     };
-    const rows = visibleAuditEntries.map((entry) => [entry.id, entry.occurredAt, entry.action, entry.actorId, entry.previousVersion, entry.nextVersion, entry.resourceId, entry.metadata?.source, entry.metadata?.importedAt]);
-    const csv = "\uFEFF" + [["id","occurred_at","action","actor_id","previous_version","next_version","resource_id","source","imported_at"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+    const rows = visibleAuditEntries.map((entry) => [entry.id, entry.occurredAt, entry.action, entry.actorId, entry.previousVersion, entry.nextVersion, entry.resourceId, entry.requestId, entry.metadata?.source, entry.metadata?.importedAt]);
+    const csv = "\uFEFF" + [["id","occurred_at","action","actor_id","previous_version","next_version","resource_id","request_id","source","imported_at"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
@@ -1997,7 +1997,7 @@ export function CmsRemoteAdminWorkbench({
                     <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { if (window.confirm(t.confirmRestoreVersion)) void run(() => session.restoreVersion(version)); }}>{t.restoreVersion}</button>
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
                   </div>}</li>;
-              })}</ol> : <p>{auditEntries.length ? (locale === "ar" ? "لا توجد أنشطة تطابق البحث أو الفلتر." : locale === "ru" ? "Нет действий, соответствующих поиску или фильтру." : "No activity matches this search or filter.") : t.noHistory}</p>}
+              })}</ol> : <p>{locale === "ar" ? "لا توجد لقطات إصدارات محفوظة لهذا المستند." : locale === "ru" ? "Для этого документа нет сохранённых снимков версий." : "No saved version snapshots are available for this document."}</p>}
             </section>
             <section className="qam-cms-unified-activity">
               <div className="qam-cms-unified-activity-heading"><div><h3>{locale === "ar" ? "مركز النشاط الموحد" : locale === "ru" ? "Единая лента активности" : "Unified activity center"}</h3><p>{locale === "ar" ? "يجمع سجل المستند الحالي مع نتائج آخر عملية جماعية." : locale === "ru" ? "Объединяет историю документа и результаты последней массовой операции." : "Combines this document’s audit trail with the latest bulk execution report."}</p></div><button type="button" onClick={exportUnifiedCmsActivity} disabled={!unifiedCmsActivity.length}>{locale === "ar" ? "تصدير السجل" : locale === "ru" ? "Экспорт ленты" : "Export activity"}</button></div>
