@@ -4,6 +4,7 @@ import {CloudinaryMediaVerificationService} from "./media-upload-verification.mj
 import {MediaPostgresRepository} from "./media-postgres-repository.mjs";
 import {createPostgresMediaRateLimitStore,createMediaUploadRateLimiter} from "./postgres-media-rate-limit-store.mjs";
 import {createMediaUploadHttpHandler} from "./media-upload-http-handler.mjs";
+import {createMediaLibraryHttpHandler} from "./media-library-http-handler.mjs";
 export function createPostgresMediaRuntime({pool,resolveSession,verifyCsrf,consumeRateLimit,allowedOrigins,env=process.env,rateLimitOptions,nowSeconds}={}){
  if(!pool||typeof pool.connect!=="function"||typeof pool.query!=="function")throw new TypeError("A PostgreSQL pool is required.");
  const security=createCmsRequestSecurity({resolveSession,verifyCsrf,consumeRateLimit,allowedOrigins});
@@ -13,5 +14,6 @@ export function createPostgresMediaRuntime({pool,resolveSession,verifyCsrf,consu
  const uploadService=new CloudinaryMediaUploadService({env,authorizer:security.authorizer,rateLimiter,uploadIntents:repository});
  const verificationService=new CloudinaryMediaVerificationService({env,uploadIntents:repository,assetRepository:repository,nowSeconds});
  const handler=createMediaUploadHttpHandler({uploadService,verificationService,security});
- return Object.freeze({handler,security,repository,rateLimitStore,rateLimiter,uploadService,verificationService});
+ const libraryHandler=createMediaLibraryHttpHandler({repository,security});
+ return Object.freeze({handler,libraryHandler,security,repository,rateLimitStore,rateLimiter,uploadService,verificationService});
 }
