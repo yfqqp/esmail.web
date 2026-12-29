@@ -164,6 +164,26 @@ export class CmsContentService {
     return document;
   }
 
+  async reorder(type: "project" | "article", ids: string[], requestId: string) {
+    const principal = await this.require("content:reorder");
+    if (type !== "project" && type !== "article") {
+      throw new CmsRequestError("Only projects and articles support manual ordering.");
+    }
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) ||
+        new Set(ids).size !== ids.length) {
+      throw new CmsRequestError("A unique list of 1 to 500 content identifiers is required.");
+    }
+    if (typeof requestId !== "string" || !/^[a-zA-Z0-9._:-]{8,128}$/.test(requestId)) {
+      throw new CmsRequestError("A valid request ID is required.");
+    }
+    return this.repository.reorder(type, ids, {
+      actorId: principal.id,
+      requestId,
+      expectedVersion: null
+    });
+  }
+
   async getById(id: string): Promise<CmsContentDocument> {
     await this.require("content:read");
     if (typeof id !== "string" || !id.trim() || id.length > 128) {
