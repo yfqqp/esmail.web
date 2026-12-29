@@ -141,6 +141,7 @@ export class PostgresCmsRepository {
     );
   }
   async #insertDocument(client, document, context, now) {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["qamariya-cms-order:" + document.type]);
     await client.query(
       `INSERT INTO qamariya_cms_documents
        (id, content_type, slug, status, version, document, updated_at, updated_by, published_at)
@@ -212,6 +213,7 @@ export class PostgresCmsRepository {
     }
     assertContext(context, null);
     return this.#transaction(async client => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["qamariya-cms-order:" + type]);
       const replay = await this.#lockIdempotency(client, "reorder", context, { type, ids });
       if (replay !== null) return replay;
       const current = await client.query(
