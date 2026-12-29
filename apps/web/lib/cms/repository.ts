@@ -48,6 +48,8 @@ export interface CmsWriteContext {
 export interface CmsRepository {
   list(query: CmsListQuery): Promise<CmsPage<CmsContentDocument>>;
   getById(id: string): Promise<CmsContentDocument | null>;
+  /** Persist a complete editorial order for one collection without changing document versions. */
+  reorder(type: "project" | "article", ids: string[], context: CmsWriteContext): Promise<{ type: "project" | "article"; ids: string[] }>;
   getPublishedBySlug(type: CmsContentDocument["type"], slug: string, locale: CmsLocale): Promise<CmsContentDocument | null>;
   create(document: Omit<CmsContentDocument, "version" | "updatedAt" | "updatedBy">, context: CmsWriteContext): Promise<CmsContentDocument>;
   createWithAudit(
