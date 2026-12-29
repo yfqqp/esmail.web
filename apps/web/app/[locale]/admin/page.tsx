@@ -35,7 +35,7 @@ const messages = {
     code: "رمز التحقق",
     verify: "تأكيد الدخول",
     resend: "إعادة إرسال الرمز",
-    logout: "تسجيل الخروج",
+    logout: "تسجيل الخروج", logoutError: "تعذر تأكيد تسجيل الخروج من الخادم. أعد تحميل الصفحة للتحقق من انتهاء الجلسة.",
     loading: "لحظة، نتحقق…",
     sent: "أرسلنا طلب الرمز. افحص بريدك الوارد والرسائل غير المرغوب فيها.",
     success: "تم التحقق من هويتك. أهلًا بعودتك.",
@@ -65,7 +65,7 @@ const messages = {
     code: "Verification code",
     verify: "Verify and continue",
     resend: "Send another code",
-    logout: "Sign out",
+    logout: "Sign out", logoutError: "The server could not confirm sign-out. Reload the page to verify that the session has ended.",
     loading: "Checking…",
     sent: "Your code request was sent. Check your inbox and spam folder.",
     success: "Your identity is verified. Welcome back.",
@@ -95,7 +95,7 @@ const messages = {
     code: "Код подтверждения",
     verify: "Подтвердить и продолжить",
     resend: "Отправить новый код",
-    logout: "Выйти",
+    logout: "Выйти", logoutError: "Сервер не подтвердил выход. Перезагрузите страницу, чтобы проверить завершение сеанса.",
     loading: "Проверка…",
     sent: "Запрос отправлен. Проверьте входящие и папку со спамом.",
     success: "Личность подтверждена. С возвращением.",
@@ -235,7 +235,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   function exportAuditCsv() {
     const headers = [t.auditTime, t.auditActor, t.auditTask, t.auditProvider, t.auditModel, t.auditInput, t.auditOutput, t.auditFallback];
     const rows = filteredAuditItems.map(item => [item.createdAt, item.actorId, item.task, item.provider, item.model, item.inputCharacters, item.outputCharacters, item.usedFallback ? "true" : "false"]);
-    const escapeCell = (value: string | number) => { const raw = String(value); const safe = typeof value === "string" && /^[\\s]*[=+@-]/.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/g, '""') + '"'; };
+    const escapeCell = (value: string | number) => { const raw = String(value); const safe = typeof value === "string" && /^\\s*[=+@-]/.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/g, '""') + '"'; };
     const csv = [headers, ...rows].map(row => row.map(escapeCell).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -301,17 +301,22 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
 
   async function logout() {
     setBusy(true);
+    setNotice("");
+    let logoutUnconfirmed = false;
     try {
-      await fetch("/api/admin/auth", {
+      const response = await fetch("/api/admin/auth", {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "same-origin", body: JSON.stringify({ action: "logout" })
       });
+      if (!response.ok) logoutUnconfirmed = true;
+    } catch {
+      logoutUnconfirmed = true;
     } finally {
       setAuthenticated(false);
       setCsrfToken("");
       setStage("request");
       setBusy(false);
-      setNotice("");
+      setNotice(logoutUnconfirmed ? t.logoutError : "");
     }
   }
 
