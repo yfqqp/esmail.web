@@ -3256,3 +3256,16 @@ button, input, select, textarea { font: inherit; }
 .qam-media-duplicate-select{display:block;width:calc(100% - 20px);margin:0 10px 8px;padding:7px 9px;border:1px solid rgb(161 106 34 / 30%);border-radius:7px;background:rgb(161 106 34 / 7%);color:#805318;font:650 .62rem var(--font-body);cursor:pointer}
 .qam-media-duplicate-select:focus-visible,.qam-media-duplicate-filter input:focus-visible{outline:3px solid var(--qam-amber);outline-offset:2px}
 @media(max-width:600px){.qam-media-duplicate-filter{flex:1 1 100%;min-height:42px}.qam-media-duplicate-select{min-height:38px}}
+
+
+/* Media metadata review queue: compact quality summary and actionable issue list. */
+.qam-media-review-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid rgb(22 56 91 / 14%);border-radius:12px;background:rgb(22 56 91 / 3%)}
+.qam-media-review-summary strong{color:var(--qam-ink);font-size:12px}
+.qam-media-review-summary span{color:var(--qam-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.qam-media-review-summary button{min-height:36px;padding:7px 11px;border:1px solid rgb(22 56 91 / 22%);border-radius:8px;background:#fff;color:var(--qam-ink);font:650 11px var(--font-body);cursor:pointer}
+.qam-media-review-summary button:disabled{opacity:.45;cursor:not-allowed}
+.qam-media-review-issues{margin:12px 0;padding:11px 13px;border:1px solid rgb(161 106 34 / 28%);border-radius:10px;background:rgb(161 106 34 / 6%);color:#805318;font-size:11px}
+.qam-media-review-issues strong{display:block;margin-bottom:6px}
+.qam-media-review-issues ul{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding-inline-start:18px}
+.qam-media-toolbar select[aria-label="Metadata review"],.qam-media-toolbar select[aria-label="مراجعة البيانات"],.qam-media-toolbar select[aria-label="Проверка метаданных"]{min-width:150px}
+@media(max-width:640px){.qam-media-review-summary{align-items:flex-start}.qam-media-review-summary button{width:100%}.qam-media-review-issues ul{display:grid;gap:5px}}
