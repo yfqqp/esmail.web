@@ -3021,3 +3021,5 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-preview-text pre code{padding:0;background:transparent;font: .88rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;}
 .qam-cms-preview-text hr{margin:1.5rem auto;border:0;border-top:1px solid var(--qam-line,rgba(80,70,55,.2));}
 .qam-cms-preview-text p br{content:"";display:block;margin-top:.25rem;}
+
+.qam-cms-body-shortcuts{display:block;margin:-.2rem 0 .45rem;color:var(--qam-muted);font-size:.68rem;line-height:1.5;}
