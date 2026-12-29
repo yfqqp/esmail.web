@@ -167,7 +167,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = filename; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function exportSelected() { exportItems(selectedItems, "qamariya-media-assets-selected.csv"); }\n  function downloadCsv(rows: (string | number | boolean | null | undefined)[][], filename: string) {
+  function exportSelected() { exportItems(selectedItems, "qamariya-media-assets-selected.csv"); }
+  function downloadCsv(rows: (string | number | boolean | null | undefined)[][], filename: string) {
     const cell = (value: string | number | boolean | null | undefined) => {
       let raw = String(value ?? "");
       if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/u.test(raw)) raw = "'" + raw;
@@ -236,12 +237,16 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
       <button type="button" onClick={exportSelected} disabled={!selectedItems.length}>{t.exportSelected} ({selectedItems.length})</button>
       <button type="button" onClick={() => selectCmsAssets("linked")} disabled={!cmsReady || !filteredItems.length}>{t.selectCmsLinked}</button>
       <button type="button" onClick={() => selectCmsAssets("unknown")} disabled={!cmsReady || !filteredItems.length}>{t.selectCmsUnknown}</button>
-      <button type="button" onClick={() => void copySelectedUrls()} disabled={!selectedItems.length}>{t.copySelectedUrls}</button>\n      <button type="button" onClick={() => void copySelectedMarkdown()} disabled={!selectedItems.length}>{t.copySelectedMarkdown}</button>\n      <button type="button" onClick={exportSimilarityReview} disabled={!similarAssetCount}>{t.exportSimilarity} ({similarAssetCount})</button>\n      <button type="button" onClick={exportCmsLinkageAudit} disabled={!items.length}>{t.exportCmsAudit} ({items.length})</button>
+      <button type="button" onClick={() => void copySelectedUrls()} disabled={!selectedItems.length}>{t.copySelectedUrls}</button>
+      <button type="button" onClick={() => void copySelectedMarkdown()} disabled={!selectedItems.length}>{t.copySelectedMarkdown}</button>
+      <button type="button" onClick={exportSimilarityReview} disabled={!similarAssetCount}>{t.exportSimilarity} ({similarAssetCount})</button>
+      <button type="button" onClick={exportCmsLinkageAudit} disabled={!items.length}>{t.exportCmsAudit} ({items.length})</button>
       {selectedIds.length ? <button type="button" onClick={() => setSelectedIds([])}>{t.clearSelection}</button> : null}
       <small>{t.selectionScope}</small>
     </div>
     <p className="qam-media-remote-scope" role="note">{cmsReady ? t.cmsScope : t.cmsPending + " " + t.cmsScope}</p>
-    <p className="qam-media-remote-scope" role="note">{t.similarScope} {similarAssetCount} {t.similarCount}. {t.similarityReportNote}</p>\n    {!cmsReady ? <p className="qam-media-remote-scope" role="note">{t.cmsAuditPending}</p> : null}
+    <p className="qam-media-remote-scope" role="note">{t.similarScope} {similarAssetCount} {t.similarCount}. {t.similarityReportNote}</p>
+    {!cmsReady ? <p className="qam-media-remote-scope" role="note">{t.cmsAuditPending}</p> : null}
     {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
     {loading && !ready ? <p className="qam-media-remote-state" role="status">{t.loading}</p> : null}
     {error === "locked" ? <p className="qam-media-remote-state is-locked" role="status">{t.locked}</p> : null}
