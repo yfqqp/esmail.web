@@ -3340,3 +3340,19 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-quality-row-select{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-bottom:5px;font-size:10px;opacity:.78}
 .qam-cms-quality-row-select span{white-space:nowrap}
 @media(max-width:640px){.qam-cms-quality-bulk-toolbar{align-items:stretch}.qam-cms-quality-bulk-toolbar>label{flex:1 1 100%;margin:0}.qam-cms-quality-bulk-count{flex:1 1 100%}.qam-cms-quality-bulk-toolbar>button{flex:1 1 calc(50% - 8px)}}
+
+.qam-cms-translation-compare{margin:12px 0;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:13px;overflow:hidden}
+.qam-cms-translation-compare-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:0;background:var(--qam-surface-subtle, rgb(120 130 150 / 5%));color:inherit;text-align:start;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.qam-cms-translation-compare-toggle:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:-3px}
+.qam-cms-translation-compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px}
+.qam-cms-translation-compare-grid>article{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid var(--qam-border, rgb(120 130 150 / 20%));border-radius:10px}
+.qam-cms-translation-compare-grid>article.is-current{border-color:var(--qam-accent,#315b91);background:rgb(49 91 145 / 5%)}
+.qam-cms-translation-compare-grid article>header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:7px;border-bottom:1px solid var(--qam-border, rgb(120 130 150 / 18%))}
+.qam-cms-translation-compare-grid article>header strong{font-size:12px}
+.qam-cms-translation-compare-grid article>header span{font-size:10px;opacity:.7}
+.qam-cms-translation-compare-grid article>div{min-width:0}
+.qam-cms-translation-compare-grid article small{font-size:10px;font-weight:700;opacity:.7}
+.qam-cms-translation-compare-grid article p{max-height:105px;margin:3px 0 0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.55}
+.qam-cms-translation-compare-grid article>button{margin-top:auto;min-height:32px;padding:6px 9px;border:1px solid var(--qam-border, rgb(120 130 150 / 28%));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.qam-cms-translation-compare-grid article>button:disabled{opacity:.45;cursor:default}
+@media(max-width:820px){.qam-cms-translation-compare-grid{grid-template-columns:1fr}.qam-cms-translation-compare-grid article p{max-height:80px}}
