@@ -88,9 +88,11 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = [] }: { locale: Lo
   }
   const normalizedQuery = query.trim().normalize("NFKC").toLocaleLowerCase(locale);
   const filteredItems = useMemo(() => items.filter(item => {
-    const usage = getCmsUsage(item);\n    const searchable = [item.publicId, item.folder, item.mimeType, String(item.width), String(item.height), new Date(item.uploadedAt).toLocaleDateString(locale), usage?.documentCount ? String(usage.documentCount) : "", usage?.placementCount ? String(usage.placementCount) : ""];
+    const usage = getCmsUsage(item);
+    const searchable = [item.publicId, item.folder, item.mimeType, String(item.width), String(item.height), new Date(item.uploadedAt).toLocaleDateString(locale), usage?.documentCount ? String(usage.documentCount) : "", usage?.placementCount ? String(usage.placementCount) : ""];
     const matchesQuery = !normalizedQuery || searchable.some(value => value.normalize("NFKC").toLocaleLowerCase(locale).includes(normalizedQuery));
-    const matchesRelation = cmsRelation === "all" || (cmsRelation === "used" && usage?.relation === "verified-id") || (cmsRelation === "url-only" && usage?.relation === "url-only") || (cmsRelation === "unknown" && !usage);\n    return matchesQuery && matchesRelation && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
+    const matchesRelation = cmsRelation === "all" || (cmsRelation === "used" && usage?.relation === "verified-id") || (cmsRelation === "url-only" && usage?.relation === "url-only") || (cmsRelation === "unknown" && !usage);
+    return matchesQuery && matchesRelation && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
   }).sort((a, b) => {
     if (sortBy === "oldest") return Date.parse(a.uploadedAt) - Date.parse(b.uploadedAt);
     if (sortBy === "largest") return b.sizeBytes - a.sizeBytes;
@@ -131,7 +133,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = [] }: { locale: Lo
       <label><span className="sr-only">{t.search}</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} autoComplete="off" maxLength={180}/></label>
       <label><span className="sr-only">{t.allFolders}</span><select value={folder} onChange={event => setFolder(event.target.value)}><option value="all">{t.allFolders}</option>{folders.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label><span className="sr-only">{t.allFormats}</span><select value={format} onChange={event => setFormat(event.target.value)}><option value="all">{t.allFormats}</option>{formats.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-      <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>\n      <label><span className="sr-only">{t.cmsRelation}</span><select value={cmsRelation} onChange={event => setCmsRelation(event.target.value as typeof cmsRelation)}><option value="all">{t.cmsAll}</option><option value="used">{t.cmsUsed}</option><option value="url-only">{t.cmsUrlOnly}</option><option value="unknown">{t.cmsUnknown}</option></select></label>
+      <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>
+      <label><span className="sr-only">{t.cmsRelation}</span><select value={cmsRelation} onChange={event => setCmsRelation(event.target.value as typeof cmsRelation)}><option value="all">{t.cmsAll}</option><option value="used">{t.cmsUsed}</option><option value="url-only">{t.cmsUrlOnly}</option><option value="unknown">{t.cmsUnknown}</option></select></label>
       <p role="status" aria-live="polite">{filteredItems.length} / {items.length} {t.results}{hasFilters ? <button type="button" onClick={clearFilters}>{t.clearFilters}</button> : null}</p>
     </div>
     <div className="qam-media-remote-selection" aria-label={t.select}>
@@ -141,7 +144,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = [] }: { locale: Lo
       {selectedIds.length ? <button type="button" onClick={() => setSelectedIds([])}>{t.clearSelection}</button> : null}
       <small>{t.selectionScope}</small>
     </div>
-    <p className="qam-media-remote-scope" role="note">{t.cmsScope}</p>\n    {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
+    <p className="qam-media-remote-scope" role="note">{t.cmsScope}</p>
+    {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
     {loading && !ready ? <p className="qam-media-remote-state" role="status">{t.loading}</p> : null}
     {error === "locked" ? <p className="qam-media-remote-state is-locked" role="status">{t.locked}</p> : null}
     {error === "error" ? <div className="qam-media-remote-state" role="alert"><p>{t.error}</p><button type="button" onClick={() => void load(null, true)} disabled={loading}>{t.retry}</button></div> : null}
