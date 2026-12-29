@@ -107,9 +107,9 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   const orderedItems = [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.displayName.localeCompare(b.displayName));
-  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const normalizedQuery = query.trim().normalize("NFKC").toLocaleLowerCase();
   const filteredItems = orderedItems.filter(item => {
-    const matchesQuery = !normalizedQuery || [item.displayName, item.username, item.url, item.platform].some(value => value.toLocaleLowerCase().includes(normalizedQuery));
+    const matchesQuery = !normalizedQuery || [item.displayName, item.username, item.url, item.platform].some(value => value.normalize("NFKC").toLocaleLowerCase().includes(normalizedQuery));
     const matchesVisibility = visibilityFilter === "all" || (visibilityFilter === "visible" ? item.isVisible : !item.isVisible);
     return matchesQuery && matchesVisibility;
   });
