@@ -56,7 +56,7 @@ const copy = {
   ru: { title: "Центр управления ИИ", intro: "Постоянные серверные настройки; API-ключи скрыты.", stateOpen: "Помощник готов", stateClosed: "Помощник выключен", stateUnknown: "Статус помощника неизвестен", readiness: "Проверка готовности", checking: "Ожидание статуса", runtimeReady: "Среда генерации", primaryReady: "Основной провайдер", fallbackReady: "Резервный провайдер", distinctRoute: "Разные маршруты", yes: "Готово", no: "Не готово", activeTasks: "Активные задачи", refresh: "Обновить статус", providers: "Провайдеры ИИ", configured: "Настроен", missing: "Не настроен", model: "ID модели", key: "API-ключ", present: "Ключ сохранён — скрыт", absent: "Ключ отсутствует", keyPlaceholder: "Новый ключ (пусто — оставить текущий)", primary: "Основной провайдер", fallback: "Резервный провайдер", tasks: "Доступные задачи", draft: "Создание контента", draftDesc: "Создание черновиков в рабочем пространстве без автоматической публикации.", translate: "Перевод", translateDesc: "Перевод материалов между поддерживаемыми языками с сохранением смысла и структуры.", summarize: "Сводка", summarizeDesc: "Краткое изложение длинного материала для удобной проверки.", seo: "SEO-метаданные", seoDesc: "Подбор заголовка, описания и метаданных для поисковых систем.", enabled: "Включено", disabled: "Выключено", serverState: "Состояние сервера", runtimeEnabled: "Включено на сервере", runtimeDisabled: "Отключено на сервере", runtimeUnknown: "Ещё не проверено", pendingApply: "Применится после сохранения", limit: "Лимит вывода", presets: "Быстрый выбор лимита", save: "Сохранить настройки", saving: "Сохранение…", saved: "Зашифрованные настройки сохранены на сервере.", error: "Не удалось сохранить настройки. Проверьте сессию, соединение и данные.", loadError: "Не удалось загрузить настройки ИИ.", security: "Ключи шифруются до сохранения в Redis и не возвращаются браузеру. Пустое поле оставляет текущий ключ.", runtime: "Runtime генерации и аудит использования подключены. Примените миграцию БД и настройте двух разных провайдеров перед запуском.", routeError: "Выберите двух разных провайдеров.", modelError: "ID модели должен начинаться с буквы или цифры и содержать только буквы, цифры, ., _, : или - (до 120 символов).", admin: "Назад в панель", reset: "Удалить сохранённый ключ", clear: "Удалить ключ при сохранении", showKey: "Показать ключ", hideKey: "Скрыть ключ", unsaved: "Есть несохранённые изменения", clean: "Все настройки сохранены", unsavedHint: "Изменения ещё не отправлены на сервер.", discard: "Отменить изменения" }
 } as const;
 
-export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
+export function AdminAiWorkspace({ locale, active = true }: { locale: "ar" | "en" | "ru"; active?: boolean }) {
   const t = copy[locale];
   const [settings, setSettings] = useState<Settings>(defaults);
   const [baseline, setBaseline] = useState<Settings>(defaults);
@@ -100,6 +100,16 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  useEffect(() => {
+    const hideRevealedKeys = () => setRevealKeys({ openai: false, anthropic: false });
+    if (!active || document.visibilityState === "hidden") hideRevealedKeys();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") hideRevealedKeys();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [active]);
 
   useEffect(() => {
     if (!hasChanges) return;
