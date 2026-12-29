@@ -239,7 +239,7 @@ test("remote CMS creates a valid localized starter draft that can be edited and 
 
   await editor.getByRole("textbox", { name: "Title", exact: true }).fill("A real CMS draft");
   await editor.getByLabel("Summary").fill("A useful summary for the new QAMARIYA content item.");
-  await editor.getByLabel("Body").fill("This draft was created through the remote CMS workbench and then edited before being saved to the server.");
+  await editor.getByRole("textbox", { name: "Body", exact: true }).fill("This draft was created through the remote CMS workbench and then edited before being saved to the server.");
   await page.getByRole("button", { name: "Save to server" }).click();
 
   await expect(page.locator(".qam-cms-notice")).toContainText("Saved on the server.");
