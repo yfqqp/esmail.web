@@ -8,7 +8,7 @@ const copy = {
     intro: "اكتب تفاصيل رسالتك، وسأستلمها على بريدي. سيصلك أيضًا تأكيد باستلامها.",
     name: "اسمك", email: "بريدك الإلكتروني", topic: "موضوع التواصل",
     topics: ["تعاون تقني", "مناقشة مشروع", "سؤال هندسي أو تعليمي", "موضوع آخر"],
-    message: "تفاصيل الرسالة", messageHint: "اكتب نبذة مختصرة تساعدني على فهم ما تريد مناقشته.",
+    message: "تفاصيل الرسالة", messageHint: "اكتب نبذة مختصرة تساعدني على فهم ما تريد مناقشته.", counter: (count: number) => `${count} / 4000 حرف · 10 أحرف على الأقل`,
     submit: "إرسال الرسالة", sending: "جارٍ الإرسال…",
     success: "وصلت رسالتك بنجاح. أرسلنا إليك تأكيدًا على بريدك الإلكتروني.",
     partial: "وصلت رسالتك إليّ، لكن تعذّر إرسال رسالة التأكيد. يمكنك التأكد من بريدك لاحقًا.",
@@ -21,7 +21,7 @@ const copy = {
     intro: "Share a little context and your message will be sent to my inbox. You will also receive a confirmation.",
     name: "Your name", email: "Your email", topic: "What would you like to discuss?",
     topics: ["Technical collaboration", "Discuss a project", "Engineering or learning question", "Something else"],
-    message: "Message", messageHint: "Share a little context so I can understand what you have in mind.",
+    message: "Message", messageHint: "Share a little context so I can understand what you have in mind.", counter: (count: number) => `${count} / 4000 characters · 10 minimum`,
     submit: "Send message", sending: "Sending…",
     success: "Your message was delivered. A confirmation email has been sent to you.",
     partial: "Your message reached me, but the confirmation email could not be sent.",
@@ -34,7 +34,7 @@ const copy = {
     intro: "Опишите свой вопрос — сообщение поступит мне на почту, а вам придёт подтверждение.",
     name: "Ваше имя", email: "Ваш адрес электронной почты", topic: "Тема обращения",
     topics: ["Техническое сотрудничество", "Обсуждение проекта", "Вопрос об инженерии или обучении", "Другое"],
-    message: "Сообщение", messageHint: "Кратко опишите, что вы хотели бы обсудить.",
+    message: "Сообщение", messageHint: "Кратко опишите, что вы хотели бы обсудить.", counter: (count: number) => `${count} / 4000 знаков · минимум 10`,
     submit: "Отправить сообщение", sending: "Отправка…",
     success: "Сообщение доставлено. Подтверждение отправлено на вашу почту.",
     partial: "Сообщение дошло до меня, но отправить подтверждение не удалось.",
@@ -72,6 +72,7 @@ export default function ContactComposer({ locale }: { locale: Locale }) {
   const t = copy[locale];
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "partial" | "error">("idle");
+  const [messageLength, setMessageLength] = useState(0);
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,16 +132,17 @@ export default function ContactComposer({ locale }: { locale: Locale }) {
       <p>{t.intro}</p>
     </div>
     <form className="qam-contact-form" aria-labelledby="contact-composer-title" onSubmit={submitMessage} aria-describedby="contact-composer-privacy">
-      <label>{t.name}<input name="name" autoComplete="name" required maxLength={100} disabled={sending} /></label>
-      <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} disabled={sending} /></label>
+      <label>{t.name}<input name="name" autoComplete="name" required maxLength={100} disabled={sending} onChange={() => setStatus("idle")} /></label>
+      <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} disabled={sending} onChange={() => setStatus("idle")} /></label>
       <label className="qam-contact-form-wide">{t.topic}
-        <select name="topic" defaultValue="" required disabled={sending}>
+        <select name="topic" defaultValue="" required disabled={sending} onChange={() => setStatus("idle")}>
           <option value="" disabled>—</option>
           {t.topics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
         </select>
       </label>
       <label className="qam-contact-form-wide">{t.message}
-        <textarea name="message" required minLength={10} maxLength={4000} rows={5} placeholder={t.messageHint} disabled={sending} />
+        <textarea name="message" required minLength={10} maxLength={4000} rows={5} placeholder={t.messageHint} disabled={sending} aria-describedby="contact-message-counter" onChange={(event) => { setMessageLength(event.currentTarget.value.length); setStatus("idle"); }} />
+        <p className="qam-contact-message-counter" id="contact-message-counter" aria-live="polite">{t.counter(messageLength)}</p>
       </label>
       <div className="qam-contact-form-actions">
         <button type="submit" disabled={sending}>{sending ? t.sending : t.submit} <span aria-hidden="true">↗</span></button>
