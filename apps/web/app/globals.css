@@ -3016,3 +3016,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-preview-text code{padding:.12rem .35rem;border-radius:.3rem;background:var(--qam-surface-soft,rgba(120,105,80,.08));font-size:.9em;}
 
 .qam-cms-field>label{display:block;color:var(--qam-muted);font-size:.72rem;font-weight:650;}
+
+.qam-cms-preview-text pre{max-width:100%;overflow:auto;margin:1rem 0;padding:1rem;border:1px solid var(--qam-line,rgba(80,70,55,.18));border-radius:.7rem;background:var(--qam-surface-soft,rgba(120,105,80,.06));direction:ltr;text-align:start;white-space:pre;}
+.qam-cms-preview-text pre code{padding:0;background:transparent;font: .88rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;}
+.qam-cms-preview-text hr{margin:1.5rem auto;border:0;border-top:1px solid var(--qam-line,rgba(80,70,55,.2));}
+.qam-cms-preview-text p br{content:"";display:block;margin-top:.25rem;}
