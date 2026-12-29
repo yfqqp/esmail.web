@@ -1,4 +1,5 @@
-import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createTotpProvisioningUri, createTotpSecret, verifyTotpCode } from "./totp.mjs";
 
 const OTP_TTL_SECONDS = 300;
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
@@ -28,6 +29,27 @@ async function redis(command) {
   const payload = await response.json();
   if (payload.error) throw new Error("REDIS_COMMAND_FAILED");
   return payload.result;
+}
+
+const TOTP_SECRET_KEY = "qamariya:admin:totp:secret";
+const TOTP_PENDING_KEY = "qamariya:admin:totp:pending";
+const TOTP_RECOVERY_KEY = "qamariya:admin:totp:recovery";
+
+function encryptTotpSecret(value, secret) {
+  const key = createHash("sha256").update(secret).digest();
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const ciphertext = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ciphertext.toString("base64url")].join(".");
+}
+
+function decryptTotpSecret(value, secret) {
+  const [ivValue, tagValue, ciphertextValue] = String(value).split(".");
+  if (!ivValue || !tagValue || !ciphertextValue) throw new Error("TOTP_SECRET_INVALID");
+  const key = createHash("sha256").update(secret).digest();
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivValue, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagValue, "base64url"));
+  return Buffer.concat([decipher.update(Buffer.from(ciphertextValue, "base64url")), decipher.final()]).toString("utf8");
 }
 
 function digest(value, secret) {
@@ -168,6 +190,88 @@ export async function verifyAdminOtp(code) {
   });
 }
 
+async function readOwnerSession(request) {
+  const { adminEmail } = config();
+  const token = readCookie(request);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const raw = await redis(["GET", sessionKey(token)]);
+  if (!raw) return null;
+  let session;
+  try { session = JSON.parse(raw); } catch { return null; }
+  if (session.email !== adminEmail || session.role !== "owner") return null;
+  return { token, session };
+}
+
+async function elevateSession(token, session) {
+  session.assuranceLevel = "aal2";
+  session.aal2At = Date.now();
+  await redis(["SET", sessionKey(token), JSON.stringify(session), "EX", String(SESSION_TTL_SECONDS)]);
+}
+
+export async function beginAdminTotpSetup(request) {
+  const owner = await readOwnerSession(request);
+  if (!owner) return json({ error: "ADMIN_SESSION_REQUIRED" }, 401);
+  const existing = await redis(["GET", TOTP_SECRET_KEY]);
+  if (existing) return json({ error: "TOTP_ALREADY_ENABLED" }, 409);
+  const { adminEmail, secret } = config();
+  const totpSecret = createTotpSecret();
+  await redis(["SET", TOTP_PENDING_KEY, encryptTotpSecret(totpSecret, secret), "EX", "600"]);
+  return json({ ok: true, secret: totpSecret, provisioningUri: createTotpProvisioningUri(totpSecret, adminEmail) });
+}
+
+export async function confirmAdminTotpSetup(request, code) {
+  const owner = await readOwnerSession(request);
+  if (!owner) return json({ error: "ADMIN_SESSION_REQUIRED" }, 401);
+  const { secret } = config();
+  const pending = await redis(["GET", TOTP_PENDING_KEY]);
+  if (!pending) return json({ error: "TOTP_SETUP_EXPIRED" }, 410);
+  let totpSecret;
+  try { totpSecret = decryptTotpSecret(pending, secret); } catch { return json({ error: "TOTP_SETUP_INVALID" }, 400); }
+  if (!verifyTotpCode(totpSecret, code)) return json({ error: "INVALID_TOTP" }, 400);
+  const stored = await redis(["SET", TOTP_SECRET_KEY, pending, "EX", "31536000", "NX"]);
+  if (stored !== "OK") return json({ error: "TOTP_ALREADY_ENABLED" }, 409);
+  const recoveryCodes = Array.from({ length: 8 }, () => randomBytes(5).toString("hex").toUpperCase());
+  const recoveryHashes = recoveryCodes.map(value => digest("recovery:" + value, secret));
+  await redis(["SET", TOTP_RECOVERY_KEY, JSON.stringify(recoveryHashes), "EX", "31536000"]);
+  await redis(["DEL", TOTP_PENDING_KEY]);
+  await elevateSession(owner.token, owner.session);
+  return json({ ok: true, recoveryCodes, assuranceLevel: "aal2" });
+}
+
+export async function verifyAdminTotp(request, code) {
+  const owner = await readOwnerSession(request);
+  if (!owner) return json({ error: "ADMIN_SESSION_REQUIRED" }, 401);
+  const { secret } = config();
+  const attemptsKey = "qamariya:admin:totp:attempts:" + createHash("sha256").update(owner.token).digest("hex");
+  const attempts = Number(await redis(["INCR", attemptsKey]));
+  if (attempts === 1) await redis(["EXPIRE", attemptsKey, "300"]);
+  if (attempts > 10) return json({ error: "TOTP_ATTEMPTS_EXCEEDED" }, 429);
+  const encrypted = await redis(["GET", TOTP_SECRET_KEY]);
+  if (!encrypted) return json({ error: "TOTP_NOT_CONFIGURED" }, 409);
+  let totpSecret;
+  try { totpSecret = decryptTotpSecret(encrypted, secret); } catch { return json({ error: "TOTP_SECRET_INVALID" }, 503); }
+  let valid = verifyTotpCode(totpSecret, code);
+  if (!valid && typeof code === "string" && /^[A-F0-9]{10}$/.test(code)) {
+    const recoveryHash = digest("recovery:" + code, secret);
+    const consumeRecovery = "local raw = redis.call('GET', KEYS[1])\n" +
+      "if not raw then return 0 end\n" +
+      "local codes = cjson.decode(raw)\n" +
+      "for i = 1, #codes do\n" +
+      "  if codes[i] == ARGV[1] then\n" +
+      "    table.remove(codes, i)\n" +
+      "    redis.call('SET', KEYS[1], cjson.encode(codes), 'EX', '31536000')\n" +
+      "    return 1\n" +
+      "  end\n" +
+      "end\n" +
+      "return 0";
+    valid = Number(await redis(["EVAL", consumeRecovery, "1", TOTP_RECOVERY_KEY, recoveryHash])) === 1;
+  }
+  if (!valid) return json({ error: "INVALID_TOTP" }, 400);
+  await elevateSession(owner.token, owner.session);
+  await redis(["DEL", attemptsKey]);
+  return json({ ok: true, assuranceLevel: "aal2" });
+}
+
 export async function getAdminSession(request) {
   config();
   const token = readCookie(request);
@@ -181,7 +285,9 @@ export async function getAdminSession(request) {
       return json({ authenticated: false }, 401);
     }
     const csrfToken = digest(`csrf:${token}`, config().secret);
-    return json({ authenticated: true, role: "owner", csrfToken }, 200, {
+    const totpEnabled = Boolean(await redis(["GET", TOTP_SECRET_KEY]));
+    const assuranceLevel = session.assuranceLevel === "aal2" ? "aal2" : "aal1";
+    return json({ authenticated: true, role: "owner", csrfToken, totpEnabled, assuranceLevel }, 200, {
       "Set-Cookie": `qam_admin_csrf=${csrfToken}; Path=/; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`
     });
   } catch {
@@ -204,7 +310,7 @@ export async function resolveAdminPrincipal(request) {
     if (!response.ok) return null;
     const data = await response.json();
     if (data.authenticated !== true) return null;
-    return { authenticated: true, id: adminEmail, roles: ["owner"], assuranceLevel: "aal1" };
+    return { authenticated: true, id: adminEmail, roles: ["owner"], assuranceLevel: data.assuranceLevel === "aal2" && data.totpEnabled ? "aal2" : "aal1" };
   } catch {
     return null;
   }
