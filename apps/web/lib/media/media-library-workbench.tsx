@@ -250,7 +250,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   async function replaceActiveFile(file: File | undefined) {
     const current = activeIdRef.current ? assetsRef.current.find((asset) => asset.id === activeIdRef.current) : null;
-    if (!file || !current || uploadSession.current.isBusy()) return;
+    if (!file || !current || backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy()) return;
     const candidate = createMediaDraft(file, current.id);
     if (!candidate.valid) {
       setWorkspaceFeedback(t.replaceInvalid);
@@ -285,7 +285,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   async function relinkMissingFile(file: File | undefined) {
     const current = activeIdRef.current ? assetsRef.current.find((asset) => asset.id === activeIdRef.current) : null;
-    if (!file || !current || sourceFiles.current.has(current.id) || uploadSession.current.isBusy()) return;
+    if (!file || !current || backupImportRef.current || backupImporting || uploadStatus === "uploading" || sourceFiles.current.has(current.id) || uploadSession.current.isBusy()) return;
     const candidate = createMediaDraft(file, current.id);
     if (!candidate.valid || candidate.sizeBytes !== current.sizeBytes || candidate.mimeType !== current.mimeType) {
       setWorkspaceFeedback(t.relinkInvalid);
@@ -475,6 +475,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function recoverCorruptedWorkspace() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy()) return;
     try {
       window.localStorage.removeItem(MEDIA_WORKSPACE_STORAGE_KEY);
       void clearMediaFiles().catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
@@ -495,6 +496,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function renameSelectedFolder() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     if (folderFilter === "all" || !folderOptions.includes(folderFilter)) { setFolderManagerMessage(t.folderRenameError); return; }
     const nextName = folderRename.trim().normalize("NFKC").normalize("NFC").slice(0, 60);
     if (!nextName) { setFolderManagerMessage(t.folderRenameError); return; }
@@ -505,6 +507,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function moveSelectedFolderToUnsorted() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     if (folderFilter === "all" || !folderOptions.includes(folderFilter)) return;
     replaceAssets(assetsRef.current.map((asset) => (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter ? { ...asset, folder: DEFAULT_MEDIA_FOLDER } : asset));
     setFolderFilter("all");
@@ -513,6 +516,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function renameSelectedTag() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     const nextName = tagRename.trim().normalize("NFKC").normalize("NFC").slice(0, 32);
     if (tagFilter === "all" || !tagOptions.includes(tagFilter) || !nextName) { setTagManagerMessage(t.tagRenameError); return; }
     replaceAssets(assetsRef.current.map((asset) => {
@@ -524,6 +528,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     setTagFilter(nextName); setTagRename(""); setTagManagerMessage("");
   }
   function removeSelectedTag() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     if (tagFilter === "all" || !tagOptions.includes(tagFilter)) return;
     replaceAssets(assetsRef.current.map((asset) => ({ ...asset, tags: (asset.tags || []).filter((tag) => tag !== tagFilter) })));
     setTagFilter("all"); setTagRename(""); setTagManagerMessage("");
