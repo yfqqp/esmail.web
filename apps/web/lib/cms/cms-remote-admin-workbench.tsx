@@ -750,17 +750,17 @@ export function CmsRemoteAdminWorkbench({
         <span>{t.qualityGaps}</span><strong>AR {qualitySummary.missingByLocale.ar}</strong><strong>EN {qualitySummary.missingByLocale.en}</strong><strong>RU {qualitySummary.missingByLocale.ru}</strong>
       </div>
       <div className="qam-cms-quality-queue-controls">
-        <label><span className="qam-cms-visually-hidden">{t.qualitySearch}</span><input value={qualityQuery} onChange={(event) => setQualityQuery(event.target.value)} placeholder={t.qualitySearch} /></label>
-        <div role="group" aria-label={t.qualityTitle}>
-          <button type="button" aria-pressed={qualityFilter === "all"} onClick={() => setQualityFilter("all")}>{t.qualityAll}</button>
-          <button type="button" aria-pressed={qualityFilter === "blocked"} onClick={() => setQualityFilter("blocked")}>{t.qualityBlocked}</button>
-          <button type="button" aria-pressed={qualityFilter === "warnings"} onClick={() => setQualityFilter("warnings")}>{t.qualityWarnings}</button>
-          <button type="button" aria-pressed={qualityFilter === "duplicates"} onClick={() => setQualityFilter("duplicates")}>{t.qualityDuplicatesOnly}</button>
+        <label><span className="qam-cms-visually-hidden">{t.qualitySearch}</span><input type="search" autoComplete="off" maxLength={160} value={qualityQuery} onChange={(event) => setQualityQuery(event.target.value)} placeholder={t.qualitySearch} /></label>
+        <div role="group" aria-label={t.qualityTitle} aria-disabled={isBusy}>
+          <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "all"} onClick={() => setQualityFilter("all")}>{t.qualityAll}</button>
+          <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "blocked"} onClick={() => setQualityFilter("blocked")}>{t.qualityBlocked}</button>
+          <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "warnings"} onClick={() => setQualityFilter("warnings")}>{t.qualityWarnings}</button>
+          <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "duplicates"} onClick={() => setQualityFilter("duplicates")}>{t.qualityDuplicatesOnly}</button>
         </div>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityExport}</button>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityAudit} disabled={!qualityAudit.summary.total}>{t.qualityAuditExport}</button>
       </div>
-      <p className="qam-cms-quality-queue-count">{visibleQualityQueue.length} / {qualityQueue.length}</p>
+      <p className="qam-cms-quality-queue-count" role="status" aria-live="polite">{visibleQualityQueue.length} / {qualityQueue.length}</p>
       {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
         <div className="qam-cms-quality-queue-main">
           <strong>{item.title}</strong>
