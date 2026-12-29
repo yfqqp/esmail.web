@@ -157,7 +157,7 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
   }
   function exportItems(sourceItems: Asset[], filename: string) {
     if (!sourceItems.length) return;
-    const escapeCell = (value: string | number) => {
+    const escapeCell = (value: string | number | boolean) => {
       let text = String(value ?? "");
       if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
