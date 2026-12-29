@@ -125,6 +125,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   const [duplicateOnly, setDuplicateOnly] = useState(false);
   const [duplicateScanState, setDuplicateScanState] = useState<"idle" | "scanning" | "done" | "partial" | "error">("idle");
   const [duplicateScannedCount, setDuplicateScannedCount] = useState(0);
+  const [duplicateScanTotal, setDuplicateScanTotal] = useState(0);
   const [storageReady, setStorageReady] = useState(false);
   const [storageWritable, setStorageWritable] = useState(false);
   const [storageRecoveryRequired, setStorageRecoveryRequired] = useState(false);
@@ -258,7 +259,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
   }
 
   function replaceAssets(next: MediaDraft[]) {
-    setDuplicateGroups([]); setDuplicateOnly(false); setDuplicateScanState("idle"); setDuplicateScannedCount(0);
+    setDuplicateGroups([]); setDuplicateOnly(false); setDuplicateScanState("idle"); setDuplicateScannedCount(0); setDuplicateScanTotal(0);
     assetsRef.current = next;
     setAssets(next);
     setWorkspaceFeedback("");
@@ -690,17 +691,20 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
     if (!window.crypto?.subtle) { setDuplicateScanState("error"); setWorkspaceFeedback(t.scanUnavailable); return; }
     setDuplicateScanState("scanning"); setDuplicateGroups([]); setDuplicateScannedCount(0);
     const scanAssets = assetsRef.current;
+    setDuplicateScanTotal(scanAssets.length);
     const hashes = new Map<string, string[]>();
     let scanned = 0;
     let missing = 0;
     try {
-      for (const asset of scanAssets) {
+      for (let index = 0; index < scanAssets.length; index += 1) {
+        const asset = scanAssets[index];
         const file = sourceFiles.current.get(asset.id);
-        if (!asset.valid || !file) { missing += 1; continue; }
+        if (!asset.valid || !file) { missing += 1; setDuplicateScannedCount(index + 1); continue; }
         const digest = await window.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
         const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const group = hashes.get(hash) ?? [];
         group.push(asset.id); hashes.set(hash, group); scanned += 1;
+        setDuplicateScannedCount(index + 1);
       }
       if (assetsRef.current !== scanAssets) { setDuplicateScanState("idle"); return; }
       const groups = [...hashes.values()].filter(group => group.length > 1);
@@ -757,7 +761,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
           <div className="qam-media-queue-head">
             <div><span>01 / {t.librarySection}</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {assets.filter((asset) => uploadSession.current.hasUploaded(asset.id)).length} {t.uploadedCount} · {assets.filter((asset) => asset.valid && !uploadSession.current.hasUploaded(asset.id)).length} {t.pendingUploadCount} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
             {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button>}
-            {assets.length > 0 && <button type="button" className="qam-media-backup-button" onClick={() => void scanExactDuplicates()} disabled={duplicateScanState === "scanning" || backupImporting || uploadStatus === "uploading"}>{duplicateScanState === "scanning" ? t.scanningDuplicates : t.scanDuplicates}</button>}
+            {assets.length > 0 && <button type="button" className="qam-media-backup-button" onClick={() => void scanExactDuplicates()} disabled={duplicateScanState === "scanning" || backupImporting || uploadStatus === "uploading"}>{duplicateScanState === "scanning" ? t.scanningDuplicates + " " + duplicateScannedCount + "/" + duplicateScanTotal : t.scanDuplicates}</button>}
             {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" aria-pressed={visibleAssets.length > 0 && visibleAssets.every((asset) => selectedIds.includes(asset.id))} disabled={!visibleAssets.length || uploadStatus === "uploading"} onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
             {selectedIds.length > 0 && <><div className="qam-media-bulk-metadata" aria-label={t.applyBulk}>
               <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
@@ -781,7 +785,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
             </select>
             <button type="button" className="qam-media-backup-button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); setFolderFilter("all"); setTagFilter("all"); setDuplicateOnly(false); setReviewFilter("all"); setFolderRename(""); setFolderManagerMessage(""); setTagRename(""); setTagManagerMessage(""); }} style={{ minHeight: 42, padding: "8px 12px", whiteSpace: "nowrap", opacity: hasActiveFilters ? 1 : .5 }}>{t.clearFilters}</button>
           </div>
-          <div className="qam-media-review-summary"><strong>{t.reviewSummary}</strong><span>{reviewCounts.needs} / {reviewCounts.all} · {t.reviewNeeded}</span><button type="button" onClick={exportReviewReport} disabled={!visibleAssets.length}>{t.reviewExport}</button></div>\n          <p className="qam-media-filter-count" role="status" aria-live="polite">{visibleAssets.length} / {assets.length} {t.resultsCount}{duplicateScanState === "done" || duplicateScanState === "partial" ? " · " + duplicateScannedCount + " " + t.scannedFiles : ""}</p>
+          <div className="qam-media-review-summary"><strong>{t.reviewSummary}</strong><span>{reviewCounts.needs} / {reviewCounts.all} · {t.reviewNeeded}</span><button type="button" onClick={exportReviewReport} disabled={!visibleAssets.length}>{t.reviewExport}</button></div>\n          <p className="qam-media-filter-count" role="status" aria-live="polite">{visibleAssets.length} / {assets.length} {t.resultsCount}{duplicateScanState === "scanning" ? " · " + duplicateScannedCount + "/" + duplicateScanTotal : duplicateScanState === "done" || duplicateScanState === "partial" ? " · " + duplicateScannedCount + " " + t.scannedFiles : ""}</p>
           {folderFilter !== "all" && <section className="qam-media-folder-manager" aria-label={t.folderManager}>
             <label><span>{t.folderManager}</span><input value={folderRename} maxLength={60} onChange={(event) => { setFolderRename(event.target.value); setFolderManagerMessage(""); }} placeholder={t.folderRenameHint} /></label>
             <button type="button" onClick={renameSelectedFolder} disabled={!folderRename.trim()}>{t.renameFolderAction}</button>
