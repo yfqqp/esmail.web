@@ -3276,3 +3276,13 @@ button, input, select, textarea { font: inherit; }
 .qam-media-remote-filters select{max-width:100%}
 .qam-media-tile-review{display:inline-flex!important;align-self:flex-start;margin-top:4px;padding:3px 6px;border-radius:5px;background:rgb(161 106 34 / 9%);color:#805318!important;font-size:10px!important;font-weight:650}
 @media(max-width:520px){.qam-media-remote-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-filters select{min-width:0}}
+
+
+/* CMS quality findings: direct, keyboard-accessible links into the editor. */
+.qam-cms-quality-issue-link{display:inline-flex;align-items:center;gap:.35rem;max-width:100%;padding:.18rem .35rem;border:0;border-radius:.35rem;background:transparent;color:inherit;font:inherit;text-align:start;text-decoration:underline;text-decoration-color:currentColor;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+.qam-cms-quality-issue-link:hover{background:rgb(49 91 145 / 8%)}
+.qam-cms-quality-issue-link:focus-visible{outline:2px solid #315b91;outline-offset:2px}
+.qam-cms-quality-issue-link span{flex:0 0 auto;font-size:.8em;opacity:.7}
+.qam-cms-quality-locale-action small{display:block;margin-top:3px;color:var(--qam-muted,#667085);font-size:.68rem;line-height:1.45;font-weight:600}
+.qam-cms-field:has(#qam-cms-title:focus),.qam-cms-field:has(#qam-cms-summary:focus),.qam-cms-field:has(#qam-cms-body:focus),.qam-cms-field:has(#qam-cms-seoTitle:focus),.qam-cms-field:has(#qam-cms-seoDescription:focus),.qam-cms-field:has(#qam-cms-cover-alt:focus),.qam-cms-field:has(#qam-cms-tags:focus){scroll-margin-block:7rem}
+@media(max-width:600px){.qam-cms-quality-issue-link{min-height:36px;padding:.3rem .4rem}}
