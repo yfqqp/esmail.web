@@ -89,7 +89,8 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
   }
   async function save() {
     if (!selected || !slug.trim() || !title.trim()) { setNotice(locale === "ar" ? "أدخل العنوان والرابط أولاً." : locale === "ru" ? "Укажите заголовок и адрес." : "Add a title and URL first."); return; }
-    if (coverImage && !coverImage.alt.trim()) { setNotice(t.imageRequiredAlt); return; }\n    const translation = { title, summary, body, seoTitle, seoDescription };
+    if (coverImage && !coverImage.alt.trim()) { setNotice(t.imageRequiredAlt); return; }
+    const translation = { title, summary, body, seoTitle, seoDescription };
     const normalizedTags = [...new Set(tags.split(",").map(tag => tag.trim()).filter(Boolean))].slice(0, 20);
     await run(() => session.saveDraft({ slug: slug.trim(), tags: normalizedTags, translations: { [activeLocale]: translation }, ...(coverImage ? { coverImage } : {}) }), t.saved);
   }
