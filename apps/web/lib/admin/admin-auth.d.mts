@@ -7,5 +7,5 @@ export function getAdminSession(request: Request): Promise<Response>;
 export function logoutAdmin(request: Request): Promise<Response>;
 export function unauthorizedResponse(): Response;
 export function isTrustedAdminOrigin(request: Request): boolean;
-export function resolveAdminPrincipal(request: Request): Promise<{ authenticated: true; id: string; roles: ["owner"]; assuranceLevel: "aal1" } | null>;
+export function resolveAdminPrincipal(request: Request): Promise<{ authenticated: true; id: string; roles: ["owner"]; assuranceLevel: "aal1" | "aal2" } | null>;
 export function verifyAdminCsrf(request: Request): Promise<boolean>;
