@@ -366,6 +366,9 @@ export function CmsRemoteAdminWorkbench({
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
+  const selectedListIndex = selected ? documents.findIndex((item) => item.id === selected.id) : -1;
+  const previousListDocument = selectedListIndex > 0 ? documents[selectedListIndex - 1] : undefined;
+  const nextListDocument = selectedListIndex >= 0 ? documents[selectedListIndex + 1] : undefined;
   const translation = selected?.translations[activeLocale];
   const activeTranslationDraft = selected ? { ...(translation ?? {}), ...form } : undefined;
   const coverImage = coverImageDraft ?? selected?.coverImage;
@@ -1708,7 +1711,7 @@ export function CmsRemoteAdminWorkbench({
     </section>
 
     <section className="qam-cms-toolbar" aria-label={t.list}>
-      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input type="search" autoComplete="off" maxLength={160} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
+      <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input type="search" autoComplete="off" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
       {(query || status !== "all" || type !== "all" || localeFilter !== "all") && <button type="button" className="qam-cms-secondary" onClick={() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); }}>{locale === "ar" ? "مسح عوامل التصفية" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>}
       <label><span>{t.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
       <label><span>{t.type}</span><select value={type} onChange={(event) => setType(event.target.value as TypeFilter)}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : contentTypeLabel(value, locale)}</option>)}</select></label>
@@ -1744,6 +1747,25 @@ export function CmsRemoteAdminWorkbench({
 
       <section className="qam-cms-editor-panel" aria-label={t.edit}>
         {selected ? <>
+          <nav className="qam-cms-document-navigator" aria-label={locale === "ar" ? "التنقل بين المستندات" : locale === "ru" ? "Навигация по документам" : "Document navigation"}>
+            <div className="qam-cms-document-navigator-context">
+              <strong>{locale === "ar" ? "المستند الحالي" : locale === "ru" ? "Текущий документ" : "Current document"}</strong>
+              <span>{selectedListIndex >= 0 ? (selectedListIndex + 1).toLocaleString(locale) + " / " + documents.length.toLocaleString(locale) : "—"} · {contentTypeLabel(selected.type, locale)} · v{selected.version}</span>
+            </div>
+            <label>
+              <span className="qam-cms-visually-hidden">{locale === "ar" ? "الانتقال إلى مستند" : locale === "ru" ? "Перейти к документу" : "Jump to document"}</span>
+              <select value={selected.id} disabled={isBusy || !documents.length} onChange={(event) => {
+                const targetId = event.target.value;
+                if (targetId && targetId !== selected.id) navigateAway(() => { void run(() => session.select(targetId)); });
+              }}>
+                {documents.map((item) => <option key={item.id} value={item.id}>{documentTitle(item, locale)} · {item.slug}</option>)}
+              </select>
+            </label>
+            <div className="qam-cms-document-navigator-actions">
+              <button type="button" disabled={isBusy || !previousListDocument} onClick={() => previousListDocument && navigateAway(() => { void run(() => session.select(previousListDocument.id)); })}>{locale === "ar" ? "السابق" : locale === "ru" ? "Назад" : "Previous"}</button>
+              <button type="button" disabled={isBusy || !nextListDocument} onClick={() => nextListDocument && navigateAway(() => { void run(() => session.select(nextListDocument.id)); })}>{locale === "ar" ? "التالي" : locale === "ru" ? "Далее" : "Next"}</button>
+            </div>
+          </nav>
           {pendingLocalRecovery && !dirty && <aside className="qam-cms-local-recovery" role="status" aria-live="polite">
             <div><strong>{recoveryLabels[locale].localFound}</strong><small>{recoveryLabels[locale].localSaved}</small></div>
             <div><button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void restorePendingLocalRecovery()}>{recoveryLabels[locale].restoreLocal}</button><button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={dismissPendingLocalRecovery}>{recoveryLabels[locale].dismissLocal}</button></div>
