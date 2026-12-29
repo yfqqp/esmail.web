@@ -28,6 +28,17 @@ export default async function ExperienceDetailPage({ params }: { params: Promise
   return <main id="main-content" tabIndex={-1} className="qam-page qam-portfolio-page qam-cms-public-page">
     <SiteHeader locale={code} nav={nav} />
     <CmsPublicDetail locale={code} type="experience" slug={slug} />
-    <footer className="qam-footer"><span>© {new Date().getFullYear()} QAMARIYA</span><LegalFooterLinks locale={code} /><span>Q / EXPERIENCE</span></footer>
+    <footer className="qam-footer">
+      <span>© {new Date().getFullYear()} QAMARIYA</span>
+      <LegalFooterLinks locale={code} />
+      <nav aria-label={code === "ar" ? "روابط المسار" : code === "ru" ? "Навигация по опыту" : "Experience navigation"} className="qam-related-links">
+        <Link href={"/" + code + "/experience"}>{experience} ↗</Link>
+        <Link href={"/" + code + "/achievements"}>{code === "ar" ? "الإنجازات" : code === "ru" ? "Достижения" : "Achievements"} ↗</Link>
+        <Link href={"/" + code + "/projects"}>{code === "ar" ? "المشاريع" : code === "ru" ? "Проекты" : "Projects"} ↗</Link>
+        <Link href={"/" + code + "/articles"}>{code === "ar" ? "المقالات" : code === "ru" ? "Статьи" : "Articles"} ↗</Link>
+        <Link href={"/" + code + "/contact"}>{code === "ar" ? "تواصل" : code === "ru" ? "Контакты" : "Contact"} ↗</Link>
+        <Link href={"/" + code + "/social"}>{code === "ar" ? "حساباتي" : code === "ru" ? "Мои аккаунты" : "My links"} ↗</Link>
+      </nav>
+    </footer>
   </main>;
 }
