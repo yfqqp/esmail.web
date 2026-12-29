@@ -797,11 +797,11 @@ export function CmsRemoteAdminWorkbench({
       const columns = ["path", "field", "locale", "change", "before", "after"];
       const cell = (value: unknown) => {
         const raw = String(value ?? "");
-        const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw;
+        const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw;
         return '"' + safe.replace(/"/gu, '""') + '"';
       };
       const rows = visibleVersionChanges.map((change) => [change.path, change.label, change.locale ?? "global", change.kind, change.before, change.after]);
-      const csv = "\\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+      const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
