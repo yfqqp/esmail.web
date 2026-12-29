@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MediaAssetInventory } from "./media-asset-inventory";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
 import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest, mergeMediaTags } from "./media-library-model.mjs";
 import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, mergeMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY, MEDIA_WORKSPACE_MAX_BYTES } from "./media-library-workspace.mjs";
@@ -558,6 +559,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    <MediaAssetInventory locale={locale} />
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />{t.localWorkspace}</span>
