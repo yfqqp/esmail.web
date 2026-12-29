@@ -87,7 +87,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     if (!selectedItems.length) return;
     const escapeCell = (value: string | number) => {
       let text = String(value ?? "");
-      if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/.test(text)) text = "'" + text;
+      if (/^[\s\u0000-\u001f]*[=+@\-]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
     };
     const rows = [["public_id","secure_url","mime_type","size_bytes","width","height","version","folder","uploaded_at"], ...selectedItems.map(item => [item.publicId,item.secureUrl,item.mimeType,item.sizeBytes,item.width,item.height,item.version,item.folder,item.uploadedAt])];
@@ -127,7 +127,8 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     {error === "error" ? <div className="qam-media-remote-state" role="alert"><p>{t.error}</p><button type="button" onClick={() => void load(null, true)} disabled={loading}>{t.retry}</button></div> : null}
     {ready && !items.length && !error ? <p className="qam-media-remote-state">{t.empty}</p> : null}
     {ready && items.length > 0 && filteredItems.length === 0 ? <p className="qam-media-remote-state">{t.noMatches}</p> : null}
-    {filteredItems.length > 0 ? <div className="qam-media-remote-grid">{filteredItems.map(asset => <article key={asset.publicId}>\n      <label className="qam-media-remote-select"><input type="checkbox" checked={selectedIds.includes(asset.publicId)} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, asset.publicId])] : current.filter(id => id !== asset.publicId))}/><span>{t.select} {asset.publicId}</span></label>
+    {filteredItems.length > 0 ? <div className="qam-media-remote-grid">{filteredItems.map(asset => <article key={asset.publicId}>
+      <label className="qam-media-remote-select"><input type="checkbox" checked={selectedIds.includes(asset.publicId)} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, asset.publicId])] : current.filter(id => id !== asset.publicId))}/><span>{t.select} {asset.publicId}</span></label>
       <img src={asset.secureUrl} alt="" loading="lazy"/>
       <div><strong>{asset.publicId}</strong><small>{asset.folder || "Unsorted"} · {bytes(asset.sizeBytes, locale)}</small><small>{t.dimensions}: {asset.width} × {asset.height} · {t.format}: {asset.mimeType}</small><small>{t.uploaded}: {new Date(asset.uploadedAt).toLocaleDateString(locale)}</small>
         <div className="qam-media-remote-card-actions"><button type="button" onClick={() => void copyValue(asset.secureUrl, "url")}>{t.copyUrl}</button><button type="button" onClick={() => void copyValue(asset.publicId, "id")}>{t.copyId}</button></div>
