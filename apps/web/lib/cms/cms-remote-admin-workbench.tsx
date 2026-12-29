@@ -304,6 +304,7 @@ export function CmsRemoteAdminWorkbench({
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
   const [qualityLocaleFilter, setQualityLocaleFilter] = useState<CmsLocale | "all">("all");
   const [qualityIssueFilter, setQualityIssueFilter] = useState<string | null>(null);
+  const [qualitySort, setQualitySort] = useState<"priority" | "score" | "updated" | "warnings">("priority");
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
@@ -409,7 +410,7 @@ export function CmsRemoteAdminWorkbench({
   ) : undefined;
   const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
   const qualityFindingTotals = useMemo(() => qualityAudit.items.reduce((totals, item) => { for (const finding of item.issues) totals[finding.severity] += 1; return totals; }, { blocker: 0, warning: 0 }), [qualityAudit]);
-  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter))), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualityAuditByDocument]);
+  const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter))).sort((a, b) => qualitySort === "score" ? a.averageScore - b.averageScore || b.blockerCount - a.blockerCount : qualitySort === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : qualitySort === "warnings" ? b.warningCount - a.warningCount || b.blockerCount - a.blockerCount : b.blockerCount - a.blockerCount || b.warningCount - a.warningCount || a.averageScore - b.averageScore), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualitySort, qualityAuditByDocument]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
     ...selected,
@@ -943,9 +944,10 @@ export function CmsRemoteAdminWorkbench({
           {locales.map((value) => <button type="button" key={value} aria-pressed={qualityLocaleFilter === value} onClick={() => setQualityLocaleFilter(value)}>{value.toUpperCase()} · {qualityAudit.items.reduce((count, item) => count + item.issues.filter((finding) => finding.locale === value).length, 0)}</button>)}
         </div>
         <button type="button" className="qam-cms-quality-queue-export" onClick={() => exportQualityQueue(visibleQualityQueue)} disabled={!visibleQualityQueue.length}>{t.qualityExport} · {visibleQualityQueue.length}</button>
-        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button><button type="button" className="qam-cms-quality-queue-export" onClick={() => { setQualityQuery(""); setQualityFilter("all"); setQualityLocaleFilter("all"); setQualityIssueFilter(null); }}>{t.clearFilters}</button>
+        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button><button type="button" className="qam-cms-quality-queue-export" onClick={() => { setQualityQuery(""); setQualityFilter("all"); setQualityLocaleFilter("all"); setQualityIssueFilter(null); setQualitySort("priority"); }}>{t.clearFilters}</button>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityAudit} disabled={!qualityAudit.summary.total}>{t.qualityAuditExport}</button>
       </div>
+      <label className="qam-cms-quality-sort"><span>{t.qualityTitle}</span><select aria-label={t.qualityTitle} value={qualitySort} onChange={(event) => setQualitySort(event.target.value as typeof qualitySort)}><option value="priority">{t.qualityBlockers}</option><option value="score">{t.qualityAverage}</option><option value="updated">{t.reload}</option><option value="warnings">{t.qualityWarningsCount}</option></select></label>
       <p className="qam-cms-quality-queue-count" role="status" aria-live="polite">{visibleQualityQueue.length} / {qualityQueue.length}{qualityIssueFilter ? ` · ${issueLabels[qualityIssueFilter] ?? qualityIssueFilter}` : ""}</p>
       {visibleQualityQueue.length ? <div className="qam-cms-quality-queue-list">{visibleQualityQueue.map((item) => <article key={item.documentId} className="qam-cms-quality-queue-item">
         <div className="qam-cms-quality-queue-main">
