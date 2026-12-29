@@ -423,6 +423,7 @@ export function CmsRemoteAdminWorkbench({
       const target = window.document.getElementById(qualityFocusField);
       target?.scrollIntoView({ behavior: "smooth", block: "center" });
       target?.focus({ preventScroll: true });
+      setQualityFocusField(null);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [qualityFocusField, activeLocale, selected?.id]);
