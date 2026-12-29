@@ -78,7 +78,9 @@ export function buildCmsMediaUsage(documents, locale = "en") {
     if (!document || typeof document.id !== "string" || !document.id || !TYPES.has(document.type) ||
         typeof document.slug !== "string" || !STATUSES.has(document.status)) continue;
     const references = [];
-    if (document.coverImage) references.push({ ...document.coverImage, position: "cover", fieldPath: "coverImage", locale: null });
+    const coverTranslation = document.translations?.[locales[0]] || {};
+    const coverTitle = typeof coverTranslation.title === "string" && coverTranslation.title.trim() ? coverTranslation.title.trim() : document.slug;
+    if (document.coverImage) references.push({ ...document.coverImage, position: "cover", fieldPath: "coverImage", locale: null, title: coverTitle });
     for (const language of locales) {
       const translation = document.translations?.[language] || {};
       const title = typeof translation.title === "string" && translation.title.trim() ? translation.title.trim() : document.slug;
