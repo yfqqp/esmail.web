@@ -46,7 +46,7 @@ export function evaluateCmsContentQuality(document){
   if(asText(translation.seoDescription).length>160)issues.push(issue("seo_description_too_long","seoDescription","warning",locale));
   if(asText(translation.summary).length>0&&asText(translation.summary).length<35)issues.push(issue("summary_too_short","summary","warning",locale));
   if(asText(translation.body).length>0&&asText(translation.body).length<80)issues.push(issue("body_too_short","body","warning",locale));
-  const inlineImageTokens=[...asText(translation.body).matchAll(/!\\[([^\\]\\n]*)\\]\\(([^)\\s]+)(?:\\s+"[^"]*")?\\)/g)];
+  const inlineImageTokens=[...asText(translation.body).matchAll(/!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)];
   if(inlineImageTokens.some(match=>!asText(match[1])||asText(match[1]).length>300))issues.push(issue("inline_image_alt_missing","body","blocker",locale));
   const hasUnsafeInlineImage=inlineImageTokens.some(match=>{
    try{
