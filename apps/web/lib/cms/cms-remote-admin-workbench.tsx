@@ -339,6 +339,7 @@ export function CmsRemoteAdminWorkbench({
   const [translationGapFieldFilter, setTranslationGapFieldFilter] = useState<Field | "all">("all");
   const [qualityQuery, setQualityQuery] = useState("");
   const [qualityExpandedDocuments, setQualityExpandedDocuments] = useState<string[]>([]);
+  const [translationWorkloadLimit, setTranslationWorkloadLimit] = useState(20);
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
   const mediaUsageSyncRequested = useRef(false);
@@ -635,7 +636,7 @@ export function CmsRemoteAdminWorkbench({
         focus();
         return;
       }
-      session.select(documentId).then(focus).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
+      void run(async () => { await session.select(documentId); focus(); });
     });
   }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
@@ -1588,7 +1589,7 @@ export function CmsRemoteAdminWorkbench({
           <label><span>{locale === "ar" ? "حالة المحتوى" : locale === "ru" ? "Статус материала" : "Content status"}</span><select value={translationGapStatusFilter} onChange={(event) => setTranslationGapStatusFilter(event.target.value)}><option value="all">{locale === "ar" ? "كل الحالات" : locale === "ru" ? "Все статусы" : "All statuses"}</option><option value="draft">{t.draft}</option><option value="review">{t.reviewStatus}</option><option value="published">{t.published}</option><option value="archived">{t.archived}</option></select></label>
           <label><span>{locale === "ar" ? "ترتيب الأولوية" : locale === "ru" ? "Сортировка" : "Sort order"}</span><select value={translationGapSort} onChange={(event) => setTranslationGapSort(event.target.value)}><option value="priority">{locale === "ar" ? "الحقول الأساسية أولاً" : locale === "ru" ? "Сначала обязательные поля" : "Core gaps first"}</option><option value="status">{locale === "ar" ? "حسب حالة المحتوى" : locale === "ru" ? "По статусу" : "By content status"}</option><option value="document">{locale === "ar" ? "حسب اسم المحتوى" : locale === "ru" ? "По названию" : "By document title"}</option></select></label>
         </div>
-        {visibleTranslationWorkload.length ? <div className="qam-cms-translation-workload-list">{visibleTranslationWorkload.slice(0, 20).map((item) => <article key={item.document.id}>
+        {visibleTranslationWorkload.length ? <div className="qam-cms-translation-workload-list">{visibleTranslationWorkload.slice(0, translationWorkloadLimit).map((item) => <article key={item.document.id}>
           <div className="qam-cms-translation-workload-title"><strong>{documentTitle(item.document, locale) || item.document.slug || item.document.id}</strong><small>{item.document.slug} · {statusLabel(item.document.status)} · {item.gaps.length} {locale === "ar" ? "نقص" : locale === "ru" ? "пробелов" : "gaps"}</small></div>
           <div className="qam-cms-translation-workload-progress"><div role="progressbar" aria-label={translationGapLocale === "all" ? (locale === "ar" ? "اكتمال الحقول الأساسية عبر اللغات" : locale === "ru" ? "Заполнение обязательных полей на всех языках" : "Core field completion across locales") : (locale === "ar" ? "اكتمال الحقول الأساسية للغة المحددة" : locale === "ru" ? "Заполнение обязательных полей выбранного языка" : "Core field completion for selected language")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.corePercent}><span style={{ width: item.corePercent + "%" }} /></div><small>{item.completeCoreFields}/{item.totalCoreFields} · {item.corePercent}%</small></div>
           <div className="qam-cms-translation-workload-counts"><span>{item.requiredGaps} {locale === "ar" ? "أساسي" : locale === "ru" ? "обяз." : "core"}</span><span>{item.seoGaps} SEO</span></div>
@@ -1599,7 +1600,7 @@ export function CmsRemoteAdminWorkbench({
           </div>
           <button type="button" disabled={isBusy || !item.firstGap} onClick={() => { const gap = item.firstGap; if (!gap) return; navigateAway(() => { setActiveLocale(gap.language); void run(async () => { await session.select(item.document.id); setQualityFocusField(({ title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription" } as Record<Field, string>)[gap.field]); }); }); }}>{locale === "ar" ? "ابدأ الاستكمال" : locale === "ru" ? "Продолжить" : "Work on gaps"}</button>
         </article>)}</div> : <p className="qam-cms-translation-gap-empty">{locale === "ar" ? "لا توجد سجلات ناقصة ضمن الحالة المحددة." : locale === "ru" ? "Нет неполных записей с выбранным статусом." : "No incomplete records for this status."}</p>}
-        {visibleTranslationWorkload.length > 20 && <small>{locale === "ar" ? "تُعرض أول 20 سجلاً حسب الترتيب." : locale === "ru" ? "Показаны первые 20 записей согласно сортировке." : "Showing the first 20 records in the selected order."}</small>}
+        {visibleTranslationWorkload.length > translationWorkloadLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? `المعروض ${translationWorkloadLimit} من ${visibleTranslationWorkload.length}` : locale === "ru" ? `Показано ${translationWorkloadLimit} из ${visibleTranslationWorkload.length}` : `Showing ${translationWorkloadLimit} of ${visibleTranslationWorkload.length}`}</span><button type="button" onClick={() => setTranslationWorkloadLimit((current) => Math.min(current + 20, visibleTranslationWorkload.length))}>{locale === "ar" ? "عرض 20 سجلاً إضافياً" : locale === "ru" ? "Показать ещё 20" : "Show 20 more"}</button><button type="button" onClick={() => setTranslationWorkloadLimit(visibleTranslationWorkload.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
       </div>
       <div className="qam-cms-translation-gap-controls">
         <label><span className="qam-cms-visually-hidden">{locale === "ar" ? "البحث في نواقص الترجمات" : locale === "ru" ? "Поиск пробелов переводов" : "Search translation gaps"}</span><input type="search" maxLength={160} value={translationGapQuery} onChange={(event) => setTranslationGapQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث بالعنوان أو الرابط أو المعرّف…" : locale === "ru" ? "Поиск по заголовку, адресу или ID…" : "Search title, slug or ID…"} /></label>
