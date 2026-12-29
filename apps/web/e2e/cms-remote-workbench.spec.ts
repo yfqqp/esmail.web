@@ -723,6 +723,7 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await page.getByLabel("Title", { exact: true }).fill("A new robotics project");
   await page.getByLabel("Short description", { exact: true }).fill("A practical project summary.");
   await page.getByLabel("Content", { exact: true }).fill("Project details and outcomes.");
+  await page.getByLabel("Tags (comma separated)", { exact: true }).fill("robotics, mechatronics");
   await page.getByLabel("Page URL", { exact: true }).fill("new-robotics-project");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator(".qam-quick-notice")).toContainText("Changes saved.");
