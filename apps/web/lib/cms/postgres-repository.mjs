@@ -154,6 +154,12 @@ export class PostgresCmsRepository {
       publishedAt: undefined, publishedBy: undefined
     };
     await this.#insertVersion(client, saved, context.actorId, now);
+    await client.query(
+      `INSERT INTO qamariya_cms_content_order (resource_id, content_type, position, updated_at, updated_by)
+       VALUES ($1, $2, (SELECT COALESCE(MAX(position), -1) + 1 FROM qamariya_cms_content_order WHERE content_type = $2), $3, $4)
+       ON CONFLICT (resource_id) DO NOTHING`,
+      [document.id, document.type, now, context.actorId]
+    );
     return saved;
   }
   async #insertVersion(client, document, actorId, now) {
@@ -177,12 +183,14 @@ export class PostgresCmsRepository {
     const values = [query.type ?? null, query.status ?? null, query.locale ?? null, search ? `%${search}%` : null, limit, offset];
     const [page, count] = await Promise.all([
       this.#pool.query(
-        `SELECT document FROM qamariya_cms_documents
-         WHERE ($1::text IS NULL OR content_type = $1)
-           AND ($2::text IS NULL OR status = $2)
-           AND ($3::text IS NULL OR (document->'translations') ? $3)
-           AND ($4::text IS NULL OR document::text ILIKE $4)
-         ORDER BY updated_at DESC, id ASC LIMIT $5 OFFSET $6`, values),
+        `SELECT d.document FROM qamariya_cms_documents d
+         LEFT JOIN qamariya_cms_content_order ordering ON ordering.resource_id = d.id
+         WHERE ($1::text IS NULL OR d.content_type = $1)
+           AND ($2::text IS NULL OR d.status = $2)
+           AND ($3::text IS NULL OR (d.document->'translations') ? $3)
+           AND ($4::text IS NULL OR d.document::text ILIKE $4)
+         ORDER BY d.content_type ASC, COALESCE(ordering.position, 2147483647) ASC, d.updated_at DESC, d.id ASC
+         LIMIT $5 OFFSET $6`, values),
       this.#pool.query(
         `SELECT count(*)::int AS total FROM qamariya_cms_documents
          WHERE ($1::text IS NULL OR content_type = $1)
@@ -194,6 +202,44 @@ export class PostgresCmsRepository {
     const total = Number(count.rows[0]?.total ?? 0);
     const next = offset + items.length;
     return { items, total, nextCursor: next < total ? String(next) : null };
+  }
+  async reorder(type, ids, context) {
+    if (!["project", "article"].includes(type)) throw new TypeError("Only projects and articles support manual ordering.");
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) ||
+        new Set(ids).size !== ids.length) {
+      throw new TypeError("A unique, complete list of 1 to 500 CMS identifiers is required.");
+    }
+    assertContext(context, null);
+    return this.#transaction(async client => {
+      const replay = await this.#lockIdempotency(client, "reorder", context, { type, ids });
+      if (replay !== null) return replay;
+      const current = await client.query(
+        `SELECT id FROM qamariya_cms_documents WHERE content_type = $1 ORDER BY id ASC FOR UPDATE`,
+        [type]
+      );
+      const currentIds = current.rows.map(row => row.id);
+      if (currentIds.length !== ids.length || currentIds.some(id => !ids.includes(id))) {
+        throw Object.assign(new Error("The collection changed. Refresh the list before saving its order."), { code: "CMS_VERSION_CONFLICT" });
+      }
+      const now = this.#now();
+      await client.query("DELETE FROM qamariya_cms_content_order WHERE content_type = $1", [type]);
+      for (let position = 0; position < ids.length; position++) {
+        await client.query(
+          `INSERT INTO qamariya_cms_content_order (resource_id, content_type, position, updated_at, updated_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [ids[position], type, position, now, context.actorId]
+        );
+      }
+      await client.query(
+        `INSERT INTO qamariya_cms_ordering_audit (id, actor_id, content_type, ordered_ids, occurred_at, request_id)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6)`,
+        [this.#id(), context.actorId, type, JSON.stringify(ids), now, context.requestId]
+      );
+      const result = { type, ids: [...ids] };
+      await this.#rememberIdempotency(client, "reorder", context, result);
+      return result;
+    });
   }
   async getById(id) {
     const result = await this.#pool.query("SELECT document FROM qamariya_cms_documents WHERE id = $1", [id]);
