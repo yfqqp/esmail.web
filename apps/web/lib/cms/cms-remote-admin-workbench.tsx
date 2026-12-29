@@ -85,7 +85,7 @@ const words = {
     search: "ابحث في المحتوى…", all: "الكل", create: "مسودة جديدة", reload: "تحديث",
     type: "النوع", status: "الحالة", locale: "اللغة", list: "المحتوى", edit: "تحرير",
     noSelection: "اختر محتوى من القائمة.", noItems: "لا توجد نتائج.", loading: "جارٍ التحميل…",
-    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", coverImage: "صورة الغلاف", uploadCover: "رفع صورة الغلاف", uploadingCover: "جارٍ رفع الصورة والتحقق منها…", coverUploaded: "تم رفع الصورة والتحقق منها. احفظ المسودة لتثبيت التغيير.", coverUploadFailed: "تعذّر رفع الصورة. تحقق من إعدادات Cloudinary وحاول مجددًا.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
+    titleField: "العنوان", summary: "الملخص", body: "المحتوى", seoTitle: "عنوان SEO", seoDescription: "وصف SEO", tags: "الوسوم", tagsHint: "افصل الوسوم بفواصل أو أسطر جديدة (حتى 30 وسمًا).", slugField: "الرابط المختصر", slugHint: "أحرف لاتينية صغيرة وأرقام وشرطات فقط، ويجب أن يكون فريدًا ضمن نوع المحتوى.", coverAlt: "النص البديل للصورة", coverAltHint: "اكتب وصفًا موجزًا للصورة لقارئات الشاشة.", coverUsageNotice: "هذه الصورة مرتبطة بـ {count} سجلات ضمن النتائج المحمّلة. استبدالها هنا يغيّر هذا السجل فقط؛ بقية السجلات تحتفظ بالصورة الحالية.", coverImage: "صورة الغلاف", uploadCover: "رفع صورة الغلاف", uploadingCover: "جارٍ رفع الصورة والتحقق منها…", coverUploaded: "تم رفع الصورة والتحقق منها. احفظ المسودة لتثبيت التغيير.", coverUploadFailed: "تعذّر رفع الصورة. تحقق من إعدادات Cloudinary وحاول مجددًا.", discard: "تجاهل التعديلات", invalidSlug: "استخدم أحرفًا لاتينية صغيرة وأرقامًا وشرطات مفردة فقط.", invalidTagsCount: "الحد الأقصى 30 وسمًا.", invalidTag: "يجب ألا يتجاوز كل وسم 40 حرفًا.", duplicateTags: "لا يمكن تكرار الوسوم حتى مع اختلاف حالة الأحرف.", invalidCoverAlt: "النص البديل مطلوب ويجب ألا يتجاوز 300 حرف.",
     save: "حفظ على الخادم", review: "إرسال للمراجعة", withdraw: "إرجاع للمسودة",
     publish: "نشر", archive: "أرشفة", restore: "استعادة", restoreVersion: "استعادة الإصدار",
     versions: "سجل الإصدارات", audit: "سجل النشاط", noHistory: "لا يوجد سجل متاح.", auditCreated: "إنشاء مسودة", auditUpdated: "تحديث المحتوى", auditSubmitted: "إرسال للمراجعة", auditPublished: "نشر المحتوى", auditArchived: "أرشفة المحتوى", auditRestored: "استعادة المحتوى", auditVersion: "الإصدار", auditActor: "المنفّذ", auditInitial: "البداية", auditUnknownActor: "مستخدم غير معروف", auditUnknownAction: "عملية غير معروفة", auditSource: "المصدر", auditBulkImport: "استيراد جماعي", auditImportedAt: "وقت الاستيراد",
@@ -301,6 +301,7 @@ export function CmsRemoteAdminWorkbench({
   const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
   const qualityAudit = useMemo(() => buildCmsContentQualityReport(documents, locale), [documents, locale]);
   const mediaUsage = useMemo(() => buildCmsMediaUsage(documents, locale), [documents, locale]);
+  const selectedCoverUsage = selected?.coverImage?.url ? mediaUsage.find((asset) => asset.url === selected.coverImage?.url) : undefined;
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
   const qualityDocument = selected && dirty ? {
     ...selected,
@@ -697,6 +698,7 @@ export function CmsRemoteAdminWorkbench({
             <span>{t.coverImage}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft" || !csrfToken} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
             <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 10 MB"}</small>
+            {selectedCoverUsage && selectedCoverUsage.documents.length > 1 && <p className="qam-cms-cover-usage-notice" role="note">{t.coverUsageNotice.replace("{count}", String(selectedCoverUsage.documents.length))}</p>}
             {coverImage ? <>
               <div className="qam-cms-media-inspector">
                 <Image src={coverImage.url} alt={coverAltDraft ?? coverImage.alt} width={coverImage.width ?? 960} height={coverImage.height ?? 640} unoptimized className="qam-cms-cover-preview" />
