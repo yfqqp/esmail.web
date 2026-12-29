@@ -820,7 +820,7 @@ export function CmsRemoteAdminWorkbench({
           <label className="qam-cms-field">
             <span>{t.slugField}</span>
             <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value === selected.slug ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
-            <small>{t.slugHint}</small>
+            <small>{t.slugHint}</small><small className="qam-cms-character-count">{(slugDraft ?? selected.slug).length}/120</small>
           </label>
           <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].translationProgress}>
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].translationProgress}</h3><span>{locales.filter((value) => isTranslationComplete(selected.translations[value])).length} / 3</span></div>
@@ -877,7 +877,7 @@ export function CmsRemoteAdminWorkbench({
           {coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
             <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === coverImage.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
-            <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small>
+            <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small><small className="qam-cms-character-count">{(coverAltDraft ?? coverImage.alt).length}/300</small>
           </label>}
           <section className="qam-cms-live-preview-section" aria-label={previewLabels[locale].eyebrow}>
             <div className="qam-cms-live-preview-toolbar">
