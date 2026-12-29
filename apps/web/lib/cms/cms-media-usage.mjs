@@ -126,7 +126,7 @@ export function serializeCmsMediaUsageCsv(assets) {
   const columns = ["asset_id", "image_url", "alt_text", "mime_type", "width", "height", "link_type", "document_id", "content_type", "slug", "document_title", "status", "locale", "position", "field_path"];
   const cell = (value) => {
     let text = value === null || value === undefined ? "" : String(value);
-    if (/^[\\s\\u0000-\\u001f]*[=+@-]/u.test(text)) text = "'" + text;
+    if (/^[\s\u0000-\u001f]*[=+@-]/u.test(text)) text = "'" + text;
     return '"' + text.replace(/"/g, '""') + '"';
   };
   const rows = [columns];
