@@ -98,7 +98,8 @@ export function buildCmsMediaUsage(documents, locale = "en") {
         width: Number.isSafeInteger(reference.width) && reference.width > 0 ? reference.width : undefined,
         height: Number.isSafeInteger(reference.height) && reference.height > 0 ? reference.height : undefined,
         mimeType: typeof reference.mimeType === "string" ? reference.mimeType : undefined,
-        documents: []
+        documents: [],
+        usageCount: 0
       };
       let usageDocument = current.documents.find(item => item.id === document.id);
       if (!usageDocument) {
@@ -107,6 +108,7 @@ export function buildCmsMediaUsage(documents, locale = "en") {
         current.documents.push(usageDocument);
       }
       usageDocument.usages.push(Object.freeze({ position: reference.position, fieldPath: reference.fieldPath, locale: reference.locale ?? null }));
+      current.usageCount += 1;
       grouped.set(key, current);
     }
   }
@@ -115,5 +117,5 @@ export function buildCmsMediaUsage(documents, locale = "en") {
       ...asset,
       documents: Object.freeze(asset.documents.map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) })))
     }))
-    .sort((a, b) => b.documents.length - a.documents.length || a.key.localeCompare(b.key)));
+    .sort((a, b) => b.documents.length - a.documents.length || b.usageCount - a.usageCount || a.key.localeCompare(b.key)));
 }
