@@ -807,12 +807,12 @@ export function CmsRemoteAdminWorkbench({
     }
   }
 
-  function exportQualityQueue() {
-    const blob = new Blob([serializeCmsContentQualityQueueCsv(qualityQueue)], { type: "text/csv;charset=utf-8" });
+  function exportQualityQueue(rows = qualityQueue) {
+    const blob = new Blob([serializeCmsContentQualityQueueCsv(rows)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
     anchor.href = url;
-    anchor.download = "qamariya-editorial-quality-queue.csv";
+    anchor.download = rows === qualityQueue ? "qamariya-editorial-quality-queue.csv" : "qamariya-editorial-quality-queue-filtered.csv";
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
