@@ -1,13 +1,13 @@
 const TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const STATUSES = new Set(["draft", "review", "published", "archived"]);
 const ASSET_ID = /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const INLINE_IMAGE = /!\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)(?:\s+"(asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")?\)/g;
+const INLINE_IMAGE = /!\[([^\]\n]{0,300})\]\((https?:\/\/[^\s)]+)(?:\s+"(asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")?\)/g;
 
 function safeImageUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
   try {
     const url = new URL(value);
-    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return null;
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.port) return null;
     url.hash = "";
     return url.href;
   } catch { return null; }
