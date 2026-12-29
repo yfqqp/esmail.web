@@ -282,7 +282,7 @@ export function CmsRemoteAdminWorkbench({
   dataSource: CmsWorkbenchDataSource;
   csrfToken?: string;
   onOpenMediaLibrary?: () => void;
-  onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }>) => void;
+  onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; altMissingCount: number; altPresentCount: number; matchType: "verified-id" | "url-only" }>) => void;
 }) {
   const t = words[locale];
   const session = useMemo(() => new CmsWorkbenchSession({ dataSource }), [dataSource]);
@@ -482,6 +482,8 @@ export function CmsRemoteAdminWorkbench({
         url: asset.url,
         documentCount: asset.documents.length,
         placementCount: asset.usageCount,
+        altMissingCount: asset.documents.reduce((count, document) => count + document.usages.filter((usage) => !usage.alt.trim()).length, 0),
+        altPresentCount: asset.documents.reduce((count, document) => count + document.usages.filter((usage) => Boolean(usage.alt.trim())).length, 0),
         matchType: "assetId" in asset && asset.assetId ? "verified-id" : "url-only"
       })));
     }).catch(() => { if (active) onMediaUsageChange(null); });
