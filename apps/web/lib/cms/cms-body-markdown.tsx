@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 export function renderCmsInline(value: string) {
   const parts = value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
   return parts.map((part, index) => {
@@ -81,7 +82,7 @@ export function renderCmsMarkdown(value: string) {
       paragraph.push(lines[index]);
       index += 1;
     }
-    output.push(<p key={index}>{paragraph.map((part, partIndex) => <>{partIndex ? <br key={`br-${partIndex}`} /> : null}{renderCmsInline(part)}</>)}</p>);
+    output.push(<p key={index}>{paragraph.map((part, partIndex) => <Fragment key={partIndex}>{partIndex ? <br /> : null}{renderCmsInline(part)}</Fragment>)}</p>);
   }
   return output;
 }
