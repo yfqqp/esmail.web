@@ -19,6 +19,7 @@ export interface CmsWorkbenchDataSource {
   loadDetail(id: string): Promise<CmsWorkbenchDetail>;
   createDraft(document: unknown, options?: unknown): Promise<unknown>;
   importDrafts(documents: unknown[], options?: unknown): Promise<unknown>;
+  reorder(type: "project" | "article", ids: string[], options?: unknown): Promise<{ type: "project" | "article"; ids: readonly string[] }>;
   saveDraft(document: unknown, patch: unknown, options?: unknown): Promise<unknown>;
   submitForReview(document: unknown, options?: unknown): Promise<unknown>;
   withdrawFromReview(document: unknown, options?: unknown): Promise<unknown>;
@@ -37,6 +38,7 @@ export declare class CmsWorkbenchSession {
   fetchLatestDetail(id: string): Promise<CmsWorkbenchDetail>;
   createDraft(document: unknown, options?: unknown): Promise<unknown>;
   importDrafts(documents: unknown[], options?: unknown): Promise<unknown>;
+  reorder(type: "project" | "article", ids: string[], options?: unknown): Promise<{ type: "project" | "article"; ids: readonly string[] }>;
   saveDraft(patch: unknown, options?: unknown): Promise<unknown>;
   submitForReview(options?: unknown): Promise<unknown>;
   withdrawFromReview(options?: unknown): Promise<unknown>;
