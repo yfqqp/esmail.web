@@ -263,7 +263,9 @@ export function CmsRemoteAdminWorkbench({
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
-  const [uploadingCover, setUploadingCover] = useState(false);\n  const [uploadingInlineImage, setUploadingInlineImage] = useState(false);\n  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
