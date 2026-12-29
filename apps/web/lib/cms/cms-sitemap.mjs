@@ -27,7 +27,7 @@ export async function createPublishedCmsSitemapEntries(client,siteUrl,{pageSize=
  const result=await Promise.all(LOCALES.flatMap(locale=>TYPES.map(async type=>{
   let cursor,number=0;const cursors=new Set(),items=[];
   do{const page=await client.listPublished({locale,type,limit:pageSize,...(cursor?{cursor}:{})});
-   if(!page||!Array.isArray(page.items)||page.items.length>pageSize||!(page.nextCursor===null||typeof page.nextCursor==="string"&&/^(0|[1-9]\d{0,8})$/.test(page.nextCursor))||page.nextCursor!==null&&page.nextCursor===cursor)throw new TypeError("Invalid public CMS sitemap page.");
+   if(!page||!Array.isArray(page.items)||page.items.length>pageSize||!(page.nextCursor===null||typeof page.nextCursor==="string"&&/^(0|[1-9]\d{0,8})$/.test(page.nextCursor)))throw new TypeError("Invalid public CMS sitemap page.");
    for(const item of page.items){if(!item||item.type!==type||item.locale!==locale||typeof item.slug!=="string"||item.slug.length>120||!SLUG.test(item.slug))throw new TypeError("Invalid published sitemap item.");if(item.publishedAt!==null&&!validDate(item.publishedAt))throw new TypeError("Invalid publication timestamp.");items.push(item)}
    number++;const next=page.nextCursor;if(next===null||number>=maxPages)break;if(cursors.has(next)||next===cursor)throw new TypeError("CMS sitemap pagination cursor repeated.");cursors.add(next);cursor=next;
   }while(true);return items
