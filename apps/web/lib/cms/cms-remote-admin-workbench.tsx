@@ -357,7 +357,7 @@ export function CmsRemoteAdminWorkbench({
     return { placements: Object.values(counts).reduce((total, count) => total + count, 0), ...counts };
   }, [mediaUsage]);
   useEffect(() => {
-    if (snapshot.status !== "ready" || !onMediaUsageChange || mediaUsageSyncRequested.current) return;
+    if (snapshot.status !== "ready" || snapshot.busyAction || !onMediaUsageChange || mediaUsageSyncRequested.current) return;
     mediaUsageSyncRequested.current = true;
     let active = true;
     session.listAll({}).then((result) => {
@@ -372,7 +372,7 @@ export function CmsRemoteAdminWorkbench({
       })));
     }).catch(() => { if (active) onMediaUsageChange(null); });
     return () => { active = false; };
-  }, [onMediaUsageChange, session, snapshot.status]);
+  }, [onMediaUsageChange, session, snapshot.status, snapshot.busyAction]);
   const normalizedMediaUsageQuery = mediaUsageQuery.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleMediaUsage = useMemo(() => mediaUsage.filter((asset) => {
     if (mediaUsageFilter === "shared" && asset.documents.length < 2) return false;
