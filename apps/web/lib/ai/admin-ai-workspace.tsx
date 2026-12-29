@@ -95,7 +95,11 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
       setKeys({ openai: "", anthropic: "" });
       setClearKeys({ openai: false, anthropic: false });
       setNotice(t.saved);
-      await load();
+      // The PUT response is authoritative for settings. Refresh readiness separately so
+      // a transient status endpoint failure cannot report a successful save as failed.
+      fetch("/api/ai/status", { cache: "no-store" }).then(async statusResponse => {
+        if (statusResponse.ok) setStatus(await statusResponse.json() as Status);
+      }).catch(() => undefined);
     } catch { setError(t.error); }
     finally { setSaving(false); }
   }
