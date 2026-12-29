@@ -321,6 +321,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
     } finally {
       if (logoutConfirmed) {
         setAuthenticated(false);
+        setCmsMediaUsage(null);
         setCsrfToken("");
         setStage("request");
       }
