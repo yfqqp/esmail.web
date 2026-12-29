@@ -165,6 +165,21 @@ async function installRemoteApi(page: Page, additionalDocuments: DocumentRecord[
       return respond(route, 201, { data: { imported: imported.length } });
     }
 
+    if (request.method() === "POST" && mode === "reorder") {
+      const body = request.postDataJSON() as { type: "project" | "article"; ids: string[] };
+      const current = [...documents.values()].filter(item => item.type === body.type);
+      if (!["project", "article"].includes(body.type) || !Array.isArray(body.ids) ||
+          body.ids.length !== current.length || new Set(body.ids).size !== body.ids.length ||
+          current.some(item => !body.ids.includes(item.id))) {
+        return respond(route, 409, { error: { code: "CMS_VERSION_CONFLICT", message: "Refresh the collection before saving its order." } });
+      }
+      const ordered = body.ids.map(id => documents.get(id)!);
+      const other = [...documents.values()].filter(item => item.type !== body.type);
+      documents.clear();
+      for (const item of [...ordered, ...other]) documents.set(item.id, item);
+      return respond(route, 200, { data: { type: body.type, ids: body.ids } });
+    }
+
     if (request.method() === "POST" && mode === "restore-version") {
       const body = request.postDataJSON() as { id: string; sourceVersion: number; expectedVersion: number };
       const current = documents.get(body.id);
@@ -752,4 +767,27 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
 
   await page.getByRole("button", { name: /Remote CMS article/ }).click();
   await expect(page.locator(".qam-quick-editor").getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
+});
+
+
+test("publishing space saves manual project order and keeps it after reload", async ({ page }) => {
+  const first = { ...seedDocument(), id: "project-first", type: "project" as const, slug: "project-first", translations: { en: { title: "Project first", summary: "First project summary.", body: "First project details." } } };
+  const second = { ...seedDocument(), id: "project-second", type: "project" as const, slug: "project-second", translations: { en: { title: "Project second", summary: "Second project summary.", body: "Second project details." } } };
+  await installRemoteApi(page, [first, second]);
+  await page.route("**/api/admin/auth", async route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ authenticated: true, csrfToken: "playwright-csrf-token" })
+  }));
+  await page.goto("/en/admin");
+  const library = page.locator(".qam-quick-library");
+  await library.locator(".qam-quick-filters").getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(library.locator("ul li").nth(0)).toContainText("Project first");
+  await expect(library.locator("ul li").nth(1)).toContainText("Project second");
+  await page.getByRole("button", { name: "Move up Project second" }).click();
+  await expect(library.locator("ul li").nth(0)).toContainText("Project second");
+  await expect(page.locator(".qam-quick-notice")).toContainText("The new order has been saved.");
+  await page.reload();
+  await page.locator(".qam-quick-library .qam-quick-filters").getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(page.locator(".qam-quick-library ul li").nth(0)).toContainText("Project second");
+  await expect(page.locator(".qam-quick-library ul li").nth(1)).toContainText("Project first");
 });
