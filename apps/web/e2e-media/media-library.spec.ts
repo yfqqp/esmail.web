@@ -245,7 +245,7 @@ test("media library organizes assets into folders and tags with persistent metad
   await page.getByPlaceholder("Search file name, title or alternative text").fill("homepage");
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await page.getByPlaceholder("Search file name, title or alternative text").fill("");
-  await page.getByLabel("All folders").selectOption("Campaign");
+  await page.getByLabel("All folders", { exact: true }).selectOption("Campaign");
   await expect(page.locator(".qam-media-tile")).toHaveCount(1);
   await page.reload();
   await expect(page.getByLabel("Folder", { exact: true })).toHaveValue("Campaign");
@@ -291,15 +291,15 @@ test("media library can rename a folder and move its assets back to Unsorted", a
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.locator(".qam-media-tile").filter({ hasText: "other-folder.png" }).locator(".qam-media-tile-select").click();
   await page.getByLabel("Folder", { exact: true }).fill("Editorial");
-  await page.getByLabel("All folders").selectOption("Campaign");
+  await page.getByLabel("All folders", { exact: true }).selectOption("Campaign");
   await page.locator(".qam-media-folder-manager").getByPlaceholder("New folder name").fill("Launch");
   await page.getByRole("button", { name: "Rename" }).click();
-  await expect(page.getByLabel("All folders")).toHaveValue("Launch");
+  await expect(page.getByLabel("All folders", { exact: true })).toHaveValue("Launch");
   await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await expect(page.locator(".qam-media-tile").nth(0)).toContainText("Launch");
   await expect(page.locator(".qam-media-tile").nth(1)).toContainText("Launch");
   await page.getByRole("button", { name: "Delete folder and move its images to Unsorted" }).click();
-  await expect(page.getByLabel("All folders")).toHaveValue("all");
+  await expect(page.getByLabel("All folders", { exact: true })).toHaveValue("all");
   await expect(page.locator(".qam-media-tile")).toHaveCount(3);
   await expect(page.locator(".qam-media-tile").filter({ hasText: "folder-one.png" })).toContainText("Unsorted");
   await page.reload();
@@ -315,12 +315,12 @@ test("media library filters, renames and removes tags across assets without losi
   await a.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("hero, shared"); await page.getByLabel("Tags",{exact:true}).press("Tab");
   await b.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("shared, editorial"); await page.getByLabel("Tags",{exact:true}).press("Tab");
   await c.locator(".qam-media-tile-select").click(); await page.getByLabel("Tags",{exact:true}).fill("editorial"); await page.getByLabel("Tags",{exact:true}).press("Tab");
-  await page.getByLabel("All tags").selectOption("shared"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await page.getByLabel("All tags", { exact: true }).selectOption("shared"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
   await page.locator(".qam-media-tag-manager").getByPlaceholder("New tag name").fill("campaign"); await page.getByRole("button",{name:"Rename tag"}).click();
-  await expect(page.getByLabel("All tags")).toHaveValue("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(a).toContainText("campaign"); await expect(b).toContainText("campaign");
-  await page.getByLabel("All tags").selectOption("editorial"); await page.getByRole("button",{name:"Remove tag from all images"}).click();
-  await expect(page.getByLabel("All tags")).toHaveValue("all"); await page.getByLabel("All tags").selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
-  await page.reload(); await page.getByLabel("All tags").selectOption("all"); await expect(page.locator(".qam-media-tile")).toHaveCount(3); await expect(page.locator(".qam-media-tile").filter({hasText:"tag-c.png"})).not.toContainText("editorial");
+  await expect(page.getByLabel("All tags", { exact: true })).toHaveValue("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2); await expect(a).toContainText("campaign"); await expect(b).toContainText("campaign");
+  await page.getByLabel("All tags", { exact: true }).selectOption("editorial"); await page.getByRole("button",{name:"Remove tag from all images"}).click();
+  await expect(page.getByLabel("All tags", { exact: true })).toHaveValue("all"); await page.getByLabel("All tags", { exact: true }).selectOption("campaign"); await expect(page.locator(".qam-media-tile")).toHaveCount(2);
+  await page.reload(); await page.getByLabel("All tags", { exact: true }).selectOption("all"); await expect(page.locator(".qam-media-tile")).toHaveCount(3); await expect(page.locator(".qam-media-tile").filter({hasText:"tag-c.png"})).not.toContainText("editorial");
 });
 
 
@@ -418,15 +418,15 @@ test("clearing the media queue resets folder, tag and bulk-edit filters", async 
   await page.getByLabel("Folder", { exact: true }).fill("Campaign");
   await page.getByLabel("Tags", { exact: true }).fill("hero");
   await page.getByLabel("Tags", { exact: true }).press("Tab");
-  await page.getByLabel("All folders").selectOption("Campaign");
-  await page.getByLabel("All tags").selectOption("hero");
+  await page.getByLabel("All folders", { exact: true }).selectOption("Campaign");
+  await page.getByLabel("All tags", { exact: true }).selectOption("hero");
   await page.getByRole("button", { name: "Remove all" }).click();
-  await expect(page.getByLabel("All folders")).toHaveValue("all");
-  await expect(page.getByLabel("All tags")).toHaveValue("all");
+  await expect(page.getByLabel("All folders", { exact: true })).toHaveValue("all");
+  await expect(page.getByLabel("All tags", { exact: true })).toHaveValue("all");
   await page.locator("#qam-media-files").setInputFiles([{ name: "fresh.png", mimeType: "image/png", buffer: onePixelPng }]);
   await expect(page.locator(".qam-media-tile")).toContainText("fresh.png");
-  await expect(page.getByLabel("All folders")).toHaveValue("all");
-  await expect(page.getByLabel("All tags")).toHaveValue("all");
+  await expect(page.getByLabel("All folders", { exact: true })).toHaveValue("all");
+  await expect(page.getByLabel("All tags", { exact: true })).toHaveValue("all");
 });
 
 
