@@ -119,3 +119,33 @@ export function buildCmsMediaUsage(documents, locale = "en") {
     }))
     .sort((a, b) => b.documents.length - a.documents.length || b.usageCount - a.usageCount || a.key.localeCompare(b.key)));
 }
+
+/** Export one CSV row per real placement so repeated uses and locales remain independently auditable. */
+export function serializeCmsMediaUsageCsv(assets) {
+  if (!Array.isArray(assets)) throw new TypeError("CMS media usage must be an array.");
+  const columns = ["asset_id", "image_url", "alt_text", "mime_type", "width", "height", "link_type", "document_id", "content_type", "slug", "document_title", "status", "locale", "position", "field_path"];
+  const cell = (value) => {
+    let text = value === null || value === undefined ? "" : String(value);
+    if (/^[\\s\\u0000-\\u001f]*[=+@-]/u.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
+  const rows = [columns];
+  for (const asset of assets) {
+    if (!asset || typeof asset.url !== "string" || !Array.isArray(asset.documents)) {
+      throw new TypeError("CMS media usage contains an invalid asset.");
+    }
+    for (const document of asset.documents) {
+      if (!document || typeof document.id !== "string" || !Array.isArray(document.usages)) {
+        throw new TypeError("CMS media usage contains an invalid document reference.");
+      }
+      for (const usage of document.usages) {
+        rows.push([
+          asset.assetId, asset.url, asset.alt, asset.mimeType, asset.width, asset.height,
+          asset.source, document.id, document.type, document.slug, document.title, document.status,
+          usage.locale, usage.position, usage.fieldPath
+        ]);
+      }
+    }
+  }
+  return "\\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\\r\\n");
+}
