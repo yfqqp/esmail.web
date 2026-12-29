@@ -731,7 +731,7 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });
   await page.goto("/en/admin");
-  await page.getByRole("button", { name: "Manage content", exact: true }).click();
+  await page.getByRole("button", { name: /^Manage content/ }).click();
   await expect(page.getByRole("heading", { name: "Publishing space" })).toBeVisible();
   await expect(page.locator(".qam-quick-library")).toContainText("Remote CMS article");
 
@@ -780,7 +780,7 @@ test("publishing space saves manual project order and keeps it after reload", as
     body: JSON.stringify({ authenticated: true, csrfToken: "playwright-csrf-token" })
   }));
   await page.goto("/en/admin");
-  await page.getByRole("button", { name: "Manage content", exact: true }).click();
+  await page.getByRole("button", { name: /^Manage content/ }).click();
   const library = page.locator(".qam-quick-library");
   await library.locator(".qam-quick-filters").getByRole("button", { name: "Projects", exact: true }).click();
   await expect(library.locator("ul li").nth(0)).toContainText("Project first");
