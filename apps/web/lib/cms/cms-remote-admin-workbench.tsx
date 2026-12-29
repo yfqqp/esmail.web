@@ -1289,6 +1289,20 @@ export function CmsRemoteAdminWorkbench({
     })
     .sort((a, b) => b.priority - a.priority || (b.ageDays ?? -1) - (a.ageDays ?? -1))
     .slice(0, 5);
+  function exportTranslationReadiness() {
+    const columns = ["document_id","slug","title","status","blocker_count","warning_count","can_submit_for_review","can_publish","blocked_locales","first_blocker_locale","first_blocker_field","first_blocker_code"];
+    const rows = translationWorkflowReadiness.rows.map(({ item, firstBlocker, blockerCount, warningCount, canReview, canPublish, localeReadiness }) => [item.documentId, item.slug, item.title, item.status, blockerCount, warningCount, canReview, canPublish, localeReadiness.filter((entry) => entry.blockerCount > 0).map((entry) => entry.language).join("|"), firstBlocker?.locale ?? "", firstBlocker?.field ?? "", firstBlocker?.code ?? ""]);
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-review-publish-readiness.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(locale === "ar" ? "تم تصدير تقرير جاهزية المراجعة والنشر." : locale === "ru" ? "Отчёт о готовности к проверке и публикации экспортирован." : "Review and publishing readiness report exported.");
+  }
+
   function exportTranslationWorkload() {
     const columns = ["document_id","slug","title","status","locale_filter","missing_required_fields","missing_seo_fields","core_fields_complete","core_fields_total","next_locale","next_field"];
     const rows = visibleTranslationWorkload.map((item) => [item.document.id, item.document.slug, documentTitle(item.document, locale), item.document.status, translationGapLocale, item.requiredGaps, item.seoGaps, item.completeCoreFields, translationGapLocale === "all" ? 9 : 3, item.firstGap?.language ?? "", item.firstGap?.field ?? ""]);
@@ -1400,7 +1414,7 @@ export function CmsRemoteAdminWorkbench({
         })}
       </div>
       <div className="qam-cms-translation-gates">
-        <header><div><strong>{locale === "ar" ? "جاهزية المراجعة والنشر" : locale === "ru" ? "Готовность к проверке и публикации" : "Review & publishing readiness"}</strong><small>{locale === "ar" ? "بوابة الجودة تمنع الانتقال عند وجود مانع في أي لغة. لا يتم النشر تلقائياً." : locale === "ru" ? "Переход блокируется при наличии критической проблемы на любом языке. Автопубликации нет." : "The quality gate blocks transitions while any locale has a blocker. Nothing is published automatically."}</small></div><span>{translationWorkflowReadiness.rows.length}</span></header>
+        <header><div><strong>{locale === "ar" ? "جاهزية المراجعة والنشر" : locale === "ru" ? "Готовность к проверке и публикации" : "Review & publishing readiness"}</strong><button type="button" className="qam-cms-secondary" onClick={exportTranslationReadiness} disabled={!translationWorkflowReadiness.rows.length}>{locale === "ar" ? "تصدير تقرير الجاهزية" : locale === "ru" ? "Экспорт отчёта" : "Export readiness CSV"}</button><small>{locale === "ar" ? "بوابة الجودة تمنع الانتقال عند وجود مانع في أي لغة. لا يتم النشر تلقائياً." : locale === "ru" ? "Переход блокируется при наличии критической проблемы на любом языке. Автопубликации нет." : "The quality gate blocks transitions while any locale has a blocker. Nothing is published automatically."}</small></div><span>{translationWorkflowReadiness.rows.length}</span></header>
         <div className="qam-cms-translation-gate-stats">
           <article><span>{locale === "ar" ? "مسودات جاهزة للمراجعة" : locale === "ru" ? "Готово к проверке" : "Ready for review"}</span><strong>{translationWorkflowReadiness.draftsReady}</strong></article>
           <article><span>{locale === "ar" ? "مسودات معطّلة" : locale === "ru" ? "Черновики заблокированы" : "Drafts blocked"}</span><strong>{translationWorkflowReadiness.draftsBlocked}</strong></article>
