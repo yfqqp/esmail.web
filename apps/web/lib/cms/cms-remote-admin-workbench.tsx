@@ -1351,8 +1351,8 @@ export function CmsRemoteAdminWorkbench({
   }, [auditEntries, bulkRunReport, locale, auditQuery, activityOutcomeFilter, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
   function exportUnifiedCmsActivity() {
     const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
-    const columns = ["event_id","occurred_at","document_id","event","details","outcome"];
-    const rows = unifiedCmsActivity.map((entry) => [entry.id, entry.occurredAt, entry.documentId, entry.title, entry.detail, entry.outcome]);
+    const columns = ["event_id","occurred_at","document_id","event","details","outcome","related_version"];
+    const rows = unifiedCmsActivity.map((entry) => [entry.id, entry.occurredAt, entry.documentId, entry.title, entry.detail, entry.outcome, entry.compareVersion ?? ""]);
     const newline = String.fromCharCode(13, 10);
     const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
