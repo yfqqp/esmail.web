@@ -712,7 +712,17 @@ export function CmsRemoteAdminWorkbench({
   const statusLabel = (value: CmsStatus) => value === "draft" ? t.draft :
     value === "review" ? t.reviewStatus : value === "published" ? t.published : t.archived;
 
-  return <main className="qam-cms qam-cms-remote" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <main className="qam-cms qam-cms-remote" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} onKeyDownCapture={(event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "s" && !event.shiftKey && selected && currentStatus === "draft" && dirty && !isBusy && metadataIssues.length === 0) {
+      event.preventDefault();
+      void save();
+    } else if (key === "p" && event.shiftKey && selected) {
+      event.preventDefault();
+      setPreviewOpen((value) => !value);
+    }
+  }}>
     <header className="qam-cms-header">
       <div><p>QAMARIYA / CMS</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-cms-header-actions">
@@ -921,7 +931,7 @@ export function CmsRemoteAdminWorkbench({
           <section className="qam-cms-live-preview-section" aria-label={previewLabels[locale].eyebrow}>
             <div className="qam-cms-live-preview-toolbar">
               <div><strong>{previewLabels[locale].eyebrow}</strong><small>{activeLocale.toUpperCase()} · {contentTypeLabel(selected.type, locale)}</small></div>
-              <button type="button" className="qam-cms-secondary" aria-expanded={previewOpen} onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? previewLabels[locale].hide : previewLabels[locale].show}</button>
+              <button type="button" className="qam-cms-secondary" aria-keyshortcuts="Control+Shift+P Meta+Shift+P" title="Ctrl / ⌘ + Shift + P" aria-expanded={previewOpen} onClick={() => setPreviewOpen((value) => !value)}>{previewOpen ? previewLabels[locale].hide : previewLabels[locale].show}</button>
             </div>
             {previewOpen && <>
               <div className="qam-cms-preview-viewport" role="group" aria-label={locale === "ar" ? "حجم شاشة المعاينة" : locale === "ru" ? "Размер экрана предпросмотра" : "Preview viewport"}>
@@ -955,7 +965,7 @@ export function CmsRemoteAdminWorkbench({
             {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code}</li>)}</ul></div>}
           </section>}
           <div className="qam-cms-editor-actions">
-            {currentStatus === "draft" && <button type="button" className="qam-cms-primary" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
+            {currentStatus === "draft" && <button type="button" className="qam-cms-primary" aria-keyshortcuts="Control+S Meta+S" title="Ctrl / ⌘ + S" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
             {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { if (window.confirm(t.confirmDiscard)) { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setCoverImageDraft(null); setNotice(""); } }}>{t.discard}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty || qualityReport?.ready === false} onClick={() => { if (window.confirm(t.confirmSubmitReview)) void run(() => session.submitForReview()); }}>{t.review}</button>}
             {currentStatus === "review" && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { if (window.confirm(t.confirmWithdraw)) void run(() => session.withdrawFromReview()); }}>{t.withdraw}</button>}
