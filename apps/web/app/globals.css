@@ -2945,3 +2945,24 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-cover-usage-notice{margin:8px 0;padding:10px 12px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220d;color:#704b1c;font-size:11px;line-height:1.75}
 
 .qam-media-removal-scope{margin:0;padding:9px 12px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220c;color:#704b1c;font-size:11px;line-height:1.75}
+
+.qam-media-remote-inventory{margin:0 0 24px;padding:22px;border:1px solid #16385b1f;border-radius:20px;background:linear-gradient(145deg,#fff,#f8fafc);color:#182a3d}
+.qam-media-remote-inventory>header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:16px}
+.qam-media-remote-inventory>header>div:first-child>span{font-size:10px;letter-spacing:.14em;color:#a16a22;font-weight:800}
+.qam-media-remote-inventory h2{margin:5px 0;font-size:clamp(17px,2vw,22px);letter-spacing:-.03em}
+.qam-media-remote-inventory header p{max-width:680px;margin:5px 0;color:#526174;font-size:12px;line-height:1.75}
+.qam-media-remote-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qam-media-remote-actions>span{padding:6px 9px;border-radius:999px;background:#a16a2210;color:#80571f;font-size:10px}
+.qam-media-remote-actions button,.qam-media-remote-state button,.qam-media-remote-more{border:1px solid #16385b25;border-radius:999px;padding:8px 13px;background:white;color:#16385b;font-size:11px;font-weight:700;cursor:pointer}
+.qam-media-remote-actions button:disabled,.qam-media-remote-state button:disabled,.qam-media-remote-more:disabled{opacity:.5;cursor:wait}
+.qam-media-remote-state{padding:15px;border:1px dashed #16385b30;border-radius:12px;color:#526174;font-size:12px;line-height:1.7}
+.qam-media-remote-state.is-locked{border-color:#a16a2250;background:#a16a220b;color:#80571f}
+.qam-media-remote-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.qam-media-remote-grid article{min-width:0;overflow:hidden;border:1px solid #16385b18;border-radius:13px;background:#fff}
+.qam-media-remote-grid img{display:block;width:100%;height:145px;object-fit:cover;background:#edf1f5}
+.qam-media-remote-grid article>div{display:grid;gap:5px;padding:10px}
+.qam-media-remote-grid strong{overflow-wrap:anywhere;font-size:10px}
+.qam-media-remote-grid small{color:#667487;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.qam-media-remote-more{display:block;margin:14px auto 0}
+[dir=rtl] .qam-media-remote-inventory{direction:rtl}
+@media(max-width:640px){.qam-media-remote-inventory{padding:14px}.qam-media-remote-inventory>header{display:grid}.qam-media-remote-actions{justify-content:flex-start}.qam-media-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-grid img{height:115px}}
