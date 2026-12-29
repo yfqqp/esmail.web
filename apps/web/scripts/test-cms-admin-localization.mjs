@@ -52,3 +52,16 @@ test("authenticated admin exposes the media library as a first-class workspace s
   assert.ok(source.includes('workspaceTab === "media" ? <MediaLibraryWorkbench locale={locale} />'), "media workbench is rendered only inside the authenticated workspace");
   assert.ok(source.includes('onClick={() => setWorkspaceTab("media")}'), "media tab is navigable");
 });
+
+
+test("CMS media usage map is based on actual cover references", async () => {
+  const source = await read("lib/cms/cms-remote-admin-workbench.tsx");
+  assert.ok(source.includes('import { buildCmsMediaUsage } from "./cms-media-usage.mjs"'), "CMS imports the real usage index");
+  assert.ok(source.includes("buildCmsMediaUsage(documents, locale)"), "usage is derived from loaded CMS documents");
+  assert.ok(source.includes('className="qam-cms-media-usage"'), "the usage map is rendered in the CMS workspace");
+  assert.ok(source.includes("asset.documents.map((document)"), "every actual referencing record is listed");
+  assert.ok(source.includes("session.select(document.id)"), "a reference opens its actual content record");
+  assert.ok(source.includes('mediaUsageScope: "النطاق: النتائج المحمّلة فقط"'), "Arabic scope avoids claiming a full provider inventory");
+  assert.ok(source.includes('mediaUsageScope: "Scope: currently loaded results only"'), "English scope is explicit");
+  assert.ok(source.includes('mediaUsageScope: "Область: только загруженные результаты"'), "Russian scope is explicit");
+});
