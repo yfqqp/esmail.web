@@ -1984,9 +1984,11 @@ export function CmsRemoteAdminWorkbench({
           <div className="qam-cms-remote-history">
             <section><h3>{t.versions}</h3>
               {snapshot.detail?.versions.length ? <ol>{snapshot.detail.versions.map((entry, index) => {
-                const value = entry as { version?: number; createdAt?: string; created_at?: string; snapshot?: CmsContentDocument; document?: CmsContentDocument };
+                const value = entry as { version?: number; createdAt?: string; created_at?: string; createdBy?: string; snapshot?: CmsContentDocument; document?: CmsContentDocument };
                 const version = value.version ?? value.snapshot?.version ?? value.document?.version;
-                return <li key={version ?? index}><span>v{version ?? "—"} · {value.createdAt ?? value.created_at ?? ""}</span>
+                const versionDate = value.createdAt ?? value.created_at;
+                const versionStatus = value.snapshot?.status ?? value.document?.status;
+                return <li key={version ?? index}><div className="qam-cms-history-entry-meta"><strong>v{version ?? "—"}</strong><time>{versionDate ? formatAuditDate(versionDate, locale) : "—"}</time><small>{value.createdBy ? (locale === "ar" ? "بواسطة " : locale === "ru" ? "Автор: " : "By ") + value.createdBy : ""}{versionStatus ? " · " + statusLabel(versionStatus, locale) : ""}</small></div>
                   {version && <div className="qam-cms-history-actions">
                     <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { if (window.confirm(t.confirmRestoreVersion)) void run(() => session.restoreVersion(version)); }}>{t.restoreVersion}</button>
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
