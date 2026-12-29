@@ -845,6 +845,25 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
 .qam-cms-live-preview:focus-within { outline:2px solid rgb(0 45 98 / 28%); outline-offset:2px; }
 @media(max-width:620px){.qam-cms-live-preview{padding:.8rem}.qam-cms-content-preview{padding:1rem}}
 
+.qam-cms-live-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.qam-cms-live-preview-toolbar>div{display:grid;gap:.2rem}
+.qam-cms-live-preview-toolbar>div>strong{color:var(--qam-cobalt);font-size:.82rem}
+.qam-cms-live-preview-toolbar>div>small{color:rgb(14 17 23 / 55%);font-size:.65rem}
+.qam-cms-preview-viewport{display:flex;justify-content:flex-end;gap:.35rem;flex-wrap:wrap}
+.qam-cms-preview-viewport button{min-height:36px;padding:.45rem .7rem;border:1px solid rgb(0 45 98 / 20%);background:transparent;color:var(--qam-cobalt);font:600 .68rem var(--font-body);cursor:pointer}
+.qam-cms-preview-viewport button.is-active{border-color:var(--qam-cobalt);background:var(--qam-cobalt);color:#fff}
+.qam-cms-live-preview{width:100%;margin:0 auto;transition:max-width .2s ease, padding .2s ease}
+.qam-cms-live-preview.is-desktop{max-width:100%}
+.qam-cms-live-preview.is-tablet{max-width:820px}
+.qam-cms-live-preview.is-mobile{max-width:390px;padding:.7rem;border-radius:22px;border:7px solid #252b35;box-shadow:0 12px 35px rgb(14 17 23 / 14%)}
+.qam-cms-live-preview.is-mobile .qam-cms-live-preview-cover{aspect-ratio:4/3}
+.qam-cms-live-preview.is-mobile .qam-cms-live-preview-copy{padding:.2rem}
+.qam-cms-live-preview.is-mobile .qam-cms-live-preview-copy h2{font-size:1.55rem}
+.qam-cms-live-preview.is-mobile .qam-cms-search-preview{padding:.7rem}
+.qam-cms-live-preview.is-mobile .qam-cms-live-preview-body{font-size:.9rem}
+.qam-cms-preview-viewport button:focus-visible{outline:3px solid var(--qam-ruby);outline-offset:2px}
+@media(max-width:620px){.qam-cms-live-preview{padding:.8rem}.qam-cms-content-preview{padding:1rem}.qam-cms-live-preview.is-mobile{padding:.55rem}}
+
 .qam-editor-select-hint{margin:0 0 10px;padding:8px 11px;border:1px dashed #c9c6bd;border-radius:7px;background:rgb(255 255 255 / 55%);color:#66717d;font-size:10px;text-align:center}
 .qam-editor-tree-node>button[aria-pressed=true]{background:#e8eef6;color:#002d62;box-shadow:inset 3px 0 #002d62}
 .qam-editor-style-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:10px;border-top:1px solid #e8e6e1}
