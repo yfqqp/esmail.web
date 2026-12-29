@@ -2941,3 +2941,5 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-media-usage-empty{padding:18px;border:1px dashed #002d6233;border-radius:12px;color:#0e111780;font-size:12px}
 [dir=rtl] .qam-cms-media-usage-card li{direction:rtl}
 @media(max-width:600px){.qam-cms-media-usage>header{display:grid}.qam-cms-media-usage-summary{justify-self:start;min-width:110px}.qam-cms-media-usage-card{grid-template-columns:1fr}.qam-cms-media-usage-card>img{max-height:180px}}
+
+.qam-cms-cover-usage-notice{margin:8px 0;padding:10px 12px;border-inline-start:3px solid #a16a22;border-radius:8px;background:#a16a220d;color:#704b1c;font-size:11px;line-height:1.75}
