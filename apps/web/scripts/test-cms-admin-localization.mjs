@@ -24,9 +24,9 @@ test("CMS admin content types stay localized in every list and filter", async ()
 
   assert.ok(source.includes("const previewLabels: Record<CmsLocale"), "preview labels are localized for every locale");
   assert.ok(source.includes("const [previewOpen, setPreviewOpen]"), "preview visibility is controlled by component state");
-  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.title"), "preview reflects the active unsaved title");
-  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.summary"), "preview reflects the active unsaved summary");
-  assert.ok(source.includes("qualityDocument?.translations[activeLocale]?.body"), "preview reflects the active unsaved body");
+  assert.ok(source.includes("(form.title ?? translation?.title)?.trim()"), "preview reflects the active unsaved title");
+  assert.ok(source.includes("(form.summary ?? translation?.summary)?.trim()"), "preview reflects the active unsaved summary");
+  assert.ok(source.includes("const previewBody = form.body ?? translation?.body ?? \"\""), "preview reflects the active unsaved body");
   assert.ok(source.includes("qam-cms-live-preview-cover"), "preview includes the current cover image or a labelled placeholder");
   assert.ok(source.includes("setPreviewOpen(false)"), "preview closes when the selected document or locale changes");
 
@@ -49,14 +49,14 @@ test("authenticated admin exposes the media library as a first-class workspace s
   assert.ok(source.includes('mediaTab: "مكتبة الوسائط"'), "Arabic media tab is localized");
   assert.ok(source.includes('mediaTab: "Media library"'), "English media tab is localized");
   assert.ok(source.includes('mediaTab: "Медиатека"'), "Russian media tab is localized");
-  assert.ok(source.includes('workspaceTab === "media" ? <MediaLibraryWorkbench locale={locale} />'), "media workbench is rendered only inside the authenticated workspace");
+  assert.ok(source.includes('workspaceTab === "media" ? <MediaLibraryWorkbench locale={locale} uploadClient={csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined} />'), "media workbench is rendered only inside the authenticated workspace");
   assert.ok(source.includes('onClick={() => setWorkspaceTab("media")}'), "media tab is navigable");
 });
 
 
 test("CMS media usage map is based on actual cover references", async () => {
   const source = await read("lib/cms/cms-remote-admin-workbench.tsx");
-  assert.ok(source.includes('import { buildCmsMediaUsage } from "./cms-media-usage.mjs"'), "CMS imports the real usage index");
+  assert.ok(source.includes('import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken, splitCmsBodyImages } from "./cms-media-usage.mjs"'), "CMS imports the real usage index");
   assert.ok(source.includes("buildCmsMediaUsage(documents, locale)"), "usage is derived from loaded CMS documents");
   assert.ok(source.includes('className="qam-cms-media-usage"'), "the usage map is rendered in the CMS workspace");
   assert.ok(source.includes("asset.documents.map((document)"), "every actual referencing record is listed");
