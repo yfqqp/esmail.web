@@ -49,7 +49,9 @@ test("authenticated admin exposes the media library as a first-class workspace s
   assert.ok(source.includes('mediaTab: "مكتبة الوسائط"'), "Arabic media tab is localized");
   assert.ok(source.includes('mediaTab: "Media library"'), "English media tab is localized");
   assert.ok(source.includes('mediaTab: "Медиатека"'), "Russian media tab is localized");
-  assert.ok(source.includes('{workspaceTab === "media" && <MediaLibraryWorkbench locale={locale} uploadClient={csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined} cmsMediaUsage={cmsMediaUsage} />}'), "media workbench is mounted only while its authenticated workspace tab is active");
+  assert.ok(source.includes('const mediaUploadClient = useMemo(() => csrfToken ? new MediaUploadApiClient({ getCsrfToken: () => csrfToken }) : undefined, [csrfToken])'), "a single authenticated media uploader is shared across CMS and media workspaces");
+  assert.ok(source.includes('{workspaceTab === "media" && <MediaLibraryWorkbench locale={locale} uploadClient={mediaUploadClient} cmsMediaUsage={cmsMediaUsage} />}'), "media workbench is mounted only while its authenticated workspace tab is active and uses the shared uploader");
+  assert.ok(source.includes('<AdminCmsWorkspace locale={locale} csrfToken={csrfToken} uploadClient={mediaUploadClient}'), "the CMS editor receives the same authenticated media uploader");
   assert.ok(source.includes('onClick={() => selectWorkspaceTab("media")}'), "media tab is navigable through the workspace tab controller");
 });
 
