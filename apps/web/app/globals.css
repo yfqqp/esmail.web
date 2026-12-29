@@ -3445,3 +3445,26 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-remote-actions{display:flex;flex-wrap:wrap;gap:8px}
 .qam-cms-remote-actions button{min-width:0}
 @media(max-width:640px){.qam-cms-remote-actions{display:grid}.qam-cms-remote-actions button{width:100%}.qam-cms-remote-choice button{flex:1 1 120px}}
+
+.qam-cms-remote-locales{display:grid;gap:10px;margin:12px 0;padding:12px;border:1px solid var(--qam-border,#d9dee7);border-radius:12px;background:var(--qam-surface-subtle,#f8fafc)}
+.qam-cms-remote-locales-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:4px 2px;border:0;background:transparent;color:inherit;text-align:start;font:inherit;cursor:pointer}
+.qam-cms-remote-locales-toggle span{font-size:12px;color:var(--qam-muted,#667085)}
+.qam-cms-remote-locale-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.qam-cms-remote-locale-card{display:grid;align-content:start;gap:9px;min-width:0;padding:12px;border:1px solid var(--qam-border,#d9dee7);border-radius:10px;background:var(--qam-surface,#fff)}
+.qam-cms-remote-locale-card.is-active{border-color:var(--qam-accent,#64748b);box-shadow:inset 0 0 0 1px var(--qam-accent,#64748b)}
+.qam-cms-remote-locale-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.qam-cms-remote-locale-card>header>div{display:grid;gap:3px;min-width:0}
+.qam-cms-remote-locale-card>header small,.qam-cms-remote-locale-status{font-size:11px;color:var(--qam-muted,#667085);line-height:1.45}
+.qam-cms-remote-locale-card>header>span{flex:0 0 auto;padding:4px 7px;border-radius:20px;background:var(--qam-surface-subtle,#f1f3f6);font-size:10px;font-weight:650}
+.qam-cms-remote-locale-card>header>span.has-differences{background:#fff1d8;color:#8a5100}
+.qam-cms-remote-locale-card>header>span.is-current{background:#e8f6ee;color:#17663c}
+.qam-cms-remote-locale-fields{display:grid;gap:6px}
+.qam-cms-remote-locale-fields details{padding:7px 8px;border:1px solid var(--qam-border,#e1e5eb);border-radius:8px}
+.qam-cms-remote-locale-fields summary{font-size:11px;font-weight:650;cursor:pointer}
+.qam-cms-remote-locale-fields .qam-cms-remote-diff-columns{grid-template-columns:minmax(0,1fr);gap:6px}
+.qam-cms-remote-locale-fields .qam-cms-remote-diff-columns section{padding:7px;background:var(--qam-surface-subtle,#f8fafc)}
+.qam-cms-remote-locale-fields .qam-cms-remote-diff-columns p{max-height:110px;font-size:11px}
+.qam-cms-remote-locale-empty{margin:0;color:var(--qam-muted,#667085);font-size:11px}
+.qam-cms-remote-locale-card>.qam-cms-secondary{width:100%;font-size:12px}
+@media(max-width:900px){.qam-cms-remote-locale-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.qam-cms-remote-locale-grid{grid-template-columns:minmax(0,1fr)}.qam-cms-remote-locales{padding:9px}.qam-cms-remote-locale-card{padding:10px}}
