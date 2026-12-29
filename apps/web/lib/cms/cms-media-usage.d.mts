@@ -11,6 +11,7 @@ export type CmsMediaUsagePlacement = {
   position: "cover" | "body";
   fieldPath: string;
   locale: CmsMediaLocale | null;
+  alt: string;
 };
 export type CmsMediaUsageAsset = {
   key: string;
