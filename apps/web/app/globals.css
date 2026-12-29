@@ -3329,3 +3329,14 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-quality-structured-filters select{max-width:220px;min-height:34px;padding:6px 9px;border:1px solid var(--qam-border, rgb(120 130 150 / 28%));border-radius:8px;background:transparent;color:inherit;font:inherit}
 .qam-cms-quality-structured-filters select:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:600px){.qam-cms-quality-structured-filters{width:100%}.qam-cms-quality-structured-filters label{flex:1;justify-content:space-between}.qam-cms-quality-structured-filters select{flex:1;max-width:none}}
+
+.qam-cms-quality-bulk-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:12px;background:var(--qam-surface-subtle, rgb(120 130 150 / 5%))}
+.qam-cms-quality-bulk-toolbar>label{display:inline-flex;align-items:center;gap:7px;margin-inline-end:auto;font-size:11px;font-weight:650}
+.qam-cms-quality-bulk-toolbar input,.qam-cms-quality-row-select input{width:16px;height:16px;accent-color:var(--qam-accent,#315b91)}
+.qam-cms-quality-bulk-count{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.qam-cms-quality-bulk-toolbar>button{min-height:32px;padding:6px 9px;border:1px solid var(--qam-border, rgb(120 130 150 / 28%));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.qam-cms-quality-bulk-toolbar>button:disabled{opacity:.42;cursor:not-allowed}
+.qam-cms-quality-bulk-toolbar>button:focus-visible,.qam-cms-quality-row-select input:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+.qam-cms-quality-row-select{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-bottom:5px;font-size:10px;opacity:.78}
+.qam-cms-quality-row-select span{white-space:nowrap}
+@media(max-width:640px){.qam-cms-quality-bulk-toolbar{align-items:stretch}.qam-cms-quality-bulk-toolbar>label{flex:1 1 100%;margin:0}.qam-cms-quality-bulk-count{flex:1 1 100%}.qam-cms-quality-bulk-toolbar>button{flex:1 1 calc(50% - 8px)}}
