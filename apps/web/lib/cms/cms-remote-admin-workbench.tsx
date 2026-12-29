@@ -47,9 +47,9 @@ function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
 const locales: CmsLocale[] = ["ar", "en", "ru"];
 
 const recoveryLabels: Record<CmsLocale, { exportDraft: string; restoreDraft: string; recoverySaved: string; recoveryRestored: string; recoveryInvalid: string; recoveryWrongDocument: string; recoveryVersionMismatch: string; versionConflict: string; localFound: string; restoreLocal: string; dismissLocal: string; localSaved: string }> = {
-  ar: { exportDraft: "تنزيل نسخة احتياطية للمسودة", restoreDraft: "استعادة نسخة مسودة", recoverySaved: "تم تنزيل نسخة المسودة الاحتياطية.", recoveryRestored: "استُعيدت تعديلات المسودة محلياً؛ احفظها على الخادم لتثبيتها.", recoveryInvalid: "ملف الاستعادة غير صالح أو يتجاوز الحجم المسموح.", recoveryWrongDocument: "هذه النسخة تخص مستنداً آخر، ولم تُطبّق.", recoveryVersionMismatch: "تعتمد النسخة على إصدار مختلف. ستُستعاد كمسودة محلية فوق الإصدار الحالي؛ راجع الفروقات قبل الحفظ. هل تريد المتابعة؟", versionConflict: "رفض الخادم الحفظ بسبب تعارض. احتفظنا بتعديلاتك المحلية؛ راجع رسالة الخادم وسجل الإصدارات وعالج التعارض قبل إعادة الحفظ.", localFound: "وجدنا تعديلات محلية احتياطية لهذه المسودة من جلسة سابقة.", restoreLocal: "استعادة التعديلات المحلية", dismissLocal: "تجاهل النسخة المحلية", localSaved: "تُحفظ نسخة استرداد محلية تلقائياً أثناء التحرير." },
-  en: { exportDraft: "Download draft backup", restoreDraft: "Restore draft backup", recoverySaved: "Draft backup downloaded.", recoveryRestored: "Draft edits restored locally. Save them to the server to persist the changes.", recoveryInvalid: "The recovery file is invalid or exceeds the allowed size.", recoveryWrongDocument: "This backup belongs to another document and was not applied.", recoveryVersionMismatch: "This backup is based on a different version. It will be restored as a local draft over the current version; review the differences before saving. Continue?", versionConflict: "The server rejected the save because of a conflict. Your local edits are preserved; review the server message and version history, resolve the conflict, then save again.", localFound: "A local recovery copy for this draft was found from an earlier session.", restoreLocal: "Restore local edits", dismissLocal: "Dismiss local copy", localSaved: "A local recovery copy is saved automatically while you edit." },
-  ru: { exportDraft: "Скачать резервную копию черновика", restoreDraft: "Восстановить черновик", recoverySaved: "Резервная копия черновика скачана.", recoveryRestored: "Изменения черновика восстановлены локально. Сохраните их на сервере.", recoveryInvalid: "Файл восстановления недействителен или превышает допустимый размер.", recoveryWrongDocument: "Эта копия относится к другому документу и не была применена.", recoveryVersionMismatch: "Копия создана на основе другой версии. Она будет восстановлена как локальный черновик поверх текущей версии; проверьте различия перед сохранением. Продолжить?", versionConflict: "Сервер отклонил сохранение из-за конфликта. Локальные изменения сохранены; проверьте сообщение сервера и историю версий, устраните конфликт и повторите сохранение.", localFound: "Найдена локальная резервная копия этого черновика из предыдущего сеанса.", restoreLocal: "Восстановить локальные изменения", dismissLocal: "Отклонить локальную копию", localSaved: "Во время редактирования автоматически сохраняется локальная копия." }
+  ar: { exportDraft: "تنزيل نسخة احتياطية للمسودة", restoreDraft: "استعادة نسخة مسودة", recoverySaved: "تم تنزيل نسخة المسودة الاحتياطية.", recoveryRestored: "استُعيدت تعديلات المسودة محلياً؛ احفظها على الخادم لتثبيتها.", recoveryInvalid: "ملف الاستعادة غير صالح أو يتجاوز الحجم المسموح.", recoveryWrongDocument: "هذه النسخة تخص مستنداً آخر، ولم تُطبّق.", recoveryVersionMismatch: "تعتمد النسخة على إصدار مختلف. ستُستعاد كمسودة محلية فوق الإصدار الحالي؛ راجع الفروقات قبل الحفظ. هل تريد المتابعة؟", versionConflict: "رفض الخادم الحفظ بسبب تعارض. احتفظنا بتعديلاتك المحلية؛ راجع رسالة الخادم وسجل الإصدارات وعالج التعارض قبل إعادة الحفظ.", localFound: "وجدنا تعديلات محلية احتياطية لهذه المسودة من زيارة سابقة لهذا المتصفح.", restoreLocal: "استعادة التعديلات المحلية", dismissLocal: "تجاهل النسخة المحلية", localSaved: "تُحفظ نسخة استرداد محلية تلقائياً أثناء التحرير." },
+  en: { exportDraft: "Download draft backup", restoreDraft: "Restore draft backup", recoverySaved: "Draft backup downloaded.", recoveryRestored: "Draft edits restored locally. Save them to the server to persist the changes.", recoveryInvalid: "The recovery file is invalid or exceeds the allowed size.", recoveryWrongDocument: "This backup belongs to another document and was not applied.", recoveryVersionMismatch: "This backup is based on a different version. It will be restored as a local draft over the current version; review the differences before saving. Continue?", versionConflict: "The server rejected the save because of a conflict. Your local edits are preserved; review the server message and version history, resolve the conflict, then save again.", localFound: "A local recovery copy for this draft was found from an earlier visit in this browser.", restoreLocal: "Restore local edits", dismissLocal: "Dismiss local copy", localSaved: "A local recovery copy is saved automatically while you edit." },
+  ru: { exportDraft: "Скачать резервную копию черновика", restoreDraft: "Восстановить черновик", recoverySaved: "Резервная копия черновика скачана.", recoveryRestored: "Изменения черновика восстановлены локально. Сохраните их на сервере.", recoveryInvalid: "Файл восстановления недействителен или превышает допустимый размер.", recoveryWrongDocument: "Эта копия относится к другому документу и не была применена.", recoveryVersionMismatch: "Копия создана на основе другой версии. Она будет восстановлена как локальный черновик поверх текущей версии; проверьте различия перед сохранением. Продолжить?", versionConflict: "Сервер отклонил сохранение из-за конфликта. Локальные изменения сохранены; проверьте сообщение сервера и историю версий, устраните конфликт и повторите сохранение.", localFound: "Найдена локальная резервная копия этого черновика из предыдущего посещения в этом браузере.", restoreLocal: "Восстановить локальные изменения", dismissLocal: "Отклонить локальную копию", localSaved: "Во время редактирования автоматически сохраняется локальная копия." }
 };
 const statuses: StatusFilter[] = ["all", "draft", "review", "published", "archived"];
 const types: TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
@@ -360,19 +360,19 @@ export function CmsRemoteAdminWorkbench({
     setPendingLocalRecovery(null);
     if (!selected || selected.status !== "draft" || typeof window === "undefined") return;
     try {
-      const raw = window.sessionStorage.getItem("qamariya:cms-draft-recovery:" + selected.id);
+      const raw = window.localStorage.getItem("qamariya:cms-draft-recovery:" + selected.id);
       if (!raw) return;
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       const savedAt = typeof parsed.exportedAt === "string" ? Date.parse(parsed.exportedAt) : NaN;
       if (parsed.format !== "qamariya-cms-draft-recovery" || parsed.schemaVersion !== 1 ||
           parsed.documentId !== selected.id || !Number.isSafeInteger(parsed.baseVersion) ||
           !Number.isFinite(savedAt) || Date.now() - savedAt > 7 * 86400000 || Date.now() < savedAt - 60000) {
-        window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id);
+        window.localStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id);
         return;
       }
       setPendingLocalRecovery(raw);
     } catch {
-      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+      try { window.localStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
     }
   }, [snapshot.selectedId, selected?.id, selected?.version, selected?.status]);
   useEffect(() => {
@@ -392,7 +392,7 @@ export function CmsRemoteAdminWorkbench({
           coverAlt: coverAltDraft,
           coverImage: coverImageDraft
         };
-        window.sessionStorage.setItem(localRecoveryKey, JSON.stringify(payload));
+        window.localStorage.setItem(localRecoveryKey, JSON.stringify(payload));
       } catch {
         setNotice(recoveryLabels[locale].recoveryInvalid);
       }
@@ -555,7 +555,7 @@ export function CmsRemoteAdminWorkbench({
     setSlugDraft(null);
     setCoverImageDraft(null);
     if (selected && typeof window !== "undefined") {
-      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+      try { window.localStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
     }
     setPendingLocalRecovery(null);
     setNotice("");
@@ -583,7 +583,7 @@ export function CmsRemoteAdminWorkbench({
       setSlugDraft(null);
       setCoverImageDraft(null);
       if (selected && typeof window !== "undefined") {
-        try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+        try { window.localStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
       }
       setPendingLocalRecovery(null);
       if (success) setNotice(success);
@@ -903,7 +903,7 @@ export function CmsRemoteAdminWorkbench({
 
   function dismissPendingLocalRecovery() {
     if (selected && typeof window !== "undefined") {
-      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+      try { window.localStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
     }
     setPendingLocalRecovery(null);
   }
