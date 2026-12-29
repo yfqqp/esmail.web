@@ -90,7 +90,9 @@ export class CmsContentService {
 
   private async require(capability: CmsCapability): Promise<CmsPrincipal> {
     const principal = await this.authorizer.resolvePrincipal();
-    if (!principal) throw new CmsPermissionError();\n    if (isCmsAal2Required(principal, capability)) throw new CmsAal2RequiredError();\n    if (!hasCmsCapability(principal, capability)) throw new CmsPermissionError();
+    if (!principal) throw new CmsPermissionError();
+    if (isCmsAal2Required(principal, capability)) throw new CmsAal2RequiredError();
+    if (!hasCmsCapability(principal, capability)) throw new CmsPermissionError();
     return principal;
   }
 
