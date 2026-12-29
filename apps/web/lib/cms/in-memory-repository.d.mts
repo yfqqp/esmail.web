@@ -5,6 +5,7 @@ export declare class InMemoryCmsRepository implements CmsRepository {
  constructor(options?: { documents?: CmsContentDocument[]; now?: () => string; idFactory?: () => string; beforeCommit?: (context: Readonly<Record<string, unknown>>) => void });
  list(query: Parameters<CmsRepository["list"]>[0]): ReturnType<CmsRepository["list"]>;
  getById(id:string): ReturnType<CmsRepository["getById"]>;
+ reorder(...args: Parameters<CmsRepository["reorder"]>): ReturnType<CmsRepository["reorder"]>;
  getPublishedBySlug(type:CmsContentDocument["type"],slug:string,locale:CmsLocale): ReturnType<CmsRepository["getPublishedBySlug"]>;
  create(document:Omit<CmsContentDocument,"version"|"updatedAt"|"updatedBy">,context:Parameters<CmsRepository["create"]>[1]): ReturnType<CmsRepository["create"]>;
  createWithAudit(document:Omit<CmsContentDocument,"version"|"updatedAt"|"updatedBy">,context:Parameters<CmsRepository["create"]>[1],audit:Parameters<CmsRepository["createWithAudit"]>[2]): ReturnType<CmsRepository["createWithAudit"]>;
