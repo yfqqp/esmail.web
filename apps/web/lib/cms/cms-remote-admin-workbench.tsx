@@ -37,7 +37,7 @@ function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
       url.hostname === "res.cloudinary.com" &&
       !url.port && !url.username && !url.password &&
       !url.search && !url.hash &&
-      /\\/image\\/upload\\//u.test(url.pathname);
+      url.pathname.includes("/image/upload/");
   } catch {
     return false;
   }
