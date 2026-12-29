@@ -508,7 +508,7 @@ export function CmsRemoteAdminWorkbench({
       const issues = qualityAuditByDocument.get(item.documentId)?.issues ?? [];
       const firstBlocker = issues.find((finding) => finding.severity === "blocker") ?? null;
       return { item, firstBlocker, blockerCount: item.blockerCount, warningCount: item.warningCount, canReview: item.status === "draft" && item.blockerCount === 0, canPublish: item.status === "review" && item.blockerCount === 0 };
-    }).sort((a, b) => Number(Boolean(b.blockerCount)) - Number(Boolean(a.blockerCount)) || (a.item.status === "review" ? -1 : 1) || b.blockerCount - a.blockerCount || b.warningCount - a.warningCount);
+    }).sort((a, b) => Number(Boolean(b.blockerCount)) - Number(Boolean(a.blockerCount)) || ["review", "draft"].indexOf(a.item.status) - ["review", "draft"].indexOf(b.item.status) || b.blockerCount - a.blockerCount || b.warningCount - a.warningCount);
     return {
       rows,
       draftsReady: rows.filter((row) => row.canReview).length,
