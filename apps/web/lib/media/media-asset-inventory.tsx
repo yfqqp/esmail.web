@@ -171,7 +171,7 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
   function downloadCsv(rows: (string | number | boolean | null | undefined)[][], filename: string) {
     const cell = (value: string | number | boolean | null | undefined) => {
       let raw = String(value ?? "");
-      if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/u.test(raw)) raw = "'" + raw;
+      if (/^[\s\u0000-\u001f]*[=+@\-]/u.test(raw)) raw = "'" + raw;
       return '"' + raw.replace(/"/gu, '""') + '"';
     };
     const csv = String.fromCharCode(0xfeff) + rows.map(row => row.map(cell).join(",")).join(String.fromCharCode(13, 10)) + String.fromCharCode(13, 10);
