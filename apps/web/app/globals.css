@@ -3401,3 +3401,10 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-lifecycle :is(button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:760px){.qam-cms-lifecycle-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-lifecycle-attention{grid-template-columns:1fr}}
 @media(max-width:480px){.qam-cms-lifecycle-heading{display:grid}.qam-cms-lifecycle-attention ol{grid-template-columns:1fr}}
+
+.qam-cms-audit-controls{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(130px,1fr) auto auto;gap:8px;align-items:center;margin:10px 0}
+.qam-cms-audit-controls input,.qam-cms-audit-controls select{width:100%;min-width:0;min-height:34px;padding:6px 9px;border:1px solid var(--qam-border,rgb(120 130 150 / 25%));border-radius:8px;background:var(--qam-surface,transparent);color:inherit;font:inherit;font-size:11px}
+.qam-cms-audit-controls>span{font-size:10px;opacity:.65;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qam-cms-audit-controls button{white-space:nowrap}
+.qam-cms-audit-controls :is(input,select,button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+@media(max-width:620px){.qam-cms-audit-controls{grid-template-columns:1fr 1fr}.qam-cms-audit-controls input{grid-column:1/-1}.qam-cms-audit-controls button{grid-column:1/-1}}
