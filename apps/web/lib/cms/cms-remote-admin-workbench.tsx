@@ -408,6 +408,7 @@ export function CmsRemoteAdminWorkbench({
       : asset.url === selectedCoverUrl
   ) : undefined;
   const qualityAuditByDocument = useMemo(() => new Map(qualityAudit.items.map((item) => [item.documentId, item])), [qualityAudit]);
+  const qualityFindingTotals = useMemo(() => qualityAudit.items.reduce((totals, item) => { for (const finding of item.issues) totals[finding.severity] += 1; return totals; }, { blocker: 0, warning: 0 }), [qualityAudit]);
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: normalizedQualityQuery }).filter((item) => (qualityLocaleFilter === "all" || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.locale === qualityLocaleFilter)) && (!qualityIssueFilter || (qualityAuditByDocument.get(item.documentId)?.issues ?? []).some((finding) => finding.code === qualityIssueFilter))), [qualityQueue, qualityFilter, normalizedQualityQuery, qualityLocaleFilter, qualityIssueFilter, qualityAuditByDocument]);
   const readyImportIndexes = importPreview?.rows.filter((row) => row.ready).map((row) => row.index) ?? [];
   const qualityDocument = selected && dirty ? {
@@ -908,13 +909,19 @@ export function CmsRemoteAdminWorkbench({
       <header><div><h2>{t.qualityTitle}</h2><p>{t.qualitySubtitle}</p></div><strong>{qualitySummary.total}</strong></header>
       <div className="qam-cms-quality-queue-summary">
         <article><span>{t.qualityAttention}</span><strong>{qualitySummary.total}</strong></article>
-        <article><span>{t.qualityBlockers}</span><strong>{qualitySummary.blocked}</strong></article>
-        <article><span>{t.qualityWarningsCount}</span><strong>{qualitySummary.warningsOnly}</strong></article>
+        <article><span>{t.qualityBlockers}</span><strong>{qualityFindingTotals.blocker}</strong><small>{qualitySummary.blocked} {t.qualityAttention.toLocaleLowerCase()}</small></article>
+        <article><span>{t.qualityWarningsCount}</span><strong>{qualityFindingTotals.warning}</strong><small>{qualitySummary.warningsOnly} {t.qualityAttention.toLocaleLowerCase()}</small></article>
         <article><span>{t.qualityAverage}</span><strong>{qualitySummary.averageScore}%</strong></article>
         <article><span>{t.qualityReadiness}</span><strong>{qualityAudit.summary.readinessRate}%</strong></article>
         <article><span>{t.qualityDuplicateTitles}</span><strong>{qualityAudit.summary.duplicateTitleGroups}</strong></article>
         <article><span>{t.qualityDuplicateSlugs}</span><strong>{qualityAudit.duplicateSlugGroups.length}</strong></article>
       </div>
+      <details className="qam-cms-quality-duplicates">
+        <summary>{t.qualityDuplicateTitles} · {qualityAudit.duplicateTitleGroups.length} / {t.qualityDuplicateSlugs} · {qualityAudit.duplicateSlugGroups.length}</summary>
+        {qualityAudit.duplicateTitleGroups.length > 0 && <div><strong>{t.qualityDuplicateTitles}</strong>{qualityAudit.duplicateTitleGroups.map((group, index) => <button type="button" key={"title-" + group.locale + "-" + group.title + "-" + index} disabled={isBusy} onClick={() => navigateAway(() => { setActiveLocale(group.locale); void run(() => session.select(group.documentIds[0])); })}><span>{group.locale.toUpperCase()} · {group.title}</span><small>{group.documentIds.length} · {group.documentIds.join(", ")}</small></button>)}</div>}
+        {qualityAudit.duplicateSlugGroups.length > 0 && <div><strong>{t.qualityDuplicateSlugs}</strong>{qualityAudit.duplicateSlugGroups.map((group, index) => <button type="button" key={"slug-" + group.slug + "-" + index} disabled={isBusy} onClick={() => navigateAway(() => void run(() => session.select(group.documentIds[0])))}><span>{group.slug}</span><small>{group.documentIds.length} · {group.documentIds.join(", ")}</small></button>)}</div>}
+        {qualityAudit.duplicateTitleGroups.length === 0 && qualityAudit.duplicateSlugGroups.length === 0 && <p>{t.qualityNoQueue}</p>}
+      </details>
       <div className="qam-cms-quality-top-issues" aria-label={t.qualityIssues}>
         <strong>{t.qualityIssues}</strong>
         {qualityAudit.topIssues.slice(0, 8).map((finding) => <button type="button" key={finding.code} aria-pressed={qualityIssueFilter === finding.code} onClick={() => setQualityIssueFilter((current) => current === finding.code ? null : finding.code)}>{issueLabels[finding.code] ?? finding.code}<span>{finding.count}</span></button>)}
