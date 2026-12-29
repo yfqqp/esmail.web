@@ -25,7 +25,7 @@ const messages = {
     altHint: "وصف قصير لقارئات الشاشة ومحركات البحث", titleField: "عنوان داخلي",
     titleHint: "اسم واضح يساعدك على العثور على الصورة لاحقاً", imagePreview: "معاينة الصورة",
     notImage: "تعذّرت معاينة هذا الملف كصورة", replaceImage: "استبدال ملف الصورة", relinkImage: "إرفاق الملف الأصلي", relinkSuccess: "تمت استعادة الملف الأصلي وربطه بالصورة مع الحفاظ على بياناتها.", relinkInvalid: "الملف لا يطابق بيانات الصورة أو سياسة الملفات؛ لم تتغير المكتبة.", replaceInvalid: "الملف الجديد غير مقبول؛ لم تتغير الصورة الحالية.", replaceSuccess: "تم استبدال ملف الصورة مع الاحتفاظ ببياناتها التحريرية.", emptyAlt: "أضف نصاً بديلاً قبل استخدام الصورة في محتوى منشور",
-    localOnly: "تُحفظ البيانات الوصفية وملفات الصور في هذا المتصفح؛ نسخة JSON الاحتياطية تتضمن البيانات الوصفية فقط.", filePersistenceWarning: "تعذّر حفظ ملفات الصور محلياً؛ ستبقى متاحة حتى إغلاق هذه الجلسة فقط.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
+    localRemovalScope: "الإزالة هنا تحذف النسخة المحلية من مساحة العمل في هذا المتصفح فقط؛ لا تحذف ملف Cloudinary ولا تغيّر مراجع المحتوى المنشور.", confirmRemoveOne: "إزالة هذه الصورة من مساحة العمل المحلية؟ لن يُحذف ملف Cloudinary ولن تتغير صفحات الموقع.", confirmRemoveSelected: "إزالة {count} صور من مساحة العمل المحلية؟ لن تُحذف ملفات Cloudinary ولن تتغير صفحات الموقع.", confirmClearAll: "إزالة كل الصور من مساحة العمل المحلية؟ هذا لا يحذف ملفات Cloudinary ولا يغيّر المحتوى المنشور.", localOnly: "تُحفظ البيانات الوصفية وملفات الصور في هذا المتصفح؛ نسخة JSON الاحتياطية تتضمن البيانات الوصفية فقط.", filePersistenceWarning: "تعذّر حفظ ملفات الصور محلياً؛ ستبقى متاحة حتى إغلاق هذه الجلسة فقط.", storageRecovery: "إعادة تهيئة مساحة العمل التالفة", storageRecovered: "تمت تهيئة مساحة العمل المحلية من جديد.", bytes: "بايت",
     ready: "جاهزة للمعاينة", fileInput: "اختيار ملفات صور", search: "ابحث باسم الملف أو العنوان أو النص البديل",
     all: "كل الصور", validOnly: "مطابقة للسياسة", invalidOnly: "تحتاج مراجعة", newest: "الأحدث أولاً",
     oldest: "الأقدم أولاً", nameAsc: "الاسم أ–ي", largest: "الأكبر حجماً", count: "صور في مساحة العمل",
@@ -303,6 +303,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
   function removeOne(id: string) {
     if (uploadSession.current.isBusy()) return;
+    if (!window.confirm(t.confirmRemoveOne)) return;
     sourceFiles.current.delete(id);
     uploadSession.current.remove(id);
     void removeMediaFiles([id]).catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
@@ -338,6 +339,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   function removeSelected() {
     const selected = new Set(selectedIds);
     if (!selected.size || uploadSession.current.isBusy()) return;
+    if (!window.confirm(t.confirmRemoveSelected.replace("{count}", String(selected.size)))) return;
     selected.forEach((id) => { sourceFiles.current.delete(id); uploadSession.current.remove(id); });
     void removeMediaFiles([...selected]).catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
     setUploadedVersion((value) => value + 1);
@@ -355,7 +357,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function clearAll() {
-    if (uploadSession.current.isBusy()) return;
+    if (uploadSession.current.isBusy() || !assetsRef.current.length) return;
+    if (!window.confirm(t.confirmClearAll)) return;
     sourceFiles.current.clear();
     uploadSession.current.clear();
     void clearMediaFiles().catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
@@ -594,6 +597,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             </div><button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button></>}
             {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
+          <p className="qam-media-removal-scope">{t.localRemovalScope}</p>
           <div className="qam-media-toolbar">
             <label className="qam-media-search"><span className="sr-only">{t.search}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
             <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
