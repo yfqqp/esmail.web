@@ -697,7 +697,7 @@ export function CmsRemoteAdminWorkbench({
     if (!selected || !restoreDocument || restoreVersionCandidate === null || !restoreChanges.length) return;
     const cell = (value: unknown) => {
       const raw = String(value ?? "");
-      const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw;
+      const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/gu, '""') + '"';
     };
     const columns = ["document_id","current_version","restore_source_version","path","locale","field","change_kind","current_value","restored_value"];
