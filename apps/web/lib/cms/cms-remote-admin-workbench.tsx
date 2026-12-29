@@ -632,21 +632,35 @@ export function CmsRemoteAdminWorkbench({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [qualityFocusField, activeLocale, selected?.id]);
-  function openQualityIssue(issue: { locale: CmsLocale | null; field: string }, documentId?: string) {
-    const targetByField: Record<string, string> = { title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription", "coverImage.alt": "qam-cms-cover-alt", coverImage: "qam-cms-cover-upload", tags: "qam-cms-tags", slug: "qam-cms-slug" };
-    const target = targetByField[issue.field];
+  const editorTargetByField: Record<Field | "coverImage.alt" | "coverImage" | "tags" | "slug", string> = {
+    title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body",
+    seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription",
+    "coverImage.alt": "qam-cms-cover-alt", coverImage: "qam-cms-cover-upload",
+    tags: "qam-cms-tags", slug: "qam-cms-slug"
+  };
+  function openEditorTarget(documentId: string | undefined, language: CmsLocale | null, field: string) {
+    const target = editorTargetByField[field as keyof typeof editorTargetByField];
     if (!target) return;
     navigateAway(() => {
       const focus = () => {
-        if (issue.locale) setActiveLocale(issue.locale);
+        if (language) setActiveLocale(language);
         setQualityFocusField(target);
       };
       if (!documentId || documentId === selected?.id) {
         focus();
         return;
       }
-      void run(async () => { await session.select(documentId); focus(); });
+      void run(async () => {
+        await session.select(documentId);
+        focus();
+      });
     });
+  }
+  function openQualityIssue(issue: { locale: CmsLocale | null; field: string }, documentId?: string) {
+    openEditorTarget(documentId, issue.locale, issue.field);
+  }
+  function openTranslationGap(gap: { documentId: string; language: CmsLocale; field: Field }) {
+    openEditorTarget(gap.documentId, gap.language, gap.field);
   }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
     const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
@@ -1603,12 +1617,12 @@ export function CmsRemoteAdminWorkbench({
           <div className="qam-cms-translation-workload-title"><strong>{documentTitle(item.document, locale) || item.document.slug || item.document.id}</strong><small>{item.document.slug} · {statusLabel(item.document.status)} · {item.gaps.length} {locale === "ar" ? "نقص" : locale === "ru" ? "пробелов" : "gaps"}</small></div>
           <div className="qam-cms-translation-workload-progress"><div role="progressbar" aria-label={translationGapLocale === "all" ? (locale === "ar" ? "اكتمال الحقول الأساسية عبر اللغات" : locale === "ru" ? "Заполнение обязательных полей на всех языках" : "Core field completion across locales") : (locale === "ar" ? "اكتمال الحقول الأساسية للغة المحددة" : locale === "ru" ? "Заполнение обязательных полей выбранного языка" : "Core field completion for selected language")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.corePercent}><span style={{ width: item.corePercent + "%" }} /></div><small>{item.completeCoreFields}/{item.totalCoreFields} · {item.corePercent}%</small></div>
           <div className="qam-cms-translation-workload-counts"><span>{item.requiredGaps} {locale === "ar" ? "أساسي" : locale === "ru" ? "обяз." : "core"}</span><span>{item.seoGaps} SEO</span></div>
-          <div className="qam-cms-translation-workload-locales">{item.localeCoverage.map((coverage) => <button type="button" key={coverage.language} disabled={isBusy || translationGapKind === "seo" || !coverage.firstGap} aria-label={coverage.language.toUpperCase() + " · " + coverage.complete + "/3"} title={coverage.firstGap ? (locale === "ar" ? "فتح أول حقل ناقص" : locale === "ru" ? "Открыть первое незаполненное поле" : "Open first missing field") : (locale === "ar" ? "مكتمل" : locale === "ru" ? "Заполнено" : "Complete")} onClick={() => { const gap = coverage.firstGap; if (!gap) return; navigateAway(() => { setActiveLocale(coverage.language); void run(async () => { await session.select(item.document.id); setQualityFocusField(({ title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body" } as Record<string, string>)[gap.field]); }); }); }}><strong>{coverage.language.toUpperCase()}</strong><span>{coverage.complete}/3</span><i><span style={{ width: coverage.percent + "%" }} /></i></button>)}</div>
+          <div className="qam-cms-translation-workload-locales">{item.localeCoverage.map((coverage) => <button type="button" key={coverage.language} disabled={isBusy || translationGapKind === "seo" || !coverage.firstGap} aria-label={coverage.language.toUpperCase() + " · " + coverage.complete + "/3"} title={coverage.firstGap ? (locale === "ar" ? "فتح أول حقل ناقص" : locale === "ru" ? "Открыть первое незаполненное поле" : "Open first missing field") : (locale === "ar" ? "مكتمل" : locale === "ru" ? "Заполнено" : "Complete")} onClick={() => { const gap = coverage.firstGap; if (gap) openTranslationGap({ documentId: item.document.id, language: coverage.language, field: gap.field }); }}><strong>{coverage.language.toUpperCase()}</strong><span>{coverage.complete}/3</span><i><span style={{ width: coverage.percent + "%" }} /></i></button>)}</div>
           <div className="qam-cms-translation-workload-fields" aria-label={locale === "ar" ? "الحقول الناقصة — فتح مباشر" : locale === "ru" ? "Незаполненные поля — быстрый переход" : "Missing fields — direct editing"}>
-            {item.gaps.slice(0, 8).map((gap) => <button type="button" key={gap.language + "-" + gap.field} disabled={isBusy} onClick={() => navigateAway(() => { setActiveLocale(gap.language); void run(async () => { await session.select(item.document.id); setQualityFocusField(({ title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription" } as Record<Field, string>)[gap.field]); }); })}><strong>{gap.language.toUpperCase()}</strong><span>{gap.field === "seoTitle" ? "SEO title" : gap.field === "seoDescription" ? "SEO description" : gap.field === "title" ? (locale === "ar" ? "العنوان" : locale === "ru" ? "Заголовок" : "Title") : gap.field === "summary" ? (locale === "ar" ? "الملخص" : locale === "ru" ? "Описание" : "Summary") : (locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body")}</span></button>)}
+            {item.gaps.slice(0, 8).map((gap) => <button type="button" key={gap.language + "-" + gap.field} disabled={isBusy} onClick={() => openTranslationGap({ documentId: item.document.id, language: gap.language, field: gap.field })}><strong>{gap.language.toUpperCase()}</strong><span>{gap.field === "seoTitle" ? "SEO title" : gap.field === "seoDescription" ? "SEO description" : gap.field === "title" ? (locale === "ar" ? "العنوان" : locale === "ru" ? "Заголовок" : "Title") : gap.field === "summary" ? (locale === "ar" ? "الملخص" : locale === "ru" ? "Описание" : "Summary") : (locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body")}</span></button>)}
             {item.gaps.length > 8 && <small>+{item.gaps.length - 8} · {locale === "ar" ? "استخدم لوحة النواقص لعرض البقية" : locale === "ru" ? "Остальные — в списке пробелов" : "More gaps in the full tracker"}</small>}
           </div>
-          <button type="button" disabled={isBusy || !item.firstGap} onClick={() => { const gap = item.firstGap; if (!gap) return; navigateAway(() => { setActiveLocale(gap.language); void run(async () => { await session.select(item.document.id); setQualityFocusField(({ title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription" } as Record<Field, string>)[gap.field]); }); }); }}>{locale === "ar" ? "ابدأ الاستكمال" : locale === "ru" ? "Продолжить" : "Work on gaps"}</button>
+          <button type="button" disabled={isBusy || !item.firstGap} onClick={() => { const gap = item.firstGap; if (gap) openTranslationGap({ documentId: item.document.id, language: gap.language, field: gap.field }); }}>{locale === "ar" ? "ابدأ الاستكمال" : locale === "ru" ? "Продолжить" : "Work on gaps"}</button>
         </article>)}</div> : <p className="qam-cms-translation-gap-empty">{locale === "ar" ? "لا توجد سجلات ناقصة ضمن الحالة المحددة." : locale === "ru" ? "Нет неполных записей с выбранным статусом." : "No incomplete records for this status."}</p>}
         {visibleTranslationWorkload.length > translationWorkloadLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? `المعروض ${translationWorkloadLimit} من ${visibleTranslationWorkload.length}` : locale === "ru" ? `Показано ${translationWorkloadLimit} из ${visibleTranslationWorkload.length}` : `Showing ${translationWorkloadLimit} of ${visibleTranslationWorkload.length}`}</span><button type="button" onClick={() => setTranslationWorkloadLimit((current) => Math.min(current + 20, visibleTranslationWorkload.length))}>{locale === "ar" ? "عرض 20 سجلاً إضافياً" : locale === "ru" ? "Показать ещё 20" : "Show 20 more"}</button><button type="button" onClick={() => setTranslationWorkloadLimit(visibleTranslationWorkload.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
       </div>
