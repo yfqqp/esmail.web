@@ -34,5 +34,6 @@ export declare class CmsApiClient {
   publish(id: string, expectedVersion: number, options?: CmsApiRequestOptions): Promise<unknown>;
   archive(id: string, expectedVersion: number, options?: CmsApiRequestOptions): Promise<unknown>;
   restoreArchived(id: string, expectedVersion: number, options?: CmsApiRequestOptions): Promise<unknown>;
+  reorder(type: "project" | "article", ids: string[], options?: CmsApiRequestOptions): Promise<{ type: "project" | "article"; ids: string[] }>;
   restoreVersion(id: string, sourceVersion: number, expectedVersion: number, options?: CmsApiRequestOptions): Promise<unknown>;
 }
