@@ -17,10 +17,10 @@ export const portfolio = {
       eyebrow: "المسار والتعلّم", title: "التعلّم بالممارسة، ثم البناء على ما تعلّمته.",
       intro: "مسار تشكّل من تجارب الروبوتات والمسابقات، ويتواصل اليوم مع الدراسة التحضيرية في روسيا وتطوير المنتجات الرقمية.",
       timeline: [
-        { date: "2019", title: "جائزة الإبداع — مسابقة مدرسية داخلية", description: "تقدير لمبادرة إبداعية ضمن الأنشطة المدرسية." },
-        { date: "2020", title: "المركز الأول — البطولة الوطنية الافتراضية للروبوت والذكاء الاصطناعي", description: "مشاركة ضمن فريق من ثمانية أعضاء في منافسة افتراضية، من 28 نوفمبر إلى 17 ديسمبر 2020." },
-        { date: "2020", title: "جائزة التميّز — مسابقة الروبوت والذكاء الاصطناعي بمحافظة عدن", description: "تكريم عن المشاركة والتميّز في مجال الروبوتات والذكاء الاصطناعي." },
-        { date: "2026–الآن", title: "الدراسة التحضيرية والتطوير المستقل", description: "مواصلة الدراسة التحضيرية في روسيا، والاستعداد للتخصص في الميكاترونكس والروبوتات والأنظمة الذكية، إلى جانب بناء مشاريع برمجية مستقلة." }
+        { date: "2019", achievementSlug: "school-creativity-award", title: "جائزة الإبداع — مسابقة مدرسية داخلية", description: "تقدير لمبادرة إبداعية ضمن الأنشطة المدرسية." },
+        { date: "2020", achievementSlug: "national-virtual-robotics-ai-championship", title: "المركز الأول — البطولة الوطنية الافتراضية للروبوت والذكاء الاصطناعي", description: "مشاركة ضمن فريق من ثمانية أعضاء في منافسة افتراضية، من 28 نوفمبر إلى 17 ديسمبر 2020." },
+        { date: "2020", achievementSlug: "aden-governorate-robotics-ai-award", title: "جائزة التميّز — مسابقة الروبوت والذكاء الاصطناعي بمحافظة عدن", description: "تكريم عن المشاركة والتميّز في مجال الروبوتات والذكاء الاصطناعي." },
+        { date: "2026–الآن", achievementSlug: null, title: "الدراسة التحضيرية والتطوير المستقل", description: "مواصلة الدراسة التحضيرية في روسيا، والاستعداد للتخصص في الميكاترونكس والروبوتات والأنظمة الذكية، إلى جانب بناء مشاريع برمجية مستقلة." }
       ],
       skillsTitle: "مجالات أعمل على تطويرها", skills: ["الروبوتات والأنظمة الميكانيكية", "Arduino والإلكترونيات الأساسية", "حل المشكلات والنمذجة الأولية", "الذكاء الاصطناعي وتطبيقاته", "تطوير الويب والمنتجات الرقمية", "التصميم وتجربة المستخدم"],
       note: "التواريخ والأوصاف هنا تلخص المشاركات والجوائز التعليمية. لا تمثل خبرة وظيفية أو اعتماداً مهنياً."
@@ -53,10 +53,10 @@ export const portfolio = {
       eyebrow: "LEARNING & EXPERIENCE", title: "Learn by making. Improve by reflecting.",
       intro: "A path shaped by robotics projects and competitions, now continuing through preparatory studies in Russia and independent digital product development.",
       timeline: [
-        { date: "2019", title: "Creativity Award — internal school competition", description: "Recognition for a creative initiative in a school activity." },
-        { date: "2020", title: "First Place — First National Virtual Robotics & AI Championship", description: "Competed as part of an eight-member team in the virtual championship, held from November 28 to December 17, 2020." },
-        { date: "2020", title: "Excellence Award — Aden Governorate Robotics & AI Competition", description: "Recognition for participation and achievement in robotics and artificial intelligence." },
-        { date: "2026–present", title: "Preparatory studies & independent development", description: "Completing preparatory studies in Russia while preparing for further study in mechatronics, robotics and intelligent systems, alongside independent software projects." }
+        { date: "2019", achievementSlug: "school-creativity-award", title: "Creativity Award — internal school competition", description: "Recognition for a creative initiative in a school activity." },
+        { date: "2020", achievementSlug: "national-virtual-robotics-ai-championship", title: "First Place — First National Virtual Robotics & AI Championship", description: "Competed as part of an eight-member team in the virtual championship, held from November 28 to December 17, 2020." },
+        { date: "2020", achievementSlug: "aden-governorate-robotics-ai-award", title: "Excellence Award — Aden Governorate Robotics & AI Competition", description: "Recognition for participation and achievement in robotics and artificial intelligence." },
+        { date: "2026–present", achievementSlug: null, title: "Preparatory studies & independent development", description: "Completing preparatory studies in Russia while preparing for further study in mechatronics, robotics and intelligent systems, alongside independent software projects." }
       ],
       skillsTitle: "Areas I'm developing", skills: ["Robotics and mechanical systems", "Arduino and foundational electronics", "Problem-solving and prototyping", "Artificial intelligence applications", "Web and digital product development", "Design and user experience"],
       note: "Dates and descriptions summarize educational participation and awards. They do not represent employment history or professional certification."
@@ -89,10 +89,10 @@ export const portfolio = {
       eyebrow: "ОБУЧЕНИЕ И ОПЫТ", title: "Учиться на практике и развиваться дальше.",
       intro: "Путь, сформированный проектами в робототехнике и конкурсами, который продолжается подготовительным обучением в России и самостоятельной разработкой цифровых продуктов.",
       timeline: [
-        { date: "2019", title: "Награда за творчество — школьный конкурс", description: "Отмечена творческая инициатива в рамках школьных мероприятий." },
-        { date: "2020", title: "Первое место — Национальный виртуальный чемпионат по робототехнике и ИИ", description: "Участие в команде из восьми человек; чемпионат проходил с 28 ноября по 17 декабря 2020 года." },
-        { date: "2020", title: "Награда за достижения — конкурс робототехники и ИИ в провинции Аден", description: "Признание участия и достижений в области робототехники и искусственного интеллекта." },
-        { date: "2026–настоящее время", title: "Подготовительное обучение и самостоятельная разработка", description: "Продолжение подготовительного обучения в России и подготовка к дальнейшему изучению мехатроники, робототехники и интеллектуальных систем, а также разработка собственных программных проектов." }
+        { date: "2019", achievementSlug: "school-creativity-award", title: "Награда за творчество — школьный конкурс", description: "Отмечена творческая инициатива в рамках школьных мероприятий." },
+        { date: "2020", achievementSlug: "national-virtual-robotics-ai-championship", title: "Первое место — Национальный виртуальный чемпионат по робототехнике и ИИ", description: "Участие в команде из восьми человек; чемпионат проходил с 28 ноября по 17 декабря 2020 года." },
+        { date: "2020", achievementSlug: "aden-governorate-robotics-ai-award", title: "Награда за достижения — конкурс робототехники и ИИ в провинции Аден", description: "Признание участия и достижений в области робототехники и искусственного интеллекта." },
+        { date: "2026–настоящее время", achievementSlug: null, title: "Подготовительное обучение и самостоятельная разработка", description: "Продолжение подготовительного обучения в России и подготовка к дальнейшему изучению мехатроники, робототехники и интеллектуальных систем, а также разработка собственных программных проектов." }
       ],
       skillsTitle: "Направления развития", skills: ["Робототехника и механические системы", "Arduino и основы электроники", "Решение задач и прототипирование", "Применение искусственного интеллекта", "Веб-разработка и цифровые продукты", "Дизайн и пользовательский опыт"],
       note: "Даты и описания кратко отражают учебные конкурсы и награды. Это не трудовой стаж и не профессиональная сертификация."
