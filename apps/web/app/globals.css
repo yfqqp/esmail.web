@@ -3125,3 +3125,20 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-search-preview{display:grid;gap:6px;margin:16px 0;padding:14px 16px;border:1px solid #e5e9ef;border-radius:12px;background:#fbfcfe}.qam-cms-search-preview>small{color:#7b8796;font-size:9px;font-weight:700;letter-spacing:.1em}.qam-cms-search-preview>strong{color:#315b91;font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}.qam-cms-search-preview>p{margin:0;color:#596579;font-size:12px;line-height:1.65;overflow-wrap:anywhere}.qam-cms-search-preview>span{color:#27815f;font-size:10px;overflow-wrap:anywhere}
 
 .qam-media-field-count{display:block;margin-top:-3px;color:#7a8490;font-size:10px;font-variant-numeric:tabular-nums;text-align:end}.qam-media-fields>label{min-width:0}.qam-media-fields input,.qam-media-fields textarea{max-width:100%}
+
+/* Media inventory: compact-phone layout and consistent control sizing */
+@media(max-width:420px){
+  .qam-media-remote-inventory{padding:12px;border-radius:14px}
+  .qam-media-remote-inventory>header{gap:10px}
+  .qam-media-remote-actions{width:100%;align-items:stretch}
+  .qam-media-remote-actions>span{align-self:center}
+  .qam-media-remote-actions button{min-height:40px}
+  .qam-media-remote-filters{grid-template-columns:minmax(0,1fr);gap:8px}
+  .qam-media-remote-filters>p{justify-content:space-between;white-space:normal}
+  .qam-media-remote-grid{grid-template-columns:minmax(0,1fr)}
+  .qam-media-remote-grid img{height:170px}
+  .qam-media-remote-card-actions button{min-height:36px}
+}
+.qam-media-remote-inventory button:focus-visible,
+.qam-media-remote-inventory input:focus-visible,
+.qam-media-remote-inventory select:focus-visible{outline-offset:3px}
