@@ -308,6 +308,7 @@ export function CmsRemoteAdminWorkbench({
   const [qualityTypeFilter, setQualityTypeFilter] = useState<string>("all");
   const [qualityStatusFilter, setQualityStatusFilter] = useState<string>("all");
   const [selectedQualityIds, setSelectedQualityIds] = useState<string[]>([]);
+  const [translationCompareOpen, setTranslationCompareOpen] = useState(false);
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
@@ -1078,6 +1079,29 @@ export function CmsRemoteAdminWorkbench({
                 </div>;
               })}
             </div>
+          </section>
+          <section className="qam-cms-translation-compare" aria-label={locale === "ar" ? "مقارنة الترجمات" : locale === "ru" ? "Сравнение переводов" : "Translation comparison"}>
+            <button type="button" className="qam-cms-translation-compare-toggle" aria-expanded={translationCompareOpen} onClick={() => setTranslationCompareOpen((open) => !open)}>
+              <span>{locale === "ar" ? "مقارنة الترجمات جنباً إلى جنب" : locale === "ru" ? "Сравнить переводы рядом" : "Compare translations side by side"}</span>
+              <span aria-hidden="true">{translationCompareOpen ? "−" : "+"}</span>
+            </button>
+            {translationCompareOpen && <div className="qam-cms-translation-compare-grid">
+              {locales.map((value) => {
+                const data = value === activeLocale ? activeTranslationDraft : selected.translations[value];
+                const fields = [
+                  { key: "title", label: locale === "ar" ? "العنوان" : locale === "ru" ? "Заголовок" : "Title", value: data?.title },
+                  { key: "summary", label: locale === "ar" ? "الملخص" : locale === "ru" ? "Описание" : "Summary", value: data?.summary },
+                  { key: "seoTitle", label: "SEO title", value: data?.seoTitle },
+                  { key: "seoDescription", label: "SEO description", value: data?.seoDescription },
+                  { key: "body", label: locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body", value: data?.body }
+                ];
+                return <article key={value} className={value === activeLocale ? "is-current" : ""} dir={value === "ar" ? "rtl" : "ltr"}>
+                  <header><strong>{value.toUpperCase()}</strong><span>{isTranslationComplete(selected.translations[value]) ? (locale === "ar" ? "مكتملة" : locale === "ru" ? "Готово" : "Complete") : (locale === "ar" ? "ناقصة" : locale === "ru" ? "Не заполнено" : "Incomplete")}</span></header>
+                  {fields.map((field) => <div key={field.key}><small>{field.label}</small><p>{field.value?.trim() ? field.key === "body" ? field.value.slice(0, 360) + (field.value.length > 360 ? "…" : "") : field.value : "—"}</p></div>)}
+                  <button type="button" disabled={isBusy || value === activeLocale} onClick={() => navigateAway(() => setActiveLocale(value))}>{locale === "ar" ? "فتح في المحرر" : locale === "ru" ? "Открыть редактор" : "Open in editor"}</button>
+                </article>;
+              })}
+            </div>}
           </section>
           <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].editorial}>
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].editorial}</h3><span>{contentTypeLabel(selected.type, locale)}</span></div>
