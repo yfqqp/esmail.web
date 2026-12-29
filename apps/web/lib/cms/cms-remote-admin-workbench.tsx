@@ -295,6 +295,7 @@ export function CmsRemoteAdminWorkbench({
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
   const translation = selected?.translations[activeLocale];
+  const activeTranslationDraft = selected ? { ...(translation ?? {}), ...form } : undefined;
   const coverImage = coverImageDraft ?? selected?.coverImage;
   const previewBody = form.body ?? translation?.body ?? "";
   const inlineImages = useMemo(() => parseCmsBodyImages(previewBody), [previewBody]);
@@ -839,7 +840,7 @@ export function CmsRemoteAdminWorkbench({
       <section className="qam-cms-editor-panel" aria-label={t.edit}>
         {selected ? <>
           <header className="qam-cms-editor-heading">
-            <div><h2>{documentTitle(selected, activeLocale)}</h2><p>{selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p><span className={"qam-cms-save-state " + (dirty ? "is-dirty" : "is-clean")} role="status" aria-live="polite">{dirty ? (locale === "ar" ? "توجد تعديلات غير محفوظة" : locale === "ru" ? "Есть несохранённые изменения" : "Unsaved changes") : (locale === "ar" ? "لا توجد تعديلات معلّقة" : locale === "ru" ? "Нет несохранённых изменений" : "All changes saved")}</span></div>
+            <div><h2>{(form.title ?? translation?.title)?.trim() || documentTitle(selected, activeLocale)}</h2><p>{slugDraft ?? selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p><span className={"qam-cms-save-state " + (dirty ? "is-dirty" : "is-clean")} role="status" aria-live="polite">{dirty ? (locale === "ar" ? "توجد تعديلات غير محفوظة" : locale === "ru" ? "Есть несохранённые изменения" : "Unsaved changes") : (locale === "ar" ? "لا توجد تعديلات معلّقة" : locale === "ru" ? "Нет несохранённых изменений" : "All changes saved")}</span></div>
             <div className="qam-cms-locale-tabs" role="group" aria-label={t.locale}>
               {locales.map((value) => {
                 const complete = isTranslationComplete(selected.translations[value]);
@@ -860,7 +861,7 @@ export function CmsRemoteAdminWorkbench({
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].translationProgress}</h3><span>{locales.filter((value) => isTranslationComplete(selected.translations[value])).length} / 3</span></div>
             <div className="qam-cms-translation-coverage">
               {locales.map((value) => {
-                const translationValue = selected.translations[value];
+                const translationValue = value === activeLocale ? activeTranslationDraft : selected.translations[value];
                 const completed = [translationValue?.title, translationValue?.summary, translationValue?.body].filter((entry) => Boolean(entry?.trim())).length;
                 return <div key={value} className="qam-cms-translation-coverage-item">
                   <div><strong>{value.toUpperCase()}</strong><span>{completed}/3 {editorSectionLabels[locale].fieldsReady}</span></div>
@@ -932,7 +933,7 @@ export function CmsRemoteAdminWorkbench({
               {coverImage ? <Image src={coverImage.url} alt={coverAltDraft ?? coverImage.alt} width={coverImage.width ?? 1200} height={coverImage.height ?? 720} unoptimized className="qam-cms-live-preview-cover" /> :
                 <div className="qam-cms-live-preview-placeholder"><span>{previewLabels[locale].imageHint}</span><small>{previewLabels[locale].noImage}</small></div>}
               <div className="qam-cms-live-preview-copy">
-                <p className="qam-cms-live-preview-meta">{contentTypeLabel(selected.type, locale)} · {selected.slug}</p>
+                <p className="qam-cms-live-preview-meta">{contentTypeLabel(selected.type, locale)} · {slugDraft ?? selected.slug}</p>
                 <h2>{(form.title ?? translation?.title)?.trim() || previewLabels[locale].missingTitle}</h2>
                 <p className="qam-cms-live-preview-summary">{(form.summary ?? translation?.summary)?.trim() || previewLabels[locale].missingSummary}</p>
                 <aside className="qam-cms-search-preview" aria-label={locale === "ar" ? "معاينة نتيجة البحث" : locale === "ru" ? "Предпросмотр результата поиска" : "Search result preview"}><small>SEARCH PREVIEW</small><strong>{(form.seoTitle ?? translation?.seoTitle)?.trim() || (form.title ?? translation?.title)?.trim() || previewLabels[locale].missingTitle}</strong><p>{(form.seoDescription ?? translation?.seoDescription)?.trim() || (form.summary ?? translation?.summary)?.trim() || previewLabels[locale].missingSummary}</p><span>/{slugDraft ?? selected.slug}</span><button type="button" className="qam-cms-secondary" onClick={() => void copySeoPreview()}>{t.copySeoPreview}</button></aside>
