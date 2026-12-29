@@ -3014,3 +3014,5 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-preview-text blockquote p{margin:.25rem 0;}
 .qam-cms-preview-text a{color:var(--qam-accent-strong,#80623b);text-decoration:underline;text-underline-offset:3px;}
 .qam-cms-preview-text code{padding:.12rem .35rem;border-radius:.3rem;background:var(--qam-surface-soft,rgba(120,105,80,.08));font-size:.9em;}
+
+.qam-cms-field>label{display:block;color:var(--qam-muted);font-size:.72rem;font-weight:650;}
