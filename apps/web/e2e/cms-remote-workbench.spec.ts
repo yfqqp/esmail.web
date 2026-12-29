@@ -289,7 +289,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   await expect(restorePreflight).toContainText("Review restore of version v1");
   await restorePreflight.getByRole("button", { name: "Confirm restore" }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Draft");
-  await expect(page.locator(".qam-quick-editor").getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
+  await expect(page.locator(".qam-cms-editor-panel").getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Remote CMS article");
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("v5");
 
   page.once("dialog", dialog => dialog.accept());
@@ -751,5 +751,5 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await page.locator(".qam-quick-filter-row").getByLabel("Status").selectOption("all");
 
   await page.getByRole("button", { name: /Remote CMS article/ }).click();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
+  await expect(page.locator(".qam-quick-editor").getByLabel("Title", { exact: true })).toHaveValue("Remote CMS article");
 });
