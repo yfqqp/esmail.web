@@ -2999,6 +2999,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-inline-image-library figure[draggable=true]:active{cursor:grabbing;}
 .qam-cms-inline-image-library figure[draggable=true]:hover{box-shadow:0 5px 18px rgba(30,25,18,.09);}
 .qam-cms-inline-image-library figure>input{display:block;width:100%;min-width:0;margin-top:.4rem;padding:.38rem .45rem;border:1px solid var(--qam-line,rgba(80,70,55,.2));border-radius:.5rem;background:var(--qam-surface,#fff);color:inherit;font:inherit;font-size:.75rem;}
+.qam-cms-inline-image-library figure>input.is-missing-alt{border-color:#c88735;background:rgba(200,135,53,.07);}
+.qam-cms-inline-image-alt-warning{color:#98621d;font-size:.78rem;font-weight:650;}
 .qam-cms-inline-image-library>small{color:var(--qam-muted);font-size:.78rem;}
 
 
