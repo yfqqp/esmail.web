@@ -193,13 +193,6 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     objectUrls.current.clear();
   }, []);
 
-  useEffect(() => {
-    const existingIds = new Set(assets.map((asset) => asset.id));
-    setSelectedIds((current) => {
-      const next = current.filter((id) => existingIds.has(id));
-      return next.length === current.length ? current : next;
-    });
-  }, [assets]);
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const folderOptions = [...new Set(assets.map((asset) => asset.folder || DEFAULT_MEDIA_FOLDER))].sort((a, b) => a.localeCompare(b));
@@ -228,8 +221,12 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   function selectActive(id: string | null) {
     activeIdRef.current = id;
     setActiveId(id);
-    setUploadStatus("idle");
-    setUploadMessage("");
+    // Keep the workspace-wide busy state while a queued upload is still running.
+    // The upload session is the source of truth because it covers both single and batch uploads.
+    if (!uploadSession.current.isBusy()) {
+      setUploadStatus("idle");
+      setUploadMessage("");
+    }
   }
 
   function replaceAssets(next: MediaDraft[]) {
@@ -607,12 +604,23 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       await uploadClient.upload(file);
       uploadSession.current.complete(uploadId);
       setUploadedVersion((value) => value + 1);
-      if (activeIdRef.current === uploadId) { setUploadStatus("success"); setUploadMessage(t.uploadSuccess); }
+      if (activeIdRef.current === uploadId) {
+        setUploadStatus("success");
+        setUploadMessage(t.uploadSuccess);
+      } else {
+        // The user may inspect another asset while this one uploads; clear the
+        // workspace-wide indicator once this background upload has actually ended.
+        setUploadStatus("idle");
+        setUploadMessage("");
+      }
     } catch {
       uploadSession.current.fail(uploadId);
       if (activeIdRef.current === uploadId) {
         setUploadStatus("error");
         setUploadMessage(t.uploadFailed);
+      } else {
+        setUploadStatus("idle");
+        setUploadMessage("");
       }
     }
   }
