@@ -21,7 +21,8 @@ function safeAsset(value: unknown): Asset | null {
 function bytes(value: number, locale: Locale) { return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : locale === "ar" ? "ar" : "en", { maximumFractionDigits: 1 }).format(value / 1024) + " KB"; }
 
 export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: Locale; cmsMediaUsage?: CmsMediaUsageSummary[] | null }) {
-  const t = copy[locale];\n  const cmsReady = Array.isArray(cmsMediaUsage);
+  const t = copy[locale];
+  const cmsReady = Array.isArray(cmsMediaUsage);
   const [items, setItems] = useState<Asset[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
