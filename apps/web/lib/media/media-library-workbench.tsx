@@ -197,8 +197,9 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const tagCounts = new Map<string, number>();
   assets.forEach((asset) => (asset.tags || []).forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)));
   const tagOptions = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
-  const visibleAssets = filterMediaDrafts(assets, { query, filter, sort }).filter((asset) => (folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter) && (tagFilter === "all" || (asset.tags || []).includes(tagFilter)));
-  const hasActiveFilters = Boolean(query.trim()) || filter !== "all" || folderFilter !== "all" || tagFilter !== "all";
+  const normalizedQuery = query.trim().normalize("NFKC");
+  const visibleAssets = filterMediaDrafts(assets, { query: normalizedQuery, filter, sort }).filter((asset) => (folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter) && (tagFilter === "all" || (asset.tags || []).includes(tagFilter)));
+  const hasActiveFilters = Boolean(normalizedQuery) || filter !== "all" || folderFilter !== "all" || tagFilter !== "all";
   useEffect(() => {
     const existingIds = new Set(assets.map((asset) => asset.id));
     setSelectedIds((current) => {
