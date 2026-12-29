@@ -494,14 +494,14 @@ export function CmsRemoteAdminWorkbench({
           !Number.isSafeInteger(uploaded.width) || !Number.isSafeInteger(uploaded.height) || typeof uploaded.mimeType !== "string") {
         throw new Error(t.coverUploadFailed);
       }
-      const alt = file.name.replace(/\\.[^.]+$/, "").replace(/[\\[\\]\\r\\n]/g, " ").trim().slice(0, 180) || "Image";
+      const alt = file.name.replace(/\.[^.]+$/, "").replace(/[\[\]\r\n]/g, " ").trim().slice(0, 180) || "Image";
       const markdown = `![${alt}](${uploaded.secureUrl} "${uploaded.publicId}")`;
-      const next = body.slice(0, start) + (start > 0 && body[start - 1] !== "\\n" ? "\\n\\n" : "") + markdown + (end < body.length && body[end] !== "\\n" ? "\\n\\n" : "") + body.slice(end);
+      const next = body.slice(0, start) + (start > 0 && body[start - 1] !== "\n" ? "\n\n" : "") + markdown + (end < body.length && body[end] !== "\n" ? "\n\n" : "") + body.slice(end);
       edit("body", next);
       setNotice(t.inlineImageUploaded);
       requestAnimationFrame(() => {
         if (!bodyTextareaRef.current) return;
-        const cursor = start + (start > 0 && body[start - 1] !== "\\n" ? 2 : 0) + markdown.length;
+        const cursor = start + (start > 0 && body[start - 1] !== "\n" ? 2 : 0) + markdown.length;
         bodyTextareaRef.current.focus();
         bodyTextareaRef.current.setSelectionRange(cursor, cursor);
       });
