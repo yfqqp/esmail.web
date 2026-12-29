@@ -198,3 +198,10 @@
   .controls > button { justify-content: flex-start; }
   .table thead th { min-width: 9rem; }
 }
+
+
+/* Comparison headings link directly to the full case study. */
+.projectLink{display:inline-flex;align-items:baseline;gap:.3rem;color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.42);text-decoration-thickness:1px;text-underline-offset:.22em;overflow-wrap:anywhere}
+.projectLink:hover{text-decoration-color:#ffbf00;color:#ffbf00}
+.projectLink:focus-visible{outline:2px solid #ffbf00;outline-offset:4px;border-radius:3px}
+@media print{.projectLink{color:#000!important;text-decoration:none}}
