@@ -44,7 +44,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       const params = new URLSearchParams({ limit: "24" }); if (next) params.set("cursor", next);
       const response = await fetch("/api/media/library?" + params.toString(), { method: "GET", credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
       const payload = await response.json().catch(() => null);
-      if (response.status === 403) { setError("locked"); return; }
+      if (response.status === 403) { if (next) requestedCursorsRef.current.delete(next); setError("locked"); return; }
       if (!response.ok || payload?.data?.scope !== "registered-verified-assets" || !Array.isArray(payload.data.items)) throw new Error("inventory unavailable");
       const uniquePageItems = new Map<string, Asset>();
       for (const raw of payload.data.items) {
@@ -59,7 +59,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
         return [...merged.values()];
       });
       setCursor(page.nextCursor); setReady(true);
-    } catch { setError("error"); }
+    } catch { if (next) requestedCursorsRef.current.delete(next); setError("error"); }
     finally { loadingRef.current = false; setLoading(false); }
   }, []);
   useEffect(() => { void load(null, true); }, [load]);
