@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 type Locale = "ar" | "en" | "ru";
 type Asset = { publicId: string; secureUrl: string; mimeType: string; sizeBytes: number; width: number; height: number; version: number; folder: string; uploadedAt: string };
 type Page = { items: Asset[]; nextCursor: string | null };
+export type CmsMediaUsageSummary = { assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" };
 const copy = {
-  ar: { title: "الأصول الموثقة على Cloudinary", intro: "أصول رُفعت عبر QAMARIYA وتم التحقق منها وحفظ معرّفاتها في قاعدة البيانات. هذه القائمة لا تمثل كامل حساب Cloudinary.", scope: "الأصول المسجلة فقط", refresh: "تحديث الجرد", more: "تحميل المزيد", loading: "جارٍ تحميل الأصول…", empty: "لا توجد أصول موثقة مسجلة بعد.", locked: "عرض الجرد يتطلب جلسة إدارة مع تحقق إضافي (AAL2).", error: "تعذّر تحميل جرد الوسائط. تحقق من اتصال الخادم وإعداد قاعدة البيانات.", retry: "إعادة المحاولة", dimensions: "الأبعاد", format: "الصيغة", uploaded: "تاريخ الرفع", search: "ابحث بالمعرّف أو المجلد أو الصيغة", allFolders: "كل المجلدات", allFormats: "كل الصيغ", results: "أصل معروض", noMatches: "لا توجد أصول تطابق عوامل التصفية.", clearFilters: "مسح عوامل التصفية", sortLabel: "ترتيب النتائج", newest: "الأحدث أولاً", oldest: "الأقدم أولاً", largest: "الأكبر حجماً", smallest: "الأصغر حجماً", copyUrl: "نسخ الرابط", copyId: "نسخ المعرّف", copiedUrl: "تم نسخ رابط الأصل.", copiedId: "تم نسخ معرّف الأصل.", copyFailed: "تعذّر النسخ من هذا المتصفح.", select: "تحديد", selectVisible: "تحديد الظاهر", clearSelection: "إلغاء التحديد", selected: "محدد", exportSelected: "تصدير المحدد CSV", selectionScope: "التحديد يشمل الأصول المحمّلة حالياً فقط؛ حمّل الصفحات الأخرى لتضمينها." },
-  en: { title: "Verified Cloudinary assets", intro: "Assets uploaded through QAMARIYA, verified, and registered in the database. This list is not a complete inventory of the Cloudinary account.", scope: "Registered assets only", refresh: "Refresh inventory", more: "Load more", loading: "Loading assets…", empty: "No verified assets are registered yet.", locked: "Viewing the inventory requires an administrator session with additional verification (AAL2).", error: "Could not load the media inventory. Check the server connection and database configuration.", retry: "Try again", dimensions: "Dimensions", format: "Format", uploaded: "Uploaded", search: "Search ID, folder or format", allFolders: "All folders", allFormats: "All formats", results: "assets shown", noMatches: "No assets match these filters.", clearFilters: "Clear filters", sortLabel: "Sort results", newest: "Newest first", oldest: "Oldest first", largest: "Largest first", smallest: "Smallest first", copyUrl: "Copy URL", copyId: "Copy ID", copiedUrl: "Asset URL copied.", copiedId: "Asset ID copied.", copyFailed: "Clipboard access is unavailable in this browser.", select: "Select", selectVisible: "Select visible", clearSelection: "Clear selection", selected: "selected", exportSelected: "Export selected CSV", selectionScope: "Selection includes only currently loaded assets; load other pages to include them." },
-  ru: { title: "Проверенные ресурсы Cloudinary", intro: "Файлы, загруженные через QAMARIYA, проверенные и зарегистрированные в базе данных. Список не является полным каталогом аккаунта Cloudinary.", scope: "Только зарегистрированные ресурсы", refresh: "Обновить список", more: "Загрузить ещё", loading: "Загрузка ресурсов…", empty: "Проверенных ресурсов пока нет.", locked: "Для просмотра требуется сеанс администратора с дополнительной проверкой (AAL2).", error: "Не удалось загрузить медиатеку. Проверьте сервер и настройки базы данных.", retry: "Повторить", dimensions: "Размеры", format: "Формат", uploaded: "Загружено", search: "Поиск по ID, папке или формату", allFolders: "Все папки", allFormats: "Все форматы", results: "ресурсов показано", noMatches: "Нет ресурсов по выбранным фильтрам.", clearFilters: "Сбросить фильтры", sortLabel: "Сортировка", newest: "Сначала новые", oldest: "Сначала старые", largest: "Сначала большие", smallest: "Сначала маленькие", copyUrl: "Копировать URL", copyId: "Копировать ID", copiedUrl: "Ссылка скопирована.", copiedId: "ID ресурса скопирован.", copyFailed: "Буфер обмена недоступен в этом браузере.", select: "Выбрать", selectVisible: "Выбрать показанные", clearSelection: "Снять выделение", selected: "выбрано", exportSelected: "Экспорт выбранного CSV", selectionScope: "Выбор включает только загруженные ресурсы; загрузите другие страницы, чтобы добавить их." }
+  ar: { title: "الأصول الموثقة على Cloudinary", intro: "أصول رُفعت عبر QAMARIYA وتم التحقق منها وحفظ معرّفاتها في قاعدة البيانات. هذه القائمة لا تمثل كامل حساب Cloudinary.", scope: "الأصول المسجلة فقط", refresh: "تحديث الجرد", more: "تحميل المزيد", loading: "جارٍ تحميل الأصول…", empty: "لا توجد أصول موثقة مسجلة بعد.", locked: "عرض الجرد يتطلب جلسة إدارة مع تحقق إضافي (AAL2).", error: "تعذّر تحميل جرد الوسائط. تحقق من اتصال الخادم وإعداد قاعدة البيانات.", retry: "إعادة المحاولة", dimensions: "الأبعاد", format: "الصيغة", uploaded: "تاريخ الرفع", search: "ابحث بالمعرّف أو المجلد أو الصيغة", allFolders: "كل المجلدات", allFormats: "كل الصيغ", results: "أصل معروض", noMatches: "لا توجد أصول تطابق عوامل التصفية.", clearFilters: "مسح عوامل التصفية", sortLabel: "ترتيب النتائج", newest: "الأحدث أولاً", oldest: "الأقدم أولاً", largest: "الأكبر حجماً", smallest: "الأصغر حجماً", copyUrl: "نسخ الرابط", copyId: "نسخ المعرّف", copiedUrl: "تم نسخ رابط الأصل.", copiedId: "تم نسخ معرّف الأصل.", copyFailed: "تعذّر النسخ من هذا المتصفح.", select: "تحديد", selectVisible: "تحديد الظاهر", clearSelection: "إلغاء التحديد", selected: "محدد", exportSelected: "تصدير المحدد CSV", selectionScope: "التحديد يشمل الأصول المحمّلة حالياً فقط؛ حمّل الصفحات الأخرى لتضمينها.", cmsRelation: "ارتباط المحتوى", cmsAll: "كل الأصول", cmsUsed: "مرتبطة بمحتوى CMS", cmsUrlOnly: "مطابقة بالرابط فقط", cmsUnknown: "لا يوجد استخدام معروف", cmsUsageCount: "سجلات CMS", cmsPlacements: "مواضع", cmsScope: "عدم وجود ارتباط هنا لا يثبت أن الصورة غير مستخدمة خارج سجلات CMS المحمّلة." },
+  en: { title: "Verified Cloudinary assets", intro: "Assets uploaded through QAMARIYA, verified, and registered in the database. This list is not a complete inventory of the Cloudinary account.", scope: "Registered assets only", refresh: "Refresh inventory", more: "Load more", loading: "Loading assets…", empty: "No verified assets are registered yet.", locked: "Viewing the inventory requires an administrator session with additional verification (AAL2).", error: "Could not load the media inventory. Check the server connection and database configuration.", retry: "Try again", dimensions: "Dimensions", format: "Format", uploaded: "Uploaded", search: "Search ID, folder or format", allFolders: "All folders", allFormats: "All formats", results: "assets shown", noMatches: "No assets match these filters.", clearFilters: "Clear filters", sortLabel: "Sort results", newest: "Newest first", oldest: "Oldest first", largest: "Largest first", smallest: "Smallest first", copyUrl: "Copy URL", copyId: "Copy ID", copiedUrl: "Asset URL copied.", copiedId: "Asset ID copied.", copyFailed: "Clipboard access is unavailable in this browser.", select: "Select", selectVisible: "Select visible", clearSelection: "Clear selection", selected: "selected", exportSelected: "Export selected CSV", selectionScope: "Selection includes only currently loaded assets; load other pages to include them.", cmsRelation: "CMS relation", cmsAll: "All assets", cmsUsed: "Referenced in CMS", cmsUrlOnly: "URL match only", cmsUnknown: "No known CMS reference", cmsUsageCount: "CMS records", cmsPlacements: "placements", cmsScope: "No match here does not prove an asset is unused outside the loaded CMS records." },
+  ru: { title: "Проверенные ресурсы Cloudinary", intro: "Файлы, загруженные через QAMARIYA, проверенные и зарегистрированные в базе данных. Список не является полным каталогом аккаунта Cloudinary.", scope: "Только зарегистрированные ресурсы", refresh: "Обновить список", more: "Загрузить ещё", loading: "Загрузка ресурсов…", empty: "Проверенных ресурсов пока нет.", locked: "Для просмотра требуется сеанс администратора с дополнительной проверкой (AAL2).", error: "Не удалось загрузить медиатеку. Проверьте сервер и настройки базы данных.", retry: "Повторить", dimensions: "Размеры", format: "Формат", uploaded: "Загружено", search: "Поиск по ID, папке или формату", allFolders: "Все папки", allFormats: "Все форматы", results: "ресурсов показано", noMatches: "Нет ресурсов по выбранным фильтрам.", clearFilters: "Сбросить фильтры", sortLabel: "Сортировка", newest: "Сначала новые", oldest: "Сначала старые", largest: "Сначала большие", smallest: "Сначала маленькие", copyUrl: "Копировать URL", copyId: "Копировать ID", copiedUrl: "Ссылка скопирована.", copiedId: "ID ресурса скопирован.", copyFailed: "Буфер обмена недоступен в этом браузере.", select: "Выбрать", selectVisible: "Выбрать показанные", clearSelection: "Снять выделение", selected: "выбрано", exportSelected: "Экспорт выбранного CSV", selectionScope: "Выбор включает только загруженные ресурсы; загрузите другие страницы, чтобы добавить их.", cmsRelation: "Связь с CMS", cmsAll: "Все ресурсы", cmsUsed: "Используется в CMS", cmsUrlOnly: "Совпадение только по URL", cmsUnknown: "Нет известных ссылок CMS", cmsUsageCount: "Записей CMS", cmsPlacements: "мест", cmsScope: "Отсутствие совпадения не доказывает, что ресурс не используется вне загруженных записей CMS." }
 } as const;
 function safeAsset(value: unknown): Asset | null {
   if (!value || typeof value !== "object") return null;
@@ -19,7 +20,7 @@ function safeAsset(value: unknown): Asset | null {
 }
 function bytes(value: number, locale: Locale) { return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : locale === "ar" ? "ar" : "en", { maximumFractionDigits: 1 }).format(value / 1024) + " KB"; }
 
-export function MediaAssetInventory({ locale }: { locale: Locale }) {
+export function MediaAssetInventory({ locale, cmsMediaUsage = [] }: { locale: Locale; cmsMediaUsage?: CmsMediaUsageSummary[] }) {
   const t = copy[locale];
   const [items, setItems] = useState<Asset[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const [folder, setFolder] = useState("all");
   const [format, setFormat] = useState("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "largest" | "smallest">("newest");
+  const [cmsRelation, setCmsRelation] = useState<"all" | "used" | "url-only" | "unknown">("all");
   const [notice, setNotice] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const load = useCallback(async (next: string | null, reset: boolean) => {
@@ -66,17 +68,35 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   useEffect(() => { void load(null, true); }, [load]);
   const folders = useMemo(() => [...new Set(items.map(item => item.folder || "Unsorted"))].sort((a, b) => a.localeCompare(b)), [items]);
   const formats = useMemo(() => [...new Set(items.map(item => item.mimeType))].sort(), [items]);
+  const cmsUsageById = useMemo(() => new Map(cmsMediaUsage.filter(item => item.assetId).map(item => [item.assetId as string, item])), [cmsMediaUsage]);
+  const cmsUsageByUrl = useMemo(() => {
+    const map = new Map<string, CmsMediaUsageSummary>();
+    for (const item of cmsMediaUsage) {
+      try { const url = new URL(item.url); if (url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password) map.set(url.hostname + url.pathname, item); } catch { /* ignore malformed CMS references */ }
+    }
+    return map;
+  }, [cmsMediaUsage]);
+  function getCmsUsage(asset: Asset) {
+    const byId = cmsUsageById.get(asset.publicId);
+    if (byId) return { ...byId, relation: "verified-id" as const };
+    try {
+      const url = new URL(asset.secureUrl);
+      const byUrl = cmsUsageByUrl.get(url.hostname + url.pathname);
+      if (byUrl) return { ...byUrl, relation: "url-only" as const };
+    } catch { /* assets are validated before entering state */ }
+    return null;
+  }
   const normalizedQuery = query.trim().normalize("NFKC").toLocaleLowerCase(locale);
   const filteredItems = useMemo(() => items.filter(item => {
-    const searchable = [item.publicId, item.folder, item.mimeType, String(item.width), String(item.height), new Date(item.uploadedAt).toLocaleDateString(locale)];
+    const usage = getCmsUsage(item);\n    const searchable = [item.publicId, item.folder, item.mimeType, String(item.width), String(item.height), new Date(item.uploadedAt).toLocaleDateString(locale), usage?.documentCount ? String(usage.documentCount) : "", usage?.placementCount ? String(usage.placementCount) : ""];
     const matchesQuery = !normalizedQuery || searchable.some(value => value.normalize("NFKC").toLocaleLowerCase(locale).includes(normalizedQuery));
-    return matchesQuery && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
+    const matchesRelation = cmsRelation === "all" || (cmsRelation === "used" && usage?.relation === "verified-id") || (cmsRelation === "url-only" && usage?.relation === "url-only") || (cmsRelation === "unknown" && !usage);\n    return matchesQuery && matchesRelation && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
   }).sort((a, b) => {
     if (sortBy === "oldest") return Date.parse(a.uploadedAt) - Date.parse(b.uploadedAt);
     if (sortBy === "largest") return b.sizeBytes - a.sizeBytes;
     if (sortBy === "smallest") return a.sizeBytes - b.sizeBytes;
     return Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt);
-  }), [items, normalizedQuery, folder, format, locale, sortBy]);
+  }), [items, normalizedQuery, folder, format, locale, sortBy, cmsRelation, cmsUsageById, cmsUsageByUrl]);
   const selectedItems = items.filter(item => selectedIds.includes(item.publicId));
   const allVisibleSelected = filteredItems.length > 0 && filteredItems.every(item => selectedIds.includes(item.publicId));
   function toggleVisibleSelection() {
@@ -103,15 +123,15 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       setNotice(kind === "url" ? t.copiedUrl : t.copiedId);
     } catch { setNotice(t.copyFailed); }
   }
-  const hasFilters = Boolean(query.trim()) || folder !== "all" || format !== "all" || sortBy !== "newest";
-  function clearFilters() { setQuery(""); setFolder("all"); setFormat("all"); setSortBy("newest"); }
+  const hasFilters = Boolean(query.trim()) || folder !== "all" || format !== "all" || sortBy !== "newest" || cmsRelation !== "all";
+  function clearFilters() { setQuery(""); setFolder("all"); setFormat("all"); setSortBy("newest"); setCmsRelation("all"); }
   return <section className="qam-media-remote-inventory" aria-labelledby="qam-media-remote-title">
     <header><div><span>04 / CLOUDINARY</span><h2 id="qam-media-remote-title">{t.title}</h2><p>{t.intro}</p></div><div className="qam-media-remote-actions"><span>{t.scope}</span><button type="button" onClick={() => { clearFilters(); void load(null, true); }} disabled={loading}>{t.refresh}</button></div></header>
     <div className="qam-media-remote-filters">
       <label><span className="sr-only">{t.search}</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} autoComplete="off" maxLength={180}/></label>
       <label><span className="sr-only">{t.allFolders}</span><select value={folder} onChange={event => setFolder(event.target.value)}><option value="all">{t.allFolders}</option>{folders.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label><span className="sr-only">{t.allFormats}</span><select value={format} onChange={event => setFormat(event.target.value)}><option value="all">{t.allFormats}</option>{formats.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-      <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>
+      <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>\n      <label><span className="sr-only">{t.cmsRelation}</span><select value={cmsRelation} onChange={event => setCmsRelation(event.target.value as typeof cmsRelation)}><option value="all">{t.cmsAll}</option><option value="used">{t.cmsUsed}</option><option value="url-only">{t.cmsUrlOnly}</option><option value="unknown">{t.cmsUnknown}</option></select></label>
       <p role="status" aria-live="polite">{filteredItems.length} / {items.length} {t.results}{hasFilters ? <button type="button" onClick={clearFilters}>{t.clearFilters}</button> : null}</p>
     </div>
     <div className="qam-media-remote-selection" aria-label={t.select}>
@@ -121,7 +141,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       {selectedIds.length ? <button type="button" onClick={() => setSelectedIds([])}>{t.clearSelection}</button> : null}
       <small>{t.selectionScope}</small>
     </div>
-    {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
+    <p className="qam-media-remote-scope" role="note">{t.cmsScope}</p>\n    {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
     {loading && !ready ? <p className="qam-media-remote-state" role="status">{t.loading}</p> : null}
     {error === "locked" ? <p className="qam-media-remote-state is-locked" role="status">{t.locked}</p> : null}
     {error === "error" ? <div className="qam-media-remote-state" role="alert"><p>{t.error}</p><button type="button" onClick={() => void load(null, true)} disabled={loading}>{t.retry}</button></div> : null}
@@ -129,6 +149,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     {ready && items.length > 0 && filteredItems.length === 0 ? <p className="qam-media-remote-state">{t.noMatches}</p> : null}
     {filteredItems.length > 0 ? <div className="qam-media-remote-grid">{filteredItems.map(asset => <article key={asset.publicId}>
       <label className="qam-media-remote-select"><input type="checkbox" checked={selectedIds.includes(asset.publicId)} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, asset.publicId])] : current.filter(id => id !== asset.publicId))}/><span>{t.select} {asset.publicId}</span></label>
+      {(() => { const usage = getCmsUsage(asset); return <p className={"qam-media-cms-link " + (usage ? usage.relation : "is-unknown")}><strong>{usage ? usage.relation === "verified-id" ? t.cmsUsed : t.cmsUrlOnly : t.cmsUnknown}</strong>{usage ? <small>{usage.documentCount} {t.cmsUsageCount} · {usage.placementCount} {t.cmsPlacements}</small> : null}</p>; })()}
       <img src={asset.secureUrl} alt="" loading="lazy"/>
       <div><strong>{asset.publicId}</strong><small>{asset.folder || "Unsorted"} · {bytes(asset.sizeBytes, locale)}</small><small>{t.dimensions}: {asset.width} × {asset.height} · {t.format}: {asset.mimeType}</small><small>{t.uploaded}: {new Date(asset.uploadedAt).toLocaleDateString(locale)}</small>
         <div className="qam-media-remote-card-actions"><button type="button" onClick={() => void copyValue(asset.secureUrl, "url")}>{t.copyUrl}</button><button type="button" onClick={() => void copyValue(asset.publicId, "id")}>{t.copyId}</button></div>
