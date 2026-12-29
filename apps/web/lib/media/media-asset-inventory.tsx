@@ -138,7 +138,7 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
   }
   async function copySelectedUrls() {
     if (!selectedItems.length) return;
-    try { if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable"); await navigator.clipboard.writeText(selectedItems.map(item => item.secureUrl).join("\\n")); setNotice(t.copySelectedUrls + ": " + selectedItems.length); }
+    try { if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable"); await navigator.clipboard.writeText(selectedItems.map(item => item.secureUrl).join("\n")); setNotice(t.copySelectedUrls + ": " + selectedItems.length); }
     catch { setNotice(t.copyFailed); }
   }
   function toggleVisibleSelection() {
