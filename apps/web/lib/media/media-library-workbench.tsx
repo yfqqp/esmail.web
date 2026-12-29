@@ -193,6 +193,14 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     objectUrls.current.clear();
   }, []);
 
+  useEffect(() => {
+    const existingIds = new Set(assets.map((asset) => asset.id));
+    setSelectedIds((current) => {
+      const next = current.filter((id) => existingIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [assets]);
+
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const folderOptions = [...new Set(assets.map((asset) => asset.folder || DEFAULT_MEDIA_FOLDER))].sort((a, b) => a.localeCompare(b));
   const tagCounts = new Map<string, number>();
