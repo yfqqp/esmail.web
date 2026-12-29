@@ -199,6 +199,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const tagOptions = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
   const visibleAssets = filterMediaDrafts(assets, { query, filter, sort }).filter((asset) => (folderFilter === "all" || (asset.folder || DEFAULT_MEDIA_FOLDER) === folderFilter) && (tagFilter === "all" || (asset.tags || []).includes(tagFilter)));
   const hasActiveFilters = Boolean(query.trim()) || filter !== "all" || folderFilter !== "all" || tagFilter !== "all";
+  useEffect(() => {
+    const existingIds = new Set(assets.map((asset) => asset.id));
+    setSelectedIds((current) => {
+      const next = current.filter((id) => existingIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [assets]);
   const summary = getMediaLibrarySummary(assets);
   const totalBytes = summary.totalBytes;
   const missingAltCount = assets.filter((asset) => asset.valid && !asset.altText.trim()).length;
@@ -612,7 +619,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
             </select>
-            <button type="button" className="qam-media-backup-button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setFilter("all"); setFolderFilter("all"); setTagFilter("all"); setFolderRename(""); setFolderManagerMessage(""); setTagRename(""); setTagManagerMessage(""); }} style={{ minHeight: 42, padding: "8px 12px", whiteSpace: "nowrap", opacity: hasActiveFilters ? 1 : .5 }}>{t.clearFilters}</button>
+            <button type="button" className="qam-media-backup-button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); setFolderFilter("all"); setTagFilter("all"); setFolderRename(""); setFolderManagerMessage(""); setTagRename(""); setTagManagerMessage(""); }} style={{ minHeight: 42, padding: "8px 12px", whiteSpace: "nowrap", opacity: hasActiveFilters ? 1 : .5 }}>{t.clearFilters}</button>
           </div>
           <p className="qam-media-filter-count" role="status" aria-live="polite">{visibleAssets.length} / {assets.length} {t.resultsCount}</p>
           {folderFilter !== "all" && <section className="qam-media-folder-manager" aria-label={t.folderManager}>
