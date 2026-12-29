@@ -30,10 +30,14 @@ function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
       typeof asset.secureUrl !== "string" ||
       !Number.isSafeInteger(asset.width) || (asset.width as number) <= 0 ||
       !Number.isSafeInteger(asset.height) || (asset.height as number) <= 0 ||
-      typeof asset.mimeType !== "string" || !asset.mimeType.startsWith("image/")) return false;
+      !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(String(asset.mimeType))) return false;
   try {
     const url = new URL(asset.secureUrl);
-    return url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password;
+    return url.protocol === "https:" &&
+      url.hostname === "res.cloudinary.com" &&
+      !url.port && !url.username && !url.password &&
+      !url.search && !url.hash &&
+      /\\/image\\/upload\\//u.test(url.pathname);
   } catch {
     return false;
   }
