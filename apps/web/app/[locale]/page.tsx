@@ -163,7 +163,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <span className="qam-portrait-word qam-word-top" aria-hidden="true">ESMAIL</span>
           <span className="qam-portrait-word qam-word-bottom" aria-hidden="true">ALMEKHLAFI</span>
           <div className="qam-portrait">
-            <Image src="/assets/profile.webp" alt={locale === "ar" ? "صورة إسماعيل المخلافي، مؤسس ومطوّر قمرية" : "Esmail Almekhlafi, founder and developer of QAMARIYA"} width={1000} height={1250} sizes="(max-width: 900px) 90vw, 48vw" priority />
+            <Image src="/assets/profile-placeholder.svg" alt={locale === "ar" ? "مساحة مؤقتة لإضافة صورة المؤسس الشخصية" : locale === "ru" ? "Временное место для портрета основателя" : "Temporary placeholder for the founder portrait"} width={900} height={1125} sizes="(max-width: 900px) 90vw, 48vw" priority unoptimized />
           </div>
           <span className="qam-portrait-caption">{locale === "ar" ? "المؤسس • المطوّر" : locale === "ru" ? "ОСНОВАТЕЛЬ • РАЗРАБОТЧИК" : "FOUNDER • DEVELOPER"}</span>
         </div>
