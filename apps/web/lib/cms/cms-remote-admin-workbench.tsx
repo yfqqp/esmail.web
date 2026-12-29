@@ -300,8 +300,15 @@ export function CmsRemoteAdminWorkbench({
   const qualityQueue = useMemo(() => buildCmsContentQualityQueue(documents, locale), [documents, locale]);
   const qualitySummary = useMemo(() => summarizeCmsContentQualityQueue(qualityQueue), [qualityQueue]);
   const qualityAudit = useMemo(() => buildCmsContentQualityReport(documents, locale), [documents, locale]);
-  const mediaUsage = useMemo(() => buildCmsMediaUsage(documents, locale), [documents, locale]);
-  const selectedCoverUsage = selected?.coverImage?.url ? mediaUsage.find((asset) => asset.url === selected.coverImage?.url) : undefined;
+  const mediaUsage = useMemo(() => {
+    const scope = selected ? [...documents.filter((document) => document.id !== selected.id), selected] : documents;
+    return buildCmsMediaUsage(scope, locale);
+  }, [documents, locale, selected]);
+  const selectedCoverUsage = selected?.coverImage ? mediaUsage.find((asset) =>
+    selected.coverImage?.assetId
+      ? asset.assetId === selected.coverImage.assetId
+      : asset.url === selected.coverImage?.url
+  ) : undefined;
   const visibleQualityQueue = useMemo(() => filterCmsContentQualityQueue(qualityQueue, { filter: qualityFilter, query: qualityQuery }), [qualityQueue, qualityFilter, qualityQuery]);
   const qualityDocument = selected && dirty ? {
     ...selected,
