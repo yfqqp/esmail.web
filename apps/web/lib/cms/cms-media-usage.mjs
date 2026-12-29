@@ -1,6 +1,6 @@
 const TYPES = new Set(["page", "project", "experience", "achievement", "article"]);
 const STATUSES = new Set(["draft", "review", "published", "archived"]);
-const ASSET_ID = /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ASSET_ID = /^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;\nconst INLINE_IMAGE = /!\\[([^\\]\\n]{1,300})\\]\\((https?:\\/\\/[^\\s)]+)(?:\\s+"(asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")?\\)/g;\n\n/** Parse explicit CMS inline-image references. Asset IDs are never inferred from delivery URLs. */\nexport function parseCmsBodyImages(body) {\n  if (typeof body !== "string") return [];\n  return [...body.matchAll(INLINE_IMAGE)].flatMap((match, index) => {\n    const url = safeImageUrl(match[2]);\n    if (!url) return [];\n    return [Object.freeze({ index, alt: match[1], url, assetId: match[3] && ASSET_ID.test(match[3]) ? match[3] : undefined, source: match[3] && ASSET_ID.test(match[3]) ? "verified-linked" : "url-only", token: match[0] })];\n  });\n}
 
 function safeImageUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -45,6 +45,6 @@ export function buildCmsMediaUsage(documents, locale = "en") {
     grouped.set(key, current);
   }
   return Object.freeze([...grouped.values()]
-    .map((asset) => Object.freeze({ ...asset, documents: Object.freeze(asset.documents.sort((a, b) => a.title.localeCompare(b.title))) }))
+    .map((asset) => Object.freeze({ ...asset, documents: Object.freeze(asset.documents.sort((a, b) => a.title.localeCompare(b.title)).map(document => Object.freeze({ ...document, usages: Object.freeze(document.usages) }))) }))
     .sort((a, b) => b.documents.length - a.documents.length || a.key.localeCompare(b.key)));
 }
