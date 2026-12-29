@@ -108,7 +108,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
     for (const id of ["openai", "anthropic"] as const) {
       providers[id] = {
         model: settings.providers[id].model ?? "",
-        ...(keys[id] ? { apiKey: keys[id] } : {}),
+        ...(keys[id].trim() ? { apiKey: keys[id].trim() } : {}),
         ...(clearKeys[id] ? { clearKey: true } : {})
       };
     }
@@ -139,7 +139,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
     finally { setSaving(false); }
   }
 
-  const hasChanges = JSON.stringify(settings) !== JSON.stringify(baseline) || Boolean(keys.openai || keys.anthropic) || clearKeys.openai || clearKeys.anthropic;
+  const hasChanges = JSON.stringify(settings) !== JSON.stringify(baseline) || Boolean(keys.openai.trim() || keys.anthropic.trim()) || clearKeys.openai || clearKeys.anthropic;
   function discardChanges() {
     if (saving || loading) return;
     setSettings(baseline);
@@ -167,7 +167,7 @@ export function AdminAiWorkspace({ locale }: { locale: "ar" | "en" | "ru" }) {
       const provider = settings.providers[id];
       return <article key={id}><header><div><small>{id === "openai" ? "OpenAI" : "Anthropic"}</small><h3>{provider.configured ? t.configured : t.missing}</h3></div><span className={provider.configured ? "is-ready" : "is-missing"}>{provider.keyPresent ? t.present : t.absent}</span></header>
         <label className="qam-admin-ai-field"><span>{t.model}</span><input disabled={saving || loading} value={provider.model ?? ""} onChange={event => updateProvider(id, { model: event.target.value })} maxLength={120} placeholder={id === "openai" ? "gpt-4.1-mini" : "claude-sonnet-4-5"} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></label>
-        <label className="qam-admin-ai-field"><span>{t.key}</span><input disabled={saving || loading} type="password" value={keys[id]} onChange={event => { setKeys(current => ({ ...current, [id]: event.target.value })); setClearKeys(current => ({ ...current, [id]: false })); }} placeholder={provider.keyPresent ? t.present : t.keyPlaceholder} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></label>
+        <label className="qam-admin-ai-field"><span>{t.key}</span><input disabled={saving || loading} type="password" maxLength={512} value={keys[id]} onChange={event => { setKeys(current => ({ ...current, [id]: event.target.value })); setClearKeys(current => ({ ...current, [id]: false })); }} placeholder={provider.keyPresent ? t.present : t.keyPlaceholder} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></label>
         {provider.keyPresent && <label className="qam-admin-ai-clear"><input disabled={saving || loading} type="checkbox" checked={clearKeys[id]} onChange={event => setClearKeys(current => ({ ...current, [id]: event.target.checked }))} />{t.clear}</label>}
       </article>;
     })}</div>
