@@ -24,7 +24,6 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
   const session = useMemo(() => new CmsWorkbenchSession({ dataSource: new CmsWorkbenchRemoteDataSource({ client: new CmsApiClient({ getCsrfToken: async () => csrfToken }), maxDocuments: 500, pageSize: 100 }) }), [csrfToken]);
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<CmsContentType>("article");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
@@ -40,7 +39,6 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
     const text = [item.slug, ...Object.values(item.translations ?? {}).flatMap(value => value ? [value.title, value.summary] : [])].join(" ").toLocaleLowerCase(locale);
     return !query || text.includes(query.toLocaleLowerCase(locale));
   });
-  const selectedTranslation = selected?.translations?.[activeLocale];
 
   useEffect(() => { void session.load({}).catch(error => setNotice(error instanceof Error ? error.message : t.error)); }, [session, t.error]);
   useEffect(() => {
