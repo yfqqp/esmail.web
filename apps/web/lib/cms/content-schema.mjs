@@ -3,7 +3,7 @@ const STATUSES = Object.freeze(["draft", "review", "published", "archived"]);
 const CONTENT_TYPES = Object.freeze(["page", "project", "experience", "achievement", "article"]);
 const DOCUMENT_FIELDS = new Set(["id", "type", "slug", "status", "version", "translations", "coverImage", "tags", "publishedAt", "publishedBy", "updatedAt", "updatedBy"]);
 const TRANSLATION_FIELDS = new Set(["title", "summary", "body", "seoTitle", "seoDescription"]);
-const ASSET_FIELDS = new Set(["url", "alt", "width", "height", "mimeType"]);
+const ASSET_FIELDS = new Set(["url", "alt", "width", "height", "mimeType", "assetId"]);
 const IMAGE_MIME_TYPES = new Set(["image/avif", "image/jpeg", "image/png", "image/webp"]);
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -102,7 +102,7 @@ export function validateContentDocument(value, { requireAllLocales = false } = {
       add(errors, "coverImage", "invalid_asset", "Cover image metadata must be an object.");
     } else {
       rejectUnknownFields(value.coverImage, ASSET_FIELDS, "coverImage", errors);
-      if (!isSafeUrl(value.coverImage.url)) {
+      if (value.coverImage.assetId !== undefined && (typeof value.coverImage.assetId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.coverImage.assetId))) {\n        add(errors, "coverImage.assetId", "invalid_asset_id", "Asset identity must be a verified Cloudinary public ID.");\n      }\n      if (!isSafeUrl(value.coverImage.url)) {
         add(errors, "coverImage.url", "invalid_asset_url", "Cover image must use a safe HTTP(S) or same-origin URL without credentials.");
       }
       if (!isNonEmpty(value.coverImage.alt) || value.coverImage.alt.length > 300) {
