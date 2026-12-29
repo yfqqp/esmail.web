@@ -3438,3 +3438,10 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-remote-diff-columns strong{font-size:11px;color:var(--qam-muted,#667085)}
 .qam-cms-remote-diff-columns p{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;font-size:12px;line-height:1.55}
 @media(max-width:640px){.qam-cms-remote-diff-columns{grid-template-columns:minmax(0,1fr)}}
+
+.qam-cms-remote-choice{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.qam-cms-remote-choice button{border:1px solid var(--qam-border,#d9dee7);border-radius:8px;padding:7px 10px;background:var(--qam-surface,#fff);font:inherit;font-size:12px;cursor:pointer}
+.qam-cms-remote-choice button.is-selected,.qam-cms-remote-choice button[aria-pressed=true]{border-color:var(--qam-accent,#64748b);background:var(--qam-accent-soft,#eef2f7);font-weight:650}
+.qam-cms-remote-actions{display:flex;flex-wrap:wrap;gap:8px}
+.qam-cms-remote-actions button{min-width:0}
+@media(max-width:640px){.qam-cms-remote-actions{display:grid}.qam-cms-remote-actions button{width:100%}.qam-cms-remote-choice button{flex:1 1 120px}}
