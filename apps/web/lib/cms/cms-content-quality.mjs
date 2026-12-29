@@ -5,6 +5,17 @@ const asText=value=>typeof value==="string"?value.trim():"";
 const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 const normalizeEditorialText=value=>asText(value).normalize("NFKC").normalize("NFC").replace(/\s+/gu," ").trim();
 const issue=(code,field,severity,locale)=>Object.freeze({code,field,severity,locale});
+function isSafeMarkdownDestination(value) {
+ if (typeof value !== "string" || !value || value.length > 2048 || /[\\u0000-\\u0020\\u007f]/u.test(value)) return false;
+ if (value.startsWith("//")) return false;
+ if (/^(?:javascript|data|vbscript):/iu.test(value)) return false;
+ if (/^(?:mailto|tel):/iu.test(value)) return true;
+ try {
+  const url = new URL(value, "https://qamariya.invalid/");
+  if (url.protocol !== "https:" || url.username || url.password) return false;
+  return url.origin === "https://qamariya.invalid" || /^https:\/\//iu.test(value);
+ } catch { return false; }
+}
 function assertCmsDocument(document){
  if(!isRecord(document)||typeof document.id!=="string"||!document.id.trim()||document.id.length>128||!isRecord(document.translations))throw new TypeError("A CMS document with a valid ID and localized translations is required.");
  for(const key of Object.keys(document.translations))if(!LOCALES.includes(key))throw new TypeError("CMS translations only support ar, en and ru.");
@@ -44,6 +55,8 @@ export function evaluateCmsContentQuality(document){
    }catch{return true;}
   });
   if(hasUnsafeInlineImage)issues.push(issue("inline_image_url_invalid","body","blocker",locale));
+  const markdownDestinations=[...asText(translation.body).matchAll(/\\]\\(([^)\\s]+)(?:\\s+"[^"]*")?\\)/gu)];
+  if(markdownDestinations.some(match=>!isSafeMarkdownDestination(match[1])))issues.push(issue("inline_link_url_invalid","body","blocker",locale));
   const completed=[...REQUIRED,...OPTIONAL].filter(field=>asText(translation[field])).length;
   const score=Math.round(completed/5*100);
   return Object.freeze({locale,score:Math.max(0,score),ready:!issues.some(item=>item.severity==="blocker"),issues:Object.freeze(issues)});
