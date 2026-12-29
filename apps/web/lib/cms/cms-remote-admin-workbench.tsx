@@ -495,6 +495,12 @@ export function CmsRemoteAdminWorkbench({
   const normalizedTranslationGapQuery = translationGapQuery.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleTranslationGaps = useMemo(() => translationGapRows.filter((item) => (translationGapLocale === "all" || item.language === translationGapLocale) && (translationGapKind === "all" || item.kind === translationGapKind) && (!normalizedTranslationGapQuery || [item.title, item.slug, item.documentId, item.field].join(" ").normalize("NFKC").toLocaleLowerCase().includes(normalizedTranslationGapQuery))), [translationGapRows, translationGapLocale, translationGapKind, normalizedTranslationGapQuery]);
   const translationGapSummary = useMemo(() => ({ total: translationGapRows.length, required: translationGapRows.filter((item) => item.kind === "required").length, seo: translationGapRows.filter((item) => item.kind === "seo").length, ar: translationGapRows.filter((item) => item.language === "ar").length, en: translationGapRows.filter((item) => item.language === "en").length, ru: translationGapRows.filter((item) => item.language === "ru").length, documents: new Set(translationGapRows.map((item) => item.documentId)).size }), [translationGapRows]);
+  const translationCoreCoverage = useMemo(() => Object.fromEntries(locales.map((language) => {
+    const total = documents.length * 3;
+    const missing = translationGapRows.filter((item) => item.language === language && item.kind === "required").length;
+    const complete = Math.max(0, total - missing);
+    return [language, { complete, total, percent: total ? Math.round(complete / total * 100) : 0 }];
+  })) as Record<CmsLocale, { complete: number; total: number; percent: number }>, [documents, translationGapRows]);
   const translationWorkloadRows = useMemo(() => documents.map((document) => {
     const gaps = translationGapRows.filter((item) => item.documentId === document.id);
     const requiredGaps = gaps.filter((item) => item.kind === "required");
@@ -1334,6 +1340,17 @@ export function CmsRemoteAdminWorkbench({
         <article><span>{locale === "ar" ? "الروسية" : locale === "ru" ? "Русский" : "Russian"}</span><strong>{translationGapSummary.ru}</strong></article>
         <article><span>{locale === "ar" ? "حقول أساسية" : locale === "ru" ? "Обязательные поля" : "Required fields"}</span><strong>{translationGapSummary.required}</strong></article>
         <article><span>SEO</span><strong>{translationGapSummary.seo}</strong></article>
+      </div>
+      <div className="qam-cms-translation-language-coverage">
+        {locales.map((language) => {
+          const coverage = translationCoreCoverage[language];
+          const languageName = language === "ar" ? (locale === "ar" ? "العربية" : locale === "ru" ? "Арабский" : "Arabic") : language === "en" ? "English" : (locale === "ar" ? "الروسية" : locale === "ru" ? "Русский" : "Russian");
+          return <article key={language}>
+            <header><strong>{languageName}</strong><span>{coverage.complete}/{coverage.total}</span></header>
+            <div role="progressbar" aria-label={languageName} aria-valuemin={0} aria-valuemax={100} aria-valuenow={coverage.percent}><span style={{ width: coverage.percent + "%" }} /></div>
+            <small>{coverage.percent}% · {locale === "ar" ? "اكتمال الحقول الأساسية" : locale === "ru" ? "заполнение обязательных полей" : "core fields complete"}</small>
+          </article>;
+        })}
       </div>
       <div className="qam-cms-translation-workload">
         <header><strong>{locale === "ar" ? "أولوية استكمال المحتوى" : locale === "ru" ? "Приоритет заполнения материалов" : "Translation work queue"}</strong><span>{visibleTranslationWorkload.length} / {translationWorkloadRows.length} {locale === "ar" ? "سجل ناقص" : locale === "ru" ? "неполных записей" : "incomplete records"}</span></header>
