@@ -84,3 +84,18 @@ test("bulk idempotency rejects a changed batch without partially writing it",asy
  assert.equal((await r.list({limit:10})).total,2);
  assert.equal((await r.getAuditTrail("project-one")).length,1);
 });
+
+
+test("reorders a complete project collection without changing document versions", async () => {
+  const documents = [
+    { ...draft("project-a", "a"), version: 1, updatedAt: "2026-12-22T12:00:00.000Z", updatedBy: "editor-1" },
+    { ...draft("project-b", "b"), version: 3, updatedAt: "2026-12-23T12:00:00.000Z", updatedBy: "editor-1" }
+  ];
+  const repository = make({ documents });
+  const result = await repository.reorder("project", ["project-a", "project-b"], ctx("request-order-1"));
+  assert.deepEqual(result.ids, ["project-a", "project-b"]);
+  assert.deepEqual((await repository.list({ type: "project" })).items.map(item => item.id), result.ids);
+  assert.equal((await repository.getById("project-b")).version, 3);
+  assert.deepEqual(await repository.reorder("project", result.ids, ctx("request-order-1")), result);
+  await assert.rejects(() => repository.reorder("project", ["project-a"], ctx("request-order-2")), /collection changed/);
+});
