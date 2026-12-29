@@ -105,7 +105,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
     const searchable = [item.publicId, item.folder, item.mimeType, String(item.width), String(item.height), new Date(item.uploadedAt).toLocaleDateString(locale), usage?.documentCount ? String(usage.documentCount) : "", usage?.placementCount ? String(usage.placementCount) : ""];
     const matchesQuery = !normalizedQuery || searchable.some(value => value.normalize("NFKC").toLocaleLowerCase(locale).includes(normalizedQuery));
     const matchesRelation = cmsRelation === "all" || (cmsRelation === "used" && usage?.relation === "verified-id") || (cmsRelation === "url-only" && usage?.relation === "url-only") || (cmsRelation === "unknown" && cmsReady && !usage);
-    return matchesQuery && matchesRelation && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
+    const matchesSimilarity = !similarityOnly || (similarityCounts.get(similarityKey(item)) ?? 0) > 1;
+    return matchesQuery && matchesRelation && matchesSimilarity && (folder === "all" || (item.folder || "Unsorted") === folder) && (format === "all" || item.mimeType === format);
   }).sort((a, b) => {
     if (sortBy === "oldest") return Date.parse(a.uploadedAt) - Date.parse(b.uploadedAt);
     if (sortBy === "largest") return b.sizeBytes - a.sizeBytes;
@@ -147,7 +148,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
       <label><span className="sr-only">{t.allFolders}</span><select value={folder} onChange={event => setFolder(event.target.value)}><option value="all">{t.allFolders}</option>{folders.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label><span className="sr-only">{t.allFormats}</span><select value={format} onChange={event => setFormat(event.target.value)}><option value="all">{t.allFormats}</option>{formats.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
       <label><span className="sr-only">{t.sortLabel}</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}><option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="largest">{t.largest}</option><option value="smallest">{t.smallest}</option></select></label>
-      <label><span className="sr-only">{t.cmsRelation}</span><select value={cmsRelation} onChange={event => setCmsRelation(event.target.value as typeof cmsRelation)} disabled={!cmsReady}><option value="all">{t.cmsAll}</option><option value="used">{t.cmsUsed}</option><option value="url-only">{t.cmsUrlOnly}</option><option value="unknown">{t.cmsUnknown}</option></select></label>\n      <label className="qam-media-remote-similarity-toggle"><input type="checkbox" checked={similarityOnly} onChange={event => setSimilarityOnly(event.target.checked)}/><span>{t.similarOnly} ({similarGroupCount})</span></label>
+      <label><span className="sr-only">{t.cmsRelation}</span><select value={cmsRelation} onChange={event => setCmsRelation(event.target.value as typeof cmsRelation)} disabled={!cmsReady}><option value="all">{t.cmsAll}</option><option value="used">{t.cmsUsed}</option><option value="url-only">{t.cmsUrlOnly}</option><option value="unknown">{t.cmsUnknown}</option></select></label>
+      <label className="qam-media-remote-similarity-toggle"><input type="checkbox" checked={similarityOnly} onChange={event => setSimilarityOnly(event.target.checked)}/><span>{t.similarOnly} ({similarGroupCount})</span></label>
       <p role="status" aria-live="polite">{filteredItems.length} / {items.length} {t.results}{hasFilters ? <button type="button" onClick={clearFilters}>{t.clearFilters}</button> : null}</p>
     </div>
     <div className="qam-media-remote-selection" aria-label={t.select}>
@@ -157,7 +159,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
       {selectedIds.length ? <button type="button" onClick={() => setSelectedIds([])}>{t.clearSelection}</button> : null}
       <small>{t.selectionScope}</small>
     </div>
-    <p className="qam-media-remote-scope" role="note">{cmsReady ? t.cmsScope : t.cmsPending + " " + t.cmsScope}</p>\n    <p className="qam-media-remote-scope" role="note">{t.similarScope} {similarAssetCount} {t.similarCount}.</p>
+    <p className="qam-media-remote-scope" role="note">{cmsReady ? t.cmsScope : t.cmsPending + " " + t.cmsScope}</p>
+    <p className="qam-media-remote-scope" role="note">{t.similarScope} {similarAssetCount} {t.similarCount}.</p>
     {notice ? <p className="qam-media-remote-state" role="status" aria-live="polite">{notice}</p> : null}
     {loading && !ready ? <p className="qam-media-remote-state" role="status">{t.loading}</p> : null}
     {error === "locked" ? <p className="qam-media-remote-state is-locked" role="status">{t.locked}</p> : null}
@@ -168,7 +171,8 @@ export function MediaAssetInventory({ locale, cmsMediaUsage = null }: { locale: 
       <label className="qam-media-remote-select"><input type="checkbox" checked={selectedIds.includes(asset.publicId)} onChange={event => setSelectedIds(current => event.target.checked ? [...new Set([...current, asset.publicId])] : current.filter(id => id !== asset.publicId))}/><span>{t.select} {asset.publicId}</span></label>
       {(() => { const usage = getCmsUsage(asset); return <p className={"qam-media-cms-link " + (usage ? usage.relation : "is-unknown")}><strong>{!cmsReady ? t.cmsPending : usage ? usage.relation === "verified-id" ? t.cmsUsed : t.cmsUrlOnly : t.cmsUnknown}</strong>{usage ? <small>{usage.documentCount} {t.cmsUsageCount} · {usage.placementCount} {t.cmsPlacements}</small> : null}</p>; })()}
       <img src={asset.secureUrl} alt="" loading="lazy"/>
-      <div><strong>{asset.publicId}</strong><small>{asset.folder || "Unsorted"} · {bytes(asset.sizeBytes, locale)}</small><small>{t.dimensions}: {asset.width} × {asset.height} · {t.format}: {asset.mimeType}</small><small>{t.uploaded}: {new Date(asset.uploadedAt).toLocaleDateString(locale)}</small>\n        {(similarityCounts.get(similarityKey(asset)) ?? 0) > 1 ? <small className="qam-media-similarity-mark">{t.similarity}: {similarityCounts.get(similarityKey(asset))} {t.similarCount}</small> : null}
+      <div><strong>{asset.publicId}</strong><small>{asset.folder || "Unsorted"} · {bytes(asset.sizeBytes, locale)}</small><small>{t.dimensions}: {asset.width} × {asset.height} · {t.format}: {asset.mimeType}</small><small>{t.uploaded}: {new Date(asset.uploadedAt).toLocaleDateString(locale)}</small>
+        {(similarityCounts.get(similarityKey(asset)) ?? 0) > 1 ? <small className="qam-media-similarity-mark">{t.similarity}: {similarityCounts.get(similarityKey(asset))} {t.similarCount}</small> : null}
         <div className="qam-media-remote-card-actions"><button type="button" onClick={() => void copyValue(asset.secureUrl, "url")}>{t.copyUrl}</button><button type="button" onClick={() => void copyValue(asset.publicId, "id")}>{t.copyId}</button></div>
       </div>
     </article>)}</div> : null}
