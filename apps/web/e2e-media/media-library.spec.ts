@@ -41,6 +41,11 @@ const onePixelPng = Buffer.from(
   "base64"
 );
 
+// Destructive media actions intentionally require confirmation; accept it in browser tests.
+test.beforeEach(async ({ page }) => {
+  page.on("dialog", (dialog) => dialog.accept());
+});
+
 test("media queue supports multiple files, local preview, metadata editing, filtering and removal", async ({ page }) => {
   await page.goto("/en/media-preview");
   await expect(page.getByRole("heading", { level: 1, name: "Media library" })).toBeVisible();
