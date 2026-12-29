@@ -1270,7 +1270,7 @@ export function CmsRemoteAdminWorkbench({
   function exportBulkRunReport() {
     if (!bulkRunReport) return;
     const columns = ["completed_at","action","document_id","slug","title","outcome","reason"];
-    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
     const rows = bulkRunReport.rows.map((row) => [bulkRunReport.completedAt, bulkRunReport.action, row.documentId, row.slug, row.title, row.outcome, row.reason]);
     const newline = String.fromCharCode(13, 10);
     const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
