@@ -1239,7 +1239,8 @@ export function CmsRemoteAdminWorkbench({
     const columns = ["document_id","slug","title","status","content_type","locale","missing_field","severity"];
     const rows = visibleTranslationGaps.map((item) => [item.documentId, item.slug, item.title, item.status, item.type, item.language, item.field, item.kind === "required" ? "required" : "seo"]);
     const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
-    const csv = "\\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = window.document.createElement("a");
