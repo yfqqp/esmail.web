@@ -3674,3 +3674,15 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-unified-activity li>button:focus-visible,.qam-cms-unified-activity-heading button:focus-visible,.qam-cms-unified-activity-filters button:focus-visible,.qam-cms-unified-activity-filters input:focus-visible,.qam-cms-unified-activity-filters select:focus-visible{outline:2px solid var(--qam-accent,#64748b);outline-offset:2px}
 .qam-cms-unified-activity li>button[aria-pressed=true]{border-color:var(--qam-accent,#64748b);background:var(--qam-accent-soft,rgba(100,116,139,.12))}
 @media(prefers-reduced-motion:no-preference){.qam-cms-unified-activity li>button,.qam-cms-unified-activity-heading button,.qam-cms-unified-activity-filters button{transition:background-color .15s ease,border-color .15s ease}}
+
+.qam-cms-document-navigator{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(180px,1.3fr) auto;align-items:center;gap:10px;margin:0 0 12px;padding:12px;border:1px solid var(--qam-border,#d0d5dd);border-radius:12px;background:var(--qam-surface,#fff)}
+.qam-cms-document-navigator-context{display:grid;gap:4px;min-width:0}
+.qam-cms-document-navigator-context strong{font-size:12px}
+.qam-cms-document-navigator-context span{color:var(--qam-muted,#667085);font-size:10px;font-variant-numeric:tabular-nums}
+.qam-cms-document-navigator label{min-width:0}
+.qam-cms-document-navigator label select{width:100%;min-width:0;min-height:36px;padding:7px 9px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:var(--qam-surface,#fff);color:inherit;font:inherit;font-size:11px}
+.qam-cms-document-navigator-actions{display:flex;gap:6px}
+.qam-cms-document-navigator-actions button{min-height:36px;padding:7px 10px;border:1px solid var(--qam-border,#d0d5dd);border-radius:8px;background:var(--qam-surface-subtle,#f8fafc);color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.qam-cms-document-navigator button:disabled,.qam-cms-document-navigator select:disabled{opacity:.45;cursor:not-allowed}
+.qam-cms-document-navigator button:focus-visible,.qam-cms-document-navigator select:focus-visible{outline:2px solid var(--qam-accent,#64748b);outline-offset:2px}
+@media(max-width:760px){.qam-cms-document-navigator{grid-template-columns:minmax(0,1fr) auto}.qam-cms-document-navigator-context{grid-column:1/-1}.qam-cms-document-navigator label{grid-column:1/-1}.qam-cms-document-navigator-actions{grid-column:1/-1}.qam-cms-document-navigator-actions button{flex:1}}
