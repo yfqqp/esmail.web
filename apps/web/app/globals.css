@@ -3812,3 +3812,48 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-media-usage-placement-actions button:disabled{opacity:.45;cursor:not-allowed}
 .qam-cms-media-usage-placement-actions button:focus-visible{outline:2px solid #087c68;outline-offset:2px}
 @media(max-width:600px){.qam-cms-media-usage-placement-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-media-usage-placement-actions button{width:100%;min-width:0}}
+
+/* Contextual navigation at the end of published content */
+.qam-cms-related {
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(14 17 23 / 14%);
+}
+.qam-cms-related > p {
+  margin: 0 0 1rem;
+  color: rgb(14 17 23 / 55%);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.qam-cms-related > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+.qam-cms-related a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .65rem 1rem;
+  border: 1px solid rgb(14 17 23 / 15%);
+  border-radius: 999px;
+  color: var(--qam-cobalt);
+  font-size: .76rem;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.qam-cms-related a:hover {
+  background: rgb(0 45 98 / 6%);
+  border-color: rgb(0 45 98 / 35%);
+  transform: translateY(-1px);
+}
+[dir="rtl"] .qam-cms-related > p { letter-spacing: 0; }
+@media (max-width: 520px) {
+  .qam-cms-related > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qam-cms-related a { justify-content: space-between; padding-inline: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qam-cms-related a { transition: none; }
+}
