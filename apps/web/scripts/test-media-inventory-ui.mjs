@@ -10,7 +10,7 @@ const [workbench,page,inventory,api]=await Promise.all([
 ]);
 test("admin media workspace is connected to the CSRF-protected upload client",()=>{
  assert.match(page,/new MediaUploadApiClient\(\{ getCsrfToken: \(\) => csrfToken \}\)/);
- assert.match(page,/uploadClient=\{csrfToken \?/);
+ assert.match(page,/uploadClient=\{mediaUploadClient\}/);
  assert.match(workbench,/await uploadClient\.upload\(file\)/);
 });
 test("remote inventory is rendered separately from local browser drafts",()=>{
