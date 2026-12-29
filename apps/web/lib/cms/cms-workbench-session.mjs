@@ -130,6 +130,12 @@ export class CmsWorkbenchSession {
     return this.#select(id, false);
   }
 
+  /** Fetch the latest server snapshot without replacing the editor's current base or local draft. */
+  async fetchLatestDetail(id) {
+    if (typeof id !== "string" || !id.trim()) throw new TypeError("A CMS document ID is required.");
+    return assertDetail(await this.#source.loadDetail(id), id);
+  }
+
   async #select(id, allowDuringMutation, { preserveDetail = false } = {}) {
     if (this.#state.busyAction && !allowDuringMutation) {
       throw new Error("A CMS workbench operation is already in progress.");
