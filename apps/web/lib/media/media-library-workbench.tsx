@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MediaAssetInventory } from "./media-asset-inventory";
+import { MediaAssetInventory, type CmsMediaUsageSummary } from "./media-asset-inventory";
 import { MEDIA_UPLOAD_MAX_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "./media-upload-policy.mjs";
 import { createMediaDraft, filterMediaDrafts, getMediaLibrarySummary, MEDIA_LIBRARY_MAX_ITEMS, removeMediaDraft, updateMediaDraft, createMediaMetadataManifest, mergeMediaTags } from "./media-library-model.mjs";
 import { createMediaWorkspaceSnapshot, parseMediaWorkspaceBackup, mergeMediaWorkspaceBackup, MEDIA_WORKSPACE_STORAGE_KEY, MEDIA_WORKSPACE_MAX_BYTES } from "./media-library-workspace.mjs";
@@ -91,7 +91,7 @@ function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale
 
 type MediaUploadClient = { upload(file: File): Promise<unknown> };
 
-export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale; uploadClient?: MediaUploadClient }) {
+export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = [] }: { locale: Locale; uploadClient?: MediaUploadClient; cmsMediaUsage?: CmsMediaUsageSummary[] }) {
   const t = messages[locale];
   const inputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
@@ -656,7 +656,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     </header>
     <p className="qam-media-preview" role="note"><strong>{t.previewBadge}</strong>{t.preview}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceFeedback || (workspaceStatus === "saved" ? t.saved : t.backupHelp)}</p>
-    <MediaAssetInventory locale={locale} />
+    <MediaAssetInventory locale={locale} cmsMediaUsage={cmsMediaUsage} />
     {storageRecoveryRequired && <button type="button" className="qam-media-backup-button" onClick={recoverCorruptedWorkspace}>{t.storageRecovery}</button>}
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
