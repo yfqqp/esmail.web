@@ -132,11 +132,28 @@ export async function POST(request: Request) {
         return json({ error: "INVALID_BULK_VISIBILITY" }, 422);
       }
       const result = await pool().query(
-        "UPDATE qamariya_social_links SET is_visible = $1, updated_at = now(), updated_by = $3 WHERE id = ANY($2::text[]) RETURNING id",
+        `WITH requested AS MATERIALIZED (
+           SELECT unnest($2::text[]) AS id
+         ),
+         valid AS MATERIALIZED (
+           SELECT count(*) = cardinality($2::text[])
+             AND count(*) = (SELECT count(*) FROM qamariya_social_links AS existing JOIN requested ON existing.id = requested.id)
+             AS all_ids_exist
+           FROM requested
+         ),
+         updated AS (
+           UPDATE qamariya_social_links AS social
+           SET is_visible = $1, updated_at = now(), updated_by = $3
+           FROM requested, valid
+           WHERE valid.all_ids_exist AND social.id = requested.id
+           RETURNING social.id
+         )
+         SELECT count(*)::int AS updated_count FROM updated`,
         [value.isVisible, ids, principal.id]
       );
-      if (result.rowCount !== ids.length) return json({ error: "BULK_VISIBILITY_CONFLICT" }, 409);
-      return json({ data: { updated: result.rowCount } });
+      const updated = Number(result.rows[0]?.updated_count ?? 0);
+      if (updated !== ids.length) return json({ error: "BULK_VISIBILITY_CONFLICT" }, 409);
+      return json({ data: { updated } });
     }
     const item = validate(body);
     if (!item) return json({ error: "INVALID_SOCIAL_LINK" }, 422);
