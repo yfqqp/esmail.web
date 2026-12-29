@@ -77,7 +77,7 @@ export function renderCmsMarkdown(value: string) {
     }
 
     const paragraph: string[] = [line];
-    index += 1;
+    while (index < lines.length && lines[index].trim() && !/^(#{1,3})\s+|^>\s?|^[-*]\s+|^\d+\.\s+|^[\x60]{3}|^(?:---+|___+|\*\*\*+)\s*$/.test(lines[index])) {
       while (index < lines.length && !/^[\x60]{3}\s*$/.test(lines[index])) {
       paragraph.push(lines[index]);
       index += 1;
