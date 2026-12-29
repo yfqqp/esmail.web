@@ -1,9 +1,12 @@
 import {
+  beginAdminTotpSetup,
+  confirmAdminTotpSetup,
   getAdminSession,
   isTrustedAdminOrigin,
   logoutAdmin,
   requestAdminOtp,
-  verifyAdminOtp
+  verifyAdminOtp,
+  verifyAdminTotp
 } from "../../../../lib/admin/admin-auth.mjs";
 
 export const runtime = "nodejs";
@@ -54,6 +57,9 @@ export async function POST(request: Request) {
       const code = String((body as { code?: string })?.code ?? "");
       return await verifyAdminOtp(code);
     }
+    if (action === "totp-begin") return await beginAdminTotpSetup(request);
+    if (action === "totp-confirm") return await confirmAdminTotpSetup(request, String((body as { code?: string })?.code ?? ""));
+    if (action === "totp-verify") return await verifyAdminTotp(request, String((body as { code?: string })?.code ?? ""));
     if (action === "logout") return await logoutAdmin(request);
     return Response.json({ error: "UNKNOWN_ACTION" }, { status: 400 });
   } catch {
