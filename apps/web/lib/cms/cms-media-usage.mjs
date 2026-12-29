@@ -25,6 +25,26 @@ export function parseCmsBodyImages(body) {
 }
 
 /**
+ * Replace one parsed image placement, not merely the first matching Markdown token.
+ * This matters when the same image URL and alt text appear more than once.
+ */
+export function replaceCmsBodyImageToken(body, imageIndex, replacement) {
+  if (typeof body !== "string" || typeof replacement !== "string" || !Number.isInteger(imageIndex) || imageIndex < 0) return body;
+  const images = parseCmsBodyImages(body);
+  const target = images[imageIndex];
+  if (!target) return body;
+  const occurrence = images.slice(0, imageIndex).filter((image) => image.token === target.token).length;
+  let cursor = 0;
+  let position = -1;
+  for (let count = 0; count <= occurrence; count += 1) {
+    position = body.indexOf(target.token, cursor);
+    if (position < 0) return body;
+    cursor = position + target.token.length;
+  }
+  return body.slice(0, position) + replacement + body.slice(position + target.token.length);
+}
+
+/**
  * Split a CMS Markdown body into ordered text and image blocks.
  * Image tokens are matched in source order so repeated identical Markdown tokens remain distinct.
  */
