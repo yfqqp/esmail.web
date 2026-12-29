@@ -159,6 +159,11 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       const value = new URLSearchParams(window.location.search).get("workspace");
       const allowed: WorkspaceTab[] = ["content", "media", "social", "ai", "audit"];
       const next = value && allowed.includes(value as WorkspaceTab) ? value as WorkspaceTab : "content";
+      if (value && !allowed.includes(value as WorkspaceTab)) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("workspace");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
       setWorkspaceTab(next);
       setVisitedTabs(current => current.has(next) ? current : new Set(current).add(next));
     };
