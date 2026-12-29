@@ -744,6 +744,7 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await quickEditor.getByLabel("Page URL", { exact: true }).fill("new-robotics-project");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator(".qam-quick-notice")).toContainText("Changes saved.");
+  await page.getByRole("button", { name: /Back to content list/ }).click();
   await expect(page.locator(".qam-quick-library")).toContainText("A new robotics project");
   await page.locator(".qam-quick-filters").getByRole("button", { name: "Projects", exact: true }).click();
   await expect(page.locator(".qam-quick-library")).toContainText("A new robotics project");
