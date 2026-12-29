@@ -559,7 +559,6 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-    <MediaAssetInventory locale={locale} />
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />{t.localWorkspace}</span>
@@ -570,6 +569,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     </header>
     <p className="qam-media-preview" role="note"><strong>{t.previewBadge}</strong>{t.preview}</p>
     <p className={"qam-media-workspace-status" + (workspaceStatus === "error" ? " is-error" : "")} role="status">{workspaceStatus === "error" ? t.backupError : workspaceFeedback || (workspaceStatus === "saved" ? t.saved : t.backupHelp)}</p>
+    <MediaAssetInventory locale={locale} />
     {storageRecoveryRequired && <button type="button" className="qam-media-backup-button" onClick={recoverCorruptedWorkspace}>{t.storageRecovery}</button>}
     <section className="qam-media-workspace qam-media-multi" aria-label={t.title}>
       <div className="qam-media-main">
