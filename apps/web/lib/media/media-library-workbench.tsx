@@ -605,7 +605,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
               <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
               <label><span className="sr-only">{t.bulkTags}</span><input value={bulkTags} maxLength={400} onChange={(event) => setBulkTags(event.target.value)} placeholder={t.bulkTagsHint} /></label>
               <button type="button" onClick={applyBulkMetadata} disabled={!bulkFolder.trim() && !parseTags(bulkTags).length}>{t.applyBulk} ({selectedIds.length})</button>
-            </div><button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button></>}
+            </div><div className="qam-media-selection-actions"><span>{locale === "ar" ? "محدد: " : locale === "ru" ? "Выбрано: " : "Selected: "}{selectedIds.length}</span><button type="button" className="qam-media-selection-clear" onClick={() => { setSelectedIds([]); setBulkFolder(""); setBulkTags(""); }}>{locale === "ar" ? "إلغاء التحديد" : locale === "ru" ? "Снять выделение" : "Clear selection"}</button><button type="button" className="qam-media-bulk-remove" onClick={removeSelected}>{t.removeSelected} ({selectedIds.length})</button></div></>}
             {assets.length > 0 && <button type="button" className="qam-media-reset" onClick={clearAll}>{t.clearAll}</button>}
           </div>
           <p className="qam-media-removal-scope">{t.localRemovalScope}</p>
