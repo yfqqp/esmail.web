@@ -574,6 +574,8 @@ h1 { margin: 0; max-width: 12ch; font: 600 clamp(3rem, 6.7vw, 6.5rem)/1.08 var(-
   font: 400 .88rem/1.6 var(--font-body);
 }
 .qam-contact-form textarea { resize: vertical; min-height: 140px; }
+.qam-contact-message-counter { justify-self: end; margin: -.25rem 0 0; color: rgb(14 17 23 / 56%); font-size: .68rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+[dir="rtl"] .qam-contact-message-counter { justify-self: start; }
 .qam-contact-form input:focus-visible,.qam-contact-form select:focus-visible,.qam-contact-form textarea:focus-visible {
   outline: 3px solid var(--qam-ruby); outline-offset: 2px; border-color: transparent;
 }
