@@ -531,7 +531,11 @@ export function CmsRemoteAdminWorkbench({
       const seoGaps = gaps.length - requiredGaps;
       const totalCoreFields = translationGapLocale === "all" ? 9 : 3;
       const completeCoreFields = totalCoreFields - requiredGaps;
-      return { ...item, gaps, requiredGaps, seoGaps, completeCoreFields, totalCoreFields, corePercent: Math.round(completeCoreFields / totalCoreFields * 100), firstGap: gaps[0] ?? null };
+      const localeCoverage = locales.map((language) => {
+        const localeGaps = item.gaps.filter((gap) => gap.language === language && gap.kind === "required");
+        return { language, missing: localeGaps.length, complete: 3 - localeGaps.length, percent: Math.round((3 - localeGaps.length) / 3 * 100), firstGap: localeGaps[0] ?? null };
+      });
+      return { ...item, gaps, requiredGaps, seoGaps, completeCoreFields, totalCoreFields, corePercent: Math.round(completeCoreFields / totalCoreFields * 100), firstGap: gaps[0] ?? null, localeCoverage };
     })
     .filter((item) => item.gaps.length > 0)
     .sort((a, b) => translationGapSort === "document"
