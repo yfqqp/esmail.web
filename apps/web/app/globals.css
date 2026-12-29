@@ -3800,7 +3800,7 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-restore-preflight li ins{background:rgb(9 121 105 / 7%);text-decoration:none}
 .qam-cms-restore-preflight-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .qam-cms-restore-preflight-actions button{min-height:36px;padding:7px 12px;border:1px solid var(--qam-border);border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
-.qam-cms-restore-preflight-actions button:first-child{border-color:var(--qam-cobalt);background:var(--qam-cobalt);color:white}
+.qam-cms-restore-preflight-actions button:nth-child(2){border-color:var(--qam-cobalt);background:var(--qam-cobalt);color:white}
 .qam-cms-restore-preflight-actions button:disabled{opacity:.45;cursor:not-allowed}
 .qam-cms-restore-preflight-actions button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:560px){.qam-cms-restore-preflight{padding:10px}.qam-cms-restore-preflight-heading{display:grid}.qam-cms-restore-preflight li>div{grid-template-columns:1fr}.qam-cms-restore-preflight-actions{display:grid;grid-template-columns:1fr 1fr}.qam-cms-restore-preflight-actions button{width:100%}}
