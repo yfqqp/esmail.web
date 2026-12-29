@@ -286,6 +286,8 @@ export function CmsRemoteAdminWorkbench({
   const [localeFilter, setLocaleFilter] = useState<CmsLocale | "all">("all");
   const [newDraftType, setNewDraftType] = useState<CmsContentType>("achievement");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
+  const [qualityFocusField, setQualityFocusField] = useState<string | null>(null);
+  const qualityFocusGeneration = useRef(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [form, setForm] = useState<Partial<Record<Field, string>>>({});
@@ -413,6 +415,26 @@ export function CmsRemoteAdminWorkbench({
     translations: { ...selected.translations, [activeLocale]: { ...selected.translations[activeLocale], ...form } }
   } : selected;
   const qualityReport = qualityDocument ? evaluateCmsContentQuality(qualityDocument as unknown as Parameters<typeof evaluateCmsContentQuality>[0]) : null;
+  useEffect(() => {
+    if (!qualityFocusField) return;
+    const generation = ++qualityFocusGeneration.current;
+    const frame = window.requestAnimationFrame(() => {
+      if (qualityFocusGeneration.current !== generation) return;
+      const target = window.document.getElementById(qualityFocusField);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [qualityFocusField, activeLocale, selected?.id]);
+  function openQualityIssue(issue: { locale: CmsLocale | null; field: string }) {
+    const targetByField: Record<string, string> = { title: "qam-cms-title", summary: "qam-cms-summary", body: "qam-cms-body", seoTitle: "qam-cms-seoTitle", seoDescription: "qam-cms-seoDescription", "coverImage.alt": "qam-cms-cover-alt", coverImage: "qam-cms-cover-upload", tags: "qam-cms-tags", slug: "qam-cms-slug" };
+    const target = targetByField[issue.field];
+    if (!target) return;
+    navigateAway(() => {
+      if (issue.locale) setActiveLocale(issue.locale);
+      setQualityFocusField(target);
+    });
+  }
   const compareEntry = snapshot.detail?.versions.find((entry) => {
     const value = entry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
     return (value.version ?? value.snapshot?.version ?? value.document?.version) === compareVersion;
@@ -959,7 +981,7 @@ export function CmsRemoteAdminWorkbench({
           </header>
           <label className="qam-cms-field">
             <span>{t.slugField}</span>
-            <input aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value === selected.slug ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <input id="qam-cms-slug" aria-label={t.slugField} value={slugDraft ?? selected.slug} maxLength={120} onChange={(event) => setSlugDraft(event.target.value === selected.slug ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small>{t.slugHint}</small><small className="qam-cms-character-count">{(slugDraft ?? selected.slug).length}/120</small>
           </label>
           <section className="qam-cms-editor-section" aria-label={editorSectionLabels[locale].translationProgress}>
@@ -987,18 +1009,18 @@ export function CmsRemoteAdminWorkbench({
             <div className="qam-cms-editor-section-heading"><h3>{editorSectionLabels[locale].discovery}</h3><span>SEO</span></div>
             {seoFields.map((field) => <label className="qam-cms-field" key={field}>
               <span>{t[field]}</span>
-              <input maxLength={field === "seoTitle" ? 70 : 180} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+              <input id={`qam-cms-${field}`} maxLength={field === "seoTitle" ? 70 : 180} value={form[field] ?? translation?.[field] ?? ""} onChange={(event) => edit(field, event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
               <small className="qam-cms-character-count">{(form[field] ?? translation?.[field] ?? "").length}/ {field === "seoTitle" ? 70 : 180} {locale === "ar" ? "حرف" : locale === "ru" ? "симв." : "characters"}</small>
             </label>)}
           </section>
           <label className="qam-cms-field">
             <span>{t.tags}</span>
-            <textarea aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
+            <textarea id="qam-cms-tags" aria-label={t.tags} aria-describedby="qam-cms-tags-hint" rows={2} maxLength={1300} value={tagsDraft ?? (selected.tags ?? []).join(", ")} onChange={(event) => { const value = event.target.value; setTagsDraft(JSON.stringify(parseTags(value)) === JSON.stringify(selected.tags ?? []) ? null : value); }} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-tags-hint">{t.tagsHint}</small><small className="qam-cms-character-count">{(tagsDraft ?? (selected.tags ?? []).join(", ")).length}/1300 · {parseTags(tagsDraft ?? (selected.tags ?? []).join(", ")).length} {locale === "ar" ? "وسم" : locale === "ru" ? "тегов" : "tags"}</small>
           </label>
           <label className="qam-cms-field">
             <span>{t.coverImage}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft" || !csrfToken} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
+            <input id="qam-cms-cover-upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={t.uploadCover} disabled={isBusy || currentStatus !== "draft" || !csrfToken} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void uploadCover(file); }} />
             <small>{uploadingCover ? t.uploadingCover : t.uploadCover + " · JPEG, PNG, WebP, AVIF · 10 MB"}</small>
             {selectedCoverUsage && selectedCoverUsage.documents.length > 1 && <p className="qam-cms-cover-usage-notice" role="note">{t.coverUsageNotice.replace("{count}", String(selectedCoverUsage.documents.length))}</p>}
             {coverImage ? <>
@@ -1020,7 +1042,7 @@ export function CmsRemoteAdminWorkbench({
           </label>
           {coverImage && <label className="qam-cms-field">
             <span>{t.coverAlt}</span>
-            <textarea aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === coverImage.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
+            <textarea id="qam-cms-cover-alt" aria-label={t.coverAlt} aria-describedby="qam-cms-cover-alt-hint" rows={2} maxLength={300} value={coverAltDraft ?? coverImage.alt} onChange={(event) => setCoverAltDraft(event.target.value === coverImage.alt ? null : event.target.value)} disabled={isBusy || currentStatus !== "draft"} />
             <small id="qam-cms-cover-alt-hint">{t.coverAltHint}</small><small className="qam-cms-character-count">{(coverAltDraft ?? coverImage.alt).length}/300</small>
           </label>}
           <section className="qam-cms-live-preview-section" aria-label={previewLabels[locale].eyebrow}>
@@ -1057,7 +1079,7 @@ export function CmsRemoteAdminWorkbench({
               <strong>{item.locale.toUpperCase()}</strong><span>{item.score}%</span><span className={item.ready ? "is-ready" : "is-warning"}>{item.ready ? t.qualityReady : t.qualityNeedsWork}</span>
               <span className="qam-cms-quality-track"><span style={{ width: item.score + "%" }} /></span>
             </button>)}</div>
-            {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code}</li>)}</ul></div>}
+            {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}><button type="button" className="qam-cms-quality-issue-link" onClick={() => openQualityIssue(issue)} title={(issueLabels[issue.code] ?? issue.code) + " · " + issue.field}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code} <span aria-hidden="true">↗</span></button></li>)}</ul></div>}
           </section>}
           <div className="qam-cms-editor-actions">
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" aria-keyshortcuts="Control+S Meta+S" title="Ctrl / ⌘ + S" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
