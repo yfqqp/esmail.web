@@ -4,7 +4,7 @@ const LOCALES = new Set(["ar", "en", "ru"]);
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 function assertClient(client) {
-  const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
+  const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion", "reorder"];
   if (!client || methods.some((method) => typeof client[method] !== "function")) {
     throw new TypeError("A complete CMS API client is required.");
   }
@@ -205,6 +205,18 @@ export class CmsWorkbenchRemoteDataSource {
       throw new TypeError("CMS API returned a malformed or incomplete bulk-import result.");
     }
     return Object.freeze({ imported: result.imported });
+  }
+  async reorder(type, ids, options) {
+    if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) || new Set(ids).size !== ids.length) {
+      throw new TypeError("CMS reorder requires a supported collection and 1 to 500 unique content IDs.");
+    }
+    const result = await this.client.reorder(type, ids, options);
+    if (!result || result.type !== type || !Array.isArray(result.ids) ||
+        result.ids.length !== ids.length || result.ids.some((id, index) => id !== ids[index])) {
+      throw new TypeError("CMS API returned a malformed editorial ordering result.");
+    }
+    return Object.freeze({ type, ids: Object.freeze([...result.ids]) });
   }
   async saveDraft(document, patch, options) {
     assertDocument(document);
