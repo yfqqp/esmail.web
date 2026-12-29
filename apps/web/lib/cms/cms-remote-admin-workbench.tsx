@@ -353,6 +353,10 @@ export function CmsRemoteAdminWorkbench({
   const [versionDiffLocale, setVersionDiffLocale] = useState<CmsLocale | "all">("all");
   const [versionDiffQuery, setVersionDiffQuery] = useState("");
   const [auditQuery, setAuditQuery] = useState("");
+  const [activityQuery, setActivityQuery] = useState("");
+  const [activityLimit, setActivityLimit] = useState(40);
+  const [auditLogQuery, setAuditLogQuery] = useState("");
+  const [auditLogLimit, setAuditLogLimit] = useState(50);
   const [auditActionFilter, setAuditActionFilter] = useState("all");
   const [activityOutcomeFilter, setActivityOutcomeFilter] = useState<"all" | "activity" | "completed" | "skipped" | "failed">("all");
   const normalizedQuery = query.trim().normalize("NFKC").slice(0, 120);
@@ -673,6 +677,7 @@ export function CmsRemoteAdminWorkbench({
     setVersionDiffLocale("all");
     setVersionDiffQuery("");
     setAuditQuery("");
+    setActivityQuery(""); setActivityLimit(40); setAuditLogQuery(""); setAuditLogLimit(50);
     setAuditActionFilter("all");
     setPreviewOpen(false);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
@@ -1360,7 +1365,7 @@ export function CmsRemoteAdminWorkbench({
       outcome: row.outcome,
       compareVersion: undefined
     }));
-    const needle = auditQuery.trim().normalize("NFKC").toLocaleLowerCase();
+    const needle = activityQuery.trim().normalize("NFKC").toLocaleLowerCase();
     return [...documentEvents, ...bulkEvents]
       .filter((entry) => activityOutcomeFilter === "all" || entry.outcome === activityOutcomeFilter)
       .filter((entry) => !needle || [entry.title, entry.detail, entry.documentId, entry.occurredAt].join(" ").normalize("NFKC").toLocaleLowerCase().includes(needle))
@@ -1369,7 +1374,7 @@ export function CmsRemoteAdminWorkbench({
         const bTime = Date.parse(b.occurredAt || "");
         return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
       });
-  }, [auditEntries, bulkRunReport, locale, auditQuery, activityOutcomeFilter, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
+  }, [auditEntries, bulkRunReport, locale, activityQuery, activityOutcomeFilter, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
   const comparableActivityCount = unifiedCmsActivity.filter((entry) =>
     entry.outcome === "activity" && entry.documentId === selected?.id && entry.compareVersion !== undefined &&
     snapshot.detail?.versions.some((versionEntry) => {
@@ -1392,7 +1397,7 @@ export function CmsRemoteAdminWorkbench({
 
   const visibleAuditEntries = auditEntries.filter((entry) => {
     if (auditActionFilter !== "all" && entry.action !== auditActionFilter) return false;
-    const needle = auditQuery.trim().toLocaleLowerCase();
+    const needle = auditLogQuery.trim().normalize("NFKC").toLocaleLowerCase();
     return !needle || [entry.actorId, entry.action, entry.resourceId, entry.occurredAt, entry.metadata?.source, entry.metadata?.importedAt].some((value) => String(value ?? "").toLocaleLowerCase().includes(needle));
   });
   function exportAuditEntries() {
@@ -2020,7 +2025,7 @@ export function CmsRemoteAdminWorkbench({
                 <span>{locale === "ar" ? "فاشلة" : locale === "ru" ? "Ошибки" : "Failed"} <strong>{bulkRunReport?.rows.filter((row) => row.outcome === "failed").length ?? 0}</strong></span>
               </div>
               <div className="qam-cms-unified-activity-filters">
-                <input type="search" value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث بالحدث أو المستند أو التفاصيل…" : locale === "ru" ? "Поиск по событию, документу или деталям…" : "Search event, document or details…"} aria-label={locale === "ar" ? "بحث النشاط الموحد" : locale === "ru" ? "Поиск активности" : "Search unified activity"}/>
+                <input type="search" value={activityQuery} onChange={(event) => setActivityQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث بالحدث أو المستند أو التفاصيل…" : locale === "ru" ? "Поиск по событию, документу или деталям…" : "Search event, document or details…"} aria-label={locale === "ar" ? "بحث النشاط الموحد" : locale === "ru" ? "Поиск активности" : "Search unified activity"}/>
                 <select value={activityOutcomeFilter} onChange={(event) => setActivityOutcomeFilter(event.target.value as typeof activityOutcomeFilter)} aria-label={locale === "ar" ? "نوع الحدث" : locale === "ru" ? "Тип события" : "Event type"}>
                   <option value="all">{locale === "ar" ? "كل الأحداث" : locale === "ru" ? "Все события" : "All events"}</option>
                   <option value="activity">{locale === "ar" ? "سجل المستند" : locale === "ru" ? "История документа" : "Document audit"}</option>
@@ -2028,27 +2033,27 @@ export function CmsRemoteAdminWorkbench({
                   <option value="skipped">{locale === "ar" ? "عمليات متخطاة" : locale === "ru" ? "Пропущенные" : "Skipped"}</option>
                   <option value="failed">{locale === "ar" ? "عمليات فاشلة" : locale === "ru" ? "Ошибки" : "Failed"}</option>
                 </select>
-                <button type="button" onClick={() => { setAuditQuery(""); setActivityOutcomeFilter("all"); }}>{locale === "ar" ? "مسح المرشحات" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>
+                <button type="button" onClick={() => { setActivityQuery(""); setActivityOutcomeFilter("all"); setActivityLimit(40); }}>{locale === "ar" ? "مسح المرشحات" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>
               </div>
-              {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, 40).map((entry) => {
+              {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, activityLimit).map((entry) => {
                 const hasComparableVersion = entry.outcome === "activity" && entry.documentId === selected?.id && entry.compareVersion !== undefined && snapshot.detail?.versions.some((versionEntry) => {
                   const value = versionEntry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
                   return (value.version ?? value.snapshot?.version ?? value.document?.version) === entry.compareVersion && Boolean(value.snapshot || value.document);
                 });
                 return <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.documentId || "—"} · {entry.detail}</small></div><time>{entry.occurredAt ? formatAuditDate(entry.occurredAt, locale) : "—"}</time>{hasComparableVersion && <button type="button" disabled={isBusy} onClick={() => setCompareVersion(compareVersion === entry.compareVersion ? null : entry.compareVersion!)} aria-pressed={compareVersion === entry.compareVersion}>{locale === "ar" ? "مقارنة الإصدار" : locale === "ru" ? "Сравнить версию" : "Compare version"} · v{entry.compareVersion}</button>}{entry.documentId && entry.documentId !== selected?.id && <button type="button" onClick={() => navigateAway(() => { void session.select(entry.documentId); })}>{locale === "ar" ? "فتح المستند" : locale === "ru" ? "Открыть" : "Open document"}</button>}</li>;
               })}</ol> : <p>{t.noHistory}</p>}
-              {unifiedCmsActivity.length > 40 && <small>{locale === "ar" ? "يعرض أحدث 40 حدثاً؛ صدّر السجل للاحتفاظ بكامل النتائج المعروضة." : locale === "ru" ? "Показаны 40 последних событий; экспортируйте ленту для сохранения полного набора." : "Showing the latest 40 events; export the activity to retain the full filtered set."}</small>}
+              {unifiedCmsActivity.length > activityLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? "المعروض " + activityLimit + " من " + unifiedCmsActivity.length : locale === "ru" ? "Показано " + activityLimit + " из " + unifiedCmsActivity.length : "Showing " + activityLimit + " of " + unifiedCmsActivity.length}</span><button type="button" onClick={() => setActivityLimit((current) => Math.min(current + 40, unifiedCmsActivity.length))}>{locale === "ar" ? "عرض 40 حدثاً إضافياً" : locale === "ru" ? "Показать ещё 40" : "Show 40 more"}</button><button type="button" onClick={() => setActivityLimit(unifiedCmsActivity.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
             </section>
             <section><h3>{t.audit}</h3>
               {auditEntries.length > 0 && <div className="qam-cms-audit-controls">
-                <input type="search" value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث في النشاط…" : locale === "ru" ? "Поиск по активности…" : "Search activity…"} aria-label={locale === "ar" ? "بحث سجل النشاط" : locale === "ru" ? "Поиск журнала активности" : "Search activity log"} />
+                <input type="search" value={auditLogQuery} onChange={(event) => setAuditLogQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث في النشاط…" : locale === "ru" ? "Поиск по активности…" : "Search activity…"} aria-label={locale === "ar" ? "بحث سجل النشاط" : locale === "ru" ? "Поиск журнала активности" : "Search activity log"} />
                 <select value={auditActionFilter} onChange={(event) => setAuditActionFilter(event.target.value)} aria-label={locale === "ar" ? "تصفية نوع النشاط" : locale === "ru" ? "Фильтр действий" : "Filter activity type"}>
                   <option value="all">{t.all} ({auditEntries.length})</option>{auditActions.map((value) => <option key={value} value={value}>{auditActionLabels[locale][value] ?? value}</option>)}
                 </select>
                 <span>{visibleAuditEntries.length} / {auditEntries.length}</span>
                 <button type="button" className="qam-cms-secondary" onClick={exportAuditEntries} disabled={!visibleAuditEntries.length}>{locale === "ar" ? "تصدير CSV" : locale === "ru" ? "Экспорт CSV" : "Export CSV"}</button>
               </div>}
-              {visibleAuditEntries.length ? <ol className="qam-cms-audit-list">{visibleAuditEntries.map((entry, index) => {
+              {visibleAuditEntries.length ? <ol className="qam-cms-audit-list">{visibleAuditEntries.slice(0, auditLogLimit).map((entry, index) => {
                 const action = auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction;
                 const fromVersion = entry.previousVersion === null ? t.auditInitial : "v" + (entry.previousVersion ?? "—");
                 const toVersion = "v" + (entry.nextVersion ?? "—");
@@ -2061,6 +2066,7 @@ export function CmsRemoteAdminWorkbench({
                   {importedAt && <small>{t.auditImportedAt}: {formatAuditDate(importedAt, locale)}</small>}
                 </li>;
               })}</ol> : <p>{t.noHistory}</p>}
+              {visibleAuditEntries.length > auditLogLimit && <div className="qam-cms-translation-workload-more"><span>{locale === "ar" ? "المعروض " + auditLogLimit + " من " + visibleAuditEntries.length : locale === "ru" ? "Показано " + auditLogLimit + " из " + visibleAuditEntries.length : "Showing " + auditLogLimit + " of " + visibleAuditEntries.length}</span><button type="button" onClick={() => setAuditLogLimit((current) => Math.min(current + 50, visibleAuditEntries.length))}>{locale === "ar" ? "عرض 50 سجلاً إضافياً" : locale === "ru" ? "Показать ещё 50" : "Show 50 more"}</button><button type="button" onClick={() => setAuditLogLimit(visibleAuditEntries.length)}>{locale === "ar" ? "عرض الكل" : locale === "ru" ? "Показать все" : "Show all"}</button></div>}
             </section>
           </div>
           {compareVersion !== null && compareDocument && <section className="qam-cms-version-diff" aria-label={t.compareWith}>
