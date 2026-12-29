@@ -4,7 +4,7 @@ import { hasCmsCapability } from "../lib/cms/permissions.mjs";
 
 const capabilities = [
   "content:read", "content:write", "content:review", "content:publish",
-  "content:archive", "audit:read", "ai:manage", "media:upload", "media:manage"
+  "content:archive", "content:reorder", "audit:read", "ai:manage", "media:upload", "media:manage"
 ];
 const roles = {
   owner: capabilities,
@@ -13,7 +13,7 @@ const roles = {
   translator: ["content:read", "content:write"],
   viewer: ["content:read"]
 };
-const aal2Only = new Set(["content:publish", "content:archive", "audit:read", "ai:manage", "media:manage"]);
+const aal2Only = new Set(["content:publish", "content:archive", "content:reorder", "audit:read", "ai:manage", "media:manage"]);
 const principal = (role, assuranceLevel = "aal2", overrides = {}) => ({
   id: "actor-" + role,
   roles: [role],
@@ -76,7 +76,7 @@ test("rejects unknown capabilities and unknown roles instead of partially author
 });
 
 test("keeps viewer and translator privileges narrow even with AAL2", () => {
-  for (const capability of ["content:publish", "content:archive", "audit:read", "ai:manage", "media:manage", "media:upload"]) {
+  for (const capability of ["content:publish", "content:archive", "content:reorder", "audit:read", "ai:manage", "media:manage", "media:upload"]) {
     assert.equal(hasCmsCapability(principal("viewer"), capability), false);
     assert.equal(hasCmsCapability(principal("translator"), capability), false);
   }
