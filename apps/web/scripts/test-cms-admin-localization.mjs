@@ -68,10 +68,10 @@ test("CMS media usage map is based on actual cover references", async () => {
 
 test("CMS media replacement warns when the current cover is shared and keeps scope explicit", async () => {
   const source = await read("lib/cms/cms-remote-admin-workbench.tsx");
-  assert.ok(source.includes("const selectedCoverUsage = selected?.coverImage?.url"), "selected cover usage is derived from actual current references");
+  assert.ok(source.includes("const selectedCoverUsage = selected?.coverImage ? mediaUsage.find((asset) =>"), "selected cover usage is derived from actual current references");
   assert.ok(source.includes("selectedCoverUsage.documents.length > 1"), "warning is limited to genuinely shared covers");
-  assert.ok(source.includes("Replacing it here changes only this record"), "English copy explains per-record replacement scope");
-  assert.ok(source.includes("استبدالها هنا يغيّر هذا السجل فقط"), "Arabic copy explains per-record replacement scope");
-  assert.ok(source.includes("Замена здесь затронет только эту запись"), "Russian copy explains per-record replacement scope");
+  assert.ok(source.includes("This image is referenced by {count} records in the loaded results and selected record. This is not a complete site-wide inventory."), "English copy explains per-record replacement scope");
+  assert.ok(source.includes("هذه الصورة مرتبطة بـ {count} سجلات ضمن البيانات المحمّلة والسجل المحدد. هذا ليس جرداً شاملاً لكل المحتوى."), "Arabic copy explains per-record replacement scope");
+  assert.ok(source.includes("Это изображение связано с {count} записями в загруженных данных и выбранной записи. Это не полный обзор всего сайта."), "Russian copy explains per-record replacement scope");
   assert.ok(source.includes('className="qam-cms-cover-usage-notice"'), "the warning is shown next to the upload control");
 });
