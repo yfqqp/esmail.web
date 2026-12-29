@@ -11,7 +11,7 @@ const securityNote = {
   ru: "Создание черновиков, редактирование и отправка на проверку доступны. Публикация, архивирование и журнал аудита требуют второго фактора (AAL2); мы не будем ослаблять эту защиту."
 } as const;
 
-export function AdminCmsWorkspace({ locale, csrfToken }: { locale: "ar" | "en" | "ru"; csrfToken: string }) {
+export function AdminCmsWorkspace({ locale, csrfToken, onOpenMediaLibrary }: { locale: "ar" | "en" | "ru"; csrfToken: string; onOpenMediaLibrary?: () => void }) {
   const dataSource = useMemo(() => {
     const client = new CmsApiClient({
       getCsrfToken: async () => csrfToken
@@ -22,6 +22,6 @@ export function AdminCmsWorkspace({ locale, csrfToken }: { locale: "ar" | "en" |
     <aside role="note" aria-label={locale === "ar" ? "متطلبات الأمان" : locale === "ru" ? "Требования безопасности" : "Security requirements"} style={{ margin: "0 0 20px", padding: "14px 16px", borderRadius: "14px", background: "#f3f5f8", color: "#46505d", fontSize: "13px", lineHeight: 1.8 }}>
       {securityNote[locale]}
     </aside>
-    <CmsRemoteAdminWorkbench locale={locale} dataSource={dataSource} csrfToken={csrfToken} />
+    <CmsRemoteAdminWorkbench locale={locale} dataSource={dataSource} csrfToken={csrfToken} onOpenMediaLibrary={onOpenMediaLibrary} />
   </div>;
 }
