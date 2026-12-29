@@ -48,7 +48,7 @@ export class CmsWorkbenchSession {
 
   constructor({ dataSource } = {}) {
     const required = ["listAll", "loadDetail", "createDraft", "importDrafts", "saveDraft",
-      "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion", "reorder"];
+      "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
     if (!dataSource || required.some((name) => typeof dataSource[name] !== "function")) {
       throw new TypeError("A complete remote CMS workbench data source is required.");
     }
@@ -182,6 +182,7 @@ export class CmsWorkbenchSession {
   }
 
   async reorder(type, ids, options) {
+    if (typeof this.#source.reorder !== "function") throw new Error("This CMS data source does not support manual ordering.");
     if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
         ids.some(id => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
       throw new TypeError("A supported CMS collection and a unique ordered ID list are required.");
