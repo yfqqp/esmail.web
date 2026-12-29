@@ -3701,3 +3701,14 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-quality-queue-finding small{overflow-wrap:anywhere}
 @media(max-width:640px){.qam-cms-quality-expand-findings{width:100%;min-height:38px}.qam-cms-quality-queue-findings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-quality-queue-finding{width:100%;min-width:0;justify-content:flex-start}}
 @media(max-width:380px){.qam-cms-quality-queue-findings{grid-template-columns:1fr}}
+
+
+/* Translation workload: expose each missing field as a direct, locale-aware editor action. */
+.qam-cms-translation-workload-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:4px 0}
+.qam-cms-translation-workload-fields button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:5px 8px;border:1px solid var(--qam-border, rgb(120 130 150 / 24%));border-radius:8px;background:transparent;color:inherit;text-align:start;font:inherit;font-size:10px;cursor:pointer}
+.qam-cms-translation-workload-fields button:hover{border-color:var(--qam-accent,#315b91);background:rgb(49 91 145 / 6%)}
+.qam-cms-translation-workload-fields button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+.qam-cms-translation-workload-fields button strong{font-size:9px;letter-spacing:.04em}
+.qam-cms-translation-workload-fields button span{overflow-wrap:anywhere}
+.qam-cms-translation-workload-fields>small{color:var(--qam-muted);font-size:9px}
+@media(max-width:600px){.qam-cms-translation-workload-fields button{flex:1 1 calc(50% - 6px);justify-content:flex-start;min-height:38px}}
