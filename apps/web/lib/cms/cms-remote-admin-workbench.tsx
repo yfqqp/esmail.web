@@ -913,6 +913,27 @@ export function CmsRemoteAdminWorkbench({
   const currentStatus = selected?.status;
   const statusLabel = (value: CmsStatus) => value === "draft" ? t.draft :
     value === "review" ? t.reviewStatus : value === "published" ? t.published : t.archived;
+  const lifecycleNow = Date.now();
+  const lifecycleCounts = {
+    draft: documents.filter((item) => item.status === "draft").length,
+    review: documents.filter((item) => item.status === "review").length,
+    published: documents.filter((item) => item.status === "published").length,
+    archived: documents.filter((item) => item.status === "archived").length
+  };
+  const lifecycleQualityById = new Map(qualityQueue.map((item) => [item.documentId, item]));
+  const lifecycleAttention = documents
+    .filter((item) => item.status === "draft" || item.status === "review")
+    .map((item) => {
+      const updated = Date.parse(item.updatedAt ?? "");
+      const ageDays = Number.isFinite(updated) ? Math.max(0, Math.floor((lifecycleNow - updated) / 86400000)) : null;
+      const quality = lifecycleQualityById.get(item.id);
+      return { item, ageDays, quality, priority: (item.status === "review" ? 100 : 0) + (quality?.blockerCount ?? 0) * 20 + (ageDays ?? 0) };
+    })
+    .sort((a, b) => b.priority - a.priority || (b.ageDays ?? -1) - (a.ageDays ?? -1))
+    .slice(0, 5);
+  const lifecycleSelectStatus = (nextStatus: StatusFilter) => navigateAway(() => {
+    setStatus(nextStatus); setQuery(""); setType("all"); setLocaleFilter("all");
+  });
 
   return <main className="qam-cms qam-cms-remote" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} onKeyDownCapture={(event) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -951,6 +972,21 @@ export function CmsRemoteAdminWorkbench({
       {(["draft", "review", "published", "archived"] as const).map((value) =>
         <article className="qam-cms-stat" key={value}><span>{statusLabel(value)}</span><strong>{snapshot.items.filter((item) => item.status === value).length}</strong></article>)}
       <article className="qam-cms-stat"><span>{t.selected}</span><strong>{snapshot.items.length}</strong></article>
+    </section>
+
+    <section className="qam-cms-lifecycle" aria-label={locale === "ar" ? "متابعة دورة حياة المحتوى" : locale === "ru" ? "Обзор жизненного цикла контента" : "Content lifecycle overview"}>
+      <header className="qam-cms-lifecycle-heading"><div><h2>{locale === "ar" ? "متابعة دورة المحتوى" : locale === "ru" ? "Жизненный цикл контента" : "Content lifecycle"}</h2><p>{locale === "ar" ? "نظرة تشغيلية على المسودات والمراجعات والمنشور؛ الأرقام تخص السجلات المحمّلة." : locale === "ru" ? "Операционная сводка черновиков, проверки и публикаций; учитываются только загруженные записи." : "Operational view of drafts, reviews and published content; counts cover loaded records only."}</p></div><span>{documents.length} {locale === "ar" ? "سجل محمّل" : locale === "ru" ? "загруженных записей" : "loaded records"}</span></header>
+      <div className="qam-cms-lifecycle-stages">
+        {(["draft", "review", "published", "archived"] as const).map((value) => <button type="button" key={value} className={status === value ? "is-active" : ""} aria-pressed={status === value} onClick={() => lifecycleSelectStatus(value)} disabled={isBusy}>
+          <span>{statusLabel(value)}</span><strong>{lifecycleCounts[value].toLocaleString(locale)}</strong><small>{value === "draft" ? (locale === "ar" ? "قيد الإعداد" : locale === "ru" ? "Подготовка" : "In preparation") : value === "review" ? (locale === "ar" ? "بانتظار القرار" : locale === "ru" ? "Ожидает решения" : "Awaiting decision") : value === "published" ? (locale === "ar" ? "متاح للزوار" : locale === "ru" ? "Доступно посетителям" : "Live for visitors") : (locale === "ar" ? "محفوظة" : locale === "ru" ? "В архиве" : "Stored")}</small>
+        </button>)}
+      </div>
+      <div className="qam-cms-lifecycle-attention"><div className="qam-cms-lifecycle-attention-title"><strong>{locale === "ar" ? "أولوية المتابعة" : locale === "ru" ? "Приоритет внимания" : "Needs attention"}</strong><small>{locale === "ar" ? "أعلى 5 سجلات نشطة حسب الحالة والنواقص وعمر التحديث." : locale === "ru" ? "До 5 активных записей по статусу, проблемам и давности обновления." : "Top 5 active records ranked by workflow, blockers and update age."}</small></div>
+        {lifecycleAttention.length ? <ol>{lifecycleAttention.map(({ item, ageDays, quality }) => <li key={item.id}>
+          <button type="button" onClick={() => navigateAway(() => { setActiveLocale(locale); void run(() => session.select(item.id)); })} disabled={isBusy}><strong>{item.translations?.[locale]?.title || item.translations?.en?.title || item.slug || item.id}</strong><span>{statusLabel(item.status)} · {contentTypeLabel(item.type, locale)}</span></button>
+          <small>{ageDays === null ? (locale === "ar" ? "تاريخ التحديث غير متاح" : locale === "ru" ? "Дата обновления неизвестна" : "Update date unavailable") : (locale === "ar" ? "منذ " + ageDays + " يوم" : locale === "ru" ? ageDays + " дн. назад" : ageDays + " days since update")} · {quality?.blockerCount ?? 0} {t.qualityBlockers} · {quality?.warningCount ?? 0} {t.qualityWarningsCount}</small>
+        </li>)}</ol> : <p>{locale === "ar" ? "لا توجد مسودات أو مراجعات نشطة." : locale === "ru" ? "Нет активных черновиков или проверок." : "No active drafts or reviews."}</p>}
+      </div>
     </section>
 
     <section className="qam-cms-media-usage" aria-label={t.mediaUsageTitle}>
