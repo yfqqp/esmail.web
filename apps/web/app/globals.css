@@ -2966,3 +2966,9 @@ button, input, select, textarea { font: inherit; }
 .qam-media-remote-more{display:block;margin:14px auto 0}
 [dir=rtl] .qam-media-remote-inventory{direction:rtl}
 @media(max-width:640px){.qam-media-remote-inventory{padding:14px}.qam-media-remote-inventory>header{display:grid}.qam-media-remote-actions{justify-content:flex-start}.qam-media-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-media-remote-grid img{height:115px}}
+
+
+/* Inline CMS editorial images */
+.qam-cms-inline-image{width:min(100%,900px);margin:2rem auto 2.4rem;}
+.qam-cms-inline-image img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;background:var(--qam-paper,#f7f4ec);border-radius:1rem;}
+.qam-cms-inline-image figcaption{margin-top:.65rem;color:var(--qam-muted);font-size:.88rem;text-align:center;}
