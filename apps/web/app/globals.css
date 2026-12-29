@@ -3879,3 +3879,11 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .qam-timeline-achievement-link { transition: none; }
 }
+
+
+/* A visible route from the project catalogue to its comparison tool. */
+.qam-project-compare-jump{margin:1rem 0 0;text-align:end}
+.qam-project-compare-jump a{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;padding:.55rem .9rem;border:1px solid rgb(0 45 98 / 22%);border-radius:999px;color:var(--qam-cobalt,#002d62);font-size:.82rem;font-weight:650;text-decoration:none;transition:background .18s ease,border-color .18s ease}
+.qam-project-compare-jump a:hover{background:rgb(0 45 98 / 6%);border-color:rgb(0 45 98 / 48%)}
+.qam-project-compare-jump a:focus-visible{outline:3px solid var(--qam-ruby,#b00020);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.qam-project-compare-jump a{transition:none}}
