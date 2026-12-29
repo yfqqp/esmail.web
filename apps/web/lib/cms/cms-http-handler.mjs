@@ -174,6 +174,19 @@ export function createCmsHttpHandler({ service, verifyRequest, rateLimit, withPr
           archive: "archive",
           "restore-archived": "restoreArchived"
         };
+        if (mode === "reorder") {
+          if (Object.keys(body).some(key => !["type", "ids"].includes(key)) ||
+              !["project", "article"].includes(body.type) ||
+              !Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 500 ||
+              body.ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) ||
+              new Set(body.ids).size !== body.ids.length) {
+            throw Object.assign(new Error("A content type and a unique ordered list of 1 to 500 IDs are required."), { code: "CMS_INVALID_REQUEST" });
+          }
+          if (typeof service.reorder !== "function") {
+            throw Object.assign(new Error("CMS ordering is not available."), { code: "CMS_INTERNAL_ERROR" });
+          }
+          return json({ data: await service.reorder(body.type, body.ids, requestId) }, 200, requestId);
+        }
         if (mode === "restore-version") {
           if (Object.keys(body).some(key => !["id", "sourceVersion", "expectedVersion"].includes(key)) ||
               typeof body.id !== "string" || !body.id.trim() ||
