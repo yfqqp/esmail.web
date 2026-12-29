@@ -1419,6 +1419,27 @@ export function CmsRemoteAdminWorkbench({
             {remoteSnapshot && remoteSnapshot.document.version > selected.version && <div className="qam-cms-remote-check-result" role="status" aria-live="polite">
               <strong>{locale === "ar" ? "توجد نسخة أحدث على الخادم" : locale === "ru" ? "На сервере есть более новая версия" : "A newer server version is available"} · v{remoteSnapshot.document.version}</strong>
               <p>{locale === "ar" ? "نسختك المفتوحة v" + selected.version + "؛ لم ندمج النسختين ولم نغيّر أي حقل. قارن القيم ثم نزّل نسخة احتياطية قبل إعادة تحميل المستند." : locale === "ru" ? "Открыта версия v" + selected.version + "; версии не объединялись и поля не менялись. Сравните значения и сохраните резервную копию перед перезагрузкой документа." : "Your open version is v" + selected.version + ". Nothing was merged or changed. Compare the values and export a backup before reloading the document."}</p>
+              <section className="qam-cms-remote-locales">
+                <button type="button" className="qam-cms-remote-locales-toggle" aria-expanded={remoteAllLocalesOpen} onClick={() => setRemoteAllLocalesOpen((value) => !value)}>
+                  <strong>{locale === "ar" ? "مقارنة الترجمات الثلاث" : locale === "ru" ? "Сравнение всех переводов" : "Compare all three languages"}</strong>
+                  <span>{remoteAllLocalesOpen ? (locale === "ar" ? "إخفاء" : locale === "ru" ? "Свернуть" : "Collapse") : (locale === "ar" ? "عرض" : locale === "ru" ? "Развернуть" : "Expand")}</span>
+                </button>
+                {remoteAllLocalesOpen && <div className="qam-cms-remote-locale-grid">
+                  {locales.map((language) => {
+                    const localTranslation = { ...(selected.translations[language] ?? {}), ...(language === activeLocale ? form : {}) };
+                    const serverTranslation = remoteSnapshot.document.translations[language] ?? {};
+                    const changed = (["title","summary","body","seoTitle","seoDescription"] as Field[]).filter((field) => String(localTranslation[field] ?? "") !== String(serverTranslation[field] ?? ""));
+                    const languageName = language === "ar" ? "العربية" : language === "en" ? "English" : "Русский";
+                    const complete = isTranslationComplete(serverTranslation);
+                    return <article className={"qam-cms-remote-locale-card" + (language === activeLocale ? " is-active" : "")} key={language}>
+                      <header><div><strong>{languageName}</strong><small>{language === activeLocale ? (locale === "ar" ? "لغة المحرر الحالية" : locale === "ru" ? "Текущий язык редактора" : "Current editor language") : (locale === "ar" ? "نسخة محفوظة" : locale === "ru" ? "Сохранённая версия" : "Saved version")}</small></div><span className={changed.length ? "has-differences" : "is-current"}>{changed.length ? (locale === "ar" ? changed.length + " اختلاف" : locale === "ru" ? changed.length + " различий" : changed.length + " differences") : (locale === "ar" ? "متطابقة" : locale === "ru" ? "Совпадает" : "In sync")}</span></header>
+                      <small className="qam-cms-remote-locale-status">{complete ? (locale === "ar" ? "الترجمة على الخادم مكتملة" : locale === "ru" ? "Перевод на сервере заполнен" : "Server translation is complete") : (locale === "ar" ? "الترجمة على الخادم غير مكتملة" : locale === "ru" ? "Перевод на сервере неполный" : "Server translation is incomplete")}</small>
+                      {changed.length > 0 ? <div className="qam-cms-remote-locale-fields">{changed.map((field) => <details key={field}><summary>{({title:locale === "ar" ? "العنوان" : locale === "ru" ? "Заголовок" : "Title",summary:locale === "ar" ? "الملخص" : locale === "ru" ? "Описание" : "Summary",body:locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body",seoTitle:"SEO title",seoDescription:"SEO description"} as Record<Field,string>)[field]}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "المحلي" : locale === "ru" ? "Локально" : "Current"}</strong><p>{String(localTranslation[field] ?? "").slice(0,500) || "—"}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{String(serverTranslation[field] ?? "").slice(0,500) || "—"}</p></section></div></details>)}</div> : <p className="qam-cms-remote-locale-empty">{locale === "ar" ? "لا توجد اختلافات في حقول الترجمة." : locale === "ru" ? "Различий в полях перевода нет." : "No translation field differences."}</p>}
+                      {language !== activeLocale && <button type="button" className="qam-cms-secondary" disabled={dirty || isBusy} onClick={() => navigateAway(() => setActiveLocale(language))}>{locale === "ar" ? "فتح في المحرر" : locale === "ru" ? "Открыть в редакторе" : "Open in editor"}</button>}
+                    </article>;
+                  })}
+                </div>}
+              </section>
               <div className="qam-cms-remote-diff-list">
                 {(["title","summary","body","seoTitle","seoDescription"] as Field[]).filter((field) => JSON.stringify((activeTranslationDraft as Record<string, unknown> | undefined)?.[field] ?? "") !== JSON.stringify(remoteSnapshot.document.translations[activeLocale]?.[field] ?? "")).map((field) => {
                   const localValue = String((activeTranslationDraft as Record<string, unknown> | undefined)?.[field] ?? "");
