@@ -601,7 +601,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           <div className="qam-media-queue-head">
             <div><span>01 / {t.librarySection}</span><h2 id="qam-media-queue-title">{t.queue}</h2><small>{summary.count} {t.count} · {summary.validCount} {t.validCount} · {summary.invalidCount} {t.invalidCount} · {missingAltCount} {t.missingAlt} · {t.total}: {formatBytes(totalBytes, locale)}</small><div className="qam-media-alt-coverage" aria-label={t.altCoverage}><span>{t.altCoverage}: {summary.altTextCoverage}%</span><div role="progressbar" aria-label={t.altCoverage} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.altTextCoverage}><span style={{ width: summary.altTextCoverage + "%" }} /></div></div></div>
             {assets.length > 0 && <button type="button" className="qam-media-export" onClick={exportMetadata}>{selectedIds.length ? t.exportSelected + " (" + selectedIds.length + ")" : t.exportAll}</button> }
-            {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
+            {visibleAssets.length > 0 && <button type="button" className="qam-media-select-visible" aria-pressed={visibleAssets.length > 0 && visibleAssets.every((asset) => selectedIds.includes(asset.id))} onClick={toggleVisibleSelection}>{visibleAssets.every((asset) => selectedIds.includes(asset.id)) ? t.deselectVisible : t.selectVisible} ({visibleAssets.length})</button>}
             {selectedIds.length > 0 && <><div className="qam-media-bulk-metadata" aria-label={t.applyBulk}>
               <label><span className="sr-only">{t.bulkFolder}</span><input value={bulkFolder} maxLength={60} onChange={(event) => setBulkFolder(event.target.value)} placeholder={t.bulkFolderHint} /></label>
               <label><span className="sr-only">{t.bulkTags}</span><input value={bulkTags} maxLength={400} onChange={(event) => setBulkTags(event.target.value)} placeholder={t.bulkTagsHint} /></label>
@@ -611,7 +611,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           </div>
           <p className="qam-media-removal-scope">{t.localRemovalScope}</p>
           <div className="qam-media-toolbar">
-            <label className="qam-media-search"><span className="sr-only">{t.search}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
+            <label className="qam-media-search"><span className="sr-only">{t.search}</span><input type="search" autoComplete="off" maxLength={160} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
             <select aria-label={t.status} value={filter} onChange={(event) => setFilter(event.target.value as MediaFilter)}>
               <option value="all">{t.all}</option><option value="valid">{t.validOnly}</option><option value="invalid">{t.invalidOnly}</option><option value="missing-alt">{t.missingAltOnly}</option>
             </select>
