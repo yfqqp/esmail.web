@@ -12,3 +12,28 @@ test("blocks another actor and metadata mismatch",async()=>{const f=fixture(),r=
 test("rejects oversized intents and safely parameterizes public-ID lookup",async()=>{const f=fixture(),r=make(f);await assert.rejects(r.createAuthorizedIntent({intent:{...intent,sizeBytes:99999999},auditEvent:event,idempotencyKey:"cloudinary:"+id}),/Valid matching/);await r.findByPublicId(id);assert.match(f.s.queries.at(-1).sql,/WHERE public_id=\$1/);});
 
 test("rolls back verified asset and intent when the audit insert fails",async()=>{const f=fixture(),r=make(f);await r.createAuthorizedIntent({intent,auditEvent:event,idempotencyKey:"cloudinary:"+id});const original=f.pool.connect;f.pool.connect=async()=>{const c=await original(),q=c.query.bind(c);c.query=async(sql,v=[])=>{if(sql.startsWith("INSERT INTO qamariya_media_audit")&&v[2]==="media.upload.verification_passed")throw Error("audit write failed");return q(sql,v);};return c;};await assert.rejects(r.completeVerifiedUpload({intentId:intent.id,actorId:intent.actorId,publicId:id,asset,idempotencyKey:"cloudinary:"+id,auditEvent:{actorId:"owner-1",action:"media.upload.verification_passed",provider:"cloudinary",publicId:id,mimeType:asset.mimeType,sizeBytes:asset.sizeBytes,width:asset.width,height:asset.height}}),/audit write failed/);assert.equal(f.s.queries.at(-1).sql,"ROLLBACK");});
+
+test("lists only registered verified assets with bounded stable cursor pagination",async()=>{
+ const state={queries:[],rows:[
+  {public_id:"asset-123e4567-e89b-12d3-a456-426614174000",secure_url:asset.secureUrl,resource_type:"image",format:"webp",mime_type:"image/webp",size_bytes:2048,width:800,height:600,version:3,folder:"qamariya/media",uploaded_at:new Date("2030-03-17T17:46:40.000Z")},
+  {public_id:"asset-223e4567-e89b-12d3-a456-426614174000",secure_url:asset.secureUrl.replace(id,"asset-223e4567-e89b-12d3-a456-426614174000"),resource_type:"image",format:"webp",mime_type:"image/webp",size_bytes:2048,width:800,height:600,version:3,folder:"qamariya/media",uploaded_at:new Date("2030-03-17T17:46:39.000Z")}
+ ]};
+ const pool={async query(sql,values){state.queries.push({sql,values});return{rows:state.rows.slice(0,values.at(-1))};},async connect(){throw Error("not used");}};
+ const r=new MediaPostgresRepository(pool);
+ const first=await r.listVerifiedAssets({limit:1});
+ assert.equal(first.items.length,1);assert.ok(first.nextCursor);
+ assert.equal(first.items[0].publicId,id);assert.equal(first.items[0].uploadedBy,undefined);
+ const second=await r.listVerifiedAssets({limit:1,cursor:first.nextCursor});
+ assert.equal(second.items.length,1);assert.equal(second.items[0].publicId,state.rows[1].public_id);assert.equal(second.nextCursor,null);
+ assert.match(state.queries[0].sql,/ORDER BY uploaded_at DESC,public_id DESC LIMIT \$1/);
+ assert.match(state.queries[1].sql,/\(uploaded_at,public_id\)<\(\$1::timestamptz,\$2::text\)/);
+ assert.deepEqual(state.queries[1].values.slice(0,2),["2030-03-17T17:46:40.000Z",id]);
+});
+test("rejects unsafe media inventory pagination arguments and cursors",async()=>{
+ const r=new MediaPostgresRepository({async query(){return{rows:[]};},async connect(){throw Error("not used");}});
+ await assert.rejects(r.listVerifiedAssets({limit:0}),/between 1 and 100/);
+ await assert.rejects(r.listVerifiedAssets({limit:101}),/between 1 and 100/);
+ await assert.rejects(r.listVerifiedAssets({cursor:"../../etc/passwd"}),/Invalid media inventory cursor/);
+ await assert.rejects(r.listVerifiedAssets({cursor:Buffer.from(JSON.stringify({uploadedAt:"not-a-date",publicId:id})).toString("base64url")}),/Invalid media inventory cursor/);
+ await assert.rejects(r.listVerifiedAssets({cursor:Buffer.from(JSON.stringify({uploadedAt:"2030-03-17T17:46:40.000Z",publicId:"../asset"})).toString("base64url")}),/Invalid media inventory cursor/);
+});
