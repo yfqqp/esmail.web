@@ -145,12 +145,13 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <div className="qam-about-image">
           <div className="qam-about-ring" aria-hidden="true" />
           <Image
-            src="/assets/profile.webp"
-            alt={locale === "ar" ? "صورة إسماعيل المخلافي" : locale === "ru" ? "Портрет Исмаила Аль-Мехляфи" : "Portrait of Esmail Almekhlafi"}
+            src="/assets/profile-placeholder.svg"
+            alt={locale === "ar" ? "مساحة مؤقتة لإضافة صورة المؤسس الشخصية" : locale === "ru" ? "Временное место для портрета основателя" : "Temporary placeholder for the founder portrait"}
             width={880}
             height={1100}
             sizes="(max-width: 900px) 78vw, 440px"
             priority
+            unoptimized
           />
           <span>{t.role}</span>
         </div>
