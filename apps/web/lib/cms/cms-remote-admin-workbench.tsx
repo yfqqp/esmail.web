@@ -320,6 +320,8 @@ export function CmsRemoteAdminWorkbench({
   const [versionDiffKind, setVersionDiffKind] = useState<"all" | "added" | "changed" | "removed">("all");
   const [versionDiffLocale, setVersionDiffLocale] = useState<CmsLocale | "all">("all");
   const [versionDiffQuery, setVersionDiffQuery] = useState("");
+  const [auditQuery, setAuditQuery] = useState("");
+  const [auditActionFilter, setAuditActionFilter] = useState("all");
   const normalizedQuery = query.trim().normalize("NFKC");
   const normalizedQualityQuery = qualityQuery.trim().normalize("NFKC");
   const filters = useMemo(() => ({
@@ -910,6 +912,26 @@ export function CmsRemoteAdminWorkbench({
   }
 
   const auditEntries = (snapshot.detail?.audit ?? []) as CmsAuditEntry[];
+  const auditActions = [...new Set(auditEntries.map((entry) => entry.action).filter((value): value is string => Boolean(value)))].sort();
+  const visibleAuditEntries = auditEntries.filter((entry) => {
+    if (auditActionFilter !== "all" && entry.action !== auditActionFilter) return false;
+    const needle = auditQuery.trim().toLocaleLowerCase();
+    return !needle || [entry.actorId, entry.action, entry.resourceId, entry.occurredAt, entry.metadata?.source, entry.metadata?.importedAt].some((value) => String(value ?? "").toLocaleLowerCase().includes(needle));
+  });
+  function exportAuditEntries() {
+    const cell = (value: unknown) => {
+      const raw = String(value ?? "");
+      const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replace(/"/gu, '""') + '"';
+    };
+    const rows = visibleAuditEntries.map((entry) => [entry.id, entry.occurredAt, entry.action, entry.actorId, entry.previousVersion, entry.nextVersion, entry.resourceId, entry.metadata?.source, entry.metadata?.importedAt]);
+    const csv = "\\uFEFF" + [["id","occurred_at","action","actor_id","previous_version","next_version","resource_id","source","imported_at"], ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-cms-activity.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const currentStatus = selected?.status;
   const statusLabel = (value: CmsStatus) => value === "draft" ? t.draft :
     value === "review" ? t.reviewStatus : value === "published" ? t.published : t.archived;
@@ -1278,7 +1300,15 @@ export function CmsRemoteAdminWorkbench({
               })}</ol> : <p>{t.noHistory}</p>}
             </section>
             <section><h3>{t.audit}</h3>
-              {auditEntries.length ? <ol className="qam-cms-audit-list">{auditEntries.map((entry, index) => {
+              {auditEntries.length > 0 && <div className="qam-cms-audit-controls">
+                <input type="search" value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث في النشاط…" : locale === "ru" ? "Поиск по активности…" : "Search activity…"} aria-label={locale === "ar" ? "بحث سجل النشاط" : locale === "ru" ? "Поиск журнала активности" : "Search activity log"} />
+                <select value={auditActionFilter} onChange={(event) => setAuditActionFilter(event.target.value)} aria-label={locale === "ar" ? "تصفية نوع النشاط" : locale === "ru" ? "Фильтр действий" : "Filter activity type"}>
+                  <option value="all">{t.all} ({auditEntries.length})</option>{auditActions.map((value) => <option key={value} value={value}>{auditActionLabels[locale][value] ?? value}</option>)}
+                </select>
+                <span>{visibleAuditEntries.length} / {auditEntries.length}</span>
+                <button type="button" className="qam-cms-secondary" onClick={exportAuditEntries} disabled={!visibleAuditEntries.length}>{locale === "ar" ? "تصدير CSV" : locale === "ru" ? "Экспорт CSV" : "Export CSV"}</button>
+              </div>}
+              {visibleAuditEntries.length ? <ol className="qam-cms-audit-list">{visibleAuditEntries.map((entry, index) => {
                 const action = auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction;
                 const fromVersion = entry.previousVersion === null ? t.auditInitial : "v" + (entry.previousVersion ?? "—");
                 const toVersion = "v" + (entry.nextVersion ?? "—");
