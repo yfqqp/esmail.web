@@ -27,10 +27,10 @@ const about = {
     focusTitle: "Areas I keep exploring",
     focusIntro: "A connected set of interests across physical systems and digital experiences.",
     focus: [
-      { title: "Mechatronics & robotics", body: "The relationship between mechanical movement, electronics, sensing and control." },
-      { title: "Embedded systems", body: "Microcontrollers, sensors and practical automation for real-world tasks." },
-      { title: "Artificial intelligence", body: "Useful applications of intelligent systems, approached with curiosity and care." },
-      { title: "Digital products", body: "Building accessible, multilingual web experiences with a strong attention to detail." }
+      { title: "Mechatronics & robotics", body: "The relationship between mechanical movement, electronics, sensing and control.", path: "projects", link: "Explore robotics projects" },
+      { title: "Embedded systems", body: "Microcontrollers, sensors and practical automation for real-world tasks.", path: "projects/smart-tank", link: "See an embedded prototype" },
+      { title: "Artificial intelligence", body: "Useful applications of intelligent systems, approached with curiosity and care.", path: "achievements", link: "View related achievements" },
+      { title: "Digital products", body: "Building accessible, multilingual web experiences with a strong attention to detail.", path: "brand", link: "Explore the QAMARIYA identity" }
     ],
     workTitle: "A few places to explore",
     workIntro: "The projects and learning record offer a closer look at the work behind these interests.",
@@ -61,10 +61,10 @@ const about = {
     focusTitle: "مجالات أواصل استكشافها",
     focusIntro: "اهتمامات مترابطة تجمع بين الأنظمة المادية والتجارب الرقمية.",
     focus: [
-      { title: "الميكاترونكس والروبوتات", body: "العلاقة بين الحركة الميكانيكية والإلكترونيات والاستشعار والتحكم." },
-      { title: "الأنظمة المدمجة", body: "المتحكمات الدقيقة والحساسات والأتمتة العملية للمهام اليومية." },
-      { title: "الذكاء الاصطناعي", body: "استكشاف تطبيقات مفيدة للأنظمة الذكية بعقلية فضولية ومسؤولة." },
-      { title: "المنتجات الرقمية", body: "تطوير تجارب ويب متعددة اللغات، سهلة الاستخدام، مع الاهتمام بالتفاصيل." }
+      { title: "الميكاترونكس والروبوتات", body: "العلاقة بين الحركة الميكانيكية والإلكترونيات والاستشعار والتحكم.", path: "projects", link: "استكشف مشاريع الروبوتات" },
+      { title: "الأنظمة المدمجة", body: "المتحكمات الدقيقة والحساسات والأتمتة العملية للمهام اليومية.", path: "projects/smart-tank", link: "شاهد نموذجاً للأنظمة المدمجة" },
+      { title: "الذكاء الاصطناعي", body: "استكشاف تطبيقات مفيدة للأنظمة الذكية بعقلية فضولية ومسؤولة.", path: "achievements", link: "شاهد الإنجازات المرتبطة" },
+      { title: "المنتجات الرقمية", body: "تطوير تجارب ويب متعددة اللغات، سهلة الاستخدام، مع الاهتمام بالتفاصيل.", path: "brand", link: "استكشف هوية قمرية" }
     ],
     workTitle: "مساحات يمكنك استكشافها",
     workIntro: "تعطيك المشاريع وسجل التعلّم صورة أقرب عن الأعمال والتجارب خلف هذه الاهتمامات.",
@@ -95,10 +95,10 @@ const about = {
     focusTitle: "Области постоянного интереса",
     focusIntro: "Связанные направления на стыке физических систем и цифрового опыта.",
     focus: [
-      { title: "Мехатроника и робототехника", body: "Связь механического движения, электроники, датчиков и систем управления." },
-      { title: "Встроенные системы", body: "Микроконтроллеры, датчики и практическая автоматизация повседневных задач." },
-      { title: "Искусственный интеллект", body: "Полезные применения интеллектуальных систем с вниманием к ограничениям и ответственности." },
-      { title: "Цифровые продукты", body: "Создание доступных многоязычных веб-интерфейсов с вниманием к деталям." }
+      { title: "Мехатроника и робототехника", body: "Связь механического движения, электроники, датчиков и систем управления.", path: "projects", link: "Посмотреть проекты по робототехнике" },
+      { title: "Встроенные системы", body: "Микроконтроллеры, датчики и практическая автоматизация повседневных задач.", path: "projects/smart-tank", link: "Посмотреть прототип встроенной системы" },
+      { title: "Искусственный интеллект", body: "Полезные применения интеллектуальных систем с вниманием к ограничениям и ответственности.", path: "achievements", link: "Посмотреть достижения" },
+      { title: "Цифровые продукты", body: "Создание доступных многоязычных веб-интерфейсов с вниманием к деталям.", path: "brand", link: "Изучить стиль QAMARIYA" }
     ],
     workTitle: "Что ещё можно посмотреть",
     workIntro: "Проекты и раздел об обучении подробнее показывают практическую сторону этих интересов.",
@@ -195,7 +195,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           {t.focus.map((item, index) => (
             <article className="qam-about-focus-card" key={item.title}>
               <span>0{index + 1}</span>
-              <div><h3>{item.title}</h3><p>{item.body}</p></div>
+              <div><h3>{item.title}</h3><p>{item.body}</p><Link className="qam-about-focus-link" href={`/${locale}/${item.path}`}>{item.link} <span aria-hidden="true">↗</span></Link></div>
             </article>
           ))}
         </div>
