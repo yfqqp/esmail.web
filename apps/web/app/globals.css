@@ -3686,3 +3686,8 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-document-navigator button:disabled,.qam-cms-document-navigator select:disabled{opacity:.45;cursor:not-allowed}
 .qam-cms-document-navigator button:focus-visible,.qam-cms-document-navigator select:focus-visible{outline:2px solid var(--qam-accent,#64748b);outline-offset:2px}
 @media(max-width:760px){.qam-cms-document-navigator{grid-template-columns:minmax(0,1fr) auto}.qam-cms-document-navigator-context{grid-column:1/-1}.qam-cms-document-navigator label{grid-column:1/-1}.qam-cms-document-navigator-actions{grid-column:1/-1}.qam-cms-document-navigator-actions button{flex:1}}
+
+.qam-cms-history-entry-meta{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:3px 9px;min-width:0}
+.qam-cms-history-entry-meta strong{font-size:12px;color:var(--qam-text,inherit)}
+.qam-cms-history-entry-meta time{font-size:10px;color:var(--qam-muted,#667085);font-variant-numeric:tabular-nums}
+.qam-cms-history-entry-meta small{grid-column:1/-1;color:var(--qam-muted,#667085);font-size:10px;overflow-wrap:anywhere}
