@@ -722,9 +722,9 @@ export function CmsRemoteAdminWorkbench({
       </article>)}</div> : <p className="qam-cms-media-usage-empty">{t.mediaUsageEmpty}</p>}
     </section>
 
-    {importPreview && <section className="qam-cms-import-preview" aria-label={t.importPreview}>
+    {importPreview && <section className="qam-cms-import-preview" aria-label={t.importPreview} aria-busy={isBusy}>
       <header><div><h2>{t.importPreview}</h2><p>{t.importTotal}: {importPreview.counts.total} · {t.importReady}: {importPreview.counts.ready} · {t.importInvalid}: {importPreview.counts.invalid} · {t.importConflicts}: {importPreview.counts.conflicts}</p></div>
-        <div><button type="button" className="qam-cms-secondary" onClick={() => { setImportPreview(null); setImportSelection([]); }}>{t.importCancel}</button><button type="button" className="qam-cms-primary" disabled={isBusy || importSelection.length === 0} onClick={() => void applyImport()}>{t.importApply} · {importSelection.length}</button></div>
+        <div><button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { setImportPreview(null); setImportSelection([]); }}>{t.importCancel}</button><button type="button" className="qam-cms-primary" disabled={isBusy || importSelection.length === 0} onClick={() => void applyImport()}>{t.importApply} · {importSelection.length}</button></div>
       </header>
       <ul>{importPreview.rows.map((row) => <li key={row.index}>
         <label><input type="checkbox" checked={importSelection.includes(row.index)} disabled={!row.ready || isBusy} onChange={(event) => setImportSelection((current) => event.target.checked ? [...current, row.index] : current.filter((value) => value !== row.index))} />
@@ -928,7 +928,7 @@ export function CmsRemoteAdminWorkbench({
                 return <li key={version ?? index}><span>v{version ?? "—"} · {value.createdAt ?? value.created_at ?? ""}</span>
                   {version && <div className="qam-cms-history-actions">
                     <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => void run(() => session.restoreVersion(version))}>{t.restoreVersion}</button>
-                    {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
+                    {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
                   </div>}</li>;
               })}</ol> : <p>{t.noHistory}</p>}
             </section>
