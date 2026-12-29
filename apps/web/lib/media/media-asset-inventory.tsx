@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 
 type Locale="ar"|"en"|"ru";
 type Asset={publicId:string;secureUrl:string;mimeType:string;sizeBytes:number;width:number;height:number;version:number;folder:string;uploadedAt:string};
@@ -23,24 +23,26 @@ export function MediaAssetInventory({locale}:{locale:Locale}){
  const [items,setItems]=useState<Asset[]>([]);
  const [cursor,setCursor]=useState<string|null>(null);
  const [loading,setLoading]=useState(false);
+ const loadingRef=useRef(false);
  const [error,setError]=useState<"locked"|"error"|"">("");
  const [ready,setReady]=useState(false);
- async function load(next:string|null,reset:boolean,signal?:AbortSignal){
-  if(loading)return;
+ const load=useCallback(async(next:string|null,reset:boolean)=>{
+  if(loadingRef.current)return;
+  loadingRef.current=true;
   setLoading(true);setError("");
   try{
    const query=new URLSearchParams({limit:"24"});if(next)query.set("cursor",next);
-   const response=await fetch("/api/media/library?"+query.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",signal,headers:{accept:"application/json"}});
+   const response=await fetch("/api/media/library?"+query.toString(),{method:"GET",credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}});
    const payload=await response.json().catch(()=>null);
    if(response.status===403){setError("locked");return;}
    if(!response.ok||payload?.data?.scope!=="registered-verified-assets"||!Array.isArray(payload.data.items))throw new Error("inventory unavailable");
    const page:Page={items:payload.data.items.map(safeAsset).filter(Boolean) as Asset[],nextCursor:typeof payload.data.nextCursor==="string"?payload.data.nextCursor:null};
    setItems(current=>reset?page.items:[...current,...page.items.filter(item=>!current.some(old=>old.publicId===item.publicId))]);
    setCursor(page.nextCursor);setReady(true);
-  }catch{if(!signal?.aborted)setError("error");}
-  finally{if(!signal?.aborted)setLoading(false);}
- }
- useEffect(()=>{const controller=new AbortController();void load(null,true,controller.signal);return()=>controller.abort();},[]);
+  }catch{setError("error");}
+  finally{loadingRef.current=false;setLoading(false);}
+ },[locale]);
+ useEffect(()=>{void load(null,true);},[load]);
  return <section className="qam-media-remote-inventory" aria-labelledby="qam-media-remote-title">
   <header><div><span>04 / CLOUDINARY</span><h2 id="qam-media-remote-title">{t.title}</h2><p>{t.intro}</p></div><div className="qam-media-remote-actions"><span>{t.scope}</span><button type="button" onClick={()=>void load(null,true)} disabled={loading}>{t.refresh}</button></div></header>
   {loading&&!ready?<p className="qam-media-remote-state" role="status">{t.loading}</p>:null}
