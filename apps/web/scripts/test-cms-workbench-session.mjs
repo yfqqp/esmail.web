@@ -17,6 +17,7 @@ function source(overrides = {}) {
       store.set(created.id, created);
       return created;
     },
+    reorder: async (type, ids) => { const ordered = ids.map(id => store.get(id)).filter(Boolean); store.clear(); for (const item of ordered) store.set(item.id, item); return { type, ids }; },
     importDrafts: async (values) => {
       for (const value of values) store.set(value.id, doc(value.id));
       return { imported: values.length };
@@ -345,4 +346,15 @@ test("rejects malformed or duplicate results from direct collection reads", asyn
   const malformed = source({ listAll: async () => ({ items: [doc("a"), doc("a")] }) });
   const session = new CmsWorkbenchSession({ dataSource: malformed.data });
   await assert.rejects(() => session.listAll({}), /duplicate content identifiers/);
+});
+
+
+test("persists manual ordering through the remote source and refreshes the collection", async () => {
+  const { data } = source();
+  const session = new CmsWorkbenchSession({ dataSource: data });
+  await session.load();
+  const result = await session.reorder("project", ["b", "a"]);
+  assert.deepEqual(result, { type: "project", ids: ["b", "a"] });
+  assert.deepEqual(session.getSnapshot().items.map(item => item.id), ["b", "a"]);
+  await assert.rejects(() => session.reorder("experience", ["a"]), /supported CMS collection/);
 });
