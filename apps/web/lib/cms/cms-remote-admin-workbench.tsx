@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
-import { buildCmsMediaUsage, parseCmsBodyImages, splitCmsBodyImages } from "./cms-media-usage.mjs";
+import { buildCmsMediaUsage, parseCmsBodyImages, replaceCmsBodyImageToken, splitCmsBodyImages } from "./cms-media-usage.mjs";
 import { renderCmsMarkdown } from "./cms-body-markdown";
 import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
@@ -584,7 +584,7 @@ export function CmsRemoteAdminWorkbench({
     if (!images[index] || (action === "up" && index === 0) || (action === "down" && index === images.length - 1)) return;
     let next = body;
     if (action === "remove") {
-      next = body.replace(images[index].token, "").replace(/\n{3,}/g, "\n\n");
+      next = replaceCmsBodyImageToken(body, index, "").replace(/\n{3,}/g, "\n\n");
     } else {
       const otherIndex = action === "up" ? index - 1 : index + 1;
       const first = images[index].token;
@@ -613,7 +613,7 @@ export function CmsRemoteAdminWorkbench({
     if (!image) return;
     const alt = value.replace(/[\]\r\n]/g, " ").slice(0, 300);
     const updated = image.token.replace(`![${image.alt}](`, `![${alt}](`);
-    edit("body", body.replace(image.token, updated));
+    edit("body", replaceCmsBodyImageToken(body, index, updated));
   }
 
 
