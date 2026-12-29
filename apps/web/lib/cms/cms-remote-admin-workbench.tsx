@@ -302,6 +302,7 @@ export function CmsRemoteAdminWorkbench({
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
+  const [qualityLocaleFilter, setQualityLocaleFilter] = useState<CmsLocale | "all">("all");
   const [qualityQuery, setQualityQuery] = useState("");
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
