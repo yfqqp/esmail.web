@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CmsAsset, CmsContentDocument, CmsLocale, CmsStatus, CmsContentType } from "./content-schema";
 import { MediaUploadApiClient } from "../media/media-upload-api-client.mjs";
-import { buildCmsMediaUsage, parseCmsBodyImages } from "./cms-media-usage.mjs";
+import { buildCmsMediaUsage, parseCmsBodyImages, splitCmsBodyImages } from "./cms-media-usage.mjs";
 import { renderCmsMarkdown } from "./cms-body-markdown";
 import { createCmsPreviewDraft } from "./cms-workbench-model.mjs";
 import { CmsWorkbenchSession } from "./cms-workbench-session.mjs";
@@ -872,7 +872,7 @@ export function CmsRemoteAdminWorkbench({
                 <p className="qam-cms-live-preview-meta">{contentTypeLabel(selected.type, locale)} · {selected.slug}</p>
                 <h2>{(form.title ?? translation?.title)?.trim() || previewLabels[locale].missingTitle}</h2>
                 <p className="qam-cms-live-preview-summary">{(form.summary ?? translation?.summary)?.trim() || previewLabels[locale].missingSummary}</p>
-                <div className="qam-cms-live-preview-body">{previewBody.trim() ? (() => { const images = parseCmsBodyImages(previewBody); let cursor = 0; const blocks: Array<{type:"text"|"image";value:string;alt?:string}> = []; for (const image of images) { const position = previewBody.indexOf(image.token, cursor); if (position < 0) continue; const text = previewBody.slice(cursor, position).trim(); if (text) blocks.push({type:"text",value:text}); blocks.push({type:"image",value:image.url,alt:image.alt}); cursor = position + image.token.length; } const tail = previewBody.slice(cursor).trim(); if (tail) blocks.push({type:"text",value:tail}); return blocks.map((block, index) => block.type === "image" ? <figure className="qam-cms-preview-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={900} height={620} unoptimized/><figcaption>{block.alt}</figcaption></figure> : <section key={index} className="qam-cms-preview-text">{renderCmsMarkdown(block.value)}</section>); })() : previewLabels[locale].missingBody}</div>
+                <div className="qam-cms-live-preview-body">{previewBody.trim() ? splitCmsBodyImages(previewBody).map((block, index) => block.type === "image" ? <figure className="qam-cms-preview-inline-image" key={index}><Image src={block.value} alt={block.alt ?? ""} width={900} height={620} unoptimized/><figcaption>{block.alt}</figcaption></figure> : <section key={index} className="qam-cms-preview-text">{renderCmsMarkdown(block.value)}</section>) : previewLabels[locale].missingBody}</div>
               </div>
             </article>}
           </section>
