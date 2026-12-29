@@ -3887,3 +3887,13 @@ button, input, select, textarea { font: inherit; }
 .qam-project-compare-jump a:hover{background:rgb(0 45 98 / 6%);border-color:rgb(0 45 98 / 48%)}
 .qam-project-compare-jump a:focus-visible{outline:3px solid var(--qam-ruby,#b00020);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.qam-project-compare-jump a{transition:none}}
+
+
+/* Action links on the four interest areas in the founder story. */
+.qam-about-focus-link{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;margin-top:.85rem;color:var(--qam-cobalt);font-size:.76rem;font-weight:700;text-decoration:underline;text-decoration-color:rgb(0 45 98 / 28%);text-underline-offset:.22em;overflow-wrap:anywhere}
+.qam-about-focus-link span{color:var(--qam-ruby);font-size:1rem;transition:transform .18s ease}
+.qam-about-focus-link:hover{text-decoration-color:currentColor}
+.qam-about-focus-link:hover span{transform:translate(2px,-2px)}
+.qam-about-focus-link:focus-visible{outline:2px solid var(--qam-ruby);outline-offset:4px;border-radius:3px}
+[dir="rtl"] .qam-about-focus-link:hover span{transform:translate(-2px,-2px)}
+@media(prefers-reduced-motion:reduce){.qam-about-focus-link span{transition:none}.qam-about-focus-link:hover span{transform:none}}
