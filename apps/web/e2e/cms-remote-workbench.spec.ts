@@ -719,7 +719,7 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await expect(page.getByRole("heading", { name: "Publishing space" })).toBeVisible();
   await expect(page.locator(".qam-quick-library")).toContainText("Remote CMS article");
 
-  await page.getByRole("button", { name: /Project/ }).click();
+  await page.getByRole("button", { name: "＋ Project", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("A new robotics project");
   await page.getByLabel("Short description", { exact: true }).fill("A practical project summary.");
   await page.getByLabel("Content", { exact: true }).fill("Project details and outcomes.");
