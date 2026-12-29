@@ -99,7 +99,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } finally { setBusy(false); }
   }
   async function remove(item: SocialLink) {
-    if (busy || !canMutateList() || !window.confirm(words.confirm)) return;
+    if (busy || !window.confirm(words.confirm) || !canMutateList()) return;
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/social-links?id=" + encodeURIComponent(item.id), { method: "DELETE", credentials: "same-origin", headers: { "x-csrf-token": csrfToken } });
