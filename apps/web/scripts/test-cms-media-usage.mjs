@@ -16,17 +16,19 @@ const records = [
 test("groups actual exact cover URL references and lists every referencing document", () => {
   const usage = buildCmsMediaUsage(records, "en");
   assert.equal(usage.length, 3);
-  assert.equal(usage[0].documents.length, 2);
-  assert.deepEqual(usage[0].documents.map((item) => item.id), ["p1", "p2"]);
-  assert.equal(usage[0].alt, "Hero");
-  assert.equal(usage[0].width, 1200);
-  assert.equal(usage[1].documents[0].id, "p3");
+  const legacy = usage.find((item) => item.url?.includes("hero.webp"));
+  assert.equal(legacy.documents.length, 2);
+  assert.deepEqual(legacy.documents.map((item) => item.id), ["p1", "p2"]);
+  assert.equal(legacy.alt, "Hero");
+  assert.equal(legacy.width, 1200);
+  assert.equal(usage.find((item) => item.url?.includes("notes.png")).documents[0].id, "p3");
 });
 
 test("uses requested locale title and falls back to the slug", () => {
   const usage = buildCmsMediaUsage(records, "ar");
-  assert.equal(usage[0].documents[0].title, "الرئيسية");
-  assert.equal(usage[0].documents[1].title, "robot");
+  const legacy = usage.find((item) => item.url?.includes("hero.webp"));
+  assert.equal(legacy.documents[0].title, "الرئيسية");
+  assert.equal(legacy.documents[1].title, "robot");
 });
 
 test("does not mutate source records and rejects malformed input", () => {
