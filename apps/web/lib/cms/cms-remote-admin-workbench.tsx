@@ -46,10 +46,10 @@ function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
 
 const locales: CmsLocale[] = ["ar", "en", "ru"];
 
-const recoveryLabels: Record<CmsLocale, { exportDraft: string; restoreDraft: string; recoverySaved: string; recoveryRestored: string; recoveryInvalid: string; recoveryWrongDocument: string; recoveryVersionMismatch: string; versionConflict: string }> = {
-  ar: { exportDraft: "تنزيل نسخة احتياطية للمسودة", restoreDraft: "استعادة نسخة مسودة", recoverySaved: "تم تنزيل نسخة المسودة الاحتياطية.", recoveryRestored: "استُعيدت تعديلات المسودة محلياً؛ احفظها على الخادم لتثبيتها.", recoveryInvalid: "ملف الاستعادة غير صالح أو يتجاوز الحجم المسموح.", recoveryWrongDocument: "هذه النسخة تخص مستنداً آخر، ولم تُطبّق.", recoveryVersionMismatch: "تعتمد النسخة على إصدار مختلف. ستُستعاد كمسودة محلية فوق الإصدار الحالي؛ راجع الفروقات قبل الحفظ. هل تريد المتابعة؟", versionConflict: "رفض الخادم الحفظ بسبب تعارض. احتفظنا بتعديلاتك المحلية؛ راجع رسالة الخادم وسجل الإصدارات وعالج التعارض قبل إعادة الحفظ." },
-  en: { exportDraft: "Download draft backup", restoreDraft: "Restore draft backup", recoverySaved: "Draft backup downloaded.", recoveryRestored: "Draft edits restored locally. Save them to the server to persist the changes.", recoveryInvalid: "The recovery file is invalid or exceeds the allowed size.", recoveryWrongDocument: "This backup belongs to another document and was not applied.", recoveryVersionMismatch: "This backup is based on a different version. It will be restored as a local draft over the current version; review the differences before saving. Continue?", versionConflict: "The server rejected the save because of a conflict. Your local edits are preserved; review the server message and version history, resolve the conflict, then save again." },
-  ru: { exportDraft: "Скачать резервную копию черновика", restoreDraft: "Восстановить черновик", recoverySaved: "Резервная копия черновика скачана.", recoveryRestored: "Изменения черновика восстановлены локально. Сохраните их на сервере.", recoveryInvalid: "Файл восстановления недействителен или превышает допустимый размер.", recoveryWrongDocument: "Эта копия относится к другому документу и не была применена.", recoveryVersionMismatch: "Копия создана на основе другой версии. Она будет восстановлена как локальный черновик поверх текущей версии; проверьте различия перед сохранением. Продолжить?", versionConflict: "Сервер отклонил сохранение из-за конфликта. Локальные изменения сохранены; проверьте сообщение сервера и историю версий, устраните конфликт и повторите сохранение." }
+const recoveryLabels: Record<CmsLocale, { exportDraft: string; restoreDraft: string; recoverySaved: string; recoveryRestored: string; recoveryInvalid: string; recoveryWrongDocument: string; recoveryVersionMismatch: string; versionConflict: string; localFound: string; restoreLocal: string; dismissLocal: string; localSaved: string }> = {
+  ar: { exportDraft: "تنزيل نسخة احتياطية للمسودة", restoreDraft: "استعادة نسخة مسودة", recoverySaved: "تم تنزيل نسخة المسودة الاحتياطية.", recoveryRestored: "استُعيدت تعديلات المسودة محلياً؛ احفظها على الخادم لتثبيتها.", recoveryInvalid: "ملف الاستعادة غير صالح أو يتجاوز الحجم المسموح.", recoveryWrongDocument: "هذه النسخة تخص مستنداً آخر، ولم تُطبّق.", recoveryVersionMismatch: "تعتمد النسخة على إصدار مختلف. ستُستعاد كمسودة محلية فوق الإصدار الحالي؛ راجع الفروقات قبل الحفظ. هل تريد المتابعة؟", versionConflict: "رفض الخادم الحفظ بسبب تعارض. احتفظنا بتعديلاتك المحلية؛ راجع رسالة الخادم وسجل الإصدارات وعالج التعارض قبل إعادة الحفظ.", localFound: "وجدنا تعديلات محلية احتياطية لهذه المسودة من جلسة سابقة.", restoreLocal: "استعادة التعديلات المحلية", dismissLocal: "تجاهل النسخة المحلية", localSaved: "تُحفظ نسخة استرداد محلية تلقائياً أثناء التحرير." },
+  en: { exportDraft: "Download draft backup", restoreDraft: "Restore draft backup", recoverySaved: "Draft backup downloaded.", recoveryRestored: "Draft edits restored locally. Save them to the server to persist the changes.", recoveryInvalid: "The recovery file is invalid or exceeds the allowed size.", recoveryWrongDocument: "This backup belongs to another document and was not applied.", recoveryVersionMismatch: "This backup is based on a different version. It will be restored as a local draft over the current version; review the differences before saving. Continue?", versionConflict: "The server rejected the save because of a conflict. Your local edits are preserved; review the server message and version history, resolve the conflict, then save again.", localFound: "A local recovery copy for this draft was found from an earlier session.", restoreLocal: "Restore local edits", dismissLocal: "Dismiss local copy", localSaved: "A local recovery copy is saved automatically while you edit." },
+  ru: { exportDraft: "Скачать резервную копию черновика", restoreDraft: "Восстановить черновик", recoverySaved: "Резервная копия черновика скачана.", recoveryRestored: "Изменения черновика восстановлены локально. Сохраните их на сервере.", recoveryInvalid: "Файл восстановления недействителен или превышает допустимый размер.", recoveryWrongDocument: "Эта копия относится к другому документу и не была применена.", recoveryVersionMismatch: "Копия создана на основе другой версии. Она будет восстановлена как локальный черновик поверх текущей версии; проверьте различия перед сохранением. Продолжить?", versionConflict: "Сервер отклонил сохранение из-за конфликта. Локальные изменения сохранены; проверьте сообщение сервера и историю версий, устраните конфликт и повторите сохранение.", localFound: "Найдена локальная резервная копия этого черновика из предыдущего сеанса.", restoreLocal: "Восстановить локальные изменения", dismissLocal: "Отклонить локальную копию", localSaved: "Во время редактирования автоматически сохраняется локальная копия." }
 };
 const statuses: StatusFilter[] = ["all", "draft", "review", "published", "archived"];
 const types: TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
@@ -303,6 +303,7 @@ export function CmsRemoteAdminWorkbench({
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
   const recoveryFileInputRef = useRef<HTMLInputElement>(null);
   const preserveRecoveryOnLocaleChange = useRef(false);
+  const [pendingLocalRecovery, setPendingLocalRecovery] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -354,6 +355,50 @@ export function CmsRemoteAdminWorkbench({
   const previewWordCount = previewBody.trim() ? previewBody.trim().split(/\s+/u).filter(Boolean).length : 0;
   const previewReadingMinutes = Math.max(1, Math.ceil(previewWordCount / 200));
   const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null || coverImageDraft !== null;
+  const localRecoveryKey = selected ? "qamariya:cms-draft-recovery:" + selected.id : null;
+  useEffect(() => {
+    setPendingLocalRecovery(null);
+    if (!selected || selected.status !== "draft" || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem("qamariya:cms-draft-recovery:" + selected.id);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const savedAt = typeof parsed.exportedAt === "string" ? Date.parse(parsed.exportedAt) : NaN;
+      if (parsed.format !== "qamariya-cms-draft-recovery" || parsed.schemaVersion !== 1 ||
+          parsed.documentId !== selected.id || !Number.isSafeInteger(parsed.baseVersion) ||
+          !Number.isFinite(savedAt) || Date.now() - savedAt > 7 * 86400000 || Date.now() < savedAt - 60000) {
+        window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id);
+        return;
+      }
+      setPendingLocalRecovery(raw);
+    } catch {
+      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+    }
+  }, [snapshot.selectedId, selected?.id, selected?.version, selected?.status]);
+  useEffect(() => {
+    if (!selected || selected.status !== "draft" || !dirty || !localRecoveryKey) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const payload = {
+          format: "qamariya-cms-draft-recovery",
+          schemaVersion: 1,
+          documentId: selected.id,
+          baseVersion: selected.version,
+          locale: activeLocale,
+          exportedAt: new Date().toISOString(),
+          form,
+          slug: slugDraft,
+          tags: tagsDraft,
+          coverAlt: coverAltDraft,
+          coverImage: coverImageDraft
+        };
+        window.sessionStorage.setItem(localRecoveryKey, JSON.stringify(payload));
+      } catch {
+        setNotice(recoveryLabels[locale].recoveryInvalid);
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [selected?.id, selected?.version, selected?.status, activeLocale, dirty, form, slugDraft, tagsDraft, coverAltDraft, coverImageDraft, localRecoveryKey, locale]);
   useEffect(() => {
     if (!dirty) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -509,6 +554,10 @@ export function CmsRemoteAdminWorkbench({
     setCoverAltDraft(null);
     setSlugDraft(null);
     setCoverImageDraft(null);
+    if (selected && typeof window !== "undefined") {
+      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+    }
+    setPendingLocalRecovery(null);
     setNotice("");
   }
 
@@ -533,6 +582,10 @@ export function CmsRemoteAdminWorkbench({
       setCoverAltDraft(null);
       setSlugDraft(null);
       setCoverImageDraft(null);
+      if (selected && typeof window !== "undefined") {
+        try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+      }
+      setPendingLocalRecovery(null);
       if (success) setNotice(success);
     } catch (error) {
       const failure = error as { status?: number; code?: string };
@@ -839,6 +892,20 @@ export function CmsRemoteAdminWorkbench({
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice(recoveryLabels[locale].recoverySaved);
+  }
+
+  async function restorePendingLocalRecovery() {
+    if (!pendingLocalRecovery) return;
+    const file = new File([pendingLocalRecovery], "qamariya-local-recovery.json", { type: "application/json" });
+    await restoreDraftRecovery(file);
+    setPendingLocalRecovery(null);
+  }
+
+  function dismissPendingLocalRecovery() {
+    if (selected && typeof window !== "undefined") {
+      try { window.sessionStorage.removeItem("qamariya:cms-draft-recovery:" + selected.id); } catch { /* storage may be unavailable */ }
+    }
+    setPendingLocalRecovery(null);
   }
 
   async function restoreDraftRecovery(file?: File) {
@@ -1227,6 +1294,10 @@ export function CmsRemoteAdminWorkbench({
 
       <section className="qam-cms-editor-panel" aria-label={t.edit}>
         {selected ? <>
+          {pendingLocalRecovery && !dirty && <aside className="qam-cms-local-recovery" role="status" aria-live="polite">
+            <div><strong>{recoveryLabels[locale].localFound}</strong><small>{recoveryLabels[locale].localSaved}</small></div>
+            <div><button type="button" className="qam-cms-primary" disabled={isBusy} onClick={() => void restorePendingLocalRecovery()}>{recoveryLabels[locale].restoreLocal}</button><button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={dismissPendingLocalRecovery}>{recoveryLabels[locale].dismissLocal}</button></div>
+          </aside>}
           <header className="qam-cms-editor-heading">
             <div><h2>{(form.title ?? translation?.title)?.trim() || documentTitle(selected, activeLocale)}</h2><p>{slugDraft ?? selected.slug} · {statusLabel(currentStatus!)} · v{selected.version}</p><span className={"qam-cms-save-state " + (dirty ? "is-dirty" : "is-clean")} role="status" aria-live="polite">{dirty ? (locale === "ar" ? "توجد تعديلات غير محفوظة" : locale === "ru" ? "Есть несохранённые изменения" : "Unsaved changes") : (locale === "ar" ? "لا توجد تعديلات معلّقة" : locale === "ru" ? "Нет несохранённых изменений" : "All changes saved")}</span></div>
             <div className="qam-cms-locale-tabs" role="group" aria-label={t.locale}>
