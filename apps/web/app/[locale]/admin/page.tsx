@@ -142,8 +142,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   const [auditTo, setAuditTo] = useState("");
   const [auditLocale, setAuditLocale] = useState("all");
   const [aiOpen, setAiOpen] = useState<boolean | null>(null);
-  const [cmsMediaUsage, setCmsMediaUsage] = useState<CmsMediaUsageSummary[]>([]);
-  const handleCmsMediaUsageChange = useCallback((usage: CmsMediaUsageSummary[]) => setCmsMediaUsage(usage), []);
+  const [cmsMediaUsage, setCmsMediaUsage] = useState<CmsMediaUsageSummary[] | null>(null);
+  const handleCmsMediaUsageChange = useCallback((usage: CmsMediaUsageSummary[] | null) => setCmsMediaUsage(usage), []);
   const t = messages[locale];
 
   function selectWorkspaceTab(next: WorkspaceTab, historyMode: "push" | "replace" = "push") {
