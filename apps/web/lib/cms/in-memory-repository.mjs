@@ -36,17 +36,20 @@ function cursorOffset(cursor) {
   return Number(cursor);
 }
 export class InMemoryCmsRepository {
-  #documents = new Map(); #versions = new Map(); #audit = []; #idempotency = new Map(); #now; #id; #beforeCommit;
+  #documents = new Map(); #versions = new Map(); #audit = []; #idempotency = new Map(); #order = new Map(); #now; #id; #beforeCommit;
   constructor({ documents = [], now = () => new Date().toISOString(), idFactory = () => "cms-" + Math.random().toString(36).slice(2), beforeCommit = () => {} } = {}) {
     if (!Array.isArray(documents) || typeof now !== "function" || typeof idFactory !== "function" || typeof beforeCommit !== "function") throw new TypeError("Invalid in-memory CMS repository configuration.");
     this.#now = now; this.#id = idFactory; this.#beforeCommit = beforeCommit;
     const ids = new Set(), slugs = new Set();
-    for (const raw of documents) {
+    const initialOrder = [...documents].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
+    const positions = new Map();
+    for (const raw of initialOrder) {
       const item = copy(raw);
       if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) || !Number.isSafeInteger(item.version) || item.version < 1) throw new TypeError("Initial CMS documents need unique IDs and positive versions.");
       const key = slugKey(item);
       if (slugs.has(key)) throw new TypeError("Initial CMS documents contain duplicate type/slug pairs.");
       ids.add(item.id); slugs.add(key); this.#documents.set(item.id, item);
+      const position = positions.get(item.type) ?? 0; this.#order.set(item.id, position); positions.set(item.type, position + 1);
       this.#versions.set(item.id, [{ id: this.#id(), resourceId: item.id, version: item.version, snapshot: copy(item), createdAt: item.updatedAt, createdBy: item.updatedBy }]);
     }
   }
@@ -58,9 +61,30 @@ export class InMemoryCmsRepository {
       (!query.type || item.type === query.type) && (!query.status || item.status === query.status) &&
       (!query.locale || Boolean(item.translations?.[query.locale])) &&
       (!search || [item.slug, item.id, ...Object.values(item.translations ?? {}).flatMap(t => [t.title,t.summary,t.body])].some(v => String(v ?? "").normalize("NFC").toLocaleLowerCase().includes(search)))
-    ).sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
+    ).sort((a,b) => a.type.localeCompare(b.type) || (this.#order.get(a.id) ?? 2147483647) - (this.#order.get(b.id) ?? 2147483647) || String(b.updatedAt).localeCompare(String(a.updatedAt)) || a.id.localeCompare(b.id));
     const items = rows.slice(offset, offset + limit), next = offset + items.length;
     return { items: copy(items), nextCursor: next < rows.length ? String(next) : null, total: rows.length };
+  }
+  async reorder(type, ids, context) {
+    if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
+        ids.some(id => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length ||
+        !context || typeof context.actorId !== "string" || !context.actorId.trim() ||
+        typeof context.requestId !== "string" || !context.requestId.trim() || context.expectedVersion !== null) {
+      throw new TypeError("A valid collection, ordered IDs and write context are required.");
+    }
+    const key = idempotencyKey("reorder", context);
+    const payloadFingerprint = fingerprint({ type, ids });
+    const replay = replayOrThrow(this.#idempotency, key, payloadFingerprint);
+    if (replay !== null) return replay;
+    const currentIds = [...this.#documents.values()].filter(item => item.type === type).map(item => item.id);
+    if (currentIds.length !== ids.length || currentIds.some(id => !ids.includes(id))) {
+      throw Object.assign(new Error("The collection changed. Refresh the list before saving its order."), { code: "CMS_VERSION_CONFLICT" });
+    }
+    this.#beforeCommit({ operation: "reorder", type, ids: [...ids] });
+    ids.forEach((id, index) => this.#order.set(id, index));
+    const result = { type, ids: [...ids] };
+    rememberIdempotency(this.#idempotency, key, payloadFingerprint, result);
+    return copy(result);
   }
   async getById(id) { return copy(this.#documents.get(id) ?? null); }
   async getPublishedBySlug(type, slug, locale) {
