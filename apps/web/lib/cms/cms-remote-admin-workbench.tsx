@@ -341,7 +341,7 @@ export function CmsRemoteAdminWorkbench({
   }) as { snapshot?: CmsContentDocument; document?: CmsContentDocument } | undefined;
   const compareDocument = compareEntry?.snapshot ?? compareEntry?.document;
   const versionChanges = selected && compareDocument ? compareCmsVersions(selected, compareDocument) : [];
-  const isBusy = busy || uploadingCover || Boolean(snapshot.busyAction) || snapshot.status === "loading";
+  const isBusy = busy || uploadingCover || uploadingInlineImage || Boolean(snapshot.busyAction) || snapshot.status === "loading";
 
   useEffect(() => {
     setForm({});
@@ -624,7 +624,7 @@ export function CmsRemoteAdminWorkbench({
 
 
   async function save() {
-    if (!selected || !dirty || metadataIssues.length > 0) return;
+    if (!selected || !dirty || metadataIssues.length > 0 || isBusy) return;
     const nextTranslation = { ...translation, ...form };
     const patch = {
       ...(Object.keys(form).length > 0 ? { translations: { [activeLocale]: nextTranslation } } : {}),
