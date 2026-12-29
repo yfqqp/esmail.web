@@ -37,7 +37,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
   const load = useCallback(async (next: string | null, reset: boolean) => {
     if (loadingRef.current) return;
     if (next && requestedCursorsRef.current.has(next)) { setError("error"); return; }
-    if (reset) requestedCursorsRef.current.clear();
+    if (reset) { requestedCursorsRef.current.clear(); setSelectedIds([]); }
     if (next) requestedCursorsRef.current.add(next);
     loadingRef.current = true;
     setLoading(true); setError(""); setNotice("");
