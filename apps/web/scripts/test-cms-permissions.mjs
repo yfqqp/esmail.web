@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasCmsCapability } from "../lib/cms/permissions.mjs";
+import { hasCmsCapability, isCmsAal2Required } from "../lib/cms/permissions.mjs";
 
 const capabilities = [
   "content:read", "content:write", "content:review", "content:publish",
@@ -80,4 +80,14 @@ test("keeps viewer and translator privileges narrow even with AAL2", () => {
     assert.equal(hasCmsCapability(principal("viewer"), capability), false);
     assert.equal(hasCmsCapability(principal("translator"), capability), false);
   }
+});
+
+test("identifies AAL2 step-up separately from ordinary role denial", () => {
+  for (const capability of aal2Only) {
+    assert.equal(isCmsAal2Required(principal("owner", "aal1"), capability), true, capability);
+    assert.equal(isCmsAal2Required(principal("owner", "aal2"), capability), false, capability);
+    assert.equal(isCmsAal2Required(principal("editor", "aal1"), capability), false, capability);
+  }
+  assert.equal(isCmsAal2Required(principal("owner", "aal1"), "content:write"), false);
+  assert.equal(isCmsAal2Required(principal("owner", "aal1", { authenticated: false }), "content:publish"), false);
 });
