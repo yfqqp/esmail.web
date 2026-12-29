@@ -925,7 +925,12 @@ export function CmsRemoteAdminWorkbench({
           <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "warnings"} onClick={() => setQualityFilter("warnings")}>{t.qualityWarnings}</button>
           <button type="button" disabled={isBusy} aria-pressed={qualityFilter === "duplicates"} onClick={() => setQualityFilter("duplicates")}>{t.qualityDuplicatesOnly}</button>
         </div>
-        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityExport}</button>
+        <div className="qam-cms-quality-locale-filters" role="group" aria-label={t.locale}>
+          <button type="button" aria-pressed={qualityLocaleFilter === "all"} onClick={() => setQualityLocaleFilter("all")}>{t.qualityAll}</button>
+          {locales.map((value) => <button type="button" key={value} aria-pressed={qualityLocaleFilter === value} onClick={() => setQualityLocaleFilter(value)}>{value.toUpperCase()} · {qualityAudit.items.reduce((count, item) => count + item.issues.filter((finding) => finding.locale === value).length, 0)}</button>)}
+        </div>
+        <button type="button" className="qam-cms-quality-queue-export" onClick={() => exportQualityQueue(visibleQualityQueue)} disabled={!visibleQualityQueue.length}>{t.qualityExport} · {visibleQualityQueue.length}</button>
+        <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityQueue} disabled={!qualityQueue.length}>{t.qualityAll} · CSV</button>
         <button type="button" className="qam-cms-quality-queue-export" onClick={exportQualityAudit} disabled={!qualityAudit.summary.total}>{t.qualityAuditExport}</button>
       </div>
       <p className="qam-cms-quality-queue-count" role="status" aria-live="polite">{visibleQualityQueue.length} / {qualityQueue.length}</p>
