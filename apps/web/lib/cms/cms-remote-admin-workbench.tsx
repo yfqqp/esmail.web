@@ -20,6 +20,26 @@ type StatusFilter = CmsStatus | "all";
 type CmsAuditEntry = { id?: string; actorId?: string; action?: string; resourceId?: string; previousVersion?: number | null; nextVersion?: number; occurredAt?: string; metadata?: Record<string, unknown> };
 type TypeFilter = CmsContentType | "all";
 
+type CmsUploadedImage = { publicId: string; secureUrl: string; width: number; height: number; mimeType: string };
+
+function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
+  if (!value || typeof value !== "object") return false;
+  const asset = value as Record<string, unknown>;
+  if (typeof asset.publicId !== "string" ||
+      !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(asset.publicId) ||
+      typeof asset.secureUrl !== "string" ||
+      !Number.isSafeInteger(asset.width) || (asset.width as number) <= 0 ||
+      !Number.isSafeInteger(asset.height) || (asset.height as number) <= 0 ||
+      typeof asset.mimeType !== "string" || !asset.mimeType.startsWith("image/")) return false;
+  try {
+    const url = new URL(asset.secureUrl);
+    return url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+
 const locales: CmsLocale[] = ["ar", "en", "ru"];
 const statuses: StatusFilter[] = ["all", "draft", "review", "published", "archived"];
 const types: TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
@@ -564,11 +584,8 @@ export function CmsRemoteAdminWorkbench({
     setUploadingCover(true);
     setNotice("");
     try {
-      const uploaded = await mediaClient.upload(file) as { publicId?: string; secureUrl?: string; width?: number; height?: number; mimeType?: string };
-      if (typeof uploaded?.publicId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uploaded.publicId) || typeof uploaded?.secureUrl !== "string" || !uploaded.secureUrl.startsWith("https://res.cloudinary.com/") ||
-          !Number.isSafeInteger(uploaded.width) || !Number.isSafeInteger(uploaded.height) || typeof uploaded.mimeType !== "string") {
-        throw new Error(t.coverUploadFailed);
-      }
+      const uploaded = await mediaClient.upload(file);
+      if (!isVerifiedCmsImageUpload(uploaded)) throw new Error(t.coverUploadFailed);
       const alt = coverImage?.alt || translation?.title || "";
       setCoverImageDraft({ assetId: uploaded.publicId, url: uploaded.secureUrl, alt, width: uploaded.width, height: uploaded.height, mimeType: uploaded.mimeType } as CmsAsset);
       setCoverAltDraft(alt);
@@ -589,12 +606,8 @@ export function CmsRemoteAdminWorkbench({
     setUploadingInlineImage(true);
     setNotice("");
     try {
-      const uploaded = await mediaClient.upload(file) as { publicId?: string; secureUrl?: string; width?: number; height?: number; mimeType?: string };
-      if (typeof uploaded?.publicId !== "string" || !/^asset-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uploaded.publicId) ||
-          typeof uploaded?.secureUrl !== "string" || !uploaded.secureUrl.startsWith("https://res.cloudinary.com/") ||
-          !Number.isSafeInteger(uploaded.width) || !Number.isSafeInteger(uploaded.height) || typeof uploaded.mimeType !== "string") {
-        throw new Error(t.coverUploadFailed);
-      }
+      const uploaded = await mediaClient.upload(file);
+      if (!isVerifiedCmsImageUpload(uploaded)) throw new Error(t.coverUploadFailed);
       const alt = file.name.replace(/\.[^.]+$/, "").replace(/[\[\]\r\n]/g, " ").trim().slice(0, 180) || "Image";
       const markdown = `![${alt}](${uploaded.secureUrl} "${uploaded.publicId}")`;
       const next = body.slice(0, start) + (start > 0 && body[start - 1] !== "\n" ? "\n\n" : "") + markdown + (end < body.length && body[end] !== "\n" ? "\n\n" : "") + body.slice(end);
