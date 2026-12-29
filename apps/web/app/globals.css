@@ -3373,3 +3373,31 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-version-diff-export button{min-height:32px;padding:6px 11px;border:1px solid var(--qam-border,rgb(120 130 150 / 28%));border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
 .qam-cms-version-diff-export button:disabled{opacity:.4;cursor:default}
 .qam-cms-version-diff-export button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+
+
+/* Editorial lifecycle dashboard */
+.qam-cms-lifecycle{display:grid;gap:14px;margin:18px 0;padding:clamp(14px,2vw,22px);border:1px solid var(--qam-border,rgb(120 130 150 / 22%));border-radius:18px;background:var(--qam-surface-subtle,rgb(120 130 150 / 3%))}
+.qam-cms-lifecycle-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.qam-cms-lifecycle-heading h2{margin:0;font-size:16px;letter-spacing:-.02em}
+.qam-cms-lifecycle-heading p{margin:5px 0 0;max-width:680px;font-size:11px;line-height:1.6;opacity:.7}
+.qam-cms-lifecycle-heading>span{flex:none;padding:5px 9px;border:1px solid var(--qam-border,rgb(120 130 150 / 22%));border-radius:999px;font-size:10px;opacity:.75}
+.qam-cms-lifecycle-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.qam-cms-lifecycle-stages>button{display:grid;gap:5px;min-width:0;padding:13px;text-align:start;border:1px solid var(--qam-border,rgb(120 130 150 / 25%));border-radius:12px;background:var(--qam-surface,transparent);color:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.qam-cms-lifecycle-stages>button:hover{transform:translateY(-1px)}
+.qam-cms-lifecycle-stages>button.is-active{border-color:var(--qam-accent,#315b91);box-shadow:inset 0 0 0 1px var(--qam-accent,#315b91)}
+.qam-cms-lifecycle-stages>button>span{font-size:11px;font-weight:700}
+.qam-cms-lifecycle-stages>button>strong{font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.qam-cms-lifecycle-stages>button>small{font-size:10px;opacity:.62}
+.qam-cms-lifecycle-attention{display:grid;grid-template-columns:minmax(170px,.7fr) minmax(0,2fr);gap:14px;padding-top:12px;border-top:1px solid var(--qam-border,rgb(120 130 150 / 18%))}
+.qam-cms-lifecycle-attention-title{display:grid;align-content:start;gap:5px}
+.qam-cms-lifecycle-attention-title strong{font-size:12px}
+.qam-cms-lifecycle-attention-title small{font-size:10px;line-height:1.55;opacity:.65}
+.qam-cms-lifecycle-attention ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.qam-cms-lifecycle-attention li{display:grid;gap:5px;min-width:0;padding:9px 10px;border:1px solid var(--qam-border,rgb(120 130 150 / 18%));border-radius:10px}
+.qam-cms-lifecycle-attention li button{display:grid;gap:3px;min-width:0;padding:0;text-align:start;border:0;background:transparent;color:inherit;cursor:pointer}
+.qam-cms-lifecycle-attention li button strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.qam-cms-lifecycle-attention li button span,.qam-cms-lifecycle-attention li>small{font-size:9px;opacity:.65}
+.qam-cms-lifecycle-attention li>small{line-height:1.5}
+.qam-cms-lifecycle :is(button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+@media(max-width:760px){.qam-cms-lifecycle-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-lifecycle-attention{grid-template-columns:1fr}}
+@media(max-width:480px){.qam-cms-lifecycle-heading{display:grid}.qam-cms-lifecycle-attention ol{grid-template-columns:1fr}}
