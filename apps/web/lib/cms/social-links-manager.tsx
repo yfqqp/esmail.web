@@ -71,6 +71,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   async function toggle(item: SocialLink) {
+    if (!canMutateList()) return;
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/social-links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify({ ...item, isVisible: !item.isVisible }) });
@@ -79,7 +80,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } catch { setNotice(words.failed); } finally { setBusy(false); }
   }
   async function move(item: SocialLink, direction: -1 | 1) {
-    if (busy) return;
+    if (!canMutateList()) return;
     const ordered = [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.displayName.localeCompare(b.displayName));
     const index = ordered.findIndex(entry => entry.id === item.id);
     const target = index + direction;
@@ -98,7 +99,7 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     } finally { setBusy(false); }
   }
   async function remove(item: SocialLink) {
-    if (!window.confirm(words.confirm)) return;
+    if (busy || !canMutateList() || !window.confirm(words.confirm)) return;
     setBusy(true); setNotice("");
     try {
       const response = await fetch("/api/social-links?id=" + encodeURIComponent(item.id), { method: "DELETE", credentials: "same-origin", headers: { "x-csrf-token": csrfToken } });
@@ -130,6 +131,14 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   function closeDraft() {
     if (!mayReplaceDraft()) return;
     setDraft(null);
+  }
+  function canMutateList() {
+    if (busy) return false;
+    if (!draftHasChanges()) return true;
+    const confirmed = window.confirm(ar ? "لديك تغييرات غير محفوظة. هل تريد تجاهلها قبل تعديل قائمة الحسابات؟" : ru ? "Есть несохранённые изменения. Отменить их перед изменением списка аккаунтов?" : "You have unsaved changes. Discard them before changing the account list?");
+    if (!confirmed) return false;
+    setDraft(null);
+    return true;
   }
   return <section aria-labelledby="social-manager-title" aria-busy={busy || loading} style={{ margin: "24px 0", padding: "clamp(16px,3vw,26px)", border: "1px solid #dfe3e8", borderRadius: 18, background: "#fff", color: "#0e1117" }}>
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
