@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AdminTotpPanel } from "../../../lib/admin/admin-totp-panel";
 import { AdminCmsWorkspace } from "../../../lib/cms/admin-cms-workspace";
 import { AdminAiWorkspace } from "../../../lib/ai/admin-ai-workspace";
 import { SocialLinksManager } from "../../../lib/cms/social-links-manager";
@@ -125,6 +126,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
   const [locale, setLocale] = useState<Locale>("ar");
   const [authenticated, setAuthenticated] = useState(false);
   const [csrfToken, setCsrfToken] = useState("");
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [assuranceLevel, setAssuranceLevel] = useState<"aal1" | "aal2">("aal1");
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"request" | "verify" | "ready">("request");
   const [busy, setBusy] = useState(false);
@@ -185,6 +188,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       if (active && response.ok && data.authenticated) {
         setAuthenticated(true);
         setCsrfToken(typeof data.csrfToken === "string" ? data.csrfToken : "");
+        setTotpEnabled(data.totpEnabled === true);
+        setAssuranceLevel(data.assuranceLevel === "aal2" ? "aal2" : "aal1");
         setStage("ready");
       }
     }).catch(() => {});
@@ -224,6 +229,8 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         }
         setAuthenticated(true);
         setCsrfToken(sessionData.csrfToken);
+        setTotpEnabled(sessionData.totpEnabled === true);
+        setAssuranceLevel(sessionData.assuranceLevel === "aal2" ? "aal2" : "aal1");
         setStage("ready");
         setNotice(t.success);
         setCode("");
@@ -337,6 +344,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
         <div className="top-actions"><a href={`/${locale}/projects`}>{t.projects}</a><a href={`/${locale}/articles`}>{t.articles}</a><a href={`/${locale}/contact`}>{t.contact}</a><a href={`/${locale}/brand`}>{t.identity}</a><button type="button" onClick={logout} disabled={busy}>{t.logout}</button></div>
       </header>
       <section className="workspace-heading"><div><p className="eyebrow">{t.label}</p><h1>{t.panel}</h1><p>{t.pending}</p></div><div className="workspace-seal"><Image src="/assets/brand/emblem-arch.svg" alt="" width={180} height={100}/></div></section>
+      <AdminTotpPanel locale={locale} enabled={totpEnabled} assuranceLevel={assuranceLevel} onVerified={() => { setTotpEnabled(true); setAssuranceLevel("aal2"); }} />
       <nav className="admin-dashboard-nav" role="tablist" aria-orientation="horizontal" aria-label={locale === "ar" ? "أقسام لوحة الإدارة" : locale === "ru" ? "Разделы панели управления" : "Workspace sections"} onKeyDown={event => {
         const order: WorkspaceTab[] = ["content", "media", "social", "ai", "audit"];
         const current = order.indexOf(workspaceTab);
