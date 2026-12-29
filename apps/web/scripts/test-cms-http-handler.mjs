@@ -121,7 +121,7 @@ test("maps service conflicts, validation and permission failures without leaking
   assert.equal((await conflict.handler(request(""))).status, 409);
   const forbidden = harness({ service: { list: async () => { const error = new Error("denied"); error.code = "CMS_PERMISSION_DENIED"; throw error; } } });
   assert.equal((await forbidden.handler(request(""))).status, 403);
-  const internal = harness({ service: { list: async () => { throw new Error("secret database detail"); } } });
+  const aal2 = harness({ service: { list: async () => { const error = new Error("AAL2 required"); error.code = "CMS_AAL2_REQUIRED"; throw error; } } });\n  const aal2Response = await aal2.handler(request(""));\n  assert.equal(aal2Response.status, 403);\n  assert.equal((await aal2Response.json()).error.code, "CMS_AAL2_REQUIRED");\n  const internal = harness({ service: { list: async () => { throw new Error("secret database detail"); } } });
   const response = await internal.handler(request(""));
   assert.equal(response.status, 500);
   assert.doesNotMatch(await response.text(), /secret database detail/);
