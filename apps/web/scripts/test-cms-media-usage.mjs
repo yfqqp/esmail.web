@@ -4,7 +4,7 @@ import { buildCmsMediaUsage } from "../lib/cms/cms-media-usage.mjs";
 
 const records = [
   { id: "p1", type: "page", slug: "home", status: "published", translations: { en: { title: "Home" }, ar: { title: "الرئيسية" } }, coverImage: { url: "https://cdn.example.com/hero.webp", alt: "Hero", width: 1200, height: 800, mimeType: "image/webp" } },
-  { id: "p2", type: "project", slug: "robot", status: "draft", translations: { en: { title: "Robot project" } }, coverImage: { url: "https://cdn.example.com/hero.webp#preview", alt: "Hero" } },
+  { id: "p2", type: "project", slug: "robot", status: "draft", translations: { en: { title: "Robot project" } }, coverImage: { url: "https://cdn.example.com/hero.webp#preview", alt: "Hero" } },\n  { id: "p5", type: "project", slug: "verified-robot", status: "draft", translations: { en: { title: "Verified robot" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/other.webp", alt: "Robot" } },\n  { id: "p6", type: "article", slug: "verified-robot-notes", status: "draft", translations: { en: { title: "Verified robot notes" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/transformed.webp", alt: "Robot" } },
   { id: "p3", type: "article", slug: "notes", status: "review", translations: { en: { title: "Notes" } }, coverImage: { url: "https://cdn.example.com/notes.png", alt: "Notes" } },
   { id: "p4", type: "page", slug: "no-cover", status: "draft" },
   { id: "bad", type: "unknown", slug: "bad", status: "published", coverImage: { url: "https://cdn.example.com/hero.webp" } },
@@ -13,7 +13,7 @@ const records = [
 
 test("groups actual exact cover URL references and lists every referencing document", () => {
   const usage = buildCmsMediaUsage(records, "en");
-  assert.equal(usage.length, 2);
+  assert.equal(usage.length, 3);
   assert.equal(usage[0].documents.length, 2);
   assert.deepEqual(usage[0].documents.map((item) => item.id), ["p1", "p2"]);
   assert.equal(usage[0].alt, "Hero");
@@ -37,4 +37,19 @@ test("does not mutate source records and rejects malformed input", () => {
 
 test("returns no invented unused assets when no loaded document references an image", () => {
   assert.deepEqual(buildCmsMediaUsage([{ id: "p", type: "page", slug: "empty", status: "draft" }]), []);
+});
+
+test("groups verified assets by stable public ID even when delivery URLs differ", () => {
+  const usage = buildCmsMediaUsage(records, "en");
+  const linked = usage.find((item) => item.assetId === "asset-12345678-1234-1234-1234-123456789abc");
+  assert.equal(linked.source, "verified-linked");
+  assert.equal(linked.documents.length, 2);
+  assert.deepEqual(linked.documents.map((item) => item.id), ["p5", "p6"]);
+});
+
+test("marks legacy URL references separately from verified asset links", () => {
+  const usage = buildCmsMediaUsage(records, "en");
+  const legacy = usage.find((item) => item.url?.includes("hero.webp"));
+  assert.equal(legacy.source, "url-only");
+  assert.equal(legacy.documents.length, 2);
 });
