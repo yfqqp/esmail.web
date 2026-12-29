@@ -3429,3 +3429,12 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-remote-check-result>div{display:flex;flex-wrap:wrap;gap:8px}
 .qam-cms-remote-check-current{margin:0;color:var(--qam-success,#16794b);font-size:12px}
 @media(max-width:640px){.qam-cms-remote-check{padding:12px}.qam-cms-remote-check-top{align-items:stretch}.qam-cms-remote-check-top>button{width:100%}.qam-cms-remote-check-result>div>button{flex:1 1 100%}}
+
+.qam-cms-remote-diff-list{display:grid;gap:7px}
+.qam-cms-remote-diff-list details{padding:9px 11px;border:1px solid #ead9b5;border-radius:9px;background:rgba(255,255,255,.72)}
+.qam-cms-remote-diff-list summary{cursor:pointer;font-size:12px;font-weight:650}
+.qam-cms-remote-diff-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
+.qam-cms-remote-diff-columns section{min-width:0;padding:9px;border-radius:8px;background:#fff}
+.qam-cms-remote-diff-columns strong{font-size:11px;color:var(--qam-muted,#667085)}
+.qam-cms-remote-diff-columns p{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;font-size:12px;line-height:1.55}
+@media(max-width:640px){.qam-cms-remote-diff-columns{grid-template-columns:minmax(0,1fr)}}
