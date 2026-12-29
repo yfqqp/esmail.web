@@ -14,18 +14,18 @@ const copy = {
 } as const;
 function bodyBlocks(body: string): Array<{ type: "text" | "image"; value: string; alt?: string }> {
  const images = parseCmsBodyImages(body);
- if (!images.length) return body.replace(/\r\n?/g,"\n").split(/\n{2,}/).map(value=>({type:"text" as const,value:value.trim()})).filter(item=>item.value);
+ if (!images.length) { const value = body.replace(/\r\n?/g,"\n").trim(); return value ? [{type:"text" as const,value}] : []; }
  const blocks: Array<{type:"text"|"image";value:string;alt?:string}> = [];
  let cursor = 0;
  for (const image of images) {
    const index = body.indexOf(image.token, cursor);
    if (index < 0) continue;
    const before = body.slice(cursor,index);
-   for (const value of before.replace(/\r\n?/g,"\n").split(/\n{2,}/).map(part=>part.trim()).filter(Boolean)) blocks.push({type:"text",value});
+   const text = before.replace(/\r\n?/g,"\n").trim();\n   if (text) blocks.push({type:"text",value:text});
    blocks.push({type:"image",value:image.url,alt:image.alt});
    cursor = index + image.token.length;
  }
- for (const value of body.slice(cursor).replace(/\r\n?/g,"\n").split(/\n{2,}/).map(part=>part.trim()).filter(Boolean)) blocks.push({type:"text",value});
+ const tail = body.slice(cursor).replace(/\r\n?/g,"\n").trim();\n if (tail) blocks.push({type:"text",value:tail});
  return blocks;
 }
 export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"page"|"project"|"experience"|"achievement"|"article";slug:string}) {
