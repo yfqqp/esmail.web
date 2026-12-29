@@ -267,12 +267,14 @@ export function CmsRemoteAdminWorkbench({
   locale,
   dataSource,
   csrfToken = "",
-  onOpenMediaLibrary
+  onOpenMediaLibrary,
+  onMediaUsageChange
 }: {
   locale: CmsLocale;
   dataSource: CmsWorkbenchDataSource;
   csrfToken?: string;
   onOpenMediaLibrary?: () => void;
+  onMediaUsageChange?: (usage: Array<{ assetId?: string; url: string; documentCount: number; placementCount: number; matchType: "verified-id" | "url-only" }>) => void;
 }) {
   const t = words[locale];
   const session = useMemo(() => new CmsWorkbenchSession({ dataSource }), [dataSource]);
@@ -353,6 +355,16 @@ export function CmsRemoteAdminWorkbench({
     }
     return { placements: Object.values(counts).reduce((total, count) => total + count, 0), ...counts };
   }, [mediaUsage]);
+  useEffect(() => {
+    if (snapshot.status !== "ready" || !onMediaUsageChange) return;
+    onMediaUsageChange(mediaUsage.map((asset) => ({
+      ...(asset.assetId ? { assetId: asset.assetId } : {}),
+      url: asset.url,
+      documentCount: asset.documents.length,
+      placementCount: asset.usageCount,
+      matchType: asset.assetId ? "verified-id" : "url-only"
+    })));
+  }, [mediaUsage, onMediaUsageChange, snapshot.status]);
   const normalizedMediaUsageQuery = mediaUsageQuery.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleMediaUsage = useMemo(() => mediaUsage.filter((asset) => {
     if (mediaUsageFilter === "shared" && asset.documents.length < 2) return false;
