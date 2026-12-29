@@ -4,7 +4,9 @@ import { buildCmsMediaUsage } from "../lib/cms/cms-media-usage.mjs";
 
 const records = [
   { id: "p1", type: "page", slug: "home", status: "published", translations: { en: { title: "Home" }, ar: { title: "الرئيسية" } }, coverImage: { url: "https://cdn.example.com/hero.webp", alt: "Hero", width: 1200, height: 800, mimeType: "image/webp" } },
-  { id: "p2", type: "project", slug: "robot", status: "draft", translations: { en: { title: "Robot project" } }, coverImage: { url: "https://cdn.example.com/hero.webp#preview", alt: "Hero" } },\n  { id: "p5", type: "project", slug: "verified-robot", status: "draft", translations: { en: { title: "Verified robot" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/other.webp", alt: "Robot" } },\n  { id: "p6", type: "article", slug: "verified-robot-notes", status: "draft", translations: { en: { title: "Verified robot notes" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/transformed.webp", alt: "Robot" } },
+  { id: "p2", type: "project", slug: "robot", status: "draft", translations: { en: { title: "Robot project" } }, coverImage: { url: "https://cdn.example.com/hero.webp#preview", alt: "Hero" } },
+  { id: "p5", type: "project", slug: "verified-robot", status: "draft", translations: { en: { title: "Verified robot" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/other.webp", alt: "Robot" } },
+  { id: "p6", type: "article", slug: "verified-robot-notes", status: "draft", translations: { en: { title: "Verified robot notes" } }, coverImage: { assetId: "asset-12345678-1234-1234-1234-123456789abc", url: "https://cdn.example.com/transformed.webp", alt: "Robot" } },
   { id: "p3", type: "article", slug: "notes", status: "review", translations: { en: { title: "Notes" } }, coverImage: { url: "https://cdn.example.com/notes.png", alt: "Notes" } },
   { id: "p4", type: "page", slug: "no-cover", status: "draft" },
   { id: "bad", type: "unknown", slug: "bad", status: "published", coverImage: { url: "https://cdn.example.com/hero.webp" } },
