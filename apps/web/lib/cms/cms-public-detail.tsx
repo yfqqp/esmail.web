@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getCmsPublicContent } from "./cms-public-content";
 import { createCmsPublicStructuredDataScript } from "./cms-structured-data.mjs";
-import { parseCmsBodyImages } from "./cms-media-usage.mjs";
+import { splitCmsBodyImages } from "./cms-media-usage.mjs";
 import { renderCmsMarkdown } from "./cms-body-markdown";
 import { siteUrl } from "../site";
 
@@ -12,24 +12,10 @@ const copy = {
  en: { unavailable:"This content is unavailable or is no longer published.", back:"Back to content", tags:"Tags", published:"Published" },
  ru: { unavailable:"Материал недоступен или больше не опубликован.", back:"Назад к материалам", tags:"Теги", published:"Опубликовано" }
 } as const;
-function bodyBlocks(body: string): Array<{ type: "text" | "image"; value: string; alt?: string }> {
- const images = parseCmsBodyImages(body);
- if (!images.length) { const value = body.replace(/\r\n?/g,"\n").trim(); return value ? [{type:"text" as const,value}] : []; }
- const blocks: Array<{type:"text"|"image";value:string;alt?:string}> = [];
- let cursor = 0;
- for (const image of images) {
-   const index = body.indexOf(image.token, cursor);
-   if (index < 0) continue;
-   const before = body.slice(cursor,index);
-   const text = before.replace(/\r\n?/g,"\n").trim();
-   if (text) blocks.push({type:"text",value:text});
-   blocks.push({type:"image",value:image.url,alt:image.alt});
-   cursor = index + image.token.length;
- }
- const tail = body.slice(cursor).replace(/\r\n?/g,"\n").trim();
- if (tail) blocks.push({type:"text",value:tail});
- return blocks;
+function bodyBlocks(body: string) {
+ return splitCmsBodyImages(body);
 }
+
 export async function CmsPublicDetail({locale,type,slug}:{locale:Locale;type:"page"|"project"|"experience"|"achievement"|"article";slug:string}) {
  const t=copy[locale];
  const routeSegment=type==="page"?"pages":type==="achievement"?"achievements":type==="article"?"articles":type==="experience"?"experience":"projects";
