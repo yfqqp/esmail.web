@@ -292,6 +292,7 @@ export function CmsRemoteAdminWorkbench({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
   const [localeFilter, setLocaleFilter] = useState<CmsLocale | "all">("all");
+  const [documentSort, setDocumentSort] = useState<"updated-desc" | "updated-asc" | "title" | "version">("updated-desc");
   const [newDraftType, setNewDraftType] = useState<CmsContentType>("achievement");
   const [activeLocale, setActiveLocale] = useState<CmsLocale>(locale);
   const [qualityFocusField, setQualityFocusField] = useState<string | null>(null);
@@ -364,11 +365,19 @@ export function CmsRemoteAdminWorkbench({
   }, [session, filters, t.failed]);
 
   const documents = snapshot.items as unknown as CmsContentDocument[];
+  const sortedDocuments = useMemo(() => [...documents].sort((a, b) => {
+    if (documentSort === "title") return documentTitle(a, locale).localeCompare(documentTitle(b, locale), locale) || a.id.localeCompare(b.id);
+    if (documentSort === "version") return b.version - a.version || documentTitle(a, locale).localeCompare(documentTitle(b, locale), locale);
+    const aTime = Date.parse(a.updatedAt);
+    const bTime = Date.parse(b.updatedAt);
+    const delta = (Number.isFinite(aTime) ? aTime : 0) - (Number.isFinite(bTime) ? bTime : 0);
+    return (documentSort === "updated-desc" ? -delta : delta) || a.id.localeCompare(b.id);
+  }), [documents, documentSort, locale]);
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
   const selected = snapshot.detail?.document as CmsContentDocument | undefined;
-  const selectedListIndex = selected ? documents.findIndex((item) => item.id === selected.id) : -1;
-  const previousListDocument = selectedListIndex > 0 ? documents[selectedListIndex - 1] : undefined;
-  const nextListDocument = selectedListIndex >= 0 ? documents[selectedListIndex + 1] : undefined;
+  const selectedListIndex = selected ? sortedDocuments.findIndex((item) => item.id === selected.id) : -1;
+  const previousListDocument = selectedListIndex > 0 ? sortedDocuments[selectedListIndex - 1] : undefined;
+  const nextListDocument = selectedListIndex >= 0 ? sortedDocuments[selectedListIndex + 1] : undefined;
   const translation = selected?.translations[activeLocale];
   const activeTranslationDraft = selected ? { ...(translation ?? {}), ...form } : undefined;
   const coverImage = coverImageDraft ?? selected?.coverImage;
@@ -1713,7 +1722,8 @@ export function CmsRemoteAdminWorkbench({
     <section className="qam-cms-toolbar" aria-label={t.list}>
       <label className="qam-cms-search"><span className="qam-cms-visually-hidden">{t.search}</span><input type="search" autoComplete="off" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} /></label>
       {(query || status !== "all" || type !== "all" || localeFilter !== "all") && <button type="button" className="qam-cms-secondary" onClick={() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); }}>{locale === "ar" ? "مسح عوامل التصفية" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>}
-      <label><span>{t.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
+      <label><span>{locale === "ar" ? "الترتيب" : locale === "ru" ? "Сортировка" : "Sort"}</span><select value={documentSort} onChange={(event) => setDocumentSort(event.target.value as typeof documentSort)}><option value="updated-desc">{locale === "ar" ? "الأحدث تحديثاً" : locale === "ru" ? "Сначала обновлённые" : "Recently updated"}</option><option value="updated-asc">{locale === "ar" ? "الأقدم تحديثاً" : locale === "ru" ? "Сначала старые" : "Least recently updated"}</option><option value="title">{locale === "ar" ? "العنوان" : locale === "ru" ? "По названию" : "Title"}</option><option value="version">{locale === "ar" ? "رقم الإصدار" : locale === "ru" ? "По версии" : "Version"}</option></select></label>
+            <label><span>{t.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>{statuses.map((value) => <option key={value} value={value}>{value === "all" ? t.all : statusLabel(value)}</option>)}</select></label>
       <label><span>{t.type}</span><select value={type} onChange={(event) => setType(event.target.value as TypeFilter)}>{types.map((value) => <option key={value} value={value}>{value === "all" ? t.all : contentTypeLabel(value, locale)}</option>)}</select></label>
       <label><span>{t.locale}</span><select value={localeFilter} onChange={(event) => setLocaleFilter(event.target.value as CmsLocale | "all")}><option value="all">{t.all}</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select></label>
       <button type="button" disabled={!hasActiveFilters || isBusy} onClick={() => navigateAway(() => { setQuery(""); setStatus("all"); setType("all"); setLocaleFilter("all"); })} style={{ minHeight: 44, alignSelf: "end", padding: "9px 14px", border: "1px solid #d6dbe2", borderRadius: 10, background: "#fff", color: "#344054", font: "inherit", fontSize: 12, cursor: hasActiveFilters && !isBusy ? "pointer" : "not-allowed", opacity: hasActiveFilters ? 1 : .55 }}>{t.clearFilters}</button>
@@ -1734,7 +1744,7 @@ export function CmsRemoteAdminWorkbench({
       <section className="qam-cms-list-panel" aria-label={t.list}>
         <h2>{t.list} · {snapshot.items.length}</h2>
         {snapshot.items.length ? <ul className="qam-cms-list">
-          {documents.map((item) => <li key={item.id}>
+          {sortedDocuments.map((item) => <li key={item.id}>
             <button type="button" className={snapshot.selectedId === item.id ? "is-selected" : ""} aria-current={snapshot.selectedId === item.id ? "true" : undefined} onClick={() => navigateAway(() => { void run(() => session.select(item.id)); })}>
               <strong>{documentTitle(item, locale)}</strong>
               <span>{item.slug} · {statusLabel(item.status as CmsStatus)}</span>
@@ -1758,7 +1768,7 @@ export function CmsRemoteAdminWorkbench({
                 const targetId = event.target.value;
                 if (targetId && targetId !== selected.id) navigateAway(() => { void run(() => session.select(targetId)); });
               }}>
-                {documents.map((item) => <option key={item.id} value={item.id}>{documentTitle(item, locale)} · {item.slug}</option>)}
+                {sortedDocuments.map((item) => <option key={item.id} value={item.id}>{documentTitle(item, locale)} · {item.slug}</option>)}
               </select>
             </label>
             <div className="qam-cms-document-navigator-actions">
