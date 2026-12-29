@@ -117,9 +117,11 @@ export default function ContactComposer({ locale }: { locale: Locale }) {
       });
       setStatus("success");
       form.reset();
+      setMessageLength(0);
     } catch {
       setStatus("partial");
       form.reset();
+      setMessageLength(0);
     } finally {
       setSending(false);
     }
