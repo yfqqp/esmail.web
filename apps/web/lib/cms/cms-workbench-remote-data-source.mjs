@@ -4,7 +4,7 @@ const LOCALES = new Set(["ar", "en", "ru"]);
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 function assertClient(client) {
-  const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion", "reorder"];
+  const methods = ["list", "get", "versions", "audit", "createDraft", "importDrafts", "saveDraft", "submitForReview", "withdrawFromReview", "publish", "archive", "restoreArchived", "restoreVersion"];
   if (!client || methods.some((method) => typeof client[method] !== "function")) {
     throw new TypeError("A complete CMS API client is required.");
   }
@@ -207,6 +207,7 @@ export class CmsWorkbenchRemoteDataSource {
     return Object.freeze({ imported: result.imported });
   }
   async reorder(type, ids, options) {
+    if (typeof this.client.reorder !== "function") throw new Error("This CMS API client does not support manual ordering.");
     if (!["project", "article"].includes(type) || !Array.isArray(ids) || ids.length < 1 || ids.length > 500 ||
         ids.some(id => typeof id !== "string" || !id.trim() || id.length > 128) || new Set(ids).size !== ids.length) {
       throw new TypeError("CMS reorder requires a supported collection and 1 to 500 unique content IDs.");
