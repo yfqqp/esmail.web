@@ -18,6 +18,8 @@ class FakePgPool {
   statements = [];
   idempotency = null;
   document = null;
+  orderDocuments = ["project-a", "project-b"];
+  orderedIds = [];
   failDocumentInsertAt = Infinity;
   documentInsertCount = 0;
   failAudit = false;
@@ -34,7 +36,7 @@ class FakePgPool {
     return { rows: [], rowCount: 1 };
   }
   async connect() {
-    const snapshot = () => ({ document: structuredClone(this.document), idempotency: structuredClone(this.idempotency), documentInsertCount: this.documentInsertCount });
+    const snapshot = () => ({ document: structuredClone(this.document), idempotency: structuredClone(this.idempotency), documentInsertCount: this.documentInsertCount, orderedIds: [...this.orderedIds] });
     let before;
     return {
       query: async (sql, values = []) => {
@@ -44,7 +46,7 @@ class FakePgPool {
         if (sql === "ROLLBACK") {
           if (before) {
             this.document = before.document; this.idempotency = before.idempotency;
-            this.documentInsertCount = before.documentInsertCount;
+            this.documentInsertCount = before.documentInsertCount; this.orderedIds = [...before.orderedIds];
           }
           return { rows: [], rowCount: null };
         }
@@ -52,6 +54,9 @@ class FakePgPool {
           if (!this.idempotency) this.idempotency = { actor: values[0], operation: values[1], request: values[2], fingerprint: values[3], result: null };
           return { rows: [], rowCount: 1 };
         }
+        if (sql.includes("SELECT id FROM qamariya_cms_documents")) return { rows: this.orderDocuments.map(id => ({ id })), rowCount: this.orderDocuments.length };
+        if (sql.includes("DELETE FROM qamariya_cms_content_order")) { this.orderedIds = []; return { rows: [], rowCount: 1 }; }
+        if (sql.includes("INSERT INTO qamariya_cms_content_order")) { this.orderedIds.push(values[0]); return { rows: [], rowCount: 1 }; }
         if (sql.includes("SELECT payload_fingerprint, result")) {
           if (!this.idempotency) return { rows: [], rowCount: 0 };
           return { rows: [{ payload_fingerprint: this.idempotency.fingerprint, result: this.idempotency.result }], rowCount: 1 };
@@ -309,4 +314,32 @@ test("replays an identical bulk import without creating duplicate documents or a
   const retry = pool.statements.slice(before).map(item => item.sql);
   assert.equal(retry.some(sql => sql.includes("INSERT INTO qamariya_cms_documents")), false);
   assert.equal(retry.some(sql => sql.includes("INSERT INTO qamariya_cms_audit")), false);
+});
+
+
+test("reorders a complete collection atomically without mutating content versions", async () => {
+  const pool = new FakePgPool();
+  pool.orderDocuments = ["project-a", "project-b", "project-c"];
+  const repo = createRepository(pool);
+  const ordered = ["project-c", "project-a", "project-b"];
+  const result = await repo.reorder("project", ordered, context({ requestId: "request-order-01" }));
+  assert.deepEqual(result, { type: "project", ids: ordered });
+  assert.deepEqual(pool.orderedIds, ordered);
+  const sql = pool.statements.map(item => item.sql);
+  assert.ok(sql.some(value => value.includes("pg_advisory_xact_lock")));
+  assert.ok(sql.some(value => value.includes("INSERT INTO qamariya_cms_ordering_audit")));
+  assert.equal(sql.some(value => value.includes("UPDATE qamariya_cms_documents")), false);
+  assert.equal(sql.some(value => value.includes("INSERT INTO qamariya_cms_versions")), false);
+  const before = pool.statements.length;
+  assert.deepEqual(await repo.reorder("project", ordered, context({ requestId: "request-order-01" })), result);
+  assert.equal(pool.statements.slice(before).some(item => item.sql.includes("INSERT INTO qamariya_cms_ordering_audit")), false);
+});
+
+test("rejects partial, duplicate and unsupported CMS collection orders", async () => {
+  const pool = new FakePgPool();
+  pool.orderDocuments = ["project-a", "project-b"];
+  const repo = createRepository(pool);
+  await assert.rejects(() => repo.reorder("project", ["project-a"], context({ requestId: "request-order-02" })), error => error.code === "CMS_VERSION_CONFLICT");
+  await assert.rejects(() => repo.reorder("project", ["project-a", "project-a"], context({ requestId: "request-order-03" })), /unique, complete list/);
+  await assert.rejects(() => repo.reorder("experience", ["project-a"], context({ requestId: "request-order-04" })), /Only projects and articles/);
 });
