@@ -3408,3 +3408,14 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-audit-controls button{white-space:nowrap}
 .qam-cms-audit-controls :is(input,select,button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:620px){.qam-cms-audit-controls{grid-template-columns:1fr 1fr}.qam-cms-audit-controls input{grid-column:1/-1}.qam-cms-audit-controls button{grid-column:1/-1}}
+
+
+/* CMS local draft recovery: compact, accessible recovery prompt. */
+.qam-cms-local-recovery{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:13px 15px;border:1px solid rgb(49 91 145 / 28%);border-radius:13px;background:rgb(49 91 145 / 5%)}
+.qam-cms-local-recovery>div:first-child{display:grid;gap:4px;min-width:0}
+.qam-cms-local-recovery strong{font-size:12px;line-height:1.5}
+.qam-cms-local-recovery small{font-size:10px;line-height:1.5;opacity:.7}
+.qam-cms-local-recovery>div:last-child{display:flex;flex-wrap:wrap;gap:7px;flex:none}
+.qam-cms-local-recovery button{min-height:34px}
+.qam-cms-local-recovery :is(button):focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
+@media(max-width:620px){.qam-cms-local-recovery{align-items:stretch;flex-direction:column}.qam-cms-local-recovery>div:last-child{display:grid;grid-template-columns:1fr 1fr}.qam-cms-local-recovery button{min-width:0}}
