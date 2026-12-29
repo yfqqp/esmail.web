@@ -303,6 +303,8 @@ export function CmsRemoteAdminWorkbench({
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
   const recoveryFileInputRef = useRef<HTMLInputElement>(null);
   const preserveRecoveryOnLocaleChange = useRef(false);
+  const preserveDraftOnVersionChange = useRef(false);
+  const preserveMetadataOnVersionChange = useRef(false);
   const [pendingLocalRecovery, setPendingLocalRecovery] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
@@ -311,6 +313,7 @@ export function CmsRemoteAdminWorkbench({
   const [notice, setNotice] = useState("");
   const [remoteSnapshot, setRemoteSnapshot] = useState<{ document: CmsContentDocument; checkedAt: string } | null>(null);
   const [checkingRemote, setCheckingRemote] = useState(false);
+  const [remoteMergeChoices, setRemoteMergeChoices] = useState<Partial<Record<Field | "slug" | "tags" | "coverImage", "local" | "server">>>({});
   const [busy, setBusy] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<"all" | "blocked" | "warnings" | "duplicates">("all");
   const [qualityLocaleFilter, setQualityLocaleFilter] = useState<CmsLocale | "all">("all");
@@ -532,6 +535,10 @@ export function CmsRemoteAdminWorkbench({
       preserveRecoveryOnLocaleChange.current = false;
       return;
     }
+    if (preserveDraftOnVersionChange.current) {
+      preserveDraftOnVersionChange.current = false;
+      return;
+    }
     setForm({});
     setNotice("");
     setCompareVersion(null);
@@ -548,6 +555,10 @@ export function CmsRemoteAdminWorkbench({
   }, [snapshot.selectedId]);
 
   useEffect(() => {
+    if (preserveMetadataOnVersionChange.current) {
+      preserveMetadataOnVersionChange.current = false;
+      return;
+    }
     setTagsDraft(null);
     setCoverAltDraft(null);
     setSlugDraft(null);
@@ -880,6 +891,55 @@ export function CmsRemoteAdminWorkbench({
       setNotice(error instanceof Error ? error.message : t.failed);
     } finally {
       setCheckingRemote(false);
+    }
+  }
+
+  async function rebaseDraftOnLatestServer() {
+    if (!selected || !remoteSnapshot || busy || checkingRemote) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const confirmedLatest = await session.fetchLatestDetail(selected.id);
+      if (confirmedLatest.document.version !== remoteSnapshot.document.version) {
+        setRemoteSnapshot({ document: confirmedLatest.document as CmsContentDocument, checkedAt: new Date().toISOString() });
+        setRemoteMergeChoices({});
+        setNotice(locale === "ar" ? "تغيّرت نسخة الخادم بعد المقارنة. حدّثنا المقارنة؛ راجع الاختلافات مرة أخرى قبل الدمج." : locale === "ru" ? "Версия сервера изменилась после сравнения. Сверка обновлена; проверьте различия ещё раз." : "The server changed after comparison. The comparison was refreshed; review the differences again before rebasing.");
+        return;
+      }
+      preserveDraftOnVersionChange.current = true;
+      preserveMetadataOnVersionChange.current = true;
+      await session.select(selected.id);
+      const refreshed = session.getSnapshot().detail?.document;
+      if (!refreshed || refreshed.version !== confirmedLatest.document.version) {
+        preserveDraftOnVersionChange.current = false;
+        preserveMetadataOnVersionChange.current = false;
+        if (refreshed) setRemoteSnapshot({ document: refreshed as CmsContentDocument, checkedAt: new Date().toISOString() });
+        setNotice(locale === "ar" ? "وصل تحديث جديد أثناء إعادة التحميل. لم نطبق اختيارات الدمج؛ افحص النسخة مجدداً." : locale === "ru" ? "Во время перезагрузки поступило новое обновление. Выбор слияния не применён; проверьте версию снова." : "A newer update arrived during reload. No merge choices were applied; check the server again.");
+        return;
+      }
+      const nextForm = { ...form };
+      for (const field of ["title", "summary", "body", "seoTitle", "seoDescription"] as Field[]) {
+        const localValue = form[field];
+        if (remoteMergeChoices[field] === "server" || (localValue !== undefined && localValue === refreshed.translations[activeLocale]?.[field])) delete nextForm[field];
+      }
+      setForm(nextForm);
+      if (remoteMergeChoices.slug === "server" || (slugDraft !== null && slugDraft === refreshed.slug)) setSlugDraft(null);
+      if (remoteMergeChoices.tags === "server" || (tagsDraft !== null && JSON.stringify(parseTags(tagsDraft)) === JSON.stringify(refreshed.tags))) setTagsDraft(null);
+      if (remoteMergeChoices.coverImage === "server") {
+        setCoverImageDraft(null);
+        setCoverAltDraft(null);
+      } else if (coverImageDraft && JSON.stringify(coverImageDraft) === JSON.stringify(refreshed.coverImage ?? null)) {
+        setCoverImageDraft(null);
+      }
+      setRemoteSnapshot(null);
+      setRemoteMergeChoices({});
+      setNotice(locale === "ar" ? "أُعيد تأسيس المسودة على أحدث إصدار. احتفظنا باختياراتك المحلية؛ راجعها ثم احفظ." : locale === "ru" ? "Черновик перенесён на последнюю версию. Локальные выбранные изменения сохранены; проверьте их и сохраните." : "Your draft is now based on the latest server version. Chosen local edits were preserved; review and save them.");
+    } catch (error) {
+      preserveDraftOnVersionChange.current = false;
+      preserveMetadataOnVersionChange.current = false;
+      setNotice(error instanceof Error ? error.message : t.failed);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1337,10 +1397,12 @@ export function CmsRemoteAdminWorkbench({
                   const localValue = String((activeTranslationDraft as Record<string, unknown> | undefined)?.[field] ?? "");
                   const serverValue = String(remoteSnapshot.document.translations[activeLocale]?.[field] ?? "");
                   const fieldLabel = ({ title: locale === "ar" ? "العنوان" : locale === "ru" ? "Заголовок" : "Title", summary: locale === "ar" ? "الملخص" : locale === "ru" ? "Описание" : "Summary", body: locale === "ar" ? "المحتوى" : locale === "ru" ? "Текст" : "Body", seoTitle: "SEO title", seoDescription: "SEO description" } as Record<Field, string>)[field];
-                  return <details key={field}><summary>{fieldLabel}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "نسختك المحلية" : locale === "ru" ? "Локальная версия" : "Your local draft"}</strong><p>{localValue.slice(0, 700) || "—"}{localValue.length > 700 ? "…" : ""}</p></section><section><strong>{locale === "ar" ? "نسخة الخادم" : locale === "ru" ? "Версия сервера" : "Server version"}</strong><p>{serverValue.slice(0, 700) || "—"}{serverValue.length > 700 ? "…" : ""}</p></section></div></details>;
+                  const choice = remoteMergeChoices[field] ?? (form[field] === undefined ? "server" : "local");
+                  return <details key={field}><summary>{fieldLabel}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "نسختك المحلية" : locale === "ru" ? "Локальная версия" : "Your local draft"}</strong><p>{localValue.slice(0, 700) || "—"}{localValue.length > 700 ? "…" : ""}</p></section><section><strong>{locale === "ar" ? "نسخة الخادم" : locale === "ru" ? "Версия сервера" : "Server version"}</strong><p>{serverValue.slice(0, 700) || "—"}{serverValue.length > 700 ? "…" : ""}</p></section></div><div className="qam-cms-remote-choice" role="group" aria-label={fieldLabel}><button type="button" aria-pressed={choice === "local"} className={choice === "local" ? "is-selected" : ""} onClick={() => setRemoteMergeChoices((current) => ({ ...current, [field]: "local" }))}>{locale === "ar" ? "احتفظ بالمحلي" : locale === "ru" ? "Оставить локальное" : "Keep local"}</button><button type="button" aria-pressed={choice === "server"} className={choice === "server" ? "is-selected" : ""} onClick={() => setRemoteMergeChoices((current) => ({ ...current, [field]: "server" }))}>{locale === "ar" ? "استخدم الخادم" : locale === "ru" ? "Использовать сервер" : "Use server"}</button></div></details>;
                 })}
-                {JSON.stringify(slugDraft ?? selected.slug) !== JSON.stringify(remoteSnapshot.document.slug) && <details><summary>{locale === "ar" ? "الرابط المختصر" : locale === "ru" ? "Адрес страницы" : "Slug"}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "محلي" : locale === "ru" ? "Локально" : "Local"}</strong><p>{slugDraft ?? selected.slug}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{remoteSnapshot.document.slug}</p></section></div></details>}
-                {JSON.stringify(tagsDraft === null ? selected.tags : parseTags(tagsDraft)) !== JSON.stringify(remoteSnapshot.document.tags) && <details><summary>{locale === "ar" ? "الوسوم" : locale === "ru" ? "Теги" : "Tags"}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "محلي" : locale === "ru" ? "Локально" : "Local"}</strong><p>{JSON.stringify(tagsDraft === null ? selected.tags : parseTags(tagsDraft))}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{JSON.stringify(remoteSnapshot.document.tags)}</p></section></div></details>}
+                {JSON.stringify(slugDraft ?? selected.slug) !== JSON.stringify(remoteSnapshot.document.slug) && <details><summary>{locale === "ar" ? "الرابط المختصر" : locale === "ru" ? "Адрес страницы" : "Slug"}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "محلي" : locale === "ru" ? "Локально" : "Local"}</strong><p>{slugDraft ?? selected.slug}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{remoteSnapshot.document.slug}</p></section></div><div className="qam-cms-remote-choice"><button type="button" aria-pressed={(remoteMergeChoices.slug ?? (slugDraft === null ? "server" : "local")) === "local"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, slug: "local" }))}>{locale === "ar" ? "احتفظ بالمحلي" : locale === "ru" ? "Оставить локальное" : "Keep local"}</button><button type="button" aria-pressed={(remoteMergeChoices.slug ?? (slugDraft === null ? "server" : "local")) === "server"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, slug: "server" }))}>{locale === "ar" ? "استخدم الخادم" : locale === "ru" ? "Использовать сервер" : "Use server"}</button></div></details>}
+                {JSON.stringify(tagsDraft === null ? selected.tags : parseTags(tagsDraft)) !== JSON.stringify(remoteSnapshot.document.tags) && <details><summary>{locale === "ar" ? "الوسوم" : locale === "ru" ? "Теги" : "Tags"}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "محلي" : locale === "ru" ? "Локально" : "Local"}</strong><p>{JSON.stringify(tagsDraft === null ? selected.tags : parseTags(tagsDraft))}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{JSON.stringify(remoteSnapshot.document.tags)}</p></section></div><div className="qam-cms-remote-choice"><button type="button" aria-pressed={(remoteMergeChoices.tags ?? (tagsDraft === null ? "server" : "local")) === "local"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, tags: "local" }))}>{locale === "ar" ? "احتفظ بالمحلي" : locale === "ru" ? "Оставить локальное" : "Keep local"}</button><button type="button" aria-pressed={(remoteMergeChoices.tags ?? (tagsDraft === null ? "server" : "local")) === "server"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, tags: "server" }))}>{locale === "ar" ? "استخدم الخادم" : locale === "ru" ? "Использовать сервер" : "Use server"}</button></div></details>}
+                {JSON.stringify(coverImageDraft ?? selected.coverImage ?? null) !== JSON.stringify(remoteSnapshot.document.coverImage ?? null) && <details><summary>{locale === "ar" ? "صورة الغلاف" : locale === "ru" ? "Обложка" : "Cover image"}</summary><div className="qam-cms-remote-diff-columns"><section><strong>{locale === "ar" ? "محلي" : locale === "ru" ? "Локально" : "Local"}</strong><p>{coverImageDraft?.url ?? selected.coverImage?.url ?? "—"}</p></section><section><strong>{locale === "ar" ? "الخادم" : locale === "ru" ? "Сервер" : "Server"}</strong><p>{remoteSnapshot.document.coverImage?.url ?? "—"}</p></section></div><div className="qam-cms-remote-choice"><button type="button" aria-pressed={(remoteMergeChoices.coverImage ?? (coverImageDraft === null ? "server" : "local")) === "local"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, coverImage: "local" }))}>{locale === "ar" ? "احتفظ بالمحلي" : locale === "ru" ? "Оставить локальное" : "Keep local"}</button><button type="button" aria-pressed={(remoteMergeChoices.coverImage ?? (coverImageDraft === null ? "server" : "local")) === "server"} onClick={() => setRemoteMergeChoices((current) => ({ ...current, coverImage: "server" }))}>{locale === "ar" ? "استخدم الخادم" : locale === "ru" ? "Использовать сервер" : "Use server"}</button></div></details>}
               </div>
               <ul>
                 {(["title","summary","body","seoTitle","seoDescription"] as Field[]).filter((field) => JSON.stringify((activeTranslationDraft as Record<string, unknown> | undefined)?.[field] ?? "") !== JSON.stringify(remoteSnapshot.document.translations[activeLocale]?.[field] ?? "")).map((field) => <li key={field}>{field}</li>)}
@@ -1349,7 +1411,7 @@ export function CmsRemoteAdminWorkbench({
                 {JSON.stringify(coverImageDraft ?? selected.coverImage ?? null) !== JSON.stringify(remoteSnapshot.document.coverImage ?? null) && <li>{locale === "ar" ? "صورة الغلاف" : locale === "ru" ? "Обложка" : "Cover image"}</li>}
               </ul>
               <small>{locale === "ar" ? "وقت الفحص: " : locale === "ru" ? "Проверено: " : "Checked: "}{new Date(remoteSnapshot.checkedAt).toLocaleString(locale)}</small>
-              <div><button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.select(selected.id))}>{locale === "ar" ? "تحميل نسخة الخادم" : locale === "ru" ? "Загрузить версию сервера" : "Load server version"}</button><button type="button" className="qam-cms-secondary" onClick={() => setRemoteSnapshot(null)}>{locale === "ar" ? "إغلاق المقارنة" : locale === "ru" ? "Закрыть сравнение" : "Dismiss comparison"}</button></div>
+              <div className="qam-cms-remote-actions"><button type="button" className="qam-cms-primary" disabled={isBusy || !dirty} onClick={() => void rebaseDraftOnLatestServer()}>{locale === "ar" ? "إعادة تأسيس المسودة مع حفظ الاختيارات" : locale === "ru" ? "Перенести черновик с выбранными изменениями" : "Rebase draft with chosen changes"}</button><button type="button" className="qam-cms-secondary" disabled={isBusy || dirty} onClick={() => void run(() => session.select(selected.id))}>{locale === "ar" ? "تحميل نسخة الخادم" : locale === "ru" ? "Загрузить версию сервера" : "Load server version"}</button><button type="button" className="qam-cms-secondary" onClick={() => { setRemoteSnapshot(null); setRemoteMergeChoices({}); }}>{locale === "ar" ? "إغلاق المقارنة" : locale === "ru" ? "Закрыть сравнение" : "Dismiss comparison"}</button></div>
             </div>}
             {remoteSnapshot && remoteSnapshot.document.version === selected.version && <p className="qam-cms-remote-check-current" role="status">{locale === "ar" ? "لا توجد نسخة أحدث. تعديلاتك المحلية محفوظة كما هي." : locale === "ru" ? "Новой версии нет. Локальные изменения сохранены без изменений." : "No newer version found. Your local edits remain untouched."}</p>}
           </section>
