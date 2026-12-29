@@ -503,6 +503,8 @@ test("global navigation exposes localized public CMS collections and marks the a
   for (const item of cases) {
     for (const [label, segment] of item.links) {
       await page.goto("/" + item.locale + "/" + segment);
+      const menuToggle = page.getByRole("button", { name: item.locale === "ar" ? "فتح القائمة" : item.locale === "ru" ? "Открыть меню" : "Open navigation" });
+      if (await menuToggle.isVisible()) await menuToggle.click();
       const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
       const library = navigation.locator(".qam-nav-group");
       await library.locator("summary").click();
@@ -512,6 +514,8 @@ test("global navigation exposes localized public CMS collections and marks the a
       await expect(link).toHaveCount(1);
     }
     await page.goto("/" + item.locale + "/articles/robotics-notes");
+    const menuToggle = page.getByRole("button", { name: item.locale === "ar" ? "فتح القائمة" : item.locale === "ru" ? "Открыть меню" : "Open navigation" });
+    if (await menuToggle.isVisible()) await menuToggle.click();
     const navigation = page.getByRole("navigation", { name: item.locale === "ar" ? "التنقل الرئيسي" : item.locale === "ru" ? "Основная навигация" : "Primary navigation" });
     const library = navigation.locator(".qam-nav-group");
     await library.locator("summary").click();
@@ -756,6 +760,8 @@ test("mobile navigation keeps the natural tab order and exposes the language swi
 
 test("primary navigation marks the active public section and not the locale home", async ({ page }) => {
   await page.goto("/en/achievements");
+  const menuToggle = page.getByRole("button", { name: "Open navigation" });
+  if (await menuToggle.isVisible()) await menuToggle.click();
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
   const library = nav.locator(".qam-nav-group");
   await expect(library.locator("summary")).toHaveAttribute("aria-current", "page");
@@ -763,6 +769,8 @@ test("primary navigation marks the active public section and not the locale home
   await expect(library.getByRole("link", { name: "Achievements", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(library.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
   await page.goto("/en/articles/robotics-notes");
+  const articleMenuToggle = page.getByRole("button", { name: "Open navigation" });
+  if (await articleMenuToggle.isVisible()) await articleMenuToggle.click();
   const articleLibrary = page.getByRole("navigation", { name: "Primary navigation" }).locator(".qam-nav-group");
   await articleLibrary.locator("summary").click();
   await expect(articleLibrary.getByRole("link", { name: "Articles", exact: true })).toHaveAttribute("aria-current", "page");
