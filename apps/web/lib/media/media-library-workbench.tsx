@@ -313,7 +313,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     }
   }
   function removeOne(id: string) {
-    if (uploadSession.current.isBusy()) return;
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy()) return;
     if (!window.confirm(t.confirmRemoveOne)) return;
     sourceFiles.current.delete(id);
     uploadSession.current.remove(id);
@@ -349,7 +349,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
 
   function removeSelected() {
     const selected = new Set(selectedIds);
-    if (!selected.size || uploadSession.current.isBusy()) return;
+    if (!selected.size || backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy()) return;
     if (!window.confirm(t.confirmRemoveSelected.replace("{count}", String(selected.size)))) return;
     selected.forEach((id) => { sourceFiles.current.delete(id); uploadSession.current.remove(id); });
     void removeMediaFiles([...selected]).catch(() => setWorkspaceFeedback(t.filePersistenceWarning));
@@ -368,7 +368,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function clearAll() {
-    if (uploadSession.current.isBusy() || !assetsRef.current.length) return;
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading" || uploadSession.current.isBusy() || !assetsRef.current.length) return;
     if (!window.confirm(t.confirmClearAll)) return;
     sourceFiles.current.clear();
     uploadSession.current.clear();
@@ -530,6 +530,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   }
 
   function applyBulkMetadata() {
+    if (backupImportRef.current || backupImporting || uploadStatus === "uploading") return;
     const selected = new Set(selectedIds);
     if (!selected.size) return;
     const folder = bulkFolder.trim().normalize("NFKC").normalize("NFC").slice(0, 60);
