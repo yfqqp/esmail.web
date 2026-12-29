@@ -213,6 +213,8 @@ jobs:
         run: node --test apps/web/scripts/backup/test-backup-workflow-contract.mjs
       - name: Test Redis-backed owner OTP authentication and session security
         run: node --test apps/web/scripts/test-admin-auth.mjs
+      - name: Test owner authenticator enrollment, recovery and AAL2 sessions
+        run: node --test apps/web/scripts/test-admin-totp.mjs
       - run: npm run typecheck
       - run: npm run lint
       - name: Install Chromium for browser tests
