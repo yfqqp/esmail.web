@@ -476,6 +476,11 @@ export function CmsRemoteAdminWorkbench({
     setForm({});
     setNotice("");
     setCompareVersion(null);
+    setVersionDiffKind("all");
+    setVersionDiffLocale("all");
+    setVersionDiffQuery("");
+    setAuditQuery("");
+    setAuditActionFilter("all");
     setPreviewOpen(false);
   }, [snapshot.selectedId, selected?.version, activeLocale]);
 
@@ -1297,7 +1302,7 @@ export function CmsRemoteAdminWorkbench({
                     <button type="button" disabled={isBusy || dirty || currentStatus === "archived"} onClick={() => { if (window.confirm(t.confirmRestoreVersion)) void run(() => session.restoreVersion(version)); }}>{t.restoreVersion}</button>
                     {(value.snapshot || value.document) && <button type="button" aria-pressed={compareVersion === version} disabled={isBusy} onClick={() => setCompareVersion(compareVersion === version ? null : version)}>{t.compare}</button>}
                   </div>}</li>;
-              })}</ol> : <p>{t.noHistory}</p>}
+              })}</ol> : <p>{auditEntries.length ? (locale === "ar" ? "لا توجد أنشطة تطابق البحث أو الفلتر." : locale === "ru" ? "Нет действий, соответствующих поиску или фильтру." : "No activity matches this search or filter.") : t.noHistory}</p>}
             </section>
             <section><h3>{t.audit}</h3>
               {auditEntries.length > 0 && <div className="qam-cms-audit-controls">
