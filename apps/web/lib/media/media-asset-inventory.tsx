@@ -77,7 +77,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
     if (sortBy === "smallest") return a.sizeBytes - b.sizeBytes;
     return Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt);
   }), [items, normalizedQuery, folder, format, locale, sortBy]);
-  const selectedItems = filteredItems.filter(item => selectedIds.includes(item.publicId));
+  const selectedItems = items.filter(item => selectedIds.includes(item.publicId));
   const allVisibleSelected = filteredItems.length > 0 && filteredItems.every(item => selectedIds.includes(item.publicId));
   function toggleVisibleSelection() {
     const visibleIds = filteredItems.map(item => item.publicId);
@@ -91,7 +91,7 @@ export function MediaAssetInventory({ locale }: { locale: Locale }) {
       return '"' + text.replace(/"/g, '""') + '"';
     };
     const rows = [["public_id","secure_url","mime_type","size_bytes","width","height","version","folder","uploaded_at"], ...selectedItems.map(item => [item.publicId,item.secureUrl,item.mimeType,item.sizeBytes,item.width,item.height,item.version,item.folder,item.uploadedAt])];
-    const csv = "\\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "qamariya-media-assets.csv"; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
