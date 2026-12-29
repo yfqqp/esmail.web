@@ -40,6 +40,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ local
     <section className="qam-projects-list" aria-labelledby="projects-heading">
       <div className="qam-section-heading"><span>Q / 01—05</span><h2 id="projects-heading">{t.projects.featured}</h2></div>
       <ProjectsExplorer locale={locale} items={t.projects.items} status={t.projects.status} />
+    <p className="qam-project-compare-jump"><Link href="#project-comparison">{locale === "ar" ? "تقدر تقارن المشاريع جنباً إلى جنب" : locale === "ru" ? "Сравните проекты рядом" : "Compare projects side by side"} <span aria-hidden="true">↓</span></Link></p>
     </section>
     <section className="qam-cms-public-section" aria-labelledby="published-projects-heading">
       <div className="qam-section-heading"><span>Q / PUBLISHED</span><h2 id="published-projects-heading">{locale === "ar" ? "مشاريع منشورة من لوحة قمرية" : locale === "ru" ? "Опубликованные проекты QAMARIYA" : "Projects published from QAMARIYA"}</h2></div>
