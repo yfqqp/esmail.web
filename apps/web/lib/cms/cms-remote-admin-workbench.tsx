@@ -304,6 +304,7 @@ export function CmsRemoteAdminWorkbench({
   const [mediaUsageQuery, setMediaUsageQuery] = useState("");
   const [mediaUsageFilter, setMediaUsageFilter] = useState<"all" | "shared" | "verified" | "legacy" | "cover" | "body">("all");
   const mediaUsageSyncRequested = useRef(false);
+  const previousMediaSyncAction = useRef<string | null>(null);
   const [importPreview, setImportPreview] = useState<CmsImportPreview | null>(null);
   const [importSelection, setImportSelection] = useState<number[]>([]);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
@@ -357,7 +358,9 @@ export function CmsRemoteAdminWorkbench({
     return { placements: Object.values(counts).reduce((total, count) => total + count, 0), ...counts };
   }, [mediaUsage]);
   useEffect(() => {
-    if (snapshot.status !== "ready" || snapshot.busyAction || !onMediaUsageChange || mediaUsageSyncRequested.current) return;
+    const mutationFinished = previousMediaSyncAction.current !== null && !snapshot.busyAction;
+    previousMediaSyncAction.current = snapshot.busyAction ?? null;
+    if (snapshot.status !== "ready" || snapshot.busyAction || !onMediaUsageChange || (mediaUsageSyncRequested.current && !mutationFinished)) return;
     mediaUsageSyncRequested.current = true;
     let active = true;
     session.listAll({}).then((result) => {
