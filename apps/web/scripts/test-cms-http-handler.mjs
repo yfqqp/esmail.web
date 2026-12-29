@@ -124,7 +124,8 @@ test("maps service conflicts, validation and permission failures without leaking
   const aal2 = harness({ service: { list: async () => { const error = new Error("AAL2 required"); error.code = "CMS_AAL2_REQUIRED"; throw error; } } });
   const aal2Response = await aal2.handler(request(""));
   assert.equal(aal2Response.status, 403);
-  assert.equal((await aal2Response.json()).error.code, "CMS_AAL2_REQUIRED");\n  const internal = harness({ service: { list: async () => { throw new Error("secret database detail"); } } });
+  assert.equal((await aal2Response.json()).error.code, "CMS_AAL2_REQUIRED");
+  const internal = harness({ service: { list: async () => { throw new Error("secret database detail"); } } });
   const response = await internal.handler(request(""));
   assert.equal(response.status, 500);
   assert.doesNotMatch(await response.text(), /secret database detail/);
