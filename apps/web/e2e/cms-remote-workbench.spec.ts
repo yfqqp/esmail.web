@@ -760,6 +760,7 @@ test("admin publishing space creates, edits, archives and restores existing CMS 
   await expect(page.locator(".qam-quick-status")).toContainText("Archived");
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.locator(".qam-quick-status")).toContainText("Draft");
+  await page.getByRole("button", { name: /Back to content list/ }).click();
 
   await page.getByRole("checkbox", { name: "A new robotics project" }).check();
   page.once("dialog", dialog => dialog.accept());
