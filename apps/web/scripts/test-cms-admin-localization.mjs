@@ -40,3 +40,15 @@ test("CMS admin content types stay localized in every list and filter", async ()
     assert.ok(source.includes(locale + ": { page:"), "type labels exist for " + locale);
   }
 });
+
+
+test("authenticated admin exposes the media library as a first-class workspace section", async () => {
+  const source = await read("app/[locale]/admin/page.tsx");
+  assert.ok(source.includes('import { MediaLibraryWorkbench } from "../../../lib/media/media-library-workbench"'), "admin imports the media workbench");
+  assert.ok(source.includes('"content" | "media" | "social" | "ai" | "audit"'), "media is a workspace tab");
+  assert.ok(source.includes('mediaTab: "مكتبة الوسائط"'), "Arabic media tab is localized");
+  assert.ok(source.includes('mediaTab: "Media library"'), "English media tab is localized");
+  assert.ok(source.includes('mediaTab: "Медиатека"'), "Russian media tab is localized");
+  assert.ok(source.includes('workspaceTab === "media" ? <MediaLibraryWorkbench locale={locale} />'), "media workbench is rendered only inside the authenticated workspace");
+  assert.ok(source.includes('onClick={() => setWorkspaceTab("media")}'), "media tab is navigable");
+});
