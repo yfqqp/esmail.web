@@ -295,6 +295,7 @@ test("remote CMS screen completes the server-backed editorial lifecycle", async 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Archived");
+  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.locator(".qam-cms-editor-heading p")).toContainText("Draft");
 });
