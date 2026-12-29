@@ -473,10 +473,10 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
     }
     const escapeCell = (value: string | number) => {
       let cell = String(value ?? "");
-      if (/^[\\s\\u0000-\\u001f]*[=+@\\-]/.test(cell)) cell = "'" + cell;
+      if (/^[\s\u0000-\u001f]*[=+@\-]/.test(cell)) cell = "'" + cell;
       return '"' + cell.replace(/"/g, '""') + '"';
     };
-    const csv = "\\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "qamariya-media-review.csv"; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -778,7 +778,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = []
             <select aria-label={t.sort} value={sort} onChange={(event) => setSort(event.target.value as MediaSort)}>
               <option value="newest">{t.newest}</option><option value="oldest">{t.oldest}</option><option value="name">{t.nameAsc}</option><option value="largest">{t.largest}</option>
             </select>
-            <button type="button" className="qam-media-backup-button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); setFolderFilter("all"); setTagFilter("all"); setDuplicateOnly(false); setFolderRename(""); setFolderManagerMessage(""); setTagRename(""); setTagManagerMessage(""); }} style={{ minHeight: 42, padding: "8px 12px", whiteSpace: "nowrap", opacity: hasActiveFilters ? 1 : .5 }}>{t.clearFilters}</button>
+            <button type="button" className="qam-media-backup-button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); setFolderFilter("all"); setTagFilter("all"); setDuplicateOnly(false); setReviewFilter("all"); setFolderRename(""); setFolderManagerMessage(""); setTagRename(""); setTagManagerMessage(""); }} style={{ minHeight: 42, padding: "8px 12px", whiteSpace: "nowrap", opacity: hasActiveFilters ? 1 : .5 }}>{t.clearFilters}</button>
           </div>
           <div className="qam-media-review-summary"><strong>{t.reviewSummary}</strong><span>{reviewCounts.needs} / {reviewCounts.all} · {t.reviewNeeded}</span><button type="button" onClick={exportReviewReport} disabled={!visibleAssets.length}>{t.reviewExport}</button></div>\n          <p className="qam-media-filter-count" role="status" aria-live="polite">{visibleAssets.length} / {assets.length} {t.resultsCount}{duplicateScanState === "done" || duplicateScanState === "partial" ? " · " + duplicateScannedCount + " " + t.scannedFiles : ""}</p>
           {folderFilter !== "all" && <section className="qam-media-folder-manager" aria-label={t.folderManager}>
