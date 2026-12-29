@@ -124,6 +124,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
   const [storageWritable, setStorageWritable] = useState(false);
   const [storageRecoveryRequired, setStorageRecoveryRequired] = useState(false);
   const backupImportRef = useRef(false);
+  const [backupImporting, setBackupImporting] = useState(false);
   const [workspaceStatus, setWorkspaceStatus] = useState<"saved" | "restored" | "merged" | "error" | "">("");
   const [workspaceFeedback, setWorkspaceFeedback] = useState("");
   const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "success" | "error">("idle");
@@ -425,6 +426,8 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     if (!file || backupImportRef.current) return;
     if (uploadSession.current.isBusy()) return;
     backupImportRef.current = true;
+    setBackupImporting(true);
+    setWorkspaceFeedback(locale === "ar" ? "جارٍ استيراد النسخة الاحتياطية…" : locale === "ru" ? "Импорт резервной копии…" : "Importing backup…");
     try {
       if (file.size > MEDIA_WORKSPACE_MAX_BYTES) throw new TypeError("Backup file is too large.");
       const backupText = await file.text();
@@ -466,6 +469,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
       setWorkspaceStatus("error");
     } finally {
       backupImportRef.current = false;
+      setBackupImporting(false);
       if (backupInputRef.current) backupInputRef.current.value = "";
     }
   }
@@ -567,14 +571,14 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
     replaceAssets(updateMediaDraft(assetsRef.current, active.id, patch));
   }
 
-  return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+  return <main className="qam-media" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} aria-busy={backupImporting}>
     <header className="qam-media-header">
       <div><p>QAMARIYA / MEDIA</p><h1>{t.title}</h1><span>{t.subtitle}</span></div>
       <div className="qam-media-header-tools"><span className="qam-media-local-badge"><i aria-hidden="true" />{t.localWorkspace}</span>
-        <button type="button" className="qam-media-backup-button" onClick={exportWorkspaceBackup}>{t.backup}</button>
-        <button type="button" className="qam-media-backup-button" onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
-        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} onChange={(event) => { const mode = event.currentTarget.dataset.importMode === "merge" ? "merge" : "replace"; event.currentTarget.dataset.importMode = "replace"; void importWorkspaceBackup(event.target.files?.[0], mode); }} />
-        <button type="button" className="qam-media-backup-button" onClick={() => { if (backupInputRef.current) { backupInputRef.current.dataset.importMode = "merge"; backupInputRef.current.click(); } }}>{t.mergeBackup}</button>
+        <button type="button" className="qam-media-backup-button" disabled={backupImporting || uploadStatus === "uploading"} onClick={exportWorkspaceBackup}>{t.backup}</button>
+        <button type="button" className="qam-media-backup-button" disabled={backupImporting || uploadStatus === "uploading"} onClick={() => backupInputRef.current?.click()}>{t.importBackup}</button>
+        <input ref={backupInputRef} className="qam-media-file-input" type="file" accept="application/json,.json" aria-label={t.importBackup} disabled={backupImporting || uploadStatus === "uploading"} onChange={(event) => { const mode = event.currentTarget.dataset.importMode === "merge" ? "merge" : "replace"; event.currentTarget.dataset.importMode = "replace"; void importWorkspaceBackup(event.target.files?.[0], mode); }} />
+        <button type="button" className="qam-media-backup-button" disabled={backupImporting || uploadStatus === "uploading"} onClick={() => { if (backupInputRef.current) { backupInputRef.current.dataset.importMode = "merge"; backupInputRef.current.click(); } }}>{t.mergeBackup}</button>
       </div>
     </header>
     <p className="qam-media-preview" role="note"><strong>{t.previewBadge}</strong>{t.preview}</p>
