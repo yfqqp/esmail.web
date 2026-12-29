@@ -408,7 +408,10 @@ export function CmsRemoteAdminWorkbench({
     if (kind === "heading" || kind === "subheading" || kind === "bullet" || kind === "number" || kind === "quote" || kind === "paragraph" || kind === "divider" || kind === "code") {
       const prefix = kind === "heading" ? "## " : kind === "subheading" ? "### " : kind === "bullet" ? "- " : kind === "number" ? "1. " : "> ";
       const line = body.slice(lineStart, lineEnd);
-      value = line.split("\n").map(item => item ? prefix + item.replace(/^(#{1,6} |[-*] |\d+\. |> )/, "") : prefix.trimEnd()).join("\n");
+      if (kind === "paragraph") value = line.split("\n").map(item => item.replace(/^(#{1,6} |[-*] |\d+\. |> )/, "")).join("\n");
+      else if (kind === "divider") value = "---";
+      else if (kind === "code") value = "```\n" + line + "\n```";
+      else value = line.split("\n").map(item => item ? prefix + item.replace(/^(#{1,6} |[-*] |\d+\. |> )/, "") : prefix.trimEnd()).join("\n");
       before = body.slice(0, lineStart);
       after = body.slice(lineEnd);
       selectionStart = selectionEnd = before.length + value.length;
