@@ -356,6 +356,15 @@ export function CmsRemoteAdminWorkbench({
   useEffect(() => {
     session.load(filters).catch((error) => setNotice(error instanceof Error ? error.message : t.failed));
   }, [session, filters, t.failed]);
+  useEffect(() => {
+    if (snapshot.status !== "ready") return;
+    const availableIds = new Set(qualityQueue.map((item) => item.documentId));
+    const next = selectedQualityIds.filter((id) => availableIds.has(id));
+    if (next.length !== selectedQualityIds.length) {
+      setSelectedQualityIds(next);
+      setBulkActionPreview(null);
+    }
+  }, [snapshot.status, qualityQueue, selectedQualityIds]);
 
   const documents = snapshot.items as unknown as CmsContentDocument[];
   const hasActiveFilters = Boolean(normalizedQuery) || status !== "all" || type !== "all" || localeFilter !== "all";
@@ -493,7 +502,7 @@ export function CmsRemoteAdminWorkbench({
       const firstBlocker = issues.find((finding) => finding.severity === "blocker") ?? null;
       const statusEligible = bulkActionPreview === "review" ? item.status === "draft" : bulkActionPreview === "publish" ? item.status === "review" : bulkActionPreview === "withdraw" ? item.status === "review" : item.status !== "archived";
       const qualityEligible = bulkActionPreview === "review" || bulkActionPreview === "publish" ? item.blockerCount === 0 : true;
-      const reasons = [];
+      const reasons: Array<"status" | "blocker" | "audit"> = [];
       if (!statusEligible) reasons.push("status");
       if (!qualityEligible) reasons.push("blocker");
       if (!audit) reasons.push("audit");
@@ -1578,11 +1587,11 @@ export function CmsRemoteAdminWorkbench({
         <header><div><strong>{t.bulkPreviewTitle} · {bulkActionPreview === "review" ? t.bulkReview : bulkActionPreview === "publish" ? t.bulkPublish : bulkActionPreview === "withdraw" ? t.bulkWithdraw : t.bulkArchive}</strong><small>{t.bulkPreviewHint}</small></div><button type="button" onClick={() => setBulkActionPreview(null)}>{t.bulkClear}</button></header>
         <div className="qam-cms-bulk-preflight-stats"><article><span>{t.bulkEligible}</span><strong>{bulkActionPlan.eligible.length}</strong></article><article><span>{t.bulkSkipped}</span><strong>{bulkActionPlan.blocked.length}</strong></article><article><span>{t.bulkSelected}</span><strong>{bulkActionPlan.rows.length}</strong></article></div>
         <div className="qam-cms-bulk-preflight-tools"><button type="button" disabled={!bulkActionPlan.eligible.length} onClick={() => setSelectedQualityIds(bulkActionPlan.eligible.map((row) => row.item.documentId))}>{t.bulkSelectEligible}</button><button type="button" disabled={!bulkActionPlan.blocked.length} onClick={() => setSelectedQualityIds(bulkActionPlan.blocked.map((row) => row.item.documentId))}>{t.bulkSelectSkipped}</button><button type="button" disabled={!bulkActionPlan.rows.length} onClick={exportBulkPreflight}>{t.bulkExportPlan}</button></div>
-        <div className="qam-cms-bulk-preflight-list">{bulkActionPlan.rows.slice(0, 12).map(({ item, issues, firstBlocker, eligible, reasons }) => <article key={item.documentId} className={eligible ? "is-eligible" : "is-skipped"}>
+        <div className="qam-cms-bulk-preflight-list">{bulkActionPlan.rows.slice(0, 12).map(({ item, firstBlocker, eligible, reasons }) => <article key={item.documentId} className={eligible ? "is-eligible" : "is-skipped"}>
           <div><strong>{item.title}</strong><small>{item.slug} · {statusLabel(item.status as CmsStatus)}</small></div>
           <span>{eligible ? t.bulkEligible : t.bulkSkipped}</span>
           {!eligible && <ul>{reasons.map((reason) => <li key={reason}>{reason === "status" ? t.bulkReasonStatus : reason === "blocker" ? t.bulkReasonBlocker : t.bulkReasonAudit}</li>)}</ul>}
-          {firstBlocker && !eligible && <button type="button" onClick={() => openQualityIssue(firstBlocker, item.documentId)}>{firstBlocker.locale.toUpperCase()} · {issueLabels[firstBlocker.code] ?? firstBlocker.code} · {firstBlocker.field}</button>}
+          {firstBlocker && reasons.includes("blocker") && <button type="button" onClick={() => openQualityIssue(firstBlocker, item.documentId)}>{firstBlocker.locale.toUpperCase()} · {issueLabels[firstBlocker.code] ?? firstBlocker.code} · {firstBlocker.field}</button>}
         </article>)}</div>
         {bulkActionPlan.rows.length > 12 && <small>{bulkActionPlan.rows.length - 12} · {t.bulkSelected}</small>}
         <footer><button type="button" className="qam-cms-primary" disabled={isBusy || !bulkActionPlan.eligible.length} onClick={() => void runQualityBulkAction(bulkActionPreview!)}>{t.bulkExecute} · {bulkActionPlan.eligible.length}</button><button type="button" onClick={() => setBulkActionPreview(null)}>{t.bulkClear}</button></footer>
