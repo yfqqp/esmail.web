@@ -136,28 +136,22 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
     if (!targets.length) { setNotice(words.bulkNoop); return; }
     if (!visible && !window.confirm(words.confirmBulkHide.replace("{count}", String(targets.length)))) return;
     setBusy(true); setNotice("");
-    let done = 0;
-    let failed = 0;
     try {
-      for (const item of targets) {
-        try {
-          const response = await fetch("/api/social-links", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
-            body: JSON.stringify({ ...item, isVisible: visible })
-          });
-          if (!response.ok) throw new Error("visibility");
-          done += 1;
-        } catch { failed += 1; }
-      }
+      const response = await fetch("/api/social-links", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ action: "bulk-visibility", ids: targets.map(item => item.id), isVisible: visible })
+      });
+      if (!response.ok) throw new Error("bulk-visibility");
+      const payload: unknown = await response.json();
+      const updated = payload && typeof payload === "object" ? (payload as { data?: { updated?: unknown } }).data?.updated : null;
+      if (updated !== targets.length) throw new Error("bulk-visibility-count");
       await load();
-      setNotice(failed
-        ? words.bulkPartial.replace("{done}", String(done)).replace("{failed}", String(failed))
-        : words.bulkDone.replace("{count}", String(done)));
+      setNotice(words.bulkDone.replace("{count}", String(targets.length)));
     } catch {
-      setNotice(words.failed);
       await load().catch(() => setLoadFailed(true));
+      setNotice(words.failed);
     } finally { setBusy(false); }
   }
   async function move(item: SocialLink, direction: -1 | 1) {
