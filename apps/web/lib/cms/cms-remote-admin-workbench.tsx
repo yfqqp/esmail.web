@@ -45,6 +45,12 @@ function isVerifiedCmsImageUpload(value: unknown): value is CmsUploadedImage {
 
 
 const locales: CmsLocale[] = ["ar", "en", "ru"];
+
+const recoveryLabels: Record<CmsLocale, { exportDraft: string; restoreDraft: string; recoverySaved: string; recoveryRestored: string; recoveryInvalid: string; recoveryWrongDocument: string; recoveryVersionMismatch: string; versionConflict: string }> = {
+  ar: { exportDraft: "تنزيل نسخة احتياطية للمسودة", restoreDraft: "استعادة نسخة مسودة", recoverySaved: "تم تنزيل نسخة المسودة الاحتياطية.", recoveryRestored: "استُعيدت تعديلات المسودة محلياً؛ احفظها على الخادم لتثبيتها.", recoveryInvalid: "ملف الاستعادة غير صالح أو يتجاوز الحجم المسموح.", recoveryWrongDocument: "هذه النسخة تخص مستنداً آخر، ولم تُطبّق.", recoveryVersionMismatch: "تعتمد النسخة على إصدار مختلف. ستُستعاد كمسودة محلية فوق الإصدار الحالي؛ راجع الفروقات قبل الحفظ. هل تريد المتابعة؟", versionConflict: "رفض الخادم الحفظ لأن المستند تغيّر منذ فتحه. احتفظنا بتعديلاتك المحلية؛ قارن سجل الإصدارات ثم حدّث المحتوى يدوياً قبل إعادة الحفظ." },
+  en: { exportDraft: "Download draft backup", restoreDraft: "Restore draft backup", recoverySaved: "Draft backup downloaded.", recoveryRestored: "Draft edits restored locally. Save them to the server to persist the changes.", recoveryInvalid: "The recovery file is invalid or exceeds the allowed size.", recoveryWrongDocument: "This backup belongs to another document and was not applied.", recoveryVersionMismatch: "This backup is based on a different version. It will be restored as a local draft over the current version; review the differences before saving. Continue?", versionConflict: "The server rejected the save because this document changed since it was opened. Your local edits are preserved; compare version history, reconcile the changes, then save again." },
+  ru: { exportDraft: "Скачать резервную копию черновика", restoreDraft: "Восстановить черновик", recoverySaved: "Резервная копия черновика скачана.", recoveryRestored: "Изменения черновика восстановлены локально. Сохраните их на сервере.", recoveryInvalid: "Файл восстановления недействителен или превышает допустимый размер.", recoveryWrongDocument: "Эта копия относится к другому документу и не была применена.", recoveryVersionMismatch: "Копия создана на основе другой версии. Она будет восстановлена как локальный черновик поверх текущей версии; проверьте различия перед сохранением. Продолжить?", versionConflict: "Сервер отклонил сохранение: документ изменился после открытия. Локальные изменения сохранены; сравните историю версий, согласуйте изменения и повторите сохранение." }
+};
 const statuses: StatusFilter[] = ["all", "draft", "review", "published", "archived"];
 const types: TypeFilter[] = ["all", "page", "project", "experience", "achievement", "article"];
 const newContentTypeLabels: Record<CmsLocale, Record<CmsContentType, string>> = {
@@ -295,6 +301,7 @@ export function CmsRemoteAdminWorkbench({
   const [coverAltDraft, setCoverAltDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [coverImageDraft, setCoverImageDraft] = useState<CmsAsset | null>(null);
+  const recoveryFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -523,7 +530,12 @@ export function CmsRemoteAdminWorkbench({
       setCoverImageDraft(null);
       if (success) setNotice(success);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t.failed);
+      const failure = error as { status?: number; code?: string };
+      if (failure?.status === 409 || failure?.code === "CMS_VERSION_CONFLICT" || failure?.code === "CMS_CONFLICT") {
+        setNotice(recoveryLabels[locale].versionConflict);
+      } else {
+        setNotice(error instanceof Error ? error.message : t.failed);
+      }
     } finally {
       setBusy(false);
     }
@@ -797,6 +809,75 @@ export function CmsRemoteAdminWorkbench({
       ...(coverImageDraft ? { coverImage: { ...coverImageDraft, alt: coverAltDraft ?? coverImageDraft.alt } } : coverAltDraft !== null && selected.coverImage ? { coverImage: { ...selected.coverImage, alt: coverAltDraft } } : {})
     };
     await run(() => session.saveDraft(patch), t.saved);
+  }
+
+  function exportDraftRecovery() {
+    if (!selected || !dirty) return;
+    const payload = {
+      format: "qamariya-cms-draft-recovery",
+      schemaVersion: 1,
+      documentId: selected.id,
+      baseVersion: selected.version,
+      locale: activeLocale,
+      exportedAt: new Date().toISOString(),
+      form,
+      slug: slugDraft,
+      tags: tagsDraft,
+      coverAlt: coverAltDraft,
+      coverImage: coverImageDraft
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url;
+    anchor.download = "qamariya-draft-" + selected.id.replace(/[^a-zA-Z0-9_-]/gu, "_") + "-v" + selected.version + ".json";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(recoveryLabels[locale].recoverySaved);
+  }
+
+  async function restoreDraftRecovery(file?: File) {
+    if (!file || !selected || isBusy || currentStatus !== "draft") return;
+    try {
+      if (file.size > 1024 * 1024) throw new Error("size");
+      const value = JSON.parse(await file.text()) as Record<string, unknown>;
+      const allowedFields = new Set(["title", "summary", "body", "seoTitle", "seoDescription"]);
+      const rawForm = value.form;
+      const validForm = rawForm && typeof rawForm === "object" && !Array.isArray(rawForm) &&
+        Object.entries(rawForm as Record<string, unknown>).every(([key, item]) =>
+          allowedFields.has(key) && typeof item === "string" && item.length <= (key === "body" ? 20000 : 10000));
+      const validOptional = (item: unknown, max: number) => item === null || item === undefined || (typeof item === "string" && item.length <= max);
+      const rawTags = value.tags;
+      const validTags = rawTags === null || rawTags === undefined ||
+        (typeof rawTags === "string" && rawTags.length <= 1200);
+      const rawCover = value.coverImage;
+      const validCover = rawCover === null || rawCover === undefined ||
+        (typeof rawCover === "object" && !Array.isArray(rawCover) &&
+          typeof (rawCover as Record<string, unknown>).publicId === "string" &&
+          typeof (rawCover as Record<string, unknown>).secureUrl === "string" &&
+          typeof (rawCover as Record<string, unknown>).width === "number" &&
+          typeof (rawCover as Record<string, unknown>).height === "number");
+      if (value.format !== "qamariya-cms-draft-recovery" || value.schemaVersion !== 1 ||
+          typeof value.documentId !== "string" || !Number.isSafeInteger(value.baseVersion) ||
+          !["ar", "en", "ru"].includes(String(value.locale)) || !validForm ||
+          !validOptional(value.slug, 120) || !validOptional(value.coverAlt, 300) || !validTags || !validCover) {
+        throw new Error("invalid");
+      }
+      if (value.documentId !== selected.id) {
+        setNotice(recoveryLabels[locale].recoveryWrongDocument);
+        return;
+      }
+      if (value.baseVersion !== selected.version && !window.confirm(recoveryLabels[locale].recoveryVersionMismatch)) return;
+      setActiveLocale(value.locale as CmsLocale);
+      setForm(rawForm as Partial<Record<Field, string>>);
+      setSlugDraft(typeof value.slug === "string" ? value.slug : null);
+      setTagsDraft(typeof rawTags === "string" ? rawTags : null);
+      setCoverAltDraft(typeof value.coverAlt === "string" ? value.coverAlt : null);
+      setCoverImageDraft(rawCover && typeof rawCover === "object" ? rawCover as CmsAsset : null);
+      setNotice(recoveryLabels[locale].recoveryRestored);
+    } catch {
+      setNotice(recoveryLabels[locale].recoveryInvalid);
+    }
   }
 
   function exportVersionDiff() {
@@ -1284,6 +1365,8 @@ export function CmsRemoteAdminWorkbench({
             {qualityReport.issues.length > 0 && <div className="qam-cms-quality-issues"><strong>{t.qualityIssues}</strong><ul>{qualityReport.issues.map((issue) => <li key={issue.code + String(issue.locale) + issue.field} className={"is-" + issue.severity}><button type="button" className="qam-cms-quality-issue-link" onClick={() => openQualityIssue(issue)} title={(issueLabels[issue.code] ?? issue.code) + " · " + issue.field}>{issue.locale ? issue.locale.toUpperCase() + " · " : ""}{issueLabels[issue.code] ?? issue.code} <span aria-hidden="true">↗</span></button></li>)}</ul></div>}
           </section>}
           <div className="qam-cms-editor-actions">
+            {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={exportDraftRecovery}>{recoveryLabels[locale].exportDraft}</button>}
+            {currentStatus === "draft" && <><input ref={recoveryFileInputRef} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void restoreDraftRecovery(file); }} /><button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => recoveryFileInputRef.current?.click()}>{recoveryLabels[locale].restoreDraft}</button></>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-primary" aria-keyshortcuts="Control+S Meta+S" title="Ctrl / ⌘ + S" disabled={isBusy || !dirty || metadataIssues.length > 0} onClick={() => void save()}>{t.save}</button>}
             {currentStatus === "draft" && dirty && <button type="button" className="qam-cms-secondary" disabled={isBusy} onClick={() => { if (window.confirm(t.confirmDiscard)) { setForm({}); setTagsDraft(null); setCoverAltDraft(null); setSlugDraft(null); setCoverImageDraft(null); setNotice(""); } }}>{t.discard}</button>}
             {currentStatus === "draft" && <button type="button" className="qam-cms-secondary" disabled={isBusy || dirty || qualityReport?.ready === false} onClick={() => { if (window.confirm(t.confirmSubmitReview)) void run(() => session.submitForReview()); }}>{t.review}</button>}
