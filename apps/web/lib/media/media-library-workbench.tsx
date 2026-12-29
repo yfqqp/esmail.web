@@ -91,7 +91,7 @@ function rejectionReason(reason: MediaDraft["reason"], t: typeof messages[Locale
 
 type MediaUploadClient = { upload(file: File): Promise<unknown> };
 
-export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = [] }: { locale: Locale; uploadClient?: MediaUploadClient; cmsMediaUsage?: CmsMediaUsageSummary[] }) {
+export function MediaLibraryWorkbench({ locale, uploadClient, cmsMediaUsage = [] }: { locale: Locale; uploadClient?: MediaUploadClient; cmsMediaUsage?: CmsMediaUsageSummary[] | null }) {
   const t = messages[locale];
   const inputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
