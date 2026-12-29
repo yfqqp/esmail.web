@@ -18,6 +18,8 @@ import { compareCmsVersions } from "./cms-version-diff.mjs";
 type Field = "title" | "summary" | "body" | "seoTitle" | "seoDescription";
 type StatusFilter = CmsStatus | "all";
 type CmsAuditEntry = { id?: string; actorId?: string; action?: string; resourceId?: string; previousVersion?: number | null; nextVersion?: number; occurredAt?: string; metadata?: Record<string, unknown> };
+type CmsBulkRunRow = { documentId: string; title: string; slug: string; outcome: "completed" | "skipped" | "failed"; reason: string };
+type CmsBulkRunReport = { action: "review" | "publish" | "withdraw" | "archive"; completedAt: string; rows: CmsBulkRunRow[] };
 type TypeFilter = CmsContentType | "all";
 
 type CmsUploadedImage = { publicId: string; secureUrl: string; width: number; height: number; mimeType: string };
@@ -311,6 +313,7 @@ export function CmsRemoteAdminWorkbench({
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const draggedInlineImageRef = useRef<number | null>(null);
   const [notice, setNotice] = useState("");
+  const [bulkRunReport, setBulkRunReport] = useState<CmsBulkRunReport | null>(null);
   const [remoteSnapshot, setRemoteSnapshot] = useState<{ document: CmsContentDocument; checkedAt: string } | null>(null);
   const [checkingRemote, setCheckingRemote] = useState(false);
   const [remoteMergeChoices, setRemoteMergeChoices] = useState<Partial<Record<Field | "slug" | "tags" | "coverImage", "local" | "server">>>({});
@@ -1228,9 +1231,10 @@ export function CmsRemoteAdminWorkbench({
       discardDraftEdits();
     }
     await run(async () => {
-      let succeeded = 0;
-      const failures: string[] = [];
-      const skipped: string[] = [];
+      const reportRows: CmsBulkRunRow[] = (bulkActionPlan?.rows ?? []).filter((row) => !row.eligible).map(({ item, reasons, firstBlocker }) => ({
+        documentId: item.documentId, title: item.title, slug: item.slug, outcome: "skipped",
+        reason: reasons.map((reason) => reason === "status" ? t.bulkReasonStatus : reason === "blocker" ? t.bulkReasonBlocker : t.bulkReasonAudit).join(" · ") || (firstBlocker?.code ?? t.bulkSkipped)
+      }));
       for (const item of eligibleRows) {
         try {
           await session.select(item.documentId);
@@ -1240,22 +1244,41 @@ export function CmsRemoteAdminWorkbench({
           const statusStillEligible = action === "review" ? latestDocument.status === "draft" : action === "publish" || action === "withdraw" ? latestDocument.status === "review" : latestDocument.status !== "archived";
           const qualityStillEligible = action !== "review" && action !== "publish" || latestQuality.blockerCount === 0;
           if (!statusStillEligible || !qualityStillEligible) {
-            skipped.push(item.documentId);
+            const blocker = latestQuality.issues.find((finding) => finding.severity === "blocker");
+            reportRows.push({ documentId: item.documentId, title: item.title, slug: item.slug, outcome: "skipped", reason: !statusStillEligible ? t.bulkReasonStatus : blocker ? (issueLabels[blocker.code] ?? blocker.code) + (blocker.locale ? " · " + blocker.locale.toUpperCase() : "") : t.bulkReasonBlocker });
             continue;
           }
           if (action === "review") await session.submitForReview();
           else if (action === "publish") await session.publish();
           else if (action === "withdraw") await session.withdrawFromReview();
           else await session.archive();
-          succeeded += 1;
-        } catch {
-          failures.push(item.documentId);
+          reportRows.push({ documentId: item.documentId, title: item.title, slug: item.slug, outcome: "completed", reason: actionLabel });
+        } catch (error) {
+          reportRows.push({ documentId: item.documentId, title: item.title, slug: item.slug, outcome: "failed", reason: error instanceof Error ? error.message.slice(0, 300) : t.failed });
         }
       }
+      const succeeded = reportRows.filter((row) => row.outcome === "completed").length;
+      const skipped = reportRows.filter((row) => row.outcome === "skipped").length;
+      const failures = reportRows.filter((row) => row.outcome === "failed").length;
+      setBulkRunReport({ action, completedAt: new Date().toISOString(), rows: reportRows });
       setSelectedQualityIds([]);
       setBulkActionPreview(null);
-      setNotice(t.bulkResult.replace("{done}", String(succeeded)).replace("{skipped}", String(skipped.length)).replace("{failed}", String(failures.length)) + (skipped.length ? " · " + t.bulkSkippedStale + ": " + skipped.join(", ") : "") + (failures.length ? " · " + failures.join(", ") : ""));
+      setNotice(t.bulkResult.replace("{done}", String(succeeded)).replace("{skipped}", String(skipped)).replace("{failed}", String(failures)));
     });
+  }
+
+  function exportBulkRunReport() {
+    if (!bulkRunReport) return;
+    const columns = ["completed_at","action","document_id","slug","title","outcome","reason"];
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const rows = bulkRunReport.rows.map((row) => [bulkRunReport.completedAt, bulkRunReport.action, row.documentId, row.slug, row.title, row.outcome, row.reason]);
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = window.document.createElement("a");
+    anchor.href = url; anchor.download = "qamariya-bulk-" + bulkRunReport.action + "-execution-report.csv"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function exportQualityQueue(rows = qualityQueue) {
@@ -1636,6 +1659,11 @@ export function CmsRemoteAdminWorkbench({
     <div className="qam-cms-status-breakdown" role="group" aria-label={locale === "ar" ? "توزيع حالات المحتوى — اضغط للتصفية" : locale === "ru" ? "Распределение статусов — нажмите для фильтрации" : "Content status breakdown — select to filter"}>{statuses.filter((value): value is CmsStatus => value !== "all").map((value) => { const count = documents.filter((item) => item.status === value).length; return count ? <button type="button" key={value} className={status === value ? "is-active" : ""} aria-pressed={status === value} onClick={() => navigateAway(() => setStatus(status === value ? "all" : value))} disabled={isBusy}><i className={"is-" + value}/>{statusLabel(value, locale)} <strong>{count}</strong></button> : null; })}</div>
 
     {notice && <p className="qam-cms-notice" role="status" aria-live="polite">{notice}</p>}
+    {bulkRunReport && <section className="qam-cms-bulk-run-report" aria-live="polite">
+      <header><div><strong>{locale === "ar" ? "سجل نتيجة العملية الجماعية" : locale === "ru" ? "Отчёт о массовой операции" : "Bulk execution report"}</strong><small>{new Date(bulkRunReport.completedAt).toLocaleString(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en")} · {bulkRunReport.action}</small></div><button type="button" onClick={exportBulkRunReport}>{locale === "ar" ? "تصدير CSV" : locale === "ru" ? "Экспорт CSV" : "Export CSV"}</button></header>
+      <div className="qam-cms-bulk-run-report-stats"><article><span>{locale === "ar" ? "نجحت" : locale === "ru" ? "Успешно" : "Completed"}</span><strong>{bulkRunReport.rows.filter((row) => row.outcome === "completed").length}</strong></article><article><span>{locale === "ar" ? "تم تخطيها" : locale === "ru" ? "Пропущено" : "Skipped"}</span><strong>{bulkRunReport.rows.filter((row) => row.outcome === "skipped").length}</strong></article><article><span>{locale === "ar" ? "فشلت" : locale === "ru" ? "Ошибки" : "Failed"}</span><strong>{bulkRunReport.rows.filter((row) => row.outcome === "failed").length}</strong></article></div>
+      <div className="qam-cms-bulk-run-report-list">{bulkRunReport.rows.map((row) => <article key={row.documentId} className={"is-" + row.outcome}><div><strong>{row.title}</strong><small>{row.slug} · {row.documentId}</small></div><span>{row.outcome === "completed" ? (locale === "ar" ? "نجحت" : locale === "ru" ? "Успешно" : "Completed") : row.outcome === "skipped" ? t.bulkSkipped : (locale === "ar" ? "فشلت" : locale === "ru" ? "Ошибка" : "Failed")}</span><p>{row.reason}</p></article>)}</div>
+    </section>}
     {snapshot.error !== null && snapshot.error !== undefined && <p className="qam-cms-notice" role="alert">{t.error}: {snapshot.error instanceof Error ? snapshot.error.message : t.failed}</p>}
     {snapshot.status === "loading" && <p role="status">{t.loading}</p>}
 
