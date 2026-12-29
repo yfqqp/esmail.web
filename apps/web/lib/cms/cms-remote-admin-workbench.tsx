@@ -1084,7 +1084,8 @@ export function CmsRemoteAdminWorkbench({
         return '"' + safe.replace(/"/gu, '""') + '"';
       };
       const rows = visibleVersionChanges.map((change) => [change.path, change.label, change.locale ?? "global", change.kind, change.before, change.after]);
-    const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+    const newline = String.fromCharCode(13, 10);
+    const csv = String.fromCharCode(0xfeff) + [columns, ...rows].map((row) => row.map(cell).join(",")).join(newline) + newline;
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
