@@ -26,13 +26,14 @@ function isSettings(value: unknown): value is Settings {
 function isStatus(value: unknown): value is Status {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<Status>;
-  if (typeof candidate.open !== "boolean" || typeof candidate.runtimeConfigured !== "boolean" || !candidate.routing || !candidate.tasks) return false;
-  if (typeof candidate.routing.ready !== "boolean" || typeof candidate.routing.fallbackReady !== "boolean" || typeof candidate.routing.crossCompanyFallback !== "boolean") return false;
+  if (typeof candidate.open !== "boolean" || (candidate.state !== "open" && candidate.state !== "closed") || typeof candidate.runtimeConfigured !== "boolean" || !candidate.routing || !candidate.tasks || !Array.isArray(candidate.providers)) return false;
+  if (typeof candidate.routing.ready !== "boolean" || typeof candidate.routing.fallbackReady !== "boolean" || typeof candidate.routing.crossCompanyFallback !== "boolean" || (candidate.routing.primary !== null && typeof candidate.routing.primary !== "string") || (candidate.routing.fallback !== null && typeof candidate.routing.fallback !== "string")) return false;
+  if (!candidate.providers.every(provider => provider && (provider.id === "openai" || provider.id === "anthropic") && (provider.model === null || typeof provider.model === "string") && typeof provider.keyPresent === "boolean" && typeof provider.configured === "boolean")) return false;
   for (const id of ["draft-content", "translate", "summarize", "seo-metadata"] as const) {
     const task = candidate.tasks[id];
-    if (!task || typeof task.enabled !== "boolean" || !Number.isSafeInteger(task.maxOutputTokens)) return false;
+    if (!task || typeof task.enabled !== "boolean" || !Number.isSafeInteger(task.maxOutputTokens) || task.maxOutputTokens < 64 || task.maxOutputTokens > 8192) return false;
   }
-  return Array.isArray(candidate.providers);
+  return true;
 }
 
 const defaults: Settings = {
