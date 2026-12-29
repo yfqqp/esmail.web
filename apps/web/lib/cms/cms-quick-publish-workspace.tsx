@@ -92,7 +92,13 @@ export function CmsQuickPublishWorkspace({ locale, csrfToken, onOpenMediaLibrary
     setImageUploading(true);
     setNotice("");
     try {
-      const asset = await uploadClient.upload(file);
+      const asset = await uploadClient.upload(file) as {
+        secureUrl: string;
+        publicId: string;
+        width: number;
+        height: number;
+        mimeType: string;
+      };
       if (!asset || typeof asset.secureUrl !== "string" || !asset.secureUrl.startsWith("https://") ||
           typeof asset.publicId !== "string" || !Number.isSafeInteger(asset.width) ||
           !Number.isSafeInteger(asset.height) || typeof asset.mimeType !== "string") {
