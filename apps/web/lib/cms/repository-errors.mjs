@@ -15,3 +15,11 @@ export class CmsPermissionError extends Error {
     this.name = "CmsPermissionError";
   }
 }
+
+export class CmsAal2RequiredError extends Error {
+  constructor() {
+    super("Additional authenticator verification (AAL2) is required for this action. Your current session is authenticated at AAL1.");
+    this.code = "CMS_AAL2_REQUIRED";
+    this.name = "CmsAal2RequiredError";
+  }
+}
