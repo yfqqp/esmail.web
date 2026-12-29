@@ -676,13 +676,13 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
           </p>
           <div className="qam-media-fields">
             <label>{t.titleField}<input value={active.title} maxLength={120} onChange={(event) => updateActive({ title: event.target.value })} /></label>
-            <small>{t.titleHint}</small>
+            <small>{t.titleHint}</small><small className="qam-media-field-count">{active.title.length}/120</small>
             <label>{t.alt}<textarea value={active.altText} maxLength={300} rows={3} onChange={(event) => updateActive({ altText: event.target.value })} /></label>
-            <small>{t.altHint}</small>
+            <small>{t.altHint}</small><small className="qam-media-field-count">{active.altText.length}/300</small>
             <label>{t.folder}<input value={active.folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : active.folder || t.unsorted} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value.normalize("NFKC").normalize("NFC").slice(0, 60) || DEFAULT_MEDIA_FOLDER })} /></label>
-            <small>{t.folderHint}</small>
+            <small>{t.folderHint}</small><small className="qam-media-field-count">{(active.folder === DEFAULT_MEDIA_FOLDER ? "" : active.folder || "").length}/60</small>
             <label>{t.tags}<input key={active.id} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
-            <small>{t.tagsHint}</small>
+            <small>{t.tagsHint}</small><small className="qam-media-field-count">{(active.tags || []).length} {locale === "ar" ? "وسم" : locale === "ru" ? "тегов" : "tags"}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
           <input ref={replaceInputRef} className="qam-media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t.replaceImage} onChange={(event) => { void replaceActiveFile(event.currentTarget.files?.[0]); }} />
