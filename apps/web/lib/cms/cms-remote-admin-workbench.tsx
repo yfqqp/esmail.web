@@ -792,6 +792,29 @@ export function CmsRemoteAdminWorkbench({
     await run(() => session.saveDraft(patch), t.saved);
   }
 
+  function exportVersionDiff() {
+    try {
+      const columns = ["path", "field", "locale", "change", "before", "after"];
+      const cell = (value: unknown) => {
+        const raw = String(value ?? "");
+        const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw;
+        return '"' + safe.replace(/"/gu, '""') + '"';
+      };
+      const rows = visibleVersionChanges.map((change) => [change.path, change.label, change.locale ?? "global", change.kind, change.before, change.after]);
+      const csv = "\\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = "qamariya-version-diff-v" + String(compareVersion ?? "history") + ".csv";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(locale === "ar" ? "تم تصدير مقارنة الإصدارات المعروضة." : locale === "ru" ? "Сравнение версий экспортировано." : "Visible version comparison exported.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.failed);
+    }
+  }
+
   function exportContent() {
     try {
       const serialized = serializeCmsContentExport([...snapshot.items]);
@@ -1256,6 +1279,7 @@ export function CmsRemoteAdminWorkbench({
                 </label>
                 <button type="button" onClick={() => { setVersionDiffKind("all"); setVersionDiffLocale("all"); setVersionDiffQuery(""); }}>{locale === "ar" ? "مسح" : locale === "ru" ? "Сбросить" : "Clear"}</button>
               </div>
+              <div className="qam-cms-version-diff-export"><button type="button" disabled={!visibleVersionChanges.length} onClick={exportVersionDiff}>{locale === "ar" ? "تصدير التغييرات CSV" : locale === "ru" ? "Экспорт изменений CSV" : "Export changes CSV"}</button></div>
               <div className="qam-cms-version-diff-summary" aria-live="polite">
                 <span>{t.added}: <strong>{versionDiffCounts.added}</strong></span><span>{t.changed}: <strong>{versionDiffCounts.changed}</strong></span><span>{t.removed}: <strong>{versionDiffCounts.removed}</strong></span><span>{locale === "ar" ? "المعروض" : locale === "ru" ? "Показано" : "Shown"}: <strong>{visibleVersionChanges.length}</strong></span>
               </div>
