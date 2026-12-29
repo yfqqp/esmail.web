@@ -292,7 +292,7 @@ export function CmsRemoteAdminWorkbench({
   const translation = selected?.translations[activeLocale];
   const coverImage = coverImageDraft ?? selected?.coverImage;
   const previewBody = form.body ?? translation?.body ?? "";
-  const previewWordCount = previewBody.trim() ? previewBody.trim().split(/\\s+/u).filter(Boolean).length : 0;
+  const previewWordCount = previewBody.trim() ? previewBody.trim().split(/\s+/u).filter(Boolean).length : 0;
   const previewReadingMinutes = Math.max(1, Math.ceil(previewWordCount / 200));
   const dirty = Object.keys(form).length > 0 || tagsDraft !== null || coverAltDraft !== null || slugDraft !== null || coverImageDraft !== null;
   useEffect(() => {
