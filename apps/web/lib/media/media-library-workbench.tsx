@@ -682,7 +682,7 @@ export function MediaLibraryWorkbench({ locale, uploadClient }: { locale: Locale
             <small id="qam-media-alt-guidance">{t.altHint}</small><small className="qam-media-field-count">{active.altText.length}/300</small>
             <label>{t.folder}<input value={active.folder === DEFAULT_MEDIA_FOLDER ? t.unsorted : active.folder || t.unsorted} maxLength={60} placeholder={t.folderHint} onChange={(event) => updateActive({ folder: event.target.value.normalize("NFKC").normalize("NFC").slice(0, 60) || DEFAULT_MEDIA_FOLDER })} /></label>
             <small>{t.folderHint}</small><small className="qam-media-field-count">{(active.folder === DEFAULT_MEDIA_FOLDER ? "" : active.folder || "").length}/60</small>
-            <label>{t.tags}<input key={active.id} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
+            <label>{t.tags}<input key={active.id + ":" + (active.tags || []).join(",")} defaultValue={(active.tags || []).join(", ")} maxLength={400} placeholder={t.tagsHint} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} onBlur={(event) => updateActive({ tags: parseTags(event.target.value) })} /></label>
             <small>{t.tagsHint}</small><small className="qam-media-field-count">{(active.tags || []).length} {locale === "ar" ? "وسم" : locale === "ru" ? "тегов" : "tags"}</small>
             {active.valid && !active.altText.trim() && <p className="qam-media-alt-warning" role="note">{t.emptyAlt}</p>}
           </div>
