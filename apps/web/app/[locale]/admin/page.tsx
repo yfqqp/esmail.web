@@ -205,7 +205,7 @@ export default function AdminPage({ params }: { params: Promise<{ locale: string
       })
       .catch(() => { if (!controller.signal.aborted) setAiOpen(null); });
     return () => controller.abort();
-  }, [authenticated, csrfToken]);
+  }, [authenticated, csrfToken, workspaceTab]);
 
   async function logout() {
     setBusy(true);
