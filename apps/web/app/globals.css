@@ -3804,3 +3804,11 @@ button, input, select, textarea { font: inherit; }
 .qam-cms-restore-preflight-actions button:disabled{opacity:.45;cursor:not-allowed}
 .qam-cms-restore-preflight-actions button:focus-visible{outline:2px solid var(--qam-accent,#315b91);outline-offset:2px}
 @media(max-width:560px){.qam-cms-restore-preflight{padding:10px}.qam-cms-restore-preflight-heading{display:grid}.qam-cms-restore-preflight li>div{grid-template-columns:1fr}.qam-cms-restore-preflight-actions{display:grid;grid-template-columns:1fr 1fr}.qam-cms-restore-preflight-actions button{width:100%}}
+
+/* Exact CMS media-placement navigation */
+.qam-cms-media-usage-placement-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.qam-cms-media-usage-placement-actions button{min-height:32px;max-width:100%;padding:6px 9px;border:1px solid #002d6230;border-radius:9px;background:#fff;color:#002d62;font-size:10px;line-height:1.45;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.qam-cms-media-usage-placement-actions button:hover{background:#f1f5fa;border-color:#002d6260}
+.qam-cms-media-usage-placement-actions button:disabled{opacity:.45;cursor:not-allowed}
+.qam-cms-media-usage-placement-actions button:focus-visible{outline:2px solid #087c68;outline-offset:2px}
+@media(max-width:600px){.qam-cms-media-usage-placement-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.qam-cms-media-usage-placement-actions button{width:100%;min-width:0}}
