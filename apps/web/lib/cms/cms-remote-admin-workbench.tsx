@@ -349,6 +349,7 @@ export function CmsRemoteAdminWorkbench({
   const [versionDiffQuery, setVersionDiffQuery] = useState("");
   const [auditQuery, setAuditQuery] = useState("");
   const [auditActionFilter, setAuditActionFilter] = useState("all");
+  const [activityOutcomeFilter, setActivityOutcomeFilter] = useState<"all" | "activity" | "completed" | "skipped" | "failed">("all");
   const normalizedQuery = query.trim().normalize("NFKC");
   const normalizedQualityQuery = qualityQuery.trim().normalize("NFKC");
   const filters = useMemo(() => ({
@@ -1338,11 +1339,16 @@ export function CmsRemoteAdminWorkbench({
     }));
     const needle = auditQuery.trim().normalize("NFKC").toLocaleLowerCase();
     return [...documentEvents, ...bulkEvents]
+      .filter((entry) => activityOutcomeFilter === "all" || entry.outcome === activityOutcomeFilter)
       .filter((entry) => !needle || [entry.title, entry.detail, entry.documentId, entry.occurredAt].join(" ").normalize("NFKC").toLocaleLowerCase().includes(needle))
-      .sort((a, b) => Date.parse(b.occurredAt || "") - Date.parse(a.occurredAt || ""));
-  }, [auditEntries, bulkRunReport, locale, auditQuery, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
+      .sort((a, b) => {
+        const aTime = Date.parse(a.occurredAt || "");
+        const bTime = Date.parse(b.occurredAt || "");
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      });
+  }, [auditEntries, bulkRunReport, locale, auditQuery, activityOutcomeFilter, t.auditUnknownAction, t.auditUnknownActor, t.auditInitial]);
   function exportUnifiedCmsActivity() {
-    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
     const columns = ["event_id","occurred_at","document_id","event","details","outcome"];
     const rows = unifiedCmsActivity.map((entry) => [entry.id, entry.occurredAt, entry.documentId, entry.title, entry.detail, entry.outcome]);
     const newline = String.fromCharCode(13, 10);
@@ -1948,7 +1954,18 @@ export function CmsRemoteAdminWorkbench({
             </section>
             <section className="qam-cms-unified-activity">
               <div className="qam-cms-unified-activity-heading"><div><h3>{locale === "ar" ? "مركز النشاط الموحد" : locale === "ru" ? "Единая лента активности" : "Unified activity center"}</h3><p>{locale === "ar" ? "يجمع سجل المستند الحالي مع نتائج آخر عملية جماعية." : locale === "ru" ? "Объединяет историю документа и результаты последней массовой операции." : "Combines this document’s audit trail with the latest bulk execution report."}</p></div><button type="button" onClick={exportUnifiedCmsActivity} disabled={!unifiedCmsActivity.length}>{locale === "ar" ? "تصدير السجل" : locale === "ru" ? "Экспорт ленты" : "Export activity"}</button></div>
-              <div className="qam-cms-unified-activity-summary"><span>{locale === "ar" ? "إجمالي الأحداث" : locale === "ru" ? "Всего событий" : "Events"} <strong>{unifiedCmsActivity.length}</strong></span><span>{locale === "ar" ? "عمليات جماعية" : locale === "ru" ? "Массовые операции" : "Bulk rows"} <strong>{bulkRunReport?.rows.length ?? 0}</strong></span></div>
+              <div className="qam-cms-unified-activity-summary"><span>{locale === "ar" ? "الأحداث المعروضة" : locale === "ru" ? "События" : "Visible events"} <strong>{unifiedCmsActivity.length}</strong></span><span>{locale === "ar" ? "عمليات جماعية" : locale === "ru" ? "Массовые операции" : "Bulk rows"} <strong>{bulkRunReport?.rows.length ?? 0}</strong></span></div>
+              <div className="qam-cms-unified-activity-filters">
+                <input type="search" value={auditQuery} onChange={(event) => setAuditQuery(event.target.value)} placeholder={locale === "ar" ? "ابحث بالحدث أو المستند أو التفاصيل…" : locale === "ru" ? "Поиск по событию, документу или деталям…" : "Search event, document or details…"} aria-label={locale === "ar" ? "بحث النشاط الموحد" : locale === "ru" ? "Поиск активности" : "Search unified activity"}/>
+                <select value={activityOutcomeFilter} onChange={(event) => setActivityOutcomeFilter(event.target.value as typeof activityOutcomeFilter)} aria-label={locale === "ar" ? "نوع الحدث" : locale === "ru" ? "Тип события" : "Event type"}>
+                  <option value="all">{locale === "ar" ? "كل الأحداث" : locale === "ru" ? "Все события" : "All events"}</option>
+                  <option value="activity">{locale === "ar" ? "سجل المستند" : locale === "ru" ? "История документа" : "Document audit"}</option>
+                  <option value="completed">{locale === "ar" ? "عمليات ناجحة" : locale === "ru" ? "Успешные" : "Completed"}</option>
+                  <option value="skipped">{locale === "ar" ? "عمليات متخطاة" : locale === "ru" ? "Пропущенные" : "Skipped"}</option>
+                  <option value="failed">{locale === "ar" ? "عمليات فاشلة" : locale === "ru" ? "Ошибки" : "Failed"}</option>
+                </select>
+                <button type="button" onClick={() => { setAuditQuery(""); setActivityOutcomeFilter("all"); }}>{locale === "ar" ? "مسح المرشحات" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>
+              </div>
               {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, 40).map((entry) => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.documentId || "—"} · {entry.detail}</small></div><time>{entry.occurredAt ? formatAuditDate(entry.occurredAt, locale) : "—"}</time>{entry.documentId && <button type="button" onClick={() => navigateAway(() => { void session.select(entry.documentId); })}>{locale === "ar" ? "فتح المستند" : locale === "ru" ? "Открыть" : "Open document"}</button>}</li>)}</ol> : <p>{t.noHistory}</p>}
               {unifiedCmsActivity.length > 40 && <small>{locale === "ar" ? "يعرض أحدث 40 حدثاً؛ صدّر السجل للاحتفاظ بكامل النتائج المعروضة." : locale === "ru" ? "Показаны 40 последних событий; экспортируйте ленту для сохранения полного набора." : "Showing the latest 40 events; export the activity to retain the full filtered set."}</small>}
             </section>
