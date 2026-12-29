@@ -1327,7 +1327,8 @@ export function CmsRemoteAdminWorkbench({
       documentId: entry.resourceId ?? "",
       title: auditActionLabels[locale][entry.action ?? ""] ?? t.auditUnknownAction,
       detail: [entry.actorId || t.auditUnknownActor, entry.previousVersion === null ? t.auditInitial : entry.previousVersion ? "v" + entry.previousVersion : "", entry.nextVersion ? "v" + entry.nextVersion : "", typeof entry.metadata?.source === "string" ? entry.metadata.source : ""].filter(Boolean).join(" · "),
-      outcome: "activity" as const
+      outcome: "activity" as const,
+      compareVersion: Number.isSafeInteger(entry.nextVersion) && (entry.nextVersion ?? 0) > 0 ? entry.nextVersion : undefined
     }));
     const bulkEvents = (bulkRunReport?.rows ?? []).map((row) => ({
       id: "bulk-" + bulkRunReport!.completedAt + "-" + row.documentId,
@@ -1972,7 +1973,13 @@ export function CmsRemoteAdminWorkbench({
                 </select>
                 <button type="button" onClick={() => { setAuditQuery(""); setActivityOutcomeFilter("all"); }}>{locale === "ar" ? "مسح المرشحات" : locale === "ru" ? "Сбросить фильтры" : "Clear filters"}</button>
               </div>
-              {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, 40).map((entry) => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.documentId || "—"} · {entry.detail}</small></div><time>{entry.occurredAt ? formatAuditDate(entry.occurredAt, locale) : "—"}</time>{entry.documentId && <button type="button" onClick={() => navigateAway(() => { void session.select(entry.documentId); })}>{locale === "ar" ? "فتح المستند" : locale === "ru" ? "Открыть" : "Open document"}</button>}</li>)}</ol> : <p>{t.noHistory}</p>}
+              {unifiedCmsActivity.length ? <ol>{unifiedCmsActivity.slice(0, 40).map((entry) => {
+                const hasComparableVersion = entry.outcome === "activity" && entry.documentId === selected?.id && entry.compareVersion !== undefined && snapshot.detail?.versions.some((versionEntry) => {
+                  const value = versionEntry as { version?: number; snapshot?: CmsContentDocument; document?: CmsContentDocument };
+                  return (value.version ?? value.snapshot?.version ?? value.document?.version) === entry.compareVersion && Boolean(value.snapshot || value.document);
+                });
+                return <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.documentId || "—"} · {entry.detail}</small></div><time>{entry.occurredAt ? formatAuditDate(entry.occurredAt, locale) : "—"}</time>{hasComparableVersion && <button type="button" onClick={() => setCompareVersion(compareVersion === entry.compareVersion ? null : entry.compareVersion!)} aria-pressed={compareVersion === entry.compareVersion}>{locale === "ar" ? "مقارنة الإصدار" : locale === "ru" ? "Сравнить версию" : "Compare version"} · v{entry.compareVersion}</button>}{entry.documentId && entry.documentId !== selected?.id && <button type="button" onClick={() => navigateAway(() => { void session.select(entry.documentId); })}>{locale === "ar" ? "فتح المستند" : locale === "ru" ? "Открыть" : "Open document"}</button>}</li>;
+              })}</ol> : <p>{t.noHistory}</p>}
               {unifiedCmsActivity.length > 40 && <small>{locale === "ar" ? "يعرض أحدث 40 حدثاً؛ صدّر السجل للاحتفاظ بكامل النتائج المعروضة." : locale === "ru" ? "Показаны 40 последних событий; экспортируйте ленту для сохранения полного набора." : "Showing the latest 40 events; export the activity to retain the full filtered set."}</small>}
             </section>
             <section><h3>{t.audit}</h3>
