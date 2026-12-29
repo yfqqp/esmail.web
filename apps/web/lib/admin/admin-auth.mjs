@@ -228,13 +228,17 @@ export async function confirmAdminTotpSetup(request, code) {
   let totpSecret;
   try { totpSecret = decryptTotpSecret(pending, secret); } catch { return json({ error: "TOTP_SETUP_INVALID" }, 400); }
   if (!verifyTotpCode(totpSecret, code)) return json({ error: "INVALID_TOTP" }, 400);
-  const stored = await redis(["SET", TOTP_SECRET_KEY, pending, "EX", "31536000", "NX"]);
-  if (stored !== "OK") return json({ error: "TOTP_ALREADY_ENABLED" }, 409);
   const recoveryCodes = Array.from({ length: 8 }, () => randomBytes(5).toString("hex").toUpperCase());
   const recoveryHashes = recoveryCodes.map(value => digest("recovery:" + value, secret));
-  await redis(["SET", TOTP_RECOVERY_KEY, JSON.stringify(recoveryHashes), "EX", "31536000"]);
-  await redis(["DEL", TOTP_PENDING_KEY]);
-  await elevateSession(owner.token, owner.session);
+  const elevatedSession = { ...owner.session, assuranceLevel: "aal2", aal2At: Date.now() };
+  const enrollScript = "if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end\n" +
+    "redis.call('SET', KEYS[1], ARGV[1], 'EX', '31536000')\n" +
+    "redis.call('SET', KEYS[2], ARGV[2], 'EX', '31536000')\n" +
+    "redis.call('DEL', KEYS[3])\n" +
+    "redis.call('SET', KEYS[4], ARGV[3], 'EX', ARGV[4])\n" +
+    "return 1";
+  const enrolled = Number(await redis(["EVAL", enrollScript, "4", TOTP_SECRET_KEY, TOTP_RECOVERY_KEY, TOTP_PENDING_KEY, sessionKey(owner.token), pending, JSON.stringify(recoveryHashes), JSON.stringify(elevatedSession), String(SESSION_TTL_SECONDS)]));
+  if (enrolled !== 1) return json({ error: "TOTP_ALREADY_ENABLED" }, 409);
   return json({ ok: true, recoveryCodes, assuranceLevel: "aal2" });
 }
 
