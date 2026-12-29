@@ -1084,7 +1084,7 @@ export function CmsRemoteAdminWorkbench({
         return '"' + safe.replace(/"/gu, '""') + '"';
       };
       const rows = visibleVersionChanges.map((change) => [change.path, change.label, change.locale ?? "global", change.kind, change.before, change.after]);
-      const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+    const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
@@ -1237,7 +1237,7 @@ export function CmsRemoteAdminWorkbench({
   function exportTranslationGaps() {
     const columns = ["document_id","slug","title","status","content_type","locale","missing_field","severity"];
     const rows = visibleTranslationGaps.map((item) => [item.documentId, item.slug, item.title, item.status, item.type, item.language, item.field, item.kind === "required" ? "required" : "seo"]);
-    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\\s*[=+\\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
+    const cell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+\-@]/u.test(raw) ? "'" + raw : raw; return '"' + safe.replace(/"/gu, '""') + '"'; };
     const csv = "\\uFEFF" + [columns, ...rows].map((row) => row.map(cell).join(",")).join("\\r\\n") + "\\r\\n";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
