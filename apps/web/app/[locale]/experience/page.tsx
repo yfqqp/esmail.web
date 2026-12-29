@@ -45,7 +45,7 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
       <ol className="qam-timeline">
         {t.experience.timeline.map((item, index) => <li key={item.date + item.title}>
           <div className="qam-timeline-marker" aria-hidden="true">{String(index + 1).padStart(2, "0")}</div>
-          <div className="qam-timeline-content"><time>{item.date}</time><h3>{item.title}</h3><p>{item.description}</p></div>
+          <div className="qam-timeline-content"><time>{item.date}</time><h3>{item.achievementSlug ? <Link className="qam-timeline-achievement-link" href={"/" + locale + "/achievements/" + item.achievementSlug}>{item.title} ↗</Link> : item.title}</h3><p>{item.description}</p></div>
         </li>)}
       </ol>
     </section>
