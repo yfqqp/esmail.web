@@ -49,10 +49,10 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
   const ar = locale === "ar";
   const ru = locale === "ru";
   const words = ar
-    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", retry: "إعادة تحميل الحسابات", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟", moveUp: "رفع للأعلى", moveDown: "تنزيل للأسفل", preview: "معاينة الحساب", search: "ابحث بالاسم أو المنصة أو اسم المستخدم", all: "الكل", visibleCount: "ظاهر", hiddenCount: "مخفي", total: "الإجمالي", clearFilters: "مسح عوامل التصفية", results: "حسابات معروضة", noMatches: "لا توجد حسابات تطابق عوامل التصفية.", copyLink: "نسخ الرابط", copied: "تم نسخ الرابط.", copyFailed: "تعذّر النسخ من هذا المتصفح.", invalidDraft: "تحقق من الاسم واسم المستخدم والترتيب، واستخدم رابط HTTPS صالحاً دون بيانات دخول.", reorderHint: "امسح البحث وعوامل التصفية لإعادة ترتيب القائمة كاملة." }
+    ? { title: "حساباتي وروابطي", desc: "أدر حساباتك هنا. الحساب المخفي لا يظهر للزوار، وتبقى بياناته محفوظة.", add: "إضافة حساب", retry: "إعادة تحميل الحسابات", platform: "المنصة", name: "الاسم الظاهر", username: "اسم المستخدم", url: "رابط الحساب", order: "الترتيب", visible: "ظاهر للزوار", hidden: "مخفي", save: "حفظ الحساب", cancel: "إلغاء", edit: "تعديل", hide: "إخفاء", show: "إظهار", remove: "حذف", empty: "لم تضف حسابات بعد.", saved: "تم حفظ الحساب.", failed: "تعذر حفظ التغيير. حاول مرة أخرى.", confirm: "هل تريد حذف هذا الحساب نهائيًا؟", moveUp: "رفع للأعلى", moveDown: "تنزيل للأسفل", preview: "معاينة الحساب", search: "ابحث بالاسم أو المنصة أو اسم المستخدم", all: "الكل", visibleCount: "ظاهر", hiddenCount: "مخفي", total: "الإجمالي", clearFilters: "مسح عوامل التصفية", results: "حسابات معروضة", noMatches: "لا توجد حسابات تطابق عوامل التصفية.", copyLink: "نسخ الرابط", copied: "تم نسخ الرابط.", copyFailed: "تعذّر النسخ من هذا المتصفح.", invalidDraft: "تحقق من الاسم واسم المستخدم والترتيب، واستخدم رابط HTTPS صالحاً دون بيانات دخول.", reorderHint: "امسح البحث وعوامل التصفية لإعادة ترتيب القائمة كاملة.", showFiltered: "إظهار النتائج المحددة", hideFiltered: "إخفاء النتائج المحددة", bulkDone: "تم تحديث ظهور {count} حسابات.", bulkPartial: "تم تحديث {done} حسابات وتعذر تحديث {failed}.", bulkNoop: "لا توجد حسابات تحتاج إلى تغيير." }
     : ru
-      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", retry: "Обновить аккаунты", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?", moveUp: "Выше", moveDown: "Ниже", preview: "Предпросмотр", search: "Поиск по имени, платформе или логину", all: "Все", visibleCount: "Видимые", hiddenCount: "Скрытые", total: "Всего", clearFilters: "Сбросить фильтры", results: "аккаунтов показано", noMatches: "Нет аккаунтов по выбранным фильтрам.", copyLink: "Копировать ссылку", copied: "Ссылка скопирована.", copyFailed: "Буфер обмена недоступен.", invalidDraft: "Проверьте имя, логин и порядок. Укажите корректную HTTPS-ссылку без данных авторизации.", reorderHint: "Сбросьте поиск и фильтры, чтобы изменить порядок всего списка." }
-      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", retry: "Reload accounts", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?", moveUp: "Move up", moveDown: "Move down", preview: "Account preview", search: "Search by name, platform or username", all: "All", visibleCount: "Visible", hiddenCount: "Hidden", total: "Total", clearFilters: "Clear filters", results: "accounts shown", noMatches: "No accounts match these filters.", copyLink: "Copy link", copied: "Link copied.", copyFailed: "Clipboard access is unavailable.", invalidDraft: "Check the display name, username and order. Use a valid HTTPS URL without embedded credentials.", reorderHint: "Clear search and filters to reorder the complete list." };
+      ? { title: "Мои аккаунты и ссылки", desc: "Управляйте ссылками здесь. Скрытые аккаунты не видны посетителям.", add: "Добавить аккаунт", retry: "Обновить аккаунты", platform: "Платформа", name: "Отображаемое имя", username: "Имя пользователя", url: "Ссылка на аккаунт", order: "Порядок", visible: "Показывать посетителям", hidden: "Скрыт", save: "Сохранить", cancel: "Отмена", edit: "Изменить", hide: "Скрыть", show: "Показать", remove: "Удалить", empty: "Аккаунтов пока нет.", saved: "Аккаунт сохранён.", failed: "Не удалось сохранить изменения.", confirm: "Удалить этот аккаунт навсегда?", moveUp: "Выше", moveDown: "Ниже", preview: "Предпросмотр", search: "Поиск по имени, платформе или логину", all: "Все", visibleCount: "Видимые", hiddenCount: "Скрытые", total: "Всего", clearFilters: "Сбросить фильтры", results: "аккаунтов показано", noMatches: "Нет аккаунтов по выбранным фильтрам.", copyLink: "Копировать ссылку", copied: "Ссылка скопирована.", copyFailed: "Буфер обмена недоступен.", invalidDraft: "Проверьте имя, логин и порядок. Укажите корректную HTTPS-ссылку без данных авторизации.", reorderHint: "Сбросьте поиск и фильтры, чтобы изменить порядок всего списка.", showFiltered: "Показать выбранные результаты", hideFiltered: "Скрыть выбранные результаты", bulkDone: "Обновлено аккаунтов: {count}.", bulkPartial: "Обновлено: {done}; не удалось: {failed}.", bulkNoop: "Нет аккаунтов для изменения." }
+      : { title: "My accounts and links", desc: "Manage your social accounts here. Hidden accounts stay saved but are not shown to visitors.", add: "Add account", retry: "Reload accounts", platform: "Platform", name: "Display name", username: "Username", url: "Account URL", order: "Order", visible: "Visible to visitors", hidden: "Hidden", save: "Save account", cancel: "Cancel", edit: "Edit", hide: "Hide", show: "Show", remove: "Delete", empty: "No accounts added yet.", saved: "Account saved.", failed: "Could not save this change.", confirm: "Permanently delete this account?", moveUp: "Move up", moveDown: "Move down", preview: "Account preview", search: "Search by name, platform or username", all: "All", visibleCount: "Visible", hiddenCount: "Hidden", total: "Total", clearFilters: "Clear filters", results: "accounts shown", noMatches: "No accounts match these filters.", copyLink: "Copy link", copied: "Link copied.", copyFailed: "Clipboard access is unavailable.", invalidDraft: "Check the display name, username and order. Use a valid HTTPS URL without embedded credentials.", reorderHint: "Clear search and filters to reorder the complete list.", showFiltered: "Show filtered accounts", hideFiltered: "Hide filtered accounts", bulkDone: "Visibility updated for {count} accounts.", bulkPartial: "Updated {done}; failed {failed}.", bulkNoop: "No accounts need changing." };
   const [items, setItems] = useState<SocialLink[]>([]);
   const [draft, setDraft] = useState<SocialLink | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,6 +113,36 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
       if (!response.ok) throw new Error("toggle");
       await load();
     } catch { setNotice(words.failed); } finally { setBusy(false); }
+  }
+
+  async function setFilteredVisibility(visible: boolean) {
+    if (busy || loading || !filteredItems.length || !canMutateList()) return;
+    const targets = filteredItems.filter(item => item.isVisible !== visible);
+    if (!targets.length) { setNotice(words.bulkNoop); return; }
+    setBusy(true); setNotice("");
+    let done = 0;
+    let failed = 0;
+    try {
+      for (const item of targets) {
+        try {
+          const response = await fetch("/api/social-links", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
+            body: JSON.stringify({ ...item, isVisible: visible })
+          });
+          if (!response.ok) throw new Error("visibility");
+          done += 1;
+        } catch { failed += 1; }
+      }
+      await load();
+      setNotice(failed
+        ? words.bulkPartial.replace("{done}", String(done)).replace("{failed}", String(failed))
+        : words.bulkDone.replace("{count}", String(done)));
+    } catch {
+      setNotice(words.failed);
+      await load().catch(() => setLoadFailed(true));
+    } finally { setBusy(false); }
   }
   async function move(item: SocialLink, direction: -1 | 1) {
     if (busy || loading || !canMutateList()) return;
@@ -209,6 +239,10 @@ export function SocialLinksManager({ csrfToken, locale }: { csrfToken: string; l
         {(["all","visible","hidden"] as const).map(value => <button key={value} type="button" aria-pressed={visibilityFilter === value} onClick={() => setVisibilityFilter(value)} style={{ minHeight: 44, padding: "9px 13px", border: visibilityFilter === value ? "1px solid #002d62" : "1px solid #d6dbe2", borderRadius: 999, background: visibilityFilter === value ? "#002d620c" : "#fff", color: visibilityFilter === value ? "#002d62" : "#475467", cursor: "pointer", font: "inherit", fontSize: 12 }}>{value === "all" ? words.all : value === "visible" ? words.visibleCount : words.hiddenCount}</button>)}
       </div>
       <button type="button" disabled={!hasActiveFilters} onClick={() => { setQuery(""); setVisibilityFilter("all"); }} style={{ minHeight: 44, alignSelf: "end", padding: "9px 13px", border: "1px solid #d6dbe2", borderRadius: 999, background: "#fff", color: "#475467", font: "inherit", fontSize: 12, opacity: hasActiveFilters ? 1 : .5 }}>{words.clearFilters}</button>
+    </div>
+    <div role="group" aria-label={words.title + " · " + words.results} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+      <button type="button" disabled={busy || loading || !filteredItems.some(item => !item.isVisible)} onClick={() => void setFilteredVisibility(true)} style={{ minHeight: 40, padding: "8px 13px", border: "1px solid #08735b55", borderRadius: 999, background: "#08735b0b", color: "#08735b", cursor: "pointer", font: "inherit", fontSize: 12 }}>{words.showFiltered}</button>
+      <button type="button" disabled={busy || loading || !filteredItems.some(item => item.isVisible)} onClick={() => void setFilteredVisibility(false)} style={{ minHeight: 40, padding: "8px 13px", border: "1px solid #d6dbe2", borderRadius: 999, background: "#fff", color: "#475467", cursor: "pointer", font: "inherit", fontSize: 12 }}>{words.hideFiltered}</button>
     </div>
     <p role="status" aria-live="polite" style={{ margin: "10px 0 0", color: "#667085", fontSize: 11 }}>{filteredItems.length} / {items.length} {words.results}</p>
     {hasActiveFilters && <p role="status" style={{ margin: "6px 0 0", color: "#8a5b00", fontSize: 11 }}>{words.reorderHint}</p>}
